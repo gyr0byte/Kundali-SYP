@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useOptionalAuthSession } from "@/components/auth/AuthSessionProvider";
 import { calculateChart, getChartIssue, matchesChartProfile, type ChartIssue } from "@/lib/api/charts";
@@ -69,6 +70,7 @@ import { CalculationSettingsPopover } from "./CalculationSettingsPopover";
 import { MoonWindowPanel, type MoonWindowLabels } from "./MoonWindowPanel";
 import { KundaliChartPlaceholder, KundaliSvgChart } from "./KundaliSvgChart";
 import { PlanetaryTable, PlanetaryTableSkeleton } from "./PlanetaryTable";
+import { GroundedChat, type ChatMessages } from "./GroundedChat";
 
 export interface WorkspaceMessages {
   brandName: string;
@@ -87,7 +89,6 @@ export interface WorkspaceMessages {
   plannedHeading: string;
   dasha: DashaLabels;
   plannedTransits: string;
-  plannedAi: string;
   plannedCompatibility: string;
   privacyHeading: string;
   privacyBody: string;
@@ -267,6 +268,7 @@ export interface WorkspaceMessages {
 
 interface UserChartWorkspaceProps {
   messagesByLocale: Record<Locale, WorkspaceMessages>;
+  chatMessagesByLocale: Record<Locale, ChatMessages>;
   /** Optional injected access token provider for tests or custom embedding. */
   getAccessToken?: AccessTokenProvider;
   /** Optional single-retry 401 refresh callback for tests or custom embedding. */
@@ -310,10 +312,13 @@ type ChartRun =
 
 export function UserChartWorkspace({
   messagesByLocale,
+  chatMessagesByLocale,
   getAccessToken,
   onUnauthorizedRefresh,
   apiBaseUrl,
 }: UserChartWorkspaceProps) {
+  const router = useRouter();
+  const assistantPage = usePathname() === "/user/assistant";
   const session = useOptionalAuthSession();
   const hasExplicitTokenProp = getAccessToken !== undefined;
   const effectiveGetAccessToken = hasExplicitTokenProp
@@ -354,7 +359,8 @@ export function UserChartWorkspace({
   const chartRequestRef = useRef<AbortController | null>(null);
   const [showDashaNotice, setShowDashaNotice] = useState(false);
   const [chartStyle, setChartStyle] = useState<ChartStyle>("north");
-  const [page, setPage] = useState<WorkspacePage>("chart");
+  const [workspacePage, setPage] = useState<WorkspacePage>("chart");
+  const page = assistantPage ? "assistant" : workspacePage;
   const [navigationOpen, setNavigationOpen] = useState(false);
   const accountMenuRef = useRef<HTMLDetailsElement>(null);
   const logoutCancelRef = useRef<HTMLButtonElement>(null);
@@ -366,10 +372,12 @@ export function UserChartWorkspace({
   const prevExplicitTokenProviderRef = useRef<AccessTokenProvider | undefined>(getAccessToken);
 
   const t = messagesByLocale[locale];
+  const chat = chatMessagesByLocale[locale];
   const pageLabels = {
     chart: { title: t.navWorkspace, description: t.workspaceIntro },
     profiles: { title: t.navProfiles, description: t.profilesIntro },
     settings: { title: t.navPrivacy, description: t.preferencesIntro },
+    assistant: { title: chat.title, description: chat.intro },
   };
   const isAuthenticated = authStatus === "authenticated";
   const displayedProfileState =
@@ -649,6 +657,7 @@ export function UserChartWorkspace({
     setNavigationOpen(false);
     setSettingsOpen(false);
     setConfirmDeleteId(null);
+    if (assistantPage) router.push("/user");
     workspaceMainRef.current?.focus();
   }
 
@@ -1157,11 +1166,16 @@ export function UserChartWorkspace({
                   {pageLabels[section].title}
                 </button>
               ))}
+              <Link href="/user/assistant" aria-current={assistantPage ? "page" : undefined}
+                onClick={() => { setNavigationOpen(false); workspaceMainRef.current?.focus(); }}
+                className={`flex min-h-11 items-center rounded border px-3 py-2 text-sm font-semibold ${assistantPage ? "border-[var(--kundali-border)] bg-white text-[var(--kundali-navy)]" : "border-transparent hover:bg-[var(--kundali-cream)]"}`}>
+                {chat.title}
+              </Link>
             </nav>
             <div className="mt-7 border-t border-[var(--kundali-border)] px-3 pt-5 text-sm text-[var(--kundali-muted)]">
               <p className="font-semibold text-[var(--kundali-navy)]">{t.plannedHeading}</p>
               <ul className="mt-2 space-y-2 leading-relaxed">
-                {[t.plannedTransits, t.plannedAi, t.plannedCompatibility].map((label) => <li key={label}>{label}</li>)}
+                {[t.plannedTransits, t.plannedCompatibility].map((label) => <li key={label}>{label}</li>)}
               </ul>
             </div>
           </div>
@@ -1240,7 +1254,7 @@ export function UserChartWorkspace({
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <Link
-                  href="/login"
+                  href={assistantPage ? "/login?redirect=/user/assistant" : "/login"}
                   className="inline-flex min-h-[36px] items-center rounded bg-[var(--kundali-navy)] px-3 py-1.5 text-xs font-semibold text-[var(--kundali-cream)] hover:bg-[var(--kundali-navy-hover)]"
                 >
                   {t.signInNavButton}
@@ -1352,10 +1366,16 @@ export function UserChartWorkspace({
               {t.dashaOnlyNotice}
             </div>
           ) : null}
-
-
           {authStatus === "checking" ? <p role="status" className="py-4 text-sm">{t.sessionCheckingHeaderLabel}</p> : null}
-          {page === "profiles" ? (
+          {page === "assistant" ? (
+            isAuthenticated && session?.user && !isSigningOut && !isSigningOutAll ? (
+              <GroundedChat key={session.user.id} owner={session.user.id} locale={locale} messages={chat}
+                chart={result && snapshotId && chartProfile
+                  ? { id: snapshotId, label: chartProfile.label, certainty: result.time_certainty }
+                  : null}
+                backToChart={() => setPage("chart")} />
+            ) : null
+          ) : page === "profiles" ? (
             <div className="space-y-4">
               {isAuthenticated ? (
                 <section aria-label={t.profileLabel} className="space-y-4 rounded border border-[var(--kundali-border)] bg-white p-4 sm:p-5">
@@ -1580,6 +1600,12 @@ export function UserChartWorkspace({
                     </button>
                   ) : null}
                 </div>
+              ) : null}
+
+              {snapshotId && result && chartProfile ? (
+                <Link href="/user/assistant" className="inline-flex min-h-11 w-fit items-center text-sm font-semibold text-[var(--kundali-navy)] underline underline-offset-4">
+                  {chat.title}
+                </Link>
               ) : null}
 
               {activeProfile?.time_certainty === "approximate" ? (

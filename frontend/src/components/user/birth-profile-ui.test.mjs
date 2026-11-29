@@ -10,6 +10,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SRC_ROOT = path.resolve(__dirname, "../..");
 
 const NEXT_LINK_STUB_URL = pathToFileURL(path.join(SRC_ROOT, "__virtual_next_link_stub__.mjs")).href;
+const NEXT_NAVIGATION_STUB_URL = "data:text/javascript,export const usePathname = () => '/user'; export const useRouter = () => ({ push() {} });";
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
@@ -24,6 +25,9 @@ registerHooks({
         url: NEXT_LINK_STUB_URL,
         shortCircuit: true,
       };
+    }
+    if (specifier === "next/navigation") {
+      return { url: NEXT_NAVIGATION_STUB_URL, shortCircuit: true };
     }
     if (specifier.startsWith("@/")) {
       const mapped = path.join(SRC_ROOT, specifier.slice(2));
@@ -103,6 +107,10 @@ const { BirthProfileForm } = await import("./BirthProfileForm.tsx");
 const { UserChartWorkspace } = await import("./UserChartWorkspace.tsx");
 
 const t = enMessages.userWorkspace;
+const workspaceProps = {
+  messagesByLocale: { en: enMessages.userWorkspace, ne: neMessages.userWorkspace },
+  chatMessagesByLocale: { en: enMessages.groundedChat, ne: neMessages.groundedChat },
+};
 
 const formLabels = {
   formTitle: t.formTitle,
@@ -143,9 +151,7 @@ const formLabels = {
 describe("BirthProfileForm and UserChartWorkspace rendered UI states", () => {
   it("renders the signed-out workspace with auth and sample entry points", () => {
     const html = renderToStaticMarkup(
-      React.createElement(UserChartWorkspace, {
-        messagesByLocale: { en: enMessages.userWorkspace, ne: neMessages.userWorkspace },
-      })
+      React.createElement(UserChartWorkspace, workspaceProps)
     );
 
     assert.match(html, /Authentication Required to Manage Saved Profiles/);
@@ -253,14 +259,12 @@ describe("BirthProfileForm and UserChartWorkspace rendered UI states", () => {
       };
     }
 
-    const baseMessages = { en: enMessages.userWorkspace, ne: neMessages.userWorkspace };
-
     // 1. Checking state avoids premature "Authentication Required" alarm
     const checkingHtml = renderToStaticMarkup(
       React.createElement(
         AuthSessionProvider,
         { manager: createStubManager({ status: "checking", user: null, isAuthenticated: false, error: null, hasRecoverableSession: false }) },
-        React.createElement(UserChartWorkspace, { messagesByLocale: baseMessages })
+        React.createElement(UserChartWorkspace, workspaceProps)
       )
     );
     assert.match(checkingHtml, /Checking session/);
@@ -292,7 +296,7 @@ describe("BirthProfileForm and UserChartWorkspace rendered UI states", () => {
             hasRecoverableSession: true,
           }),
         },
-        React.createElement(UserChartWorkspace, { messagesByLocale: baseMessages })
+        React.createElement(UserChartWorkspace, workspaceProps)
       )
     );
     assert.match(unavailableHtml, /Session Service Temporarily Unavailable/);
@@ -320,7 +324,7 @@ describe("BirthProfileForm and UserChartWorkspace rendered UI states", () => {
             hasRecoverableSession: true,
           }),
         },
-        React.createElement(UserChartWorkspace, { messagesByLocale: baseMessages })
+        React.createElement(UserChartWorkspace, workspaceProps)
       )
     );
     assert.equal(authedHtml.includes("Authentication Required to Manage Saved Profiles"), false);

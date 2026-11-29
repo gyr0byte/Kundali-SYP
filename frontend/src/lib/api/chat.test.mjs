@@ -1,0 +1,99 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { askGroundedChat, chatIssue } from "./chat.ts";
+import { resolveSafePostLoginRedirect } from "../auth/navigation.ts";
+
+const id = "00000000-0000-0000-0000-000000000009";
+const input = { question: "Which house is my Moon in?", language: "en", snapshot_id: id };
+const body = {
+  language: "en",
+  outcome: "answered",
+  answer: "Moon is in house 5.",
+  claims: [{ kind: "chart_fact", target: { topic: "planet_in_house", planet: "Moon", house: 5 },
+    text: "Moon is in house 5.", conditional: false, citation_id: null }],
+  citations: [], disclaimer: null,
+  snapshot: { snapshot_id: id, time_certainty: "exact", is_current_profile_revision: true },
+  evaluated_at: null,
+};
+
+test("POSTs only the single question and selected snapshot, with single token refresh", async () => {
+  const requests = [];
+  const response = await askGroundedChat({
+    getAccessToken: async () => "test-first",
+    onUnauthorizedRefresh: async (token) => {
+      assert.equal(token, "test-first");
+      return "test-second";
+    },
+    fetchImpl: async (url, init) => {
+      assert.match(url, /\/api\/v1\/chat$/);
+      assert.equal(init.method, "POST");
+      assert.equal(init.credentials, "omit");
+      assert.equal(init.cache, "no-store");
+      assert.deepEqual(JSON.parse(init.body), input);
+      requests.push(init.headers.Authorization);
+      return requests.length === 1 ? Response.json({}, { status: 401 }) : Response.json(body);
+    },
+  }, input, new AbortController().signal);
+  assert.deepEqual(response, body);
+  assert.deepEqual(requests, ["Bearer test-first", "Bearer test-second"]);
+});
+
+test("rejects mismatched response scope and fabricated or malformed citation structures", async () => {
+  for (const response of [
+    { ...body, language: "ne" },
+    { ...body, snapshot: { ...body.snapshot, snapshot_id: "other" } },
+    { ...body, claims: [{ ...body.claims[0], citation_id: "missing@1/ref@1" }] },
+    { ...body, outcome: "insufficient_knowledge" },
+    { ...body, evaluated_at: "invalid" },
+  ]) {
+    await assert.rejects(askGroundedChat({
+      getAccessToken: async () => "test-only",
+      fetchImpl: async () => Response.json(response),
+    }, input, new AbortController().signal), /Invalid grounded chat response/);
+  }
+});
+
+test("keeps fallback text and classifies sanitized transport errors", async () => {
+  const request = { question: "चन्द्रमा के हो?", language: "ne" };
+  const fallback = { ...body, language: "ne", answer: "पर्याप्त सामग्री उपलब्ध छैन।",
+    outcome: "insufficient_knowledge", snapshot: null, claims: [] };
+  for (const [status, expected] of [[401, "session"], [404, "missing"], [422, "invalid"], [429, "rateLimit"], [503, "unavailable"]]) {
+    await assert.rejects(askGroundedChat({
+      getAccessToken: async () => "test-only",
+      fetchImpl: async () => Response.json({ detail: "not displayed" }, { status }),
+    }, request, new AbortController().signal), (error) => chatIssue(error) === expected);
+  }
+  assert.deepEqual(await askGroundedChat({
+    getAccessToken: async () => "test-only",
+    fetchImpl: async (_url, init) => {
+      assert.equal("snapshot_id" in JSON.parse(init.body), false);
+      return Response.json(fallback);
+    },
+  }, request, new AbortController().signal), fallback);
+});
+
+test("does not retry or dispatch after a request was aborted during refresh", async () => {
+  const controller = new AbortController();
+  let dispatches = 0;
+  await assert.rejects(askGroundedChat({
+    getAccessToken: async () => "test-only",
+    onUnauthorizedRefresh: async () => {
+      controller.abort();
+      return "test-refresh";
+    },
+    fetchImpl: async () => {
+      dispatches++;
+      return Response.json({}, { status: 401 });
+    },
+  }, input, controller.signal), { name: "AbortError" });
+  assert.equal(dispatches, 1);
+});
+
+test("localized controls have parity and assistant is an allowed sign-in return path", () => {
+  const labels = (locale) => JSON.parse(readFileSync(new URL(`../../i18n/${locale}.json`, import.meta.url))).groundedChat;
+  const keys = (node) => Object.entries(node).flatMap(([key, value]) =>
+    value && typeof value === "object" && !Array.isArray(value) ? [key, ...keys(value)] : [key]);
+  assert.deepEqual(keys(labels("en")), keys(labels("ne")));
+  assert.equal(resolveSafePostLoginRedirect("/user/assistant"), "/user/assistant");
+});

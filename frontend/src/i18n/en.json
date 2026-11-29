@@ -1,4 +1,63 @@
 {
+  "groundedChat": {
+    "title": "Grounded Assistant",
+    "intro": "Ask about your saved chart or explore a general concept.",
+    "addChart": "Calculate a chart",
+    "viewChart": "Open chart workspace",
+    "context": "Chart context",
+    "tipsGeneral": "Ask about a planet, sign, or house.",
+    "tipsUnknown": "This chart has an unknown birth time. Try a general question about a planet, sign, or house.",
+    "tipsChart": "Answers use this saved chart and the settings used to calculate it.",
+    "general": "General questions",
+    "activeChart": "Use current saved chart",
+    "independent": "Each question is evaluated independently. This conversation stays on this page and clears when you leave.",
+    "disclaimer": "Astrology is a traditional interpretive practice. Science has not established it as a way to predict outcomes.",
+    "suggestions": "Questions to try",
+    "conversation": "Conversation",
+    "you": "You",
+    "assistant": "Kundali",
+    "clear": "Clear conversation",
+    "cleared": "Conversation cleared.",
+    "question": "Your question",
+    "placeholder": "Type a question",
+    "send": "Send question",
+    "sending": "Waiting for a reply…",
+    "keyboard": "Enter to send · Shift+Enter for a new line",
+    "conditional": "Depends on the approximate birth time entered.",
+    "historical": "This answer uses an earlier revision of the saved profile.",
+    "sources": "Source details",
+    "chapter": "Chapter",
+    "page": "Page",
+    "verse": "Verse",
+    "evaluatedAt": "Evaluated at",
+    "certainty": {
+      "exact": "Exact birth time",
+      "approximate": "Approximate birth time",
+      "unknown": "Unknown birth time"
+    },
+    "chartQuestions": [
+      "Which house is my Moon in?",
+      "Which sign is my Moon in?",
+      "Which Nakshatra is my Moon in?",
+      "Which is my current Antardasha?"
+    ],
+    "generalQuestions": [
+      "What is Moon?",
+      "What is the Taurus sign?",
+      "What is the fifth house?"
+    ],
+    "errors": {
+      "session": "Your session expired. Sign in to continue.",
+      "sessionLink": "Sign in",
+      "forbidden": "This account cannot use the assistant.",
+      "missing": "This saved chart is unavailable. Select General questions or calculate a chart again.",
+      "invalid": "Check that your question uses 1–300 characters and try again.",
+      "rateLimit": "You’ve reached the question limit. Wait a minute before trying again.",
+      "network": "Couldn’t connect. Check your connection and try again.",
+      "unavailable": "The assistant couldn’t return a verified reply. Please try again.",
+      "timeout": "The reply took too long. Your question is still in the composer."
+    }
+  },
     "app": {
     "title": "Kundali",
     "description": "Transparent Vedic Astrology, Computed Then Interpreted"
@@ -99,7 +158,6 @@
       "endExclusive": "Each period includes its start time and excludes its end time."
     },
     "plannedTransits": "Transits",
-    "plannedAi": "AI Interpretation",
     "plannedCompatibility": "Compatibility",
     "privacyHeading": "Profile privacy",
     "privacyBody": "You can delete individual saved profiles in Birth Profiles. Account export and deletion are planned.",

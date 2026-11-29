@@ -1,0 +1,16 @@
+import type { ReactNode } from "react";
+import { UserChartWorkspace } from "@/components/user/UserChartWorkspace";
+import en from "@/i18n/en.json";
+import ne from "@/i18n/ne.json";
+
+export default function UserLayout({ children }: { children: ReactNode }) {
+  return (
+    <>
+      <UserChartWorkspace
+        messagesByLocale={{ en: en.userWorkspace, ne: ne.userWorkspace }}
+        chatMessagesByLocale={{ en: en.groundedChat, ne: ne.groundedChat }}
+      />
+      {children}
+    </>
+  );
+}
