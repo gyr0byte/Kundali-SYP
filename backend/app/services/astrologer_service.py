@@ -12,6 +12,7 @@ from app.db.models import AstrologerProfile, AstrologerStatus
 from app.services.account_locks import lock_administration, lock_user, require_active_admin
 from app.services.audit_service import log_action
 from app.services.auth_service import revoke_all_tokens
+from app.services.review_cleanup import release_active_reviews_for_user
 
 
 def apply_for_astrologer(
@@ -127,6 +128,15 @@ def suspend_astrologer(
         raise ValueError("Astrologer profile not found")
 
     profile.status = AstrologerStatus.SUSPENDED
+
+    now = clock.now()
+    release_active_reviews_for_user(
+        db,
+        astrologer_id=user_id,
+        actor_id=admin_id,
+        now=now,
+        release_reason="astrologer_suspended",
+    )
 
     # Invalidate active sessions
     revoke_all_tokens(db, user_id, clock)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import uuid
 from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
@@ -30,9 +31,11 @@ from sqlalchemy.orm import Session
 from app.ai import retrieval as semantic_retrieval
 from app.ai.embeddings import DIMENSION, EmbeddingQuery, SyntheticEmbeddingProvider
 from app.ai.retrieval import order_by_cosine, vector_candidates
+from app.ai.schemas import PlacementClaim
 from app.ai.vector_store import BuildCompatibilityError, embed_chunk, load_build, register_build
+from app.api.schemas.chart import ChartCalculationResponse
 from app.api.schemas.profile import BirthProfileCreate, BirthProfileUpdate
-from app.calc.facts import ChartSettings
+from app.calc.facts import ChartFactPlacement, ChartSettings
 from app.core.clock import FrozenClock
 from app.core.config import Settings
 from app.core.mailer import ConsoleMailer
@@ -51,13 +54,20 @@ from app.db.models import (
     KnowledgeChunkVector,
     KnowledgeSource,
     RefreshToken,
+    ReviewDecision,
+    ReviewDecisionType,
+    ReviewItem,
+    ReviewReasonCode,
+    ReviewStatus,
+    ReviewSubmissionReason,
     TimeCertainty,
     User,
 )
+from app.knowledge.chunking import PlanetInHouse
 from app.knowledge.ingestion import ManifestConflict, import_manifest, parse_manifest
 from app.knowledge.provenance import canonical_bytes
 from app.knowledge.retrieval import PlacementEvidence, Search, resolve_citation, retrieve
-from app.services import auth_service, user_service
+from app.services import astrologer_service, auth_service, user_service
 from app.services.account_locks import lock_administration, lock_user
 from app.services.astrologer_service import approve_astrologer
 from app.services.audit_service import log_action
@@ -67,7 +77,21 @@ from app.services.chart_service import (
     get_chart_snapshot,
     persist_chart_snapshot,
 )
+from app.services.chat_service import get_chat_passage_approvals
 from app.services.profile_service import create_profile, delete_profile, update_profile
+from app.services.review_service import (
+    ReviewAuthorizationError,
+    ReviewDecisionInput,
+    ReviewResourceNotFoundError,
+    ReviewStateConflictError,
+    ReviewSubmissionRequest,
+    cancel_review,
+    claim_review,
+    get_review_for_reviewer,
+    record_review_decision,
+    submit_review,
+    withdraw_review_consent,
+)
 from tests.knowledge_fixtures import payload
 
 BACKEND = Path(__file__).resolve().parents[2]
@@ -322,7 +346,7 @@ def test_migrations_match_models_and_install_vector(migrated_engine: Engine) -> 
     with migrated_engine.connect() as connection:
         assert (
             connection.scalar(text("SELECT version_num FROM public.alembic_version"))
-            == "0007_knowledge_embeddings"
+            == "0008_astrologer_reviews"
         )
         assert connection.scalar(
             text("SELECT EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'vector')")
@@ -1071,3 +1095,599 @@ def test_postgres_audit_failure_rolls_back_deactivation_and_token_revocation(
         token = db.scalar(select(RefreshToken).where(RefreshToken.token_hash == hash_token(raw)))
         assert token is not None and token.revoked_at is None
         assert db.scalar(select(AuditLog.id).where(AuditLog.target_id == str(account_id))) is None
+
+
+def _seed_synthetic_review_snapshot(
+    db: Session,
+    *,
+    owner_id: uuid.UUID,
+    clock: FrozenClock,
+    settings: Settings,
+) -> tuple[uuid.UUID, uuid.UUID, PlacementClaim]:
+    created = create_profile(
+        db,
+        owner_id=owner_id,
+        payload=BirthProfileCreate(
+            label="Synthetic PG Review Profile",
+            input_calendar=InputCalendar.AD,
+            entered_date="2001-03-21",
+            time_certainty=TimeCertainty.EXACT,
+            time_local="09:30:00",
+            place_name="Synthetic PG Station",
+            latitude=27.7,
+            longitude=85.3,
+            timezone="Asia/Kathmandu",
+        ),
+        clock=clock,
+        settings=settings,
+    )
+    profile = db.get(BirthProfile, created.id)
+    assert profile is not None
+    result = calculate_profile_chart(
+        profile, owner_id=owner_id, calc_settings=ChartSettings(), app_settings=settings
+    )
+    assert isinstance(result, ChartCalculationResponse)
+    snapshot_id = persist_chart_snapshot(
+        db,
+        result,
+        profile_revision=profile.revision,
+        owner_id=owner_id,
+        app_settings=settings,
+    )
+    moon = next(
+        f
+        for f in result.chart.facts
+        if isinstance(f, ChartFactPlacement) and f.id == "f_moon"
+    )
+    claim = PlacementClaim(
+        kind="chart_fact",
+        fact_id="f_moon",
+        target=PlanetInHouse(topic="planet_in_house", planet="Moon", house=moon.house),
+        certainty="exact",
+    )
+    return created.id, snapshot_id, claim
+
+
+def test_postgres_review_migration_roundtrip_and_schema(
+    migrated_database: MigratedDatabase,
+) -> None:
+    legacy = migrated_database.legacy
+    cfg = Config(str(BACKEND / "alembic.ini"))
+    cfg.set_main_option("script_location", str(BACKEND / "migrations"))
+
+    with migrated_database.engine.begin() as connection:
+        assert (
+            connection.scalar(
+                text(
+                    "SELECT format_type(atttypid, atttypmod) "
+                    "FROM pg_attribute "
+                    "WHERE attrelid = 'public.review_items'::regclass "
+                    "AND attname = 'evidence_payload'"
+                )
+            )
+            == "jsonb"
+        )
+        partial_idx = connection.scalar(
+            text(
+                "SELECT pg_get_indexdef(indexrelid) "
+                "FROM pg_index "
+                "WHERE indrelid = 'public.review_items'::regclass "
+                "AND indexrelid = 'public.ix_review_items_active_assignee'::regclass"
+            )
+        )
+        partial_pred = connection.scalar(
+            text(
+                "SELECT pg_get_expr(indpred, indrelid) "
+                "FROM pg_index "
+                "WHERE indrelid = 'public.review_items'::regclass "
+                "AND indexrelid = 'public.ix_review_items_active_assignee'::regclass"
+            )
+        )
+        assert partial_idx is not None and "ix_review_items_active_assignee" in partial_idx
+        assert partial_pred is not None
+        assert re.fullmatch(
+            r"\(*status\)*(?:::text)?\s*=\s*'assigned'(?:::text)?\)*",
+            " ".join(partial_pred.split()),
+        )
+
+        cfg.attributes["connection"] = connection
+        command.downgrade(cfg, "0007_knowledge_embeddings")
+        assert (
+            connection.scalar(text("SELECT version_num FROM public.alembic_version"))
+            == "0007_knowledge_embeddings"
+        )
+        remaining = set(inspect(connection).get_table_names(schema="public"))
+        assert "review_items" not in remaining and "review_decisions" not in remaining
+
+        command.upgrade(cfg, "0008_astrologer_reviews")
+        assert (
+            connection.scalar(text("SELECT version_num FROM public.alembic_version"))
+            == "0008_astrologer_reviews"
+        )
+        migration = MigrationContext.configure(connection, opts={"compare_server_default": True})
+        assert compare_metadata(migration, Base.metadata) == []
+        assert _migration_profile_rows(connection, legacy.ad_id, legacy.bs_id) == legacy.profiles
+        assert _legacy_knowledge(connection) == migrated_database.knowledge_before
+
+
+def test_postgres_review_constraints(
+    db_session: Session,
+    test_clock: FrozenClock,
+    test_settings: Settings,
+    user_factory: Any,
+) -> None:
+    owner = user_factory(email="pg-review-constraint-owner@example.com")
+    astro = user_factory(
+        email="pg-review-constraint-astro@example.com",
+        role=UserRole.ASTROLOGER,
+        astrologer_status=AstrologerStatus.APPROVED,
+    )
+    _, snap_id, claim = _seed_synthetic_review_snapshot(
+        db_session, owner_id=owner.id, clock=test_clock, settings=test_settings
+    )
+    submitted = submit_review(
+        db_session,
+        submitter_id=owner.id,
+        request=ReviewSubmissionRequest(
+            consent_granted=True,
+            submission_reason=ReviewSubmissionReason.USER_REQUESTED,
+            snapshot_id=snap_id,
+            claim=claim,
+        ),
+        settings=test_settings,
+        clock=test_clock,
+    )
+
+    for values, constraint in (
+        (
+            {
+                "status": ReviewStatus.ASSIGNED,
+                "assigned_astrologer_id": owner.id,
+                "assigned_at": test_clock.now(),
+            },
+            "ck_review_items_no_self_assignment",
+        ),
+        (
+            {"status": ReviewStatus.ASSIGNED, "assigned_at": test_clock.now()},
+            "ck_review_items_state_invariants",
+        ),
+        (
+            {"evidence_payload": None},
+            "ck_review_items_evidence_purge_pair",
+        ),
+        (
+            {"consent_withdrawn_at": test_clock.now()},
+            "ck_review_items_consent_withdrawal",
+        ),
+    ):
+        with pytest.raises(IntegrityError) as error, db_session.begin_nested():
+            db_session.execute(
+                update(ReviewItem).where(ReviewItem.id == submitted.review_id).values(**values)
+            )
+        assert isinstance(error.value.orig, CheckViolation)
+        assert error.value.orig.diag.constraint_name == constraint
+
+    claimed = claim_review(
+        db_session, review_id=submitted.review_id, astrologer_id=astro.id, clock=test_clock
+    )
+    record_review_decision(
+        db_session,
+        review_id=submitted.review_id,
+        astrologer_id=astro.id,
+        decision_input=ReviewDecisionInput(
+            decision=ReviewDecisionType.VERIFIED,
+            expected_evidence_sha256=claimed.evidence_sha256,
+            reason_code=ReviewReasonCode.ACCURATE_TRADITIONAL,
+        ),
+        clock=test_clock,
+    )
+
+    with pytest.raises(IntegrityError) as dup_error, db_session.begin_nested():
+        db_session.add(
+            ReviewDecision(
+                review_item_id=submitted.review_id,
+                reviewer_id=astro.id,
+                decision=ReviewDecisionType.REJECTED,
+                reason_code=ReviewReasonCode.WRONG_RULE,
+                reviewer_note="Duplicate conflict",
+                evidence_schema_version=1,
+                evidence_sha256=claimed.evidence_sha256,
+                decided_at=test_clock.now(),
+            )
+        )
+        db_session.flush()
+    assert isinstance(dup_error.value.orig, UniqueViolation)
+    assert dup_error.value.orig.diag.constraint_name == "uq_review_decisions_item"
+
+    with pytest.raises(IntegrityError) as redact_error, db_session.begin_nested():
+        db_session.execute(
+            update(ReviewDecision)
+            .where(ReviewDecision.review_item_id == submitted.review_id)
+            .values(notes_redacted_at=test_clock.now(), reviewer_note="Should be null")
+        )
+    assert isinstance(redact_error.value.orig, CheckViolation)
+    assert redact_error.value.orig.diag.constraint_name == (
+        "ck_review_decisions_rationale_and_redaction"
+    )
+
+
+def test_postgres_concurrent_review_claims_and_decisions(
+    migrated_engine: Engine,
+    db_session: Session,
+    test_clock: FrozenClock,
+    test_settings: Settings,
+    user_factory: Any,
+) -> None:
+    owner = user_factory(email="pg-race-owner@example.com")
+    astro_one = user_factory(
+        email="pg-race-astro1@example.com",
+        role=UserRole.ASTROLOGER,
+        astrologer_status=AstrologerStatus.APPROVED,
+    )
+    astro_two = user_factory(
+        email="pg-race-astro2@example.com",
+        role=UserRole.ASTROLOGER,
+        astrologer_status=AstrologerStatus.APPROVED,
+    )
+    _, snap_id, claim = _seed_synthetic_review_snapshot(
+        db_session, owner_id=owner.id, clock=test_clock, settings=test_settings
+    )
+    submitted = submit_review(
+        db_session,
+        submitter_id=owner.id,
+        request=ReviewSubmissionRequest(
+            consent_granted=True,
+            submission_reason=ReviewSubmissionReason.USER_FLAGGED,
+            snapshot_id=snap_id,
+            claim=claim,
+        ),
+        settings=test_settings,
+        clock=test_clock,
+    )
+    review_id = submitted.review_id
+
+    def hold_claim_one(db: Session) -> None:
+        lock_user(db, astro_one.id)
+        db.execute(select(ReviewItem.id).where(ReviewItem.id == review_id).with_for_update())
+
+    def loser_claim(db: Session) -> None:
+        with pytest.raises(ReviewStateConflictError):
+            claim_review(db, review_id=review_id, astrologer_id=astro_two.id, clock=test_clock)
+
+    claimed = _run_blocked_race(
+        migrated_engine,
+        hold_claim_one,
+        lambda db: claim_review(
+            db, review_id=review_id, astrologer_id=astro_one.id, clock=test_clock
+        ),
+        loser_claim,
+    )
+    assert claimed.status == ReviewStatus.ASSIGNED
+
+    decision_payload = ReviewDecisionInput(
+        decision=ReviewDecisionType.VERIFIED,
+        expected_evidence_sha256=claimed.evidence_sha256,
+        reason_code=ReviewReasonCode.ACCURATE_TRADITIONAL,
+    )
+
+    def loser_decision(db: Session) -> None:
+        with pytest.raises(ReviewStateConflictError):
+            record_review_decision(
+                db,
+                review_id=review_id,
+                astrologer_id=astro_one.id,
+                decision_input=decision_payload,
+                clock=test_clock,
+            )
+
+    decided = _run_blocked_race(
+        migrated_engine,
+        lambda db: lock_user(db, astro_one.id),
+        lambda db: record_review_decision(
+            db,
+            review_id=review_id,
+            astrologer_id=astro_one.id,
+            decision_input=decision_payload,
+            clock=test_clock,
+        ),
+        loser_decision,
+    )
+    assert decided.status == ReviewStatus.VERIFIED
+
+    with Session(migrated_engine) as db:
+        decisions = db.scalars(
+            select(ReviewDecision).where(ReviewDecision.review_item_id == review_id)
+        ).all()
+        assert len(decisions) == 1
+        assert decisions[0].reviewer_id == astro_one.id
+        assert get_chat_passage_approvals() == frozenset()
+
+
+def test_postgres_suspension_and_deactivation_race_with_review_operations(
+    migrated_engine: Engine,
+    db_session: Session,
+    test_clock: FrozenClock,
+    test_settings: Settings,
+    user_factory: Any,
+) -> None:
+    admin_id = user_factory(email="pg-rev-admin@example.com", role=UserRole.ADMIN).id
+    owner_id = user_factory(email="pg-rev-owner@example.com").id
+    astro_one_id = user_factory(
+        email="pg-rev-astro1@example.com",
+        role=UserRole.ASTROLOGER,
+        astrologer_status=AstrologerStatus.APPROVED,
+    ).id
+    astro_two_id = user_factory(
+        email="pg-rev-astro2@example.com",
+        role=UserRole.ASTROLOGER,
+        astrologer_status=AstrologerStatus.APPROVED,
+    ).id
+
+    _, snap_id, claim = _seed_synthetic_review_snapshot(
+        db_session, owner_id=owner_id, clock=test_clock, settings=test_settings
+    )
+    review_one = submit_review(
+        db_session,
+        submitter_id=owner_id,
+        request=ReviewSubmissionRequest(
+            consent_granted=True,
+            submission_reason=ReviewSubmissionReason.USER_REQUESTED,
+            snapshot_id=snap_id,
+            claim=claim,
+        ),
+        settings=test_settings,
+        clock=test_clock,
+    )
+
+    # 1. Suspension blocks competing claim_review on users row lock.
+    def blocked_claim(db: Session) -> None:
+        with pytest.raises(ReviewAuthorizationError, match="approval status"):
+            claim_review(
+                db, review_id=review_one.review_id, astrologer_id=astro_one_id, clock=test_clock
+            )
+
+    _run_blocked_race(
+        migrated_engine,
+        lambda db: lock_user(db, astro_one_id),
+        lambda db: astrologer_service.suspend_astrologer(
+            db, user_id=astro_one_id, admin_id=admin_id, clock=test_clock
+        ),
+        blocked_claim,
+    )
+
+    # 2. Deactivation releases active assignment and blocks competing decision.
+    claimed_two = claim_review(
+        db_session,
+        review_id=review_one.review_id,
+        astrologer_id=astro_two_id,
+        clock=test_clock,
+    )
+
+    def blocked_decision(db: Session) -> None:
+        with pytest.raises(ReviewAuthorizationError, match="Active user account required"):
+            record_review_decision(
+                db,
+                review_id=review_one.review_id,
+                astrologer_id=astro_two_id,
+                decision_input=ReviewDecisionInput(
+                    decision=ReviewDecisionType.VERIFIED,
+                    expected_evidence_sha256=claimed_two.evidence_sha256,
+                ),
+                clock=test_clock,
+            )
+
+    _run_blocked_race(
+        migrated_engine,
+        lambda db: lock_user(db, astro_two_id),
+        lambda db: user_service.deactivate_user(
+            db, target_user_id=astro_two_id, actor_user_id=admin_id, clock=test_clock
+        ),
+        blocked_decision,
+    )
+    with Session(migrated_engine) as db:
+        item = db.get(ReviewItem, review_one.review_id)
+        assert item is not None
+        assert item.status == ReviewStatus.SUBMITTED
+        assert item.assigned_astrologer_id is None
+
+
+def test_postgres_review_cancellation_profile_deletion_and_consent_redaction(
+    migrated_engine: Engine,
+    db_session: Session,
+    test_clock: FrozenClock,
+    test_settings: Settings,
+    user_factory: Any,
+) -> None:
+    owner_id = user_factory(email="pg-cancel-owner@example.com").id
+    astro_id = user_factory(
+        email="pg-cancel-astro@example.com",
+        role=UserRole.ASTROLOGER,
+        astrologer_status=AstrologerStatus.APPROVED,
+    ).id
+    profile_a, snap_a, claim_a = _seed_synthetic_review_snapshot(
+        db_session, owner_id=owner_id, clock=test_clock, settings=test_settings
+    )
+    profile_b, snap_b, claim_b = _seed_synthetic_review_snapshot(
+        db_session, owner_id=owner_id, clock=test_clock, settings=test_settings
+    )
+
+    # 1. User cancel_review wins against astrologer record_review_decision.
+    r_cancel = submit_review(
+        db_session,
+        submitter_id=owner_id,
+        request=ReviewSubmissionRequest(
+            consent_granted=True,
+            submission_reason=ReviewSubmissionReason.USER_FLAGGED,
+            snapshot_id=snap_a,
+            claim=claim_a,
+        ),
+        settings=test_settings,
+        clock=test_clock,
+    )
+    c_cancel = claim_review(
+        db_session, review_id=r_cancel.review_id, astrologer_id=astro_id, clock=test_clock
+    )
+
+    def blocked_decide(db: Session) -> None:
+        with pytest.raises(ReviewStateConflictError):
+            record_review_decision(
+                db,
+                review_id=r_cancel.review_id,
+                astrologer_id=astro_id,
+                decision_input=ReviewDecisionInput(
+                    decision=ReviewDecisionType.VERIFIED,
+                    expected_evidence_sha256=c_cancel.evidence_sha256,
+                ),
+                clock=test_clock,
+            )
+
+    def hold_cancel(db: Session) -> None:
+        lock_user(db, owner_id)
+        db.execute(
+            select(ReviewItem.id).where(ReviewItem.id == r_cancel.review_id).with_for_update()
+        )
+
+    _run_blocked_race(
+        migrated_engine,
+        hold_cancel,
+        lambda db: cancel_review(
+            db, review_id=r_cancel.review_id, submitter_id=owner_id, clock=test_clock
+        ),
+        blocked_decide,
+    )
+    with Session(migrated_engine) as db:
+        assert (
+            db.scalar(
+                text(
+                    "SELECT evidence_payload IS NULL FROM review_items WHERE id = :rid"
+                ),
+                {"rid": r_cancel.review_id},
+            )
+            is True
+        )
+
+    # 2. Consent withdrawal after decision purges evidence and redacts decision free-text,
+    #    while leaving KnowledgeSource/KnowledgeChunk publication state untouched.
+    pending_source = "pg-review-pub-isolation"
+    with Session(migrated_engine) as import_session:
+        import_manifest(
+            import_session,
+            parse_manifest(canonical_bytes(payload(pending_source))),  # type: ignore[no-untyped-call]
+        )
+    r_decided = submit_review(
+        db_session,
+        submitter_id=owner_id,
+        request=ReviewSubmissionRequest(
+            consent_granted=True,
+            submission_reason=ReviewSubmissionReason.USER_REQUESTED,
+            snapshot_id=snap_a,
+            claim=claim_a,
+        ),
+        settings=test_settings,
+        clock=test_clock,
+    )
+    c_decided = claim_review(
+        db_session, review_id=r_decided.review_id, astrologer_id=astro_id, clock=test_clock
+    )
+    record_review_decision(
+        db_session,
+        review_id=r_decided.review_id,
+        astrologer_id=astro_id,
+        decision_input=ReviewDecisionInput(
+            decision=ReviewDecisionType.CORRECTION_REQUESTED,
+            expected_evidence_sha256=c_decided.evidence_sha256,
+            reason_code=ReviewReasonCode.CONDITIONAL_FRAMING_NEEDED,
+            reviewer_note="Add traditional framing note.",
+            proposed_text="In traditional Jyotish commentary, this placement invites reflection.",
+        ),
+        clock=test_clock,
+    )
+    withdrawn = withdraw_review_consent(
+        db_session, review_id=r_decided.review_id, submitter_id=owner_id, clock=test_clock
+    )
+    assert withdrawn.evidence_purged_at is not None
+    assert withdrawn.decision is not None and withdrawn.decision.notes_redacted_at is not None
+    assert (
+        db_session.scalar(
+            text("SELECT evidence_payload IS NULL FROM review_items WHERE id = :rid"),
+            {"rid": r_decided.review_id},
+        )
+        is True
+    )
+    src_row = db_session.get(KnowledgeSource, (pending_source, 1))
+    assert src_row is not None and src_row.enabled is False
+
+    # 3. delete_profile races cleanly against claim_review and purges review evidence.
+    r_prof = submit_review(
+        db_session,
+        submitter_id=owner_id,
+        request=ReviewSubmissionRequest(
+            consent_granted=True,
+            submission_reason=ReviewSubmissionReason.USER_REQUESTED,
+            snapshot_id=snap_b,
+            claim=claim_b,
+        ),
+        settings=test_settings,
+        clock=test_clock,
+    )
+
+    def blocked_claim_after_delete(db: Session) -> None:
+        with pytest.raises((ReviewStateConflictError, ReviewResourceNotFoundError)):
+            claim_review(db, review_id=r_prof.review_id, astrologer_id=astro_id, clock=test_clock)
+
+    def delete_b(db: Session) -> None:
+        target = db.get(BirthProfile, profile_b)
+        assert target is not None
+        delete_profile(db, profile=target, owner_id=owner_id, clock=test_clock)
+
+    def hold_profile_and_review(db: Session) -> None:
+        db.execute(select(BirthProfile.id).where(BirthProfile.id == profile_b).with_for_update())
+        db.execute(select(ReviewItem.id).where(ReviewItem.id == r_prof.review_id).with_for_update())
+
+    _run_blocked_race(
+        migrated_engine,
+        hold_profile_and_review,
+        delete_b,
+        blocked_claim_after_delete,
+    )
+    with Session(migrated_engine) as db:
+        row = db.get(ReviewItem, r_prof.review_id)
+        assert row is not None and row.status == ReviewStatus.CANCELLED
+        assert row.evidence_payload is None and row.evidence_purged_at is not None
+
+    # 4. Raw SQL snapshot deletion check: ON DELETE SET NULL blocks access,
+    #    though evidence_payload stays until explicit purge.
+    r_raw = submit_review(
+        db_session,
+        submitter_id=owner_id,
+        request=ReviewSubmissionRequest(
+            consent_granted=True,
+            submission_reason=ReviewSubmissionReason.USER_REQUESTED,
+            snapshot_id=snap_a,
+            claim=claim_a,
+        ),
+        settings=test_settings,
+        clock=test_clock,
+    )
+    c_raw = claim_review(
+        db_session, review_id=r_raw.review_id, astrologer_id=astro_id, clock=test_clock
+    )
+    db_session.execute(text("DELETE FROM chart_snapshots WHERE id = :sid"), {"sid": snap_a})
+    db_session.commit()
+    stale = get_review_for_reviewer(db_session, review_id=r_raw.review_id, viewer_id=astro_id)
+    assert stale.evidence_available is False and stale.evidence is None
+    with pytest.raises(ReviewStateConflictError, match="snapshot was deleted"):
+        record_review_decision(
+            db_session,
+            review_id=r_raw.review_id,
+            astrologer_id=astro_id,
+            decision_input=ReviewDecisionInput(
+                decision=ReviewDecisionType.VERIFIED,
+                expected_evidence_sha256=c_raw.evidence_sha256,
+            ),
+            clock=test_clock,
+        )
+    # Clean up profile_a
+    p_a = db_session.get(BirthProfile, profile_a)
+    if p_a is not None:
+        delete_profile(db_session, profile=p_a, owner_id=owner_id, clock=test_clock)

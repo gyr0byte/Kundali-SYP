@@ -16,7 +16,7 @@ from app.db.connection import (  # noqa: E402
     postgres_url,
 )
 
-HEAD = "0007_knowledge_embeddings"
+HEAD = "0008_astrologer_reviews"
 
 
 def inspect_database(engine: Engine) -> tuple[str, str]:
@@ -39,10 +39,19 @@ def inspect_database(engine: Engine) -> tuple[str, str]:
                 "0004_chart_snapshots",
                 "0005_resolved_bs_profiles",
                 "0006_knowledge_corpus",
+                "0007_knowledge_embeddings",
                 HEAD,
             }
             detected = revisions.all()
             revision = detected[0] if len(detected) == 1 and detected[0] in known else "unknown"
+
+        if revision == HEAD and not connection.scalar(
+            text(
+                "SELECT to_regclass('public.review_items') IS NOT NULL "
+                "AND to_regclass('public.review_decisions') IS NOT NULL"
+            )
+        ):
+            revision = f"{HEAD} (incomplete tables)"
 
         installed = connection.scalar(
             text("SELECT EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'vector')")

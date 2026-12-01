@@ -101,12 +101,19 @@ def test_checker_reports_known_statuses(checker: ModuleType) -> None:
 
 
 @pytest.mark.parametrize(
-    ("revision", "reported", "exit_code"),
+    ("revision", "review_tables_ok", "reported", "exit_code"),
     [
-        ("0007_knowledge_embeddings", "0007_knowledge_embeddings", 0),
-        ("0006_knowledge_corpus", "0006_knowledge_corpus", 1),
-        ("0005_resolved_bs_profiles", "0005_resolved_bs_profiles", 1),
-        ("unrecognized_revision", "unknown", 1),
+        ("0008_astrologer_reviews", True, "0008_astrologer_reviews", 0),
+        (
+            "0008_astrologer_reviews",
+            False,
+            "0008_astrologer_reviews (incomplete tables)",
+            1,
+        ),
+        ("0007_knowledge_embeddings", None, "0007_knowledge_embeddings", 1),
+        ("0006_knowledge_corpus", None, "0006_knowledge_corpus", 1),
+        ("0005_resolved_bs_profiles", None, "0005_resolved_bs_profiles", 1),
+        ("unrecognized_revision", None, "unknown", 1),
     ],
 )
 def test_checker_readiness_by_revision(
@@ -114,6 +121,7 @@ def test_checker_readiness_by_revision(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     revision: str,
+    review_tables_ok: bool | None,
     reported: str,
     exit_code: int,
 ) -> None:
@@ -122,7 +130,11 @@ def test_checker_readiness_by_revision(
     engine = MagicMock()
     connection = engine.connect.return_value.__enter__.return_value
     connection.connection.driver_connection.pgconn.ssl_in_use = True
-    connection.scalar.side_effect = [1, True, True, True]
+    scalar_values: list[Any] = [1, True]
+    if review_tables_ok is not None:
+        scalar_values.append(review_tables_ok)
+    scalar_values.extend([True, True])
+    connection.scalar.side_effect = scalar_values
     connection.scalars.return_value.all.return_value = [revision]
     monkeypatch.setattr(checker, "postgres_engine", lambda _: engine)
 

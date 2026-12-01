@@ -8,6 +8,15 @@ from app.db.models.knowledge import KnowledgeChunk, KnowledgeSource
 from app.db.models.password_reset_token import PasswordResetToken
 from app.db.models.profile import BirthProfile, InputCalendar, TimeCertainty
 from app.db.models.refresh_token import RefreshToken
+from app.db.models.review import (
+    ReviewDecision,
+    ReviewDecisionType,
+    ReviewEvidenceScope,
+    ReviewItem,
+    ReviewReasonCode,
+    ReviewStatus,
+    ReviewSubmissionReason,
+)
 from app.db.models.user import User
 
 __all__ = [
@@ -23,6 +32,13 @@ __all__ = [
     "KnowledgeSource",
     "PasswordResetToken",
     "RefreshToken",
+    "ReviewDecision",
+    "ReviewDecisionType",
+    "ReviewEvidenceScope",
+    "ReviewItem",
+    "ReviewReasonCode",
+    "ReviewStatus",
+    "ReviewSubmissionReason",
     "TimeCertainty",
     "User",
 ]

@@ -23,8 +23,14 @@ from app.db.models import (  # noqa: E402, F401
     AuditLog,
     BirthProfile,
     ChartSnapshot,
+    EmbeddingBuild,
+    KnowledgeChunk,
+    KnowledgeChunkVector,
+    KnowledgeSource,
     PasswordResetToken,
     RefreshToken,
+    ReviewDecision,
+    ReviewItem,
     User,
 )
 

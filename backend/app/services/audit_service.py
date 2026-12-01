@@ -44,6 +44,16 @@ FORBIDDEN_METADATA_KEYS: frozenset[str] = frozenset(
         "ciphertext",
         "fernet",
         "_enc",
+        "evidence_payload",
+        "claim_text",
+        "rendered_answer",
+        "passage_text",
+        "reviewer_note",
+        "proposed_text",
+        "question",
+        "birth_utc",
+        "start_utc",
+        "end_utc",
     }
 )
 
@@ -87,6 +97,58 @@ ALLOWED_PROFILE_ACTIONS: frozenset[str] = frozenset(
 _ALLOWED_CALENDARS: frozenset[str] = frozenset({"AD", "BS"})
 _ALLOWED_TIME_CERTAINTIES: frozenset[str] = frozenset({"exact", "approximate", "unknown"})
 _ALLOWED_BS_STATUSES: frozenset[str] = frozenset({"resolved", "awaiting_bs_conversion"})
+
+ALLOWED_REVIEW_AUDIT_KEYS: frozenset[str] = frozenset(
+    {
+        "submission_reason",
+        "evidence_scope",
+        "language",
+        "previous_status",
+        "new_status",
+        "decision",
+        "reason_code",
+        "has_proposed_text",
+        "release_reason",
+        "purge_trigger",
+    }
+)
+ALLOWED_REVIEW_ACTIONS: frozenset[str] = frozenset(
+    {
+        "review:submit",
+        "review:claim",
+        "review:release",
+        "review:decide",
+        "review:cancel",
+        "review:withdraw_consent",
+        "review:purge_evidence",
+    }
+)
+_ALLOWED_REVIEW_REASONS: frozenset[str] = frozenset({"user_flagged", "user_requested"})
+_ALLOWED_REVIEW_SCOPES: frozenset[str] = frozenset({"general", "chart"})
+_ALLOWED_REVIEW_LANGUAGES: frozenset[str] = frozenset({"en", "ne"})
+_ALLOWED_REVIEW_STATUSES: frozenset[str] = frozenset(
+    {"submitted", "assigned", "verified", "correction_requested", "rejected", "cancelled"}
+)
+_ALLOWED_REVIEW_DECISIONS: frozenset[str] = frozenset(
+    {"verified", "correction_requested", "rejected"}
+)
+_ALLOWED_REVIEW_REASON_CODES: frozenset[str] = frozenset(
+    {
+        "accurate_traditional",
+        "conditional_framing_needed",
+        "wrong_rule",
+        "misapplied_fact",
+        "tone_or_safety",
+        "unsupported_claim",
+        "citation_mismatch",
+    }
+)
+_ALLOWED_RELEASE_REASONS: frozenset[str] = frozenset(
+    {"astrologer_unclaimed", "admin_released", "astrologer_suspended", "user_deactivated"}
+)
+_ALLOWED_PURGE_TRIGGERS: frozenset[str] = frozenset(
+    {"user_cancelled", "consent_withdrawn", "profile_deleted", "snapshot_deleted"}
+)
 
 _DROP = object()
 
@@ -184,6 +246,35 @@ def sanitize_profile_metadata(meta: Mapping[str, Any] | None) -> dict[str, Any]:
     return {k: v for k, v in cleaned.items() if k in ALLOWED_PROFILE_AUDIT_KEYS}
 
 
+def sanitize_review_metadata(meta: Mapping[str, Any] | None) -> dict[str, Any]:
+    """Strictly allowlist non-personal lifecycle metadata on review audit records."""
+    if not meta or not isinstance(meta, Mapping):
+        return {}
+
+    cleaned: dict[str, Any] = {}
+    enum_allowlists: tuple[tuple[str, frozenset[str]], ...] = (
+        ("submission_reason", _ALLOWED_REVIEW_REASONS),
+        ("evidence_scope", _ALLOWED_REVIEW_SCOPES),
+        ("language", _ALLOWED_REVIEW_LANGUAGES),
+        ("previous_status", _ALLOWED_REVIEW_STATUSES),
+        ("new_status", _ALLOWED_REVIEW_STATUSES),
+        ("decision", _ALLOWED_REVIEW_DECISIONS),
+        ("reason_code", _ALLOWED_REVIEW_REASON_CODES),
+        ("release_reason", _ALLOWED_RELEASE_REASONS),
+        ("purge_trigger", _ALLOWED_PURGE_TRIGGERS),
+    )
+    for field_name, allowed in enum_allowlists:
+        raw_val = meta.get(field_name)
+        if isinstance(raw_val, str) and str(raw_val) in allowed:
+            cleaned[field_name] = str(raw_val)
+
+    has_proposed = meta.get("has_proposed_text")
+    if type(has_proposed) is bool:
+        cleaned["has_proposed_text"] = has_proposed
+
+    return {k: v for k, v in cleaned.items() if k in ALLOWED_REVIEW_AUDIT_KEYS}
+
+
 def log_action(
     db: Session,
     action: str,
@@ -196,6 +287,8 @@ def log_action(
     """Safely create and persist an audit log entry."""
     if action.startswith("profile:") or target_type == "birth_profile":
         clean_meta = sanitize_metadata(sanitize_profile_metadata(metadata))
+    elif action.startswith("review:") or target_type in ("review_item", "review_decision"):
+        clean_meta = sanitize_metadata(sanitize_review_metadata(metadata))
     else:
         clean_meta = sanitize_metadata(metadata)
     log = AuditLog(
@@ -209,6 +302,29 @@ def log_action(
     db.add(log)
     db.flush()
     return log
+
+
+def log_review_action(
+    db: Session,
+    *,
+    action: str,
+    actor_id: uuid.UUID | None,
+    review_id: uuid.UUID,
+    ip: str | None = None,
+    metadata: Mapping[str, Any] | None = None,
+) -> AuditLog:
+    """Record an allowlisted review lifecycle event without storing private evidence."""
+    if action not in ALLOWED_REVIEW_ACTIONS:
+        raise ValueError("Unsupported review audit action")
+    return log_action(
+        db=db,
+        action=action,
+        actor_id=actor_id,
+        target_type="review_item",
+        target_id=str(review_id),
+        ip=ip,
+        metadata=sanitize_review_metadata(metadata),
+    )
 
 
 def log_profile_action(

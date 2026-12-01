@@ -18,7 +18,7 @@ from app.api.schemas.profile import (
 )
 from app.calc.bikram_sambat import CalendarDateError
 from app.calc.timeconv import TimeConversionError
-from app.core.clock import Clock
+from app.core.clock import Clock, SystemClock
 from app.core.config import Settings
 from app.core.security import (
     DecryptionError,
@@ -31,6 +31,7 @@ from app.core.security import (
 )
 from app.db.models.profile import BirthProfile, InputCalendar, TimeCertainty
 from app.services.audit_service import log_profile_action
+from app.services.review_cleanup import purge_profile_review_evidence
 
 
 class ProfileValidationError(ValueError):
@@ -358,16 +359,25 @@ def delete_profile(
     *,
     profile: BirthProfile,
     owner_id: uuid.UUID,
+    clock: Clock | None = None,
     ip: str | None = None,
 ) -> None:
-    """Hard-delete an owned birth profile and emit an allowlisted audit entry."""
+    """Hard-delete an owned birth profile, purge review evidence, and emit an audit entry."""
     if str(profile.owner_id) != str(owner_id):
         raise PermissionError("Profile ownership mismatch")
 
     profile_id = profile.id
     input_calendar_val = profile.input_calendar.value
     certainty_val = profile.time_certainty.value
+    now = clock.now() if clock is not None else SystemClock().now()
 
+    purge_profile_review_evidence(
+        db,
+        profile_id=profile_id,
+        actor_id=owner_id,
+        now=now,
+        ip=ip,
+    )
     db.delete(profile)
     log_profile_action(
         db,

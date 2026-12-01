@@ -12,6 +12,7 @@ from app.db.models import User
 from app.services.account_locks import lock_administration, lock_user, require_active_admin
 from app.services.audit_service import log_action
 from app.services.auth_service import revoke_all_tokens
+from app.services.review_cleanup import release_active_reviews_for_user
 
 
 def list_users(
@@ -72,8 +73,17 @@ def deactivate_user(
         db.commit()
         return
 
+    now = clock.now()
     target.is_active = False
-    target.updated_at = clock.now()
+    target.updated_at = now
+
+    release_active_reviews_for_user(
+        db,
+        astrologer_id=target.id,
+        actor_id=actor_user_id,
+        now=now,
+        release_reason="user_deactivated",
+    )
 
     # Revoke all active sessions
     revoke_all_tokens(db, target.id, clock)

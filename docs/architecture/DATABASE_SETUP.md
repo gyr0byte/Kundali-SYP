@@ -66,10 +66,10 @@ Only run live commands when explicitly authorized. Verify branch and database in
 
 Exit codes are `0` for ready, `1` for reachable with incomplete schema or extension, `2` for invalid configuration, and `3` for connectivity or inspection failure. The checker needs no JWT or Fernet key.
 
-Readiness requires revision `0007_knowledge_embeddings` and installed pgvector.
+Readiness requires revision `0008_astrologer_reviews`, tables `public.review_items` and `public.review_decisions`, and installed pgvector.
 The checker reports recognized earlier revisions by name. For example,
-`0006_knowledge_corpus` and `0005_resolved_bs_profiles` are recognized and
-return exit code `1`.
+`0007_knowledge_embeddings`, `0006_knowledge_corpus`, and `0005_resolved_bs_profiles`
+are recognized and return exit code `1`.
 
 To apply migrations, run the Alembic command above from `backend` without `--sql`, then rerun the checker. Revision `0003_enable_pgvector` creates the PostgreSQL extension `vector` if absent. Availability and permission to install are separate. Downgrade retains the extension because it may predate the migration or be shared.
 
@@ -116,6 +116,18 @@ GRANT SELECT, INSERT ON TABLE public.chart_snapshots TO kundali_dev_app;
 ```
 
 The existing `birth_profiles` grants cover revision reads, row locks and edits. The development runtime role was verified to have `SELECT` and `INSERT` on `chart_snapshots`, with `UPDATE`, `DELETE` and `TRUNCATE` denied. The foreign key cascades from profile deletion without a separate runtime grant on snapshots. Downgrading `0004` drops all stored snapshots and their facts.
+
+### Review tables migration and grants
+
+Revision `0008_astrologer_reviews` adds `public.review_items` and `public.review_decisions`. The migrator needs `CREATE` on `public` (no new PostgreSQL extensions or sequences are created). After applying the migration from the owning/migrator role, grant the minimum runtime privileges to `kundali_dev_app`:
+
+```sql
+GRANT SELECT, INSERT, UPDATE ON TABLE public.review_items TO kundali_dev_app;
+GRANT SELECT, INSERT ON TABLE public.review_decisions TO kundali_dev_app;
+GRANT UPDATE (reviewer_note, proposed_text, notes_redacted_at) ON TABLE public.review_decisions TO kundali_dev_app;
+```
+
+`DELETE`, `TRUNCATE`, `REFERENCES`, and `TRIGGER` remain denied on both review tables, and `knowledge_sources`, `knowledge_chunks`, `embedding_builds`, and `knowledge_chunk_vectors` remain `SELECT`-only. Native verification passed 6 focused tests against disposable `kundali_test_reviews_retry` (109.08s). Development migration `0008_astrologer_reviews` applied cleanly, `scripts/check_db.py` returned exit code `0` with verified TLS, runtime permission verification for `kundali_dev_app` passed, and backend `GET /health` returned `status: ok`. See [astrologer-review.md](astrologer-review.md#7-native-postgresql-verification--development-grants).
 
 Development migration `0004` applied successfully, the database checker returned exit code 0, and backend startup passed using the existing DPAPI loader. All 48 focused offline tests and all 12 disposable PostgreSQL integration tests passed. The live suite took 88.41 seconds and exited 0, covering concurrent duplicate saves, profile edits and deletions. Ruff lint and formatting, mypy, offline Alembic SQL generation and whitespace checks passed.
 
