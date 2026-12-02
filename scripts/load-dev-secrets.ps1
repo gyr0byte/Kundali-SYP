@@ -74,12 +74,13 @@
         }
         $values.ENVIRONMENT = 'dev'
         $values.KUNDALI_DB_CA_FILE = $ca.FullName
+        $values.CORS_ALLOWED_ORIGINS = '["http://localhost:3000"]'
         foreach ($entry in $values.GetEnumerator()) {
             [Environment]::SetEnvironmentVariable($entry.Key, $entry.Value, 'Process')
         }
     } catch {
         if ($applying) {
-            foreach ($name in @($files.Keys) + @('ENVIRONMENT', 'KUNDALI_DB_CA_FILE')) {
+            foreach ($name in @($files.Keys) + @('ENVIRONMENT', 'KUNDALI_DB_CA_FILE', 'CORS_ALLOWED_ORIGINS')) {
                 [Environment]::SetEnvironmentVariable($name, $null, 'Process')
             }
         }

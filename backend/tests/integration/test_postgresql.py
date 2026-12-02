@@ -1691,3 +1691,47 @@ def test_postgres_review_cancellation_profile_deletion_and_consent_redaction(
     p_a = db_session.get(BirthProfile, profile_a)
     if p_a is not None:
         delete_profile(db_session, profile=p_a, owner_id=owner_id, clock=test_clock)
+
+
+def test_postgres_review_submit_serializes_with_profile_deletion_without_snapshot_lock(
+    migrated_engine: Engine,
+    db_session: Session,
+    test_clock: FrozenClock,
+    test_settings: Settings,
+    user_factory: Any,
+) -> None:
+    owner_id = user_factory(email="pg-submit-del-owner@example.com").id
+    profile_id, snap_id, claim = _seed_synthetic_review_snapshot(
+        db_session, owner_id=owner_id, clock=test_clock, settings=test_settings
+    )
+
+    def delete_owned_profile(db: Session) -> None:
+        target = db.get(BirthProfile, profile_id)
+        assert target is not None
+        delete_profile(db, profile=target, owner_id=owner_id, clock=test_clock)
+
+    def blocked_submit(db: Session) -> None:
+        with pytest.raises(ReviewResourceNotFoundError, match="Chart snapshot not found"):
+            submit_review(
+                db,
+                submitter_id=owner_id,
+                request=ReviewSubmissionRequest(
+                    consent_granted=True,
+                    submission_reason=ReviewSubmissionReason.USER_REQUESTED,
+                    snapshot_id=snap_id,
+                    claim=claim,
+                ),
+                settings=test_settings,
+                clock=test_clock,
+            )
+
+    _run_blocked_race(
+        migrated_engine,
+        lambda db: db.execute(
+            select(BirthProfile.id).where(BirthProfile.id == profile_id).with_for_update()
+        ),
+        delete_owned_profile,
+        blocked_submit,
+    )
+    with Session(migrated_engine) as db:
+        assert db.scalar(select(ReviewItem.id).where(ReviewItem.submitter_id == owner_id)) is None

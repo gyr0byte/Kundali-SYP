@@ -22,6 +22,7 @@ from alembic.migration import MigrationContext
 from alembic.operations import Operations
 from pydantic import ValidationError
 from sqlalchemy import create_engine, delete, event, inspect, select, update
+from sqlalchemy.dialects import postgresql
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -78,6 +79,7 @@ from app.services.review_service import (
     ReviewResourceNotFoundError,
     ReviewStateConflictError,
     ReviewSubmissionRequest,
+    _owned_snapshot_profile_lock_query,
     admin_release_review,
     cancel_review,
     claim_review,
@@ -471,8 +473,8 @@ def test_valid_review_lifecycle_outcomes_and_privacy_minimisation(
     ):
         assert forbidden not in queue_json
 
-    # Unassigned astrologer cannot inspect derived evidence prior to claiming.
-    with pytest.raises(ReviewAuthorizationError, match="Claim the review item"):
+    # Unassigned astrologer receives uniform not-found prior to claiming.
+    with pytest.raises(ReviewResourceNotFoundError, match="Review item not found"):
         get_review_for_reviewer(
             db_session, review_id=submitted.review_id, viewer_id=astro_one.id
         )
@@ -905,7 +907,7 @@ def test_authorization_self_review_unapproved_and_suspended_astrologer_controls(
     )
     astro_queue, _ = list_review_queue(db_session, viewer_id=approved_astro.id)
     assert all(q.review_id != self_item.review_id for q in astro_queue)
-    with pytest.raises(ReviewAuthorizationError, match="own review submissions"):
+    with pytest.raises(ReviewResourceNotFoundError, match="Review item not found"):
         claim_review(
             db_session,
             review_id=self_item.review_id,
@@ -913,7 +915,7 @@ def test_authorization_self_review_unapproved_and_suspended_astrologer_controls(
             clock=test_clock,
         )
 
-    # Duplicate claim and wrong-assignee decision blocked.
+    # Duplicate claim -> 409 conflict; wrong-assignee release/decision hidden as not-found (404).
     claimed = claim_review(
         db_session,
         review_id=item.review_id,
@@ -927,7 +929,7 @@ def test_authorization_self_review_unapproved_and_suspended_astrologer_controls(
             astrologer_id=second_astro.id,
             clock=test_clock,
         )
-    with pytest.raises(ReviewAuthorizationError, match="not assigned"):
+    with pytest.raises(ReviewResourceNotFoundError, match="Review item not found"):
         record_review_decision(
             db_session,
             review_id=item.review_id,
@@ -1437,4 +1439,87 @@ def test_historical_decision_traceability_survives_suspension_and_account_deleti
     assert admin_trace.decision is not None
     assert admin_trace.decision.evidence_sha256 == claimed.evidence_sha256
     assert admin_trace.decision.decided_by_viewer is False
+
+
+def test_snapshot_lock_sql_targets_birth_profile_only_and_handles_disappearance(
+    db_session: Session,
+    test_clock: FrozenClock,
+    test_settings: Settings,
+    user_factory: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    compiled = str(
+        _owned_snapshot_profile_lock_query(uuid.uuid4(), uuid.uuid4()).compile(
+            dialect=postgresql.dialect()
+        )
+    )
+    assert "FOR NO KEY UPDATE OF birth_profiles" in compiled
+    assert "OF chart_snapshots" not in compiled
+    assert "FOR KEY SHARE" not in compiled
+
+    owner = user_factory(email="disappear-owner@example.com")
+    _, snap_id, natal = _create_synthetic_snapshot(
+        db_session, owner_id=owner.id, clock=test_clock, settings=test_settings
+    )
+    assert natal is not None
+
+    real_flush = db_session.flush
+
+    # 1. Unrelated IntegrityError (e.g. CHECK constraint) must NOT be swallowed into 404.
+    def simulate_unrelated_check_error() -> None:
+        if any(isinstance(obj, ReviewItem) for obj in db_session.new):
+            raise IntegrityError(
+                "INSERT INTO review_items",
+                {},
+                Exception("CHECK constraint failed: ck_review_items_status"),
+            )
+        real_flush()
+
+    monkeypatch.setattr(db_session, "flush", simulate_unrelated_check_error)
+    try:
+        with pytest.raises(IntegrityError):
+            submit_review(
+                db_session,
+                submitter_id=owner.id,
+                request=ReviewSubmissionRequest(
+                    consent_granted=True,
+                    submission_reason=ReviewSubmissionReason.USER_REQUESTED,
+                    snapshot_id=snap_id,
+                    claim=_moon_placement_claim(natal),
+                ),
+                settings=test_settings,
+                clock=test_clock,
+            )
+    finally:
+        monkeypatch.setattr(db_session, "flush", real_flush)
+
+    # 2. Genuine snapshot FK loss after snapshot disappearance maps to ReviewResourceNotFoundError.
+    def simulate_snapshot_fk_loss() -> None:
+        if any(isinstance(obj, ReviewItem) for obj in db_session.new):
+            with db_session.get_bind().begin() as conn:
+                conn.execute(delete(ChartSnapshot).where(ChartSnapshot.id == snap_id))
+            raise IntegrityError(
+                "INSERT INTO review_items",
+                {},
+                Exception("FOREIGN KEY constraint failed"),
+            )
+        real_flush()
+
+    monkeypatch.setattr(db_session, "flush", simulate_snapshot_fk_loss)
+    try:
+        with pytest.raises(ReviewResourceNotFoundError, match="Chart snapshot not found"):
+            submit_review(
+                db_session,
+                submitter_id=owner.id,
+                request=ReviewSubmissionRequest(
+                    consent_granted=True,
+                    submission_reason=ReviewSubmissionReason.USER_REQUESTED,
+                    snapshot_id=snap_id,
+                    claim=_moon_placement_claim(natal),
+                ),
+                settings=test_settings,
+                clock=test_clock,
+            )
+    finally:
+        monkeypatch.setattr(db_session, "flush", real_flush)
 

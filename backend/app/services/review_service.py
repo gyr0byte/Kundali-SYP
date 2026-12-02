@@ -13,7 +13,7 @@ from typing import Literal
 from uuid import UUID
 
 from pydantic import TypeAdapter, ValidationError
-from sqlalchemy import ColumnElement, func, select
+from sqlalchemy import ColumnElement, Select, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
@@ -172,20 +172,28 @@ def _require_queue_viewer(db: Session, viewer_id: UUID) -> User:
     raise ReviewAuthorizationError("Approved astrologer or administrator access required")
 
 
-def _lock_owned_snapshot_row(db: Session, snapshot_id: UUID, owner_id: UUID) -> UUID | None:
-    """Lock BirthProfile and ChartSnapshot (Level 4) in ascending hierarchy order."""
-    profile_id = db.scalar(
+def _owned_snapshot_profile_lock_query(
+    snapshot_id: UUID, owner_id: UUID
+) -> Select[UUID]:
+    """Build the Level 4 BirthProfile lock query without locking append-only ChartSnapshot."""
+    return (
         select(BirthProfile.id)
         .join(ChartSnapshot, ChartSnapshot.profile_id == BirthProfile.id)
         .where(ChartSnapshot.id == snapshot_id, BirthProfile.owner_id == owner_id)
-        .with_for_update(key_share=True)
+        .with_for_update(key_share=True, of=BirthProfile)
     )
+
+
+def _lock_owned_snapshot_row(db: Session, snapshot_id: UUID, owner_id: UUID) -> UUID | None:
+    """Lock BirthProfile (Level 4) only, then verify ChartSnapshot with a plain SELECT."""
+    profile_id = db.scalar(_owned_snapshot_profile_lock_query(snapshot_id, owner_id))
     if profile_id is None:
         return None
     return db.scalar(
-        select(ChartSnapshot.id)
-        .where(ChartSnapshot.id == snapshot_id, ChartSnapshot.profile_id == profile_id)
-        .with_for_update(key_share=True)
+        select(ChartSnapshot.id).where(
+            ChartSnapshot.id == snapshot_id,
+            ChartSnapshot.profile_id == profile_id,
+        )
     )
 
 
@@ -193,6 +201,27 @@ def _snapshot_still_exists(db: Session, snapshot_id: UUID | None) -> bool:
     if snapshot_id is None:
         return False
     return db.scalar(select(ChartSnapshot.id).where(ChartSnapshot.id == snapshot_id)) is not None
+
+
+def _is_snapshot_fk_violation(
+    db: Session, exc: IntegrityError, snapshot_id: UUID | None
+) -> bool:
+    """Return True only when IntegrityError is a snapshot_id FK loss after snapshot deletion."""
+    if snapshot_id is None:
+        return False
+    orig = exc.orig
+    sqlstate = getattr(orig, "sqlstate", None)
+    if sqlstate is not None:
+        if sqlstate != "23503":
+            return False
+        diag = getattr(orig, "diag", None)
+        constraint = getattr(diag, "constraint_name", None)
+        if constraint is not None and "snapshot" not in constraint.lower():
+            return False
+        return not _snapshot_still_exists(db, snapshot_id)
+    if "foreign key constraint failed" not in str(orig).lower():
+        return False
+    return not _snapshot_still_exists(db, snapshot_id)
 
 
 def _evidence_digest(evidence: ReviewEvidenceV1) -> str:
@@ -587,7 +616,13 @@ def submit_review(
         updated_at=now,
     )
     db.add(item)
-    db.flush()
+    try:
+        db.flush()
+    except IntegrityError as exc:
+        db.rollback()
+        if _is_snapshot_fk_violation(db, exc, request.snapshot_id):
+            raise ReviewResourceNotFoundError("Chart snapshot not found") from None
+        raise
 
     log_review_action(
         db,
@@ -822,18 +857,14 @@ def get_review_for_reviewer(
         raise ReviewResourceNotFoundError("Review item not found")
 
     if viewer.role != UserRole.ADMIN:
-        if item.submitter_id is not None and item.submitter_id == viewer_id:
-            raise ReviewAuthorizationError(
-                "Astrologers cannot inspect their own review submissions"
-            )
         owns_active = (
             item.status == ReviewStatus.ASSIGNED and item.assigned_astrologer_id == viewer_id
         )
         owns_decision = item.decision is not None and item.decision.reviewer_id == viewer_id
-        if not (owns_active or owns_decision):
-            raise ReviewAuthorizationError(
-                "Claim the review item before inspecting its derived evidence"
-            )
+        if (item.submitter_id is not None and item.submitter_id == viewer_id) or not (
+            owns_active or owns_decision
+        ):
+            raise ReviewResourceNotFoundError("Review item not found")
 
     return _to_reviewer_detail_view(db, item, viewer_id=viewer_id)
 
@@ -864,7 +895,11 @@ def claim_review(
     item = _lock_review_item(db, review_id)
 
     if item.submitter_id is not None and item.submitter_id == astrologer_id:
-        raise ReviewAuthorizationError("Astrologers cannot claim their own review submissions")
+        raise ReviewResourceNotFoundError("Review item not found")
+    if item.status in _DECIDED_STATUSES and (
+        item.decision is None or item.decision.reviewer_id != astrologer_id
+    ):
+        raise ReviewResourceNotFoundError("Review item not found")
     if item.status != ReviewStatus.SUBMITTED:
         raise ReviewStateConflictError(
             f"Review item cannot be claimed from status '{item.status.value}'"
@@ -912,12 +947,18 @@ def unclaim_review(
     _lock_approved_astrologer(db, astrologer_id)
     item = _lock_review_item(db, review_id)
 
+    if item.submitter_id is not None and item.submitter_id == astrologer_id:
+        raise ReviewResourceNotFoundError("Review item not found")
+    if item.status == ReviewStatus.ASSIGNED and item.assigned_astrologer_id != astrologer_id:
+        raise ReviewResourceNotFoundError("Review item not found")
+    if item.status in _DECIDED_STATUSES and (
+        item.decision is None or item.decision.reviewer_id != astrologer_id
+    ):
+        raise ReviewResourceNotFoundError("Review item not found")
     if item.status != ReviewStatus.ASSIGNED:
         raise ReviewStateConflictError(
             f"Review item cannot be released from status '{item.status.value}'"
         )
-    if item.assigned_astrologer_id != astrologer_id:
-        raise ReviewAuthorizationError("Review item is assigned to another astrologer")
 
     now = clock.now().astimezone(UTC)
     item.status = ReviewStatus.SUBMITTED
@@ -1002,15 +1043,19 @@ def record_review_decision(
     item = _lock_review_item(db, review_id)
 
     if item.submitter_id is not None and item.submitter_id == astrologer_id:
-        raise ReviewAuthorizationError("Astrologers cannot decide their own review submissions")
+        raise ReviewResourceNotFoundError("Review item not found")
+    if item.status == ReviewStatus.ASSIGNED and item.assigned_astrologer_id != astrologer_id:
+        raise ReviewResourceNotFoundError("Review item not found")
+    if (item.status in _DECIDED_STATUSES or item.decision is not None) and (
+        item.decision is None or item.decision.reviewer_id != astrologer_id
+    ):
+        raise ReviewResourceNotFoundError("Review item not found")
     if item.status in _DECIDED_STATUSES or item.decision is not None:
         raise ReviewStateConflictError("Review item already has a recorded decision")
     if item.status != ReviewStatus.ASSIGNED:
         raise ReviewStateConflictError(
             f"Cannot record a decision for review in status '{item.status.value}'"
         )
-    if item.assigned_astrologer_id != astrologer_id:
-        raise ReviewAuthorizationError("Review item is not assigned to the calling astrologer")
     if item.consent_withdrawn_at is not None or item.evidence_payload is None:
         raise ReviewStateConflictError("Review consent was withdrawn or evidence was purged")
     if item.evidence_scope == ReviewEvidenceScope.CHART and not _snapshot_still_exists(

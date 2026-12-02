@@ -1,7 +1,7 @@
 # Astrologer Review Architecture and Data Model
 
-**Milestone:** Commit 15.1 (persistence layer and lifecycle services).  
-**Status:** Implemented and verified for SQLAlchemy models, Alembic revision `0008_astrologer_reviews`, privacy-minimised contracts, lifecycle services, suspension/deletion hooks, offline SQLite/DDL tests (55 focused offline tests + 16 DB readiness tests), disposable native PostgreSQL concurrency tests (`kundali_test_reviews_retry`, 6 passed), and development database migration with restricted-role grants and backend `/health` check. HTTP review endpoints and frontend review workspaces remain planned for subsequent milestones.
+**Milestone:** Commits 15.1–15.2 (persistence layer, lifecycle services, and FastAPI HTTP API).
+**Status:** Implemented and verified for SQLAlchemy models, Alembic revision `0008_astrologer_reviews`, privacy-minimised contracts, lifecycle services, suspension/deletion hooks, FastAPI review endpoints (`backend/app/api/v1/reviews.py`), offline unit/API tests, disposable native PostgreSQL concurrency tests (`kundali_test_reviews_retry`, 6 passed), and development database migration with restricted-role grants. Frontend review workspaces remain planned for subsequent milestones.
 
 ---
 
@@ -180,3 +180,30 @@ GRANT UPDATE (reviewer_note, proposed_text, notes_redacted_at) ON TABLE public.r
 - `DELETE`, `TRUNCATE`, `REFERENCES`, `TRIGGER`, and DDL privileges remain denied on both tables.
 - `knowledge_sources`, `knowledge_chunks`, `embedding_builds`, and `knowledge_chunk_vectors` remain `SELECT`-only for `kundali_dev_app`.
 - **Completed development verification:** Development migration `0008_astrologer_reviews` applied cleanly; `scripts/check_db.py` exited `0` with verified TLS, revision `0008_astrologer_reviews`, and installed `pgvector`; runtime permission verification for `kundali_dev_app` passed; and backend `GET /health` returned `status: ok`. See [DATABASE_SETUP.md](DATABASE_SETUP.md#review-tables-migration-and-grants).
+
+---
+
+## 8. HTTP API Inventory (Commit 15.2)
+
+All review routes live in [`backend/app/api/v1/reviews.py`](../../backend/app/api/v1/reviews.py), enforce `Cache-Control: no-store`, bound request bodies to 8,192 bytes (`413` on overflow), bound pagination (`limit` 1..100, `offset` 0..10,000), sanitise `422` validation errors, and return consistent `404` (`Item not found`) for missing or foreign resources:
+
+| Method & path | Caller | Behaviour |
+| :--- | :--- | :--- |
+| `POST /api/v1/reviews` | Active user (`CHAT_USE`) | Submit single server-validated claim with explicit consent (`201` + `Location`). |
+| `GET /api/v1/reviews` | Active user (`CHAT_USE`) | Paginated list of own submissions (`SubmitterReviewListResponse`). |
+| `GET /api/v1/reviews/{review_id}` | Active user (`CHAT_USE`) | Own review detail (`404` if missing/foreign). |
+| `POST /api/v1/reviews/{review_id}/cancel` | Active user (`CHAT_USE`) | Cancel open review and purge evidence (`409` if already decided/cancelled). |
+| `POST /api/v1/reviews/{review_id}/withdraw-consent` | Active user (`CHAT_USE`) | Purge evidence and redact decision notes (`409` if already withdrawn). |
+| `GET /api/v1/review/queue` | Approved astrologer or admin | Paginated privacy-minimised queue summaries (replaces empty stub). |
+| `GET /api/v1/review/{review_id}` | Assigned/historical astrologer or admin | Privacy-minimised side-by-side detail (uniform `404` if missing/unassigned/cancelled/self/foreign-assigned; `403` for role/approval failures). |
+| `POST /api/v1/review/{review_id}/claim` | Approved astrologer only | Claim `submitted` item (`403` for caller role/approval failures, `404` for missing/self/foreign-decided, `409` for active queue conflicts). |
+| `POST /api/v1/review/{review_id}/release` | Assigned approved astrologer | Release active assignment back to `submitted` (`403` for caller role/approval failures, `404` for missing/self/foreign-assigned/foreign-decided). |
+| `POST /api/v1/review/{review_id}/decide` | Assigned approved astrologer | Record single decision (`verified`, `correction_requested`, `rejected`) without publishing knowledge (`403` for caller role/approval failures, `404` for missing/self/foreign-assigned/foreign-decided, `409` for legitimate conflicts). |
+| `GET /api/v1/admin/reviews` | Active admin | Paginated administrative review oversight list. |
+| `GET /api/v1/admin/reviews/{review_id}` | Active admin | Administrative privacy-minimised review detail. |
+| `POST /api/v1/admin/reviews/{review_id}/release` | Active admin | Administratively release an `assigned` item back to `submitted`. |
+
+### Completed Live API & Browser Verification (Commit 15.2)
+- **Restricted-role live API (`kundali_dev_app` at `0008_astrologer_reviews`):** Verified user review submission (without `UPDATE` privileges on `chart_snapshots`), owner listing/retrieval, foreign-user `404` denial, cancellation and pre-/post-decision consent withdrawal, approved-astrologer queue listing, claim/release lifecycle, privacy-minimised evidence access, `verified`/`rejected`/`correction_requested` decisions, conflicting-decision `409` prevention, uniform `404` on inaccessible/missing resources, physical PostgreSQL `evidence_payload IS NULL` purge and decision-note redaction, `Cache-Control: no-store` headers, and unchanged knowledge publication tables (`0` sources, `0` chunks).
+- **Operator admin browser verification:** Confirmed populated audit records load in the admin dashboard after the `AuditLogResponse` alias fix and development CORS loader update, running the backend in factory-only Uvicorn mode (`python -B -m uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000`). Review-specific audit event labels in the admin UI are deferred to Commit 15.3.
+- **Synthetic profile cleanup (`kundali_dev_app`):** Removed all temporary synthetic birth profiles via `delete_profile`, including the previously orphaned profile `558cb177-f0c6-4e3e-aa99-e8e73cf4868c` and its single snapshot (`0` synthetic birth profiles remaining; `knowledge_sources = 0`, `knowledge_chunks = 0`; standing admin and audit history preserved).

@@ -8,6 +8,8 @@ from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
+from pydantic import ValidationError
+from pydantic_settings import SettingsError
 
 from app.api.v1.admin import router as admin_router
 from app.api.v1.astrologer import router as astrologer_router
@@ -17,6 +19,7 @@ from app.api.v1.charts import router as charts_router
 from app.api.v1.chat import CHAT_PATH
 from app.api.v1.chat import router as chat_router
 from app.api.v1.profiles import router as profiles_router
+from app.api.v1.reviews import router as reviews_router
 from app.calc.bikram_sambat import CALENDAR_DATE_ERROR_CODES
 from app.core.config import Settings, get_settings
 from app.core.security import validate_fernet_key
@@ -31,7 +34,18 @@ _PROFILE_INPUT_CODES = CALENDAR_DATE_ERROR_CODES | {
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     """Application factory configuring routers, middleware, and lifespan checks."""
-    app_settings = settings or get_settings()
+    try:
+        app_settings = settings if settings is not None else get_settings()
+    except ValidationError as exc:
+        fields = sorted({str(err["loc"][0]) for err in exc.errors() if err.get("loc")})
+        detail = f" ({', '.join(fields)})" if fields else ""
+        raise RuntimeError(
+            f"Application refused to start: invalid or missing configuration{detail}"
+        ) from None
+    except SettingsError:
+        raise RuntimeError(
+            "Application refused to start: invalid environment configuration format"
+        ) from None
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
@@ -75,6 +89,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api_v1.include_router(profiles_router)
     api_v1.include_router(charts_router)
     api_v1.include_router(chat_router)
+    api_v1.include_router(reviews_router)
     app.include_router(api_v1)
 
     @app.middleware("http")
@@ -84,8 +99,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     ) -> Response:
         response = await call_next(request)
         path = request.url.path
-        if path.rstrip("/") == CHAT_PATH or (
-            path.startswith("/api/v1/charts/") and path.rstrip("/").endswith("/dasha")
+        if (
+            path.rstrip("/") == CHAT_PATH
+            or (path.startswith("/api/v1/charts/") and path.rstrip("/").endswith("/dasha"))
+            or path.startswith(("/api/v1/reviews", "/api/v1/review/", "/api/v1/admin/reviews"))
         ):
             response.headers["Cache-Control"] = "no-store"
         return response
@@ -94,14 +111,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def profile_sanitized_validation_handler(
         request: Request, exc: RequestValidationError
     ) -> Response:
-        """Strip submitted inputs/context from 422 errors on birth-profile routes."""
+        """Strip submitted inputs/context from 422 errors on birth-profile and review routes."""
         if request.url.path.rstrip("/") == CHAT_PATH:
             return JSONResponse(
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 content={"code": "invalid_request", "detail": "Invalid chat request"},
             )
         if request.url.path.startswith(
-            ("/api/v1/profiles", "/api/v1/charts", "/api/v1/birthplaces")
+            (
+                "/api/v1/profiles",
+                "/api/v1/charts",
+                "/api/v1/birthplaces",
+                "/api/v1/reviews",
+                "/api/v1/review/",
+                "/api/v1/admin/reviews",
+            )
         ):
             sanitized_detail = [
                 {
@@ -130,12 +154,3 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {"status": "ok"}
 
     return app
-
-
-# Default app instance (lazily initialized or created if env permits)
-app: FastAPI | None = None
-try:
-    app = create_app()
-except Exception:
-    # Allows importing create_app without requiring active environment variables
-    pass

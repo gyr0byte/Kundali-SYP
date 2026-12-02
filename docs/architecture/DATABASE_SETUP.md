@@ -39,10 +39,10 @@ In a dedicated Windows PowerShell backend shell, run from the repository root:
 ```powershell
 . .\scripts\load-dev-secrets.ps1
 Set-Location .\backend
-.\.venv\Scripts\python.exe -B -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+.\.venv\Scripts\python.exe -B -m uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000
 ```
 
-The loader uses the current Windows account's DPAPI context to open `runtime-db.dpapi`, `jwt-secret.dpapi`, and `encryption-key.dpapi` in `D:\DevSecrets\Kundali`. It uses `D:\DevCache\Certificates\cacert.pem`, selects `ENVIRONMENT=dev`, and rejects DSNs that do not identify the restricted runtime role on a direct Neon hostname. Confirm separately that the stored DSN targets the development branch. On success it replaces the process credentials and clears the known administrator, migration, test, and libpq routing overrides. On validation failure it leaves the existing environment intact. Stop if the loader reports an error. Close the dedicated shell after use because the backend and its children inherit plaintext environment values.
+Use Uvicorn factory mode (`app.main:create_app --factory`) as the sole supported backend startup command. `app.main` does not export a module-level ASGI instance, so offline imports remain credential-independent while startup or configuration failures fail fast with sanitised diagnostics. The loader uses the current Windows account's DPAPI context to open `runtime-db.dpapi`, `jwt-secret.dpapi`, and `encryption-key.dpapi` in `D:\DevSecrets\Kundali`. It uses `D:\DevCache\Certificates\cacert.pem`, selects `ENVIRONMENT=dev`, configures `CORS_ALLOWED_ORIGINS=["http://localhost:3000"]` for local Next.js browser development (leaving the production default `[]` unchanged), and rejects DSNs that do not identify the restricted runtime role on a direct Neon hostname. Confirm separately that the stored DSN targets the development branch. On success it replaces the process credentials and clears the known administrator, migration, test, and libpq routing overrides. On validation failure it leaves the existing environment intact. Stop if the loader reports an error. Close the dedicated shell after use because the backend and its children inherit plaintext environment values.
 
 The DPAPI files are account-bound local copies. Keep a separate secure, recoverable backup of the original stable Fernet key. Replacing it without re-encrypting existing rows makes birth profiles unreadable. Do not use the runtime loader for migration or test credentials.
 

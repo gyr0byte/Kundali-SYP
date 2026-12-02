@@ -48,6 +48,20 @@ def test_settings_cors_allowed_origins_default_is_empty() -> None:
     assert settings.CORS_ALLOWED_ORIGINS == []
 
 
+def test_settings_parses_dev_cors_allowed_origins_from_env(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Development loader JSON origin list parses cleanly into CORS_ALLOWED_ORIGINS."""
+    monkeypatch.setenv("CORS_ALLOWED_ORIGINS", '["http://localhost:3000"]')
+    settings = Settings(
+        ENVIRONMENT="dev",
+        JWT_SECRET="a" * 32,
+        DATABASE_URL="sqlite:///:memory:",
+        ENCRYPTION_KEY=TEST_ENCRYPTION_KEY,
+    )
+    assert settings.CORS_ALLOWED_ORIGINS == ["http://localhost:3000"]
+
+
 def test_settings_requires_database_url() -> None:
     """DATABASE_URL has no default outside test overrides."""
     with pytest.raises(ValidationError):

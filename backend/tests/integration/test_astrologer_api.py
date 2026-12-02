@@ -58,21 +58,23 @@ def test_review_queue_access_permissions(client: TestClient, user_factory: Any) 
         )
         return r.json()["access_token"]  # type: ignore[no-any-return]
 
-    # Admin -> 200, []
+    # Admin -> 200, paginated empty queue
     admin_token = get_token("admin@example.com")
     resp_admin = client.get(
         "/api/v1/review/queue", headers={"Authorization": f"Bearer {admin_token}"}
     )
     assert resp_admin.status_code == 200
-    assert resp_admin.json() == []
+    assert resp_admin.headers.get("cache-control") == "no-store"
+    assert resp_admin.json() == {"items": [], "total": 0, "limit": 20, "offset": 0}
 
-    # Approved Astrologer -> 200, []
+    # Approved Astrologer -> 200, paginated empty queue
     astro_token = get_token("approved@example.com")
     resp_astro = client.get(
         "/api/v1/review/queue", headers={"Authorization": f"Bearer {astro_token}"}
     )
     assert resp_astro.status_code == 200
-    assert resp_astro.json() == []
+    assert resp_astro.headers.get("cache-control") == "no-store"
+    assert resp_astro.json() == {"items": [], "total": 0, "limit": 20, "offset": 0}
 
     # Pending Astrologer -> 403 Forbidden
     pending_token = get_token("pending@example.com")

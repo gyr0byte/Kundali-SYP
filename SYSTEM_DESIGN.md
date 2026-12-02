@@ -12,13 +12,13 @@ This reference describes `main` at `0abc2210f3fde77acbd0b9d62715ccb02d502fe3`. T
 
 | Architecture | API and storage | Access and language |
 | --- | --- | --- |
-| Next.js with an auth BFF, FastAPI with Swiss Ephemeris and local grounded selection, and PostgreSQL with pgvector | **29** mounted backend HTTP operations, including liveness and the protected review queue stub. **13** application tables, with Alembic bookkeeping counted separately. | **3** account roles — user, astrologer and administrator. **2** interface languages — English and Nepali. |
+| Next.js with an auth BFF, FastAPI with Swiss Ephemeris and local grounded selection, and PostgreSQL with pgvector | **41** mounted backend HTTP operations, including liveness and the operational astrologer review API. **13** application tables, with Alembic bookkeeping counted separately. | **3** account roles — user, astrologer and administrator. **2** interface languages — English and Nepali. |
 
 | Capability status | At this baseline |
 | --- | --- |
-| **Implemented** | Private birth profiles, encrypted natal and Moon-only snapshots, Vimshottari Dasha, bilingual grounded facts and abstentions, astrologer applications, admin controls, and offline- and disposable-PostgreSQL-verified astrologer review persistence and lifecycle services. The production passage display-approval registry is empty. |
+| **Implemented** | Private birth profiles, encrypted natal and Moon-only snapshots, Vimshottari Dasha, bilingual grounded facts and abstentions, astrologer applications, admin controls, and astrologer review persistence, lifecycle services, and HTTP API. The production passage display-approval registry is empty. |
 | **Evaluation-only at this baseline** | Hosted Gemini embedding and generation pilots. Optional semantic retrieval and the Vertex embedding adapter sit outside the serving path. |
-| **Planned** | Astrologer review HTTP endpoints, frontend review UI, knowledge publication and withdrawal tooling, transit alerts and account-wide privacy workflows. |
+| **Planned** | Frontend review workspaces, knowledge publication and withdrawal tooling, transit alerts and account-wide privacy workflows. |
 
 ## Contents
 
@@ -184,8 +184,8 @@ Paths in the table use the `/api/v1` prefix unless shown otherwise. A handler ca
 | Birth profiles | `GET /profiles`, `POST /profiles`; `GET`, `PATCH`, `DELETE /profiles/{profile_id}`; `POST /birthplaces/search` | Own records, server-resolved dates and optional gazetteer selection. |
 | Charts and Dasha | `POST /profiles/{profile_id}/chart`; `GET /charts/{snapshot_id}`, `GET /charts/{snapshot_id}/dasha` | Calculation returns a snapshot `Location`. Reads are owner-scoped. Dasha is derived from eligible snapshots. |
 | Assistant | `POST /chat` | One authenticated question, optional snapshot UUID and requested language. A successful request may return an explicit abstention. |
-| Astrologer | `POST /astrologer/apply`; `GET /review/queue` | Signed-in application subject to service checks. Approved astrologers and admins can access the queue stub. |
-| Administration | `GET /admin/users`, `/admin/astrologers`, `/admin/audit`; `POST /admin/users/{user_id}/deactivate`, `/admin/users/{user_id}/reactivate`, `/admin/astrologers/{user_id}/approve`, `/admin/astrologers/{user_id}/suspend` | Administrator only. Lists use server filtering or pagination where supported. Successful mutations return 204. |
+| Astrologer & Reviews | `POST /astrologer/apply`; `POST /reviews`, `GET /reviews`, `GET /reviews/{review_id}`, `POST /reviews/{review_id}/cancel`, `POST /reviews/{review_id}/withdraw-consent`; `GET /review/queue`, `GET /review/{review_id}`, `POST /review/{review_id}/claim`, `POST /review/{review_id}/release`, `POST /review/{review_id}/decide` | User-consented submission, ownership isolation (`404`), privacy-minimised queue and evidence DTOs, live approved-astrologer checks, `no-store` responses, and bounded request bodies (`8 KB`). |
+| Administration | `GET /admin/users`, `/admin/astrologers`, `/admin/audit`, `/admin/reviews`, `/admin/reviews/{review_id}`; `POST /admin/users/{user_id}/deactivate`, `/admin/users/{user_id}/reactivate`, `/admin/astrologers/{user_id}/approve`, `/admin/astrologers/{user_id}/suspend`, `/admin/reviews/{review_id}/release` | Administrator only. Lists use server filtering or pagination where supported. Account/astrologer mutations return `204`; review oversight returns privacy-minimised DTOs (`no-store`). |
 
 </details>
 
@@ -632,7 +632,7 @@ flowchart LR
 Suspension updates the astrologer profile, releases any active `assigned` reviews back to `submitted` in the same transaction, and revokes refresh sessions. The queue checks approved status independently of the account’s role.
 
 > [!NOTE]
-> Review persistence (`review_items`, `review_decisions`) and lifecycle services (`review_service.py`) are implemented and verified offline, against disposable PostgreSQL, and on the migrated development database. HTTP review endpoints (`GET /review/queue` remains a protected empty stub), editorial review UI, knowledge publication/withdrawal tooling and transit alerts are listed in [section 15](#15-known-limitations-and-future-architecture) and [astrologer review architecture](docs/architecture/astrologer-review.md).
+> Review persistence (`review_items`, `review_decisions`), lifecycle services (`review_service.py`), and HTTP review endpoints (`reviews.py`) are implemented and verified offline, against disposable PostgreSQL, and on the migrated development database. Frontend review UI, knowledge publication/withdrawal tooling and transit alerts are listed in [section 15](#15-known-limitations-and-future-architecture) and [astrologer review architecture](docs/architecture/astrologer-review.md).
 
 ## 11 Non-functional requirements
 
@@ -755,12 +755,12 @@ Several documents reflect their original milestone. The [README status table](RE
 | Implemented with data and verification limitations | BS dates are bounded and exclude four disputed periods. Offline birthplace search covers Nepal, and historical timezone data has gaps. Unknown-time enclosures depend on the documented motion bound and numerical margin. Dasha lookup returns a complete one-cycle timeline, with conditional approximate-time results. |
 | Implemented with operational limitations | Snapshot history uses UUIDs without a history picker. Some Nepali answers retain canonical English terms. The approval registry is empty, and the 35 candidate passages remain unpublished. Publication checks use the application layer and draft rows remain readable by the runtime SQL role. Shared rate limits, recovery, delivery and production hosting remain open. |
 | Experimental or evaluation-only | Versioned vectors, optional semantic ranking, Developer API embedding and generation pilots, and the Vertex embedding adapter. No production embedding build is recorded in the development verification. Live Vertex behaviour and real-world multilingual or safety performance remain unverified. |
-| Planned | Astrologer review HTTP endpoints and frontend review workspace; knowledge approval and withdrawal operations, Tier 1 authoring, transit alerts, privacy export and account deletion, and production hardening. Compatibility, divisional charts and Yoga detection remain later features. |
+| Planned | Frontend review workspace; knowledge approval and withdrawal operations, Tier 1 authoring, transit alerts, privacy export and account deletion, and production hardening. Compatibility, divisional charts and Yoga detection remain later features. |
 
 <details>
 <summary>Planned workflow boundaries</summary>
 
-- **Astrologer verification.** Commit 15.1 implements the `review_items` / `review_decisions` schema (`0008_astrologer_reviews`), privacy-minimised `ReviewEvidenceV1` projection, consent/cancellation/erasure lifecycle, lock ordering, offline tests, disposable PostgreSQL concurrency verification, and development migration/grant verification. Mounted HTTP review endpoints and frontend review workspaces remain subsequent milestones. The running `GET /review/queue` endpoint implements access checks and still returns an empty stub. See [astrologer review architecture](docs/architecture/astrologer-review.md).
+- **Astrologer verification.** Commits 15.1–15.2 implement the `review_items` / `review_decisions` schema (`0008_astrologer_reviews`), privacy-minimised `ReviewEvidenceV1` projection, consent/cancellation/erasure lifecycle, lock ordering, FastAPI review endpoints (`/api/v1/reviews*`, `/api/v1/review/*`, `/api/v1/admin/reviews*`), offline tests, disposable PostgreSQL concurrency verification, and development migration/grant verification. Frontend review workspaces remain a subsequent milestone. See [astrologer review architecture](docs/architecture/astrologer-review.md).
 - **Knowledge operations.** Candidate clearance, editorial approval, explicit release enablement and exact-text display approval precede production interpretation. Add publication and withdrawal tooling with traceable controls before opening contributor workflows.
 - **Transit alerts.** The project plan describes deterministic transit and ingress computation followed by a scheduler and delivery path. The repository declares APScheduler, with no operational alert workflow.
 - **Privacy lifecycle.** Profile deletion currently removes its snapshots. Account-wide export, account deletion, auditable retention and recovery are future work.

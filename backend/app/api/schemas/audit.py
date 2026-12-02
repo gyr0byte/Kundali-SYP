@@ -18,7 +18,11 @@ class AuditLogResponse(BaseModel):
     target_type: str | None
     target_id: str | None
     ip: str | None
-    event_metadata: dict[str, Any] = Field(default_factory=dict, alias="metadata")
+    event_metadata: dict[str, Any] = Field(
+        default_factory=dict,
+        validation_alias="event_metadata",
+        serialization_alias="metadata",
+    )
     created_at: datetime
 
 
