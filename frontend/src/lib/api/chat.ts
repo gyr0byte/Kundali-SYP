@@ -14,16 +14,60 @@ const signs = ["Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo", "Libra", "
   "Sagittarius", "Capricorn", "Aquarius", "Pisces"] as const;
 type Planet = typeof planets[number];
 type Sign = typeof signs[number];
-export type ChatOutcome = typeof outcomes[number];
-type ChatTarget =
+export type ChatOutcome = (typeof outcomes)[number];
+export type ChatClaimKind = (typeof kinds)[number];
+export type ChatCertainty = "exact" | "approximate";
+export type GeneralChatTarget =
   | { topic: "planet_general"; planet: Planet }
   | { topic: "sign_general"; sign: Sign }
-  | { topic: "house_general"; house: number }
+  | { topic: "house_general"; house: number };
+export type PlacementChatTarget =
   | { topic: "planet_in_house"; planet: Planet; house: number }
   | { topic: "planet_in_sign"; planet: Planet; sign: Sign }
   | { topic: "nakshatra"; body: Planet; nakshatra: string }
-  | { topic: "pada"; body: Planet; nakshatra: string; pada: number }
-  | { topic: "dasha"; method: "vimshottari-v1"; level: "MD" | "AD" | "PD"; lord: Planet; parent_lord: Planet | null };
+  | { topic: "pada"; body: Planet; nakshatra: string; pada: number };
+export type DashaChatTarget = {
+  topic: "dasha";
+  method: "vimshottari-v1";
+  level: "MD" | "AD" | "PD";
+  lord: Planet;
+  parent_lord: Planet | null;
+};
+export type ChatTarget = GeneralChatTarget | PlacementChatTarget | DashaChatTarget;
+
+export interface ReviewablePlacementClaim {
+  kind: "chart_fact";
+  fact_id: string;
+  target: PlacementChatTarget;
+  certainty: ChatCertainty;
+}
+
+export interface ReviewableActiveDashaClaim {
+  kind: "dasha_fact";
+  fact_id: string;
+  target: DashaChatTarget;
+  period_id: string;
+  evaluated_at: string;
+  certainty: ChatCertainty;
+}
+
+export interface ReviewableGeneralExplanationClaim {
+  kind: "general_explanation";
+  target: GeneralChatTarget;
+  citation_id: string;
+}
+
+export interface ReviewableInterpretationClaim {
+  kind: "interpretation" | "conditional_interpretation";
+  basis: ReviewablePlacementClaim | ReviewableActiveDashaClaim;
+  citation_id: string;
+}
+
+export type ReviewableClaim =
+  | ReviewablePlacementClaim
+  | ReviewableActiveDashaClaim
+  | ReviewableGeneralExplanationClaim
+  | ReviewableInterpretationClaim;
 
 export interface ChatCitation {
   citation_id: string;
@@ -56,6 +100,7 @@ export interface ChatResponse {
   disclaimer: string | null;
   snapshot: { snapshot_id: string; is_current_profile_revision: boolean; time_certainty: TimeCertainty } | null;
   evaluated_at: string | null;
+  reviewable_claim?: ReviewableClaim | null;
 }
 
 export interface ChatRequest {
@@ -71,24 +116,67 @@ const bounded = (value: unknown, limit: number) =>
   typeof value === "string" && value.trim().length > 0 && value.length <= limit;
 const integer = (value: unknown, limit: number) =>
   typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= limit;
-const citationId = (value: unknown) =>
+const citationId = (value: unknown): value is string =>
   typeof value === "string" && /^[a-z0-9][a-z0-9-]{0,79}@[1-9]\d{0,9}\/[a-z0-9][a-z0-9-]{0,79}@[1-9]\d{0,9}$/.test(value);
+const referenceId = (value: unknown): value is string =>
+  typeof value === "string" && value.length >= 1 && value.length <= 256 && /^[A-Za-z0-9_:+.-]+$/.test(value);
+const isoInstant = (value: unknown): value is string =>
+  typeof value === "string" && value.length <= 40 && /(?:Z|[+-]\d\d:\d\d)$/.test(value) &&
+  Number.isFinite(Date.parse(value));
 
-function isTarget(value: unknown): boolean {
+export function isGeneralChatTarget(value: unknown): value is GeneralChatTarget {
   if (!isRecord(value)) return false;
   switch (value.topic) {
     case "planet_general": return member(value.planet, planets);
     case "sign_general": return member(value.sign, signs);
     case "house_general": return integer(value.house, 12);
+    default: return false;
+  }
+}
+
+export function isPlacementChatTarget(value: unknown): value is PlacementChatTarget {
+  if (!isRecord(value)) return false;
+  switch (value.topic) {
     case "planet_in_house": return member(value.planet, planets) && integer(value.house, 12);
     case "planet_in_sign": return member(value.planet, planets) && member(value.sign, signs);
     case "nakshatra":
     case "pada": return member(value.body, planets) && bounded(value.nakshatra, 250) &&
       (value.topic === "nakshatra" || integer(value.pada, 4));
-    case "dasha": return value.method === "vimshottari-v1" && member(value.level, ["MD", "AD", "PD"]) &&
-      member(value.lord, planets) && (value.parent_lord === null || member(value.parent_lord, planets));
     default: return false;
   }
+}
+
+export function isDashaChatTarget(value: unknown): value is DashaChatTarget {
+  return isRecord(value) && value.topic === "dasha" && value.method === "vimshottari-v1" &&
+    member(value.level, ["MD", "AD", "PD"]) && member(value.lord, planets) &&
+    (value.parent_lord === null || member(value.parent_lord, planets));
+}
+
+export function isChatTarget(value: unknown): value is ChatTarget {
+  return isGeneralChatTarget(value) || isPlacementChatTarget(value) || isDashaChatTarget(value);
+}
+
+function isFactClaim(value: unknown): value is ReviewablePlacementClaim | ReviewableActiveDashaClaim {
+  if (!isRecord(value) || !member(value.certainty, ["exact", "approximate"]) || !referenceId(value.fact_id)) {
+    return false;
+  }
+  if (value.kind === "chart_fact") return isPlacementChatTarget(value.target);
+  if (value.kind === "dasha_fact") {
+    return isDashaChatTarget(value.target) && referenceId(value.period_id) && isoInstant(value.evaluated_at);
+  }
+  return false;
+}
+
+export function isReviewableClaim(value: unknown): value is ReviewableClaim {
+  if (!isRecord(value)) return false;
+  if (value.kind === "chart_fact" || value.kind === "dasha_fact") return isFactClaim(value);
+  if (value.kind === "general_explanation") {
+    return isGeneralChatTarget(value.target) && citationId(value.citation_id);
+  }
+  if (value.kind === "interpretation" || value.kind === "conditional_interpretation") {
+    return isFactClaim(value.basis) && citationId(value.citation_id);
+  }
+  return false;
 }
 
 function isCitation(value: unknown): value is ChatCitation {
@@ -107,13 +195,17 @@ function isResponse(value: unknown, request: ChatRequest): value is ChatResponse
     value.snapshot.snapshot_id !== request.snapshot_id ||
     typeof value.snapshot.is_current_profile_revision !== "boolean" ||
     !member(value.snapshot.time_certainty, ["exact", "approximate", "unknown"]))) return false;
-  if (value.evaluated_at !== null && (typeof value.evaluated_at !== "string" ||
-    value.evaluated_at.length > 40 || !/(?:Z|[+-]\d\d:\d\d)$/.test(value.evaluated_at) ||
-    !Number.isFinite(Date.parse(value.evaluated_at)))) return false;
-  if (value.outcome !== "answered") return value.claims.length === 0 && value.citations.length === 0;
+  if (value.evaluated_at !== null && !isoInstant(value.evaluated_at)) return false;
+  if (value.outcome !== "answered") {
+    return value.claims.length === 0 && value.citations.length === 0 &&
+      (value.reviewable_claim === undefined || value.reviewable_claim === null);
+  }
   const claim: unknown = value.claims[0];
   if (value.claims.length !== 1 || !isRecord(claim) || !member(claim.kind, kinds) ||
-    !isTarget(claim.target) || !bounded(claim.text, 400) || typeof claim.conditional !== "boolean") return false;
+    !isChatTarget(claim.target) || !bounded(claim.text, 400) || typeof claim.conditional !== "boolean") return false;
+  if (value.reviewable_claim !== undefined && value.reviewable_claim !== null) {
+    if (!isReviewableClaim(value.reviewable_claim) || value.reviewable_claim.kind !== claim.kind) return false;
+  }
   const knowledge = claim.kind === "general_explanation" || claim.kind === "interpretation" ||
     claim.kind === "conditional_interpretation";
   return knowledge

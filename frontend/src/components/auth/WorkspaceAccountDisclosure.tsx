@@ -57,7 +57,7 @@ export function WorkspaceAccountDisclosure({ locale, label, onFeedback }: {
         close();
       }
     }}>
-      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded border border-white/35 px-2.5 text-xs font-semibold hover:bg-white/10 [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded border border-white/35 px-2 text-xs font-semibold hover:bg-white/10 sm:gap-2 sm:px-2.5 [&::-webkit-details-marker]:hidden">
         {label}<span aria-hidden="true">⌄</span>
       </summary>
       <div className="absolute top-full right-0 z-30 mt-2 hidden w-[min(19rem,calc(100vw-1.5rem))] rounded border border-[var(--kundali-border)] bg-white p-2 text-[var(--kundali-ink)] shadow-lg group-open/account:block">

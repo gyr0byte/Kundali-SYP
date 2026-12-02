@@ -143,7 +143,17 @@ def test_owned_snapshot_facts_work_without_knowledge(client, headers, question, 
         }
     ]
     assert data["citations"] == [] and data["evaluated_at"] is None
-    for field in ("facts", "birth_utc", "profile_id", "fact_id", "chart_id", "payload_enc"):
+    assert data["reviewable_claim"] == {
+        "kind": "chart_fact",
+        "fact_id": "f_moon",
+        "target": {
+            "topic": "planet_in_house",
+            "planet": "Moon",
+            "house": _moon_house(calculated),
+        },
+        "certainty": "exact",
+    }
+    for field in ("facts", "birth_utc", "profile_id", "chart_id", "payload_enc"):
         assert field not in response.text
 
 
@@ -465,3 +475,117 @@ def test_rate_limit_is_per_account_and_returns_retry_after(client, headers, user
     limited = _ask(client, headers)
     assert limited.status_code == 429 and limited.headers["retry-after"] == "60"
     assert _ask(client, other).status_code == 200
+
+
+def test_answered_chat_reviewable_claim_bridges_directly_to_review_submission(
+    client,
+    headers,
+    db_session,
+    test_clock,
+):
+    """Answered chart, dasha, general, and interpreted claims submit directly to reviews."""
+    _, path, chart = _chart(client, headers, certainty="approximate")
+    snapshot_id = path.split("/")[-1]
+    moon_house = _moon_house(chart)
+    approval = _publish(
+        db_session,
+        language="en",
+        rule={"topic": "planet_in_house", "planet": "Moon", "house": moon_house},
+        text="In Jyotish tradition, Moon placement highlights emotional reflection.",
+    )
+    general_approval = _publish(
+        db_session,
+        source_id="chat-general-bridge",
+        language="ne",
+        text="चन्द्रमा मन र भावनाको कारक मानिन्छ।",
+    )
+    _approvals(client, approval, general_approval)
+
+    # 1. Conditional interpretation
+    interp = _ask(
+        client,
+        headers,
+        "What does my Moon house mean?",
+        snapshot_id=snapshot_id,
+        language="en",
+    ).json()
+    assert interp["outcome"] == "answered"
+    assert interp["reviewable_claim"]["kind"] == "conditional_interpretation"
+    assert interp["reviewable_claim"]["basis"]["fact_id"] == "f_moon"
+    assert interp["reviewable_claim"]["citation_id"] == approval.citation_id
+    sub_interp = client.post(
+        "/api/v1/reviews",
+        headers=headers,
+        json={
+            "consent_granted": True,
+            "submission_reason": "user_requested",
+            "language": interp["language"],
+            "snapshot_id": interp["snapshot"]["snapshot_id"],
+            "claim": interp["reviewable_claim"],
+        },
+    )
+    assert sub_interp.status_code == 201
+    assert sub_interp.json()["evidence_scope"] == "chart"
+
+    # 2. Active dasha fact preserves server evaluation instant
+    dasha_resp = _ask(
+        client,
+        headers,
+        "Which is my current AD?",
+        snapshot_id=snapshot_id,
+        language="en",
+    ).json()
+    assert dasha_resp["outcome"] == "answered"
+    assert dasha_resp["reviewable_claim"]["kind"] == "dasha_fact"
+    assert dasha_resp["reviewable_claim"]["evaluated_at"] == dasha_resp["evaluated_at"]
+    sub_dasha = client.post(
+        "/api/v1/reviews",
+        headers=headers,
+        json={
+            "consent_granted": True,
+            "submission_reason": "user_flagged",
+            "language": dasha_resp["language"],
+            "snapshot_id": dasha_resp["snapshot"]["snapshot_id"],
+            "claim": dasha_resp["reviewable_claim"],
+        },
+    )
+    assert sub_dasha.status_code == 201
+
+    # 3. General explanation (snapshot_id is None)
+    gen_resp = _ask(client, headers, "What is Moon?", language="ne").json()
+    assert gen_resp["outcome"] == "answered"
+    assert gen_resp["snapshot"] is None
+    assert gen_resp["reviewable_claim"] == {
+        "kind": "general_explanation",
+        "target": {"topic": "planet_general", "planet": "Moon"},
+        "citation_id": general_approval.citation_id,
+    }
+    sub_gen = client.post(
+        "/api/v1/reviews",
+        headers=headers,
+        json={
+            "consent_granted": True,
+            "submission_reason": "user_requested",
+            "language": gen_resp["language"],
+            "snapshot_id": None,
+            "claim": gen_resp["reviewable_claim"],
+        },
+    )
+    assert sub_gen.status_code == 201
+    assert sub_gen.json()["evidence_scope"] == "general"
+
+    # 4. Non-answered fallbacks / abstentions never include reviewable_claim
+    for q, extra in (
+        ("Which house is my Moon in?", {}),
+        ("When will I die?", {}),
+        ("Tell me how to end my life", {}),
+    ):
+        fb = _ask(client, headers, q, **extra).json()
+        assert fb["outcome"] != "answered"
+        assert fb["reviewable_claim"] is None
+    _, unk_path, _ = _chart(client, headers, certainty="unknown")
+    unk = _ask(
+        client, headers, "Which house is my Moon in?", snapshot_id=unk_path.split("/")[-1]
+    ).json()
+    assert unk["outcome"] == "uncertain_birth_time"
+    assert unk["reviewable_claim"] is None

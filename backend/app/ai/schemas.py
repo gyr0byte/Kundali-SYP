@@ -91,6 +91,10 @@ Claim = Annotated[
     PlacementClaim | ActiveDashaClaim | GeneralExplanation | Interpretation | Abstention,
     Field(discriminator="kind"),
 ]
+ReviewableClaim = Annotated[
+    PlacementClaim | ActiveDashaClaim | GeneralExplanation | Interpretation,
+    Field(discriminator="kind"),
+]
 
 
 class Reading(Record):

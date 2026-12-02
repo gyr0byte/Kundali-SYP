@@ -9,6 +9,8 @@ export default function UserLayout({ children }: { children: ReactNode }) {
       <UserChartWorkspace
         messagesByLocale={{ en: en.userWorkspace, ne: ne.userWorkspace }}
         chatMessagesByLocale={{ en: en.groundedChat, ne: ne.groundedChat }}
+        reviewMessagesByLocale={{ en: en.userReviews, ne: ne.userReviews }}
+        reviewCommonByLocale={{ en: en.reviewCommon, ne: ne.reviewCommon }}
       />
       {children}
     </>

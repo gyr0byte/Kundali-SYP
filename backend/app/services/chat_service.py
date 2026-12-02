@@ -25,7 +25,7 @@ from app.ai.rendering import (
     fallback_text,
     passage_approval,
 )
-from app.ai.schemas import Locale
+from app.ai.schemas import Abstention, Locale
 from app.ai.validator import GroundingEvidence
 from app.api.schemas.chart import ChartSnapshotResponse
 from app.api.schemas.chat import (
@@ -199,7 +199,10 @@ def respond_to_chat(
         )
     if result.fallback is not None:
         return chat_fallback(language, result.fallback, context)
-    if len(result.claims) != 1:
+    if len(result.claims) != 1 or len(result.validated_claims) != 1:
+        return chat_fallback(language, FallbackCode.GROUNDING_FAILED, context)
+    validated_claim = result.validated_claims[0]
+    if isinstance(validated_claim, Abstention):
         return chat_fallback(language, FallbackCode.GROUNDING_FAILED, context)
 
     claim = result.claims[0]
@@ -243,4 +246,5 @@ def respond_to_chat(
         disclaimer=result.disclaimer,
         snapshot=context,
         evaluated_at=evaluated_at if claim.target.topic == "dasha" else None,
+        reviewable_claim=validated_claim,
     )

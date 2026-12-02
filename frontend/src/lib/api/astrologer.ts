@@ -57,9 +57,14 @@ export async function submitAstrologerApplication(
 }
 
 export async function verifyReviewAccess(config: ApiClientConfig, signal?: AbortSignal): Promise<void> {
-  const result = await apiRequest<unknown>("/review/queue", { config, signal });
-  // The current stub has no review-record contract. Discard every unexpected payload.
-  if (!Array.isArray(result) || result.length !== 0) {
-    throw new Error("Review payload does not match the supported empty stub.");
+  const result = await apiRequest<unknown>("/review/queue?limit=1&offset=0", { config, signal });
+  if (
+    !result || typeof result !== "object" || Array.isArray(result) ||
+    !("items" in result) || !Array.isArray(result.items) ||
+    !("total" in result) || typeof result.total !== "number" || !Number.isSafeInteger(result.total) || result.total < 0 ||
+    !("limit" in result) || result.limit !== 1 ||
+    !("offset" in result) || result.offset !== 0
+  ) {
+    throw new Error("Unexpected review queue response.");
   }
 }

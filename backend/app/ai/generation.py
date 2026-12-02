@@ -75,6 +75,7 @@ class GenerationResult:
     failure: GenerationCode | None = None
     grounding_code: GroundingCode | None = None
     selected_options: tuple[int, ...] = ()
+    validated_claims: tuple[Claim, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -379,6 +380,12 @@ async def generate_reading(
                 return fallback(FallbackCode.RESTRICTED_REQUEST, GenerationCode.UNSAFE_PASSAGE)
             rendered.append(item)
         return GenerationResult(
-            language, policy, attempts, tuple(rendered), disclaimer, selected_options=selected
+            language,
+            policy,
+            attempts,
+            tuple(rendered),
+            disclaimer,
+            selected_options=selected,
+            validated_claims=final.reading.claims,
         )
     raise AssertionError("Generation attempts exhausted")

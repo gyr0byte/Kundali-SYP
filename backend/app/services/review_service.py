@@ -13,7 +13,7 @@ from typing import Literal
 from uuid import UUID
 
 from pydantic import TypeAdapter, ValidationError
-from sqlalchemy import ColumnElement, Select, func, select
+from sqlalchemy import ColumnElement, Select, exists, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
@@ -824,9 +824,19 @@ def list_review_queue(
         conditions.append(
             (ReviewItem.submitter_id.is_(None)) | (ReviewItem.submitter_id != viewer_id)
         )
+        own_decision = exists(
+            select(1).where(
+                ReviewDecision.review_item_id == ReviewItem.id,
+                ReviewDecision.reviewer_id == viewer_id,
+            )
+        )
         conditions.append(
-            (ReviewItem.status != ReviewStatus.ASSIGNED)
-            | (ReviewItem.assigned_astrologer_id == viewer_id)
+            (ReviewItem.status == ReviewStatus.SUBMITTED)
+            | (
+                (ReviewItem.status == ReviewStatus.ASSIGNED)
+                & (ReviewItem.assigned_astrologer_id == viewer_id)
+            )
+            | (ReviewItem.status.in_(_DECIDED_STATUSES) & own_decision)
         )
 
     total = db.scalar(select(func.count(ReviewItem.id)).where(*conditions)) or 0
@@ -896,6 +906,8 @@ def claim_review(
 
     if item.submitter_id is not None and item.submitter_id == astrologer_id:
         raise ReviewResourceNotFoundError("Review item not found")
+    if item.status == ReviewStatus.CANCELLED:
+        raise ReviewResourceNotFoundError("Review item not found")
     if item.status in _DECIDED_STATUSES and (
         item.decision is None or item.decision.reviewer_id != astrologer_id
     ):
@@ -948,6 +960,8 @@ def unclaim_review(
     item = _lock_review_item(db, review_id)
 
     if item.submitter_id is not None and item.submitter_id == astrologer_id:
+        raise ReviewResourceNotFoundError("Review item not found")
+    if item.status == ReviewStatus.CANCELLED:
         raise ReviewResourceNotFoundError("Review item not found")
     if item.status == ReviewStatus.ASSIGNED and item.assigned_astrologer_id != astrologer_id:
         raise ReviewResourceNotFoundError("Review item not found")
@@ -1043,6 +1057,8 @@ def record_review_decision(
     item = _lock_review_item(db, review_id)
 
     if item.submitter_id is not None and item.submitter_id == astrologer_id:
+        raise ReviewResourceNotFoundError("Review item not found")
+    if item.status == ReviewStatus.CANCELLED:
         raise ReviewResourceNotFoundError("Review item not found")
     if item.status == ReviewStatus.ASSIGNED and item.assigned_astrologer_id != astrologer_id:
         raise ReviewResourceNotFoundError("Review item not found")

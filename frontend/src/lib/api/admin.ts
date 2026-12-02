@@ -27,13 +27,22 @@ export const auditActions = [
   "auth:register", "auth:lockout", "auth:token_reuse_detected", "auth:password_change",
   "auth:password_reset", "user:deactivate", "user:reactivate", "astrologer:apply",
   "astrologer:approve", "astrologer:suspend", "profile:create", "profile:update", "profile:delete",
+  "review:submit", "review:claim", "review:release", "review:decide",
+  "review:cancel", "review:withdraw_consent", "review:purge_evidence",
 ] as const;
 type AuditAction = (typeof auditActions)[number];
+export type AdminAuditTargetType =
+  | "user"
+  | "astrologer_profile"
+  | "birth_profile"
+  | "token_family"
+  | "review_item"
+  | "review_decision";
 export interface AdminAudit {
   id: string;
   actor_id: string | null;
   action: AuditAction | "other";
-  target_type: "user" | "astrologer_profile" | "birth_profile" | "token_family" | null;
+  target_type: AdminAuditTargetType | null;
   target_id: string | null;
   created_at: string;
 }
@@ -49,7 +58,14 @@ export type AdminRecords =
   | { section: "audit"; page: Page<AdminAudit> };
 
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-const targets = ["user", "astrologer_profile", "birth_profile", "token_family"] as const;
+const targets = [
+  "user",
+  "astrologer_profile",
+  "birth_profile",
+  "token_family",
+  "review_item",
+  "review_decision",
+] as const;
 
 function known<T extends string>(values: readonly T[], value: unknown): T | undefined {
   return values.find((entry) => entry === value);
@@ -103,7 +119,13 @@ function auditRecord(value: unknown): AdminAudit {
   return {
     id: id(row.id), actor_id: safeId(row.actor_id), action: known(auditActions, row.action) ?? "other",
     target_type: targetType,
-    target_id: targetType === "user" || targetType === "astrologer_profile" ? safeId(row.target_id) : null,
+    target_id:
+      targetType === "user" ||
+      targetType === "astrologer_profile" ||
+      targetType === "review_item" ||
+      targetType === "review_decision"
+        ? safeId(row.target_id)
+        : null,
     created_at: string(row.created_at),
   };
 }

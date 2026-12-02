@@ -71,6 +71,10 @@ import { MoonWindowPanel, type MoonWindowLabels } from "./MoonWindowPanel";
 import { KundaliChartPlaceholder, KundaliSvgChart } from "./KundaliSvgChart";
 import { PlanetaryTable, PlanetaryTableSkeleton } from "./PlanetaryTable";
 import { GroundedChat, type ChatMessages } from "./GroundedChat";
+import { UserReviewsPanel, type UserReviewMessages } from "./UserReviewsPanel";
+import type { ReviewCommonMessages } from "../reviews/ReviewEvidenceView";
+import enDefault from "@/i18n/en.json";
+import neDefault from "@/i18n/ne.json";
 
 export interface WorkspaceMessages {
   brandName: string;
@@ -269,6 +273,8 @@ export interface WorkspaceMessages {
 interface UserChartWorkspaceProps {
   messagesByLocale: Record<Locale, WorkspaceMessages>;
   chatMessagesByLocale: Record<Locale, ChatMessages>;
+  reviewMessagesByLocale?: Record<Locale, UserReviewMessages>;
+  reviewCommonByLocale?: Record<Locale, ReviewCommonMessages>;
   /** Optional injected access token provider for tests or custom embedding. */
   getAccessToken?: AccessTokenProvider;
   /** Optional single-retry 401 refresh callback for tests or custom embedding. */
@@ -313,12 +319,16 @@ type ChartRun =
 export function UserChartWorkspace({
   messagesByLocale,
   chatMessagesByLocale,
+  reviewMessagesByLocale,
+  reviewCommonByLocale,
   getAccessToken,
   onUnauthorizedRefresh,
   apiBaseUrl,
 }: UserChartWorkspaceProps) {
   const router = useRouter();
-  const assistantPage = usePathname() === "/user/assistant";
+  const pathname = usePathname();
+  const assistantPage = pathname === "/user/assistant";
+  const reviewsPage = pathname === "/user/reviews";
   const session = useOptionalAuthSession();
   const hasExplicitTokenProp = getAccessToken !== undefined;
   const effectiveGetAccessToken = hasExplicitTokenProp
@@ -360,7 +370,7 @@ export function UserChartWorkspace({
   const [showDashaNotice, setShowDashaNotice] = useState(false);
   const [chartStyle, setChartStyle] = useState<ChartStyle>("north");
   const [workspacePage, setPage] = useState<WorkspacePage>("chart");
-  const page = assistantPage ? "assistant" : workspacePage;
+  const page = assistantPage ? "assistant" : reviewsPage ? "reviews" : workspacePage;
   const [navigationOpen, setNavigationOpen] = useState(false);
   const accountMenuRef = useRef<HTMLDetailsElement>(null);
   const logoutCancelRef = useRef<HTMLButtonElement>(null);
@@ -373,11 +383,20 @@ export function UserChartWorkspace({
 
   const t = messagesByLocale[locale];
   const chat = chatMessagesByLocale[locale];
+  const reviewMessages = (reviewMessagesByLocale ?? {
+    en: enDefault.userReviews,
+    ne: neDefault.userReviews,
+  })[locale];
+  const reviewCommon = (reviewCommonByLocale ?? {
+    en: enDefault.reviewCommon,
+    ne: neDefault.reviewCommon,
+  })[locale];
   const pageLabels = {
     chart: { title: t.navWorkspace, description: t.workspaceIntro },
     profiles: { title: t.navProfiles, description: t.profilesIntro },
     settings: { title: t.navPrivacy, description: t.preferencesIntro },
     assistant: { title: chat.title, description: chat.intro },
+    reviews: { title: reviewMessages.title, description: reviewMessages.intro },
   };
   const isAuthenticated = authStatus === "authenticated";
   const displayedProfileState =
@@ -657,7 +676,7 @@ export function UserChartWorkspace({
     setNavigationOpen(false);
     setSettingsOpen(false);
     setConfirmDeleteId(null);
-    if (assistantPage) router.push("/user");
+    if (assistantPage || reviewsPage) router.push("/user");
     workspaceMainRef.current?.focus();
   }
 
@@ -1171,6 +1190,11 @@ export function UserChartWorkspace({
                 className={`flex min-h-11 items-center rounded border px-3 py-2 text-sm font-semibold ${assistantPage ? "border-[var(--kundali-border)] bg-white text-[var(--kundali-navy)]" : "border-transparent hover:bg-[var(--kundali-cream)]"}`}>
                 {chat.title}
               </Link>
+              <Link href="/user/reviews" aria-current={reviewsPage ? "page" : undefined}
+                onClick={() => { setNavigationOpen(false); workspaceMainRef.current?.focus(); }}
+                className={`flex min-h-11 items-center rounded border px-3 py-2 text-sm font-semibold ${reviewsPage ? "border-[var(--kundali-border)] bg-white text-[var(--kundali-navy)]" : "border-transparent hover:bg-[var(--kundali-cream)]"}`}>
+                {reviewMessages.title}
+              </Link>
             </nav>
             <div className="mt-7 border-t border-[var(--kundali-border)] px-3 pt-5 text-sm text-[var(--kundali-muted)]">
               <p className="font-semibold text-[var(--kundali-navy)]">{t.plannedHeading}</p>
@@ -1254,7 +1278,7 @@ export function UserChartWorkspace({
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <Link
-                  href={assistantPage ? "/login?redirect=/user/assistant" : "/login"}
+                  href={assistantPage ? "/login?redirect=/user/assistant" : reviewsPage ? "/login?redirect=/user/reviews" : "/login"}
                   className="inline-flex min-h-[36px] items-center rounded bg-[var(--kundali-navy)] px-3 py-1.5 text-xs font-semibold text-[var(--kundali-cream)] hover:bg-[var(--kundali-navy-hover)]"
                 >
                   {t.signInNavButton}
@@ -1369,11 +1393,23 @@ export function UserChartWorkspace({
           {authStatus === "checking" ? <p role="status" className="py-4 text-sm">{t.sessionCheckingHeaderLabel}</p> : null}
           {page === "assistant" ? (
             isAuthenticated && session?.user && !isSigningOut && !isSigningOutAll ? (
-              <GroundedChat key={session.user.id} owner={session.user.id} locale={locale} messages={chat}
+              <GroundedChat key={session.user.id} owner={session.user.id} locale={locale}
+                messages={chat} reviewMessages={reviewMessages} reviewCommon={reviewCommon}
                 chart={result && snapshotId && chartProfile
                   ? { id: snapshotId, label: chartProfile.label, certainty: result.time_certainty }
                   : null}
                 backToChart={() => setPage("chart")} />
+            ) : null
+          ) : page === "reviews" ? (
+            isAuthenticated && session?.user && !isSigningOut && !isSigningOutAll ? (
+              <UserReviewsPanel
+                key={session.user.id}
+                ownerId={session.user.id}
+                locale={locale}
+                t={reviewMessages}
+                common={reviewCommon}
+                apiBaseUrl={apiBaseUrl}
+              />
             ) : null
           ) : page === "profiles" ? (
             <div className="space-y-4">

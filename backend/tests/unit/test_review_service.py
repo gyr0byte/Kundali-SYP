@@ -1165,8 +1165,22 @@ def test_cancellation_consent_withdrawal_deletion_and_audit_privacy(
     raw_cancelled = db_session.get(ReviewItem, r_cancel.review_id)
     assert raw_cancelled is not None and raw_cancelled.evidence_payload is None
 
-    # Assigned astrologer can no longer decide a cancelled review.
-    with pytest.raises(ReviewStateConflictError):
+    # Cancelled reviews are hidden under the uniform 404 policy across claim, release, and decide.
+    with pytest.raises(ReviewResourceNotFoundError):
+        claim_review(
+            db_session,
+            review_id=r_cancel.review_id,
+            astrologer_id=astro.id,
+            clock=test_clock,
+        )
+    with pytest.raises(ReviewResourceNotFoundError):
+        unclaim_review(
+            db_session,
+            review_id=r_cancel.review_id,
+            astrologer_id=astro.id,
+            clock=test_clock,
+        )
+    with pytest.raises(ReviewResourceNotFoundError):
         record_review_decision(
             db_session,
             review_id=r_cancel.review_id,
@@ -1260,6 +1274,13 @@ def test_cancellation_consent_withdrawal_deletion_and_audit_privacy(
     assert after_profile_del.status == ReviewStatus.CANCELLED
     assert after_profile_del.evidence_purged_at is not None
     assert after_profile_del.snapshot_id is None
+    with pytest.raises(ReviewResourceNotFoundError):
+        claim_review(
+            db_session,
+            review_id=r_open_b.review_id,
+            astrologer_id=astro.id,
+            clock=test_clock,
+        )
 
     # 4. Raw SQL snapshot deletion (ON DELETE SET NULL) blocks decision and hides evidence.
     r_raw_snap = submit_review(
@@ -1522,4 +1543,119 @@ def test_snapshot_lock_sql_targets_birth_profile_only_and_handles_disappearance(
             )
     finally:
         monkeypatch.setattr(db_session, "flush", real_flush)
+
+
+def test_list_review_queue_restricts_historical_and_cancelled_visibility_to_decider(
+    db_session: Session,
+    test_clock: FrozenClock,
+    test_settings: Settings,
+    user_factory: Any,
+) -> None:
+    """Astrologers see only their own decided items and never cancelled items; admins see all."""
+    owner = user_factory(email="hist-owner@example.com")
+    astro_a = user_factory(
+        email="hist-astro-a@example.com",
+        role=UserRole.ASTROLOGER,
+        astrologer_status=AstrologerStatus.APPROVED,
+    )
+    astro_b = user_factory(
+        email="hist-astro-b@example.com",
+        role=UserRole.ASTROLOGER,
+        astrologer_status=AstrologerStatus.APPROVED,
+    )
+    admin = user_factory(email="hist-admin@example.com", role=UserRole.ADMIN)
+
+    _, snap_id, natal = _create_synthetic_snapshot(
+        db_session,
+        owner_id=owner.id,
+        clock=test_clock,
+        settings=test_settings,
+    )
+    assert natal is not None
+    claim = _moon_placement_claim(natal)
+
+    def _make_item() -> Any:
+        return submit_review(
+            db_session,
+            submitter_id=owner.id,
+            request=ReviewSubmissionRequest(
+                consent_granted=True,
+                submission_reason=ReviewSubmissionReason.USER_REQUESTED,
+                snapshot_id=snap_id,
+                claim=claim,
+            ),
+            settings=test_settings,
+            clock=test_clock,
+        )
+
+    item_a = _make_item()
+    item_b = _make_item()
+    item_cancelled = _make_item()
+    item_open = _make_item()
+
+    d_a = claim_review(
+        db_session, review_id=item_a.review_id, astrologer_id=astro_a.id, clock=test_clock
+    )
+    record_review_decision(
+        db_session,
+        review_id=item_a.review_id,
+        astrologer_id=astro_a.id,
+        decision_input=ReviewDecisionInput(
+            decision=ReviewDecisionType.VERIFIED,
+            expected_evidence_sha256=d_a.evidence_sha256,
+            reason_code=ReviewReasonCode.ACCURATE_TRADITIONAL,
+        ),
+        clock=test_clock,
+    )
+
+    d_b = claim_review(
+        db_session, review_id=item_b.review_id, astrologer_id=astro_b.id, clock=test_clock
+    )
+    record_review_decision(
+        db_session,
+        review_id=item_b.review_id,
+        astrologer_id=astro_b.id,
+        decision_input=ReviewDecisionInput(
+            decision=ReviewDecisionType.REJECTED,
+            expected_evidence_sha256=d_b.evidence_sha256,
+            reason_code=ReviewReasonCode.WRONG_RULE,
+            reviewer_note="Not applicable.",
+        ),
+        clock=test_clock,
+    )
+
+    cancel_review(
+        db_session, review_id=item_cancelled.review_id, submitter_id=owner.id, clock=test_clock
+    )
+
+    all_statuses = (
+        ReviewStatus.SUBMITTED,
+        ReviewStatus.ASSIGNED,
+        ReviewStatus.VERIFIED,
+        ReviewStatus.CORRECTION_REQUESTED,
+        ReviewStatus.REJECTED,
+        ReviewStatus.CANCELLED,
+    )
+    a_items, a_total = list_review_queue(db_session, viewer_id=astro_a.id, statuses=all_statuses)
+    assert a_total == 2
+    assert {item.review_id for item in a_items} == {item_open.review_id, item_a.review_id}
+
+    a_hist, a_hist_total = list_review_queue(
+        db_session,
+        viewer_id=astro_a.id,
+        statuses=(ReviewStatus.VERIFIED, ReviewStatus.REJECTED, ReviewStatus.CANCELLED),
+    )
+    assert a_hist_total == 1
+    assert [item.review_id for item in a_hist] == [item_a.review_id]
+
+    admin_items, admin_total = list_review_queue(
+        db_session, viewer_id=admin.id, statuses=all_statuses
+    )
+    assert admin_total == 4
+    assert {item.review_id for item in admin_items} == {
+        item_a.review_id,
+        item_b.review_id,
+        item_cancelled.review_id,
+        item_open.review_id,
+    }
 

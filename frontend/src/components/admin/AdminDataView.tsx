@@ -10,7 +10,7 @@ import {
 import type { Locale } from "@/lib/kundali/types";
 
 export type AdminMessages = typeof en;
-export type AdminSection = "overview" | "users" | "astrologers" | "audit" | "planned";
+export type AdminSection = "overview" | "users" | "astrologers" | "reviews" | "audit" | "planned";
 type AccessIssue = Extract<AdminIssue, "expired" | "forbidden">;
 type Action = { action: AdminAction; id: string; label: string; expected: string };
 const limit = 20;
@@ -24,10 +24,14 @@ const eventNames = {
   "auth:password_change": "eventPassword", "auth:password_reset": "eventReset", "user:deactivate": "eventDeactivate",
   "user:reactivate": "eventReactivate", "astrologer:apply": "eventApply", "astrologer:approve": "eventApprove",
   "astrologer:suspend": "eventSuspend", "profile:create": "eventCreate", "profile:update": "eventUpdate",
-  "profile:delete": "eventDelete", other: "other",
+  "profile:delete": "eventDelete", "review:submit": "eventReviewSubmit", "review:claim": "eventReviewClaim",
+  "review:release": "eventReviewRelease", "review:decide": "eventReviewDecide", "review:cancel": "eventReviewCancel",
+  "review:withdraw_consent": "eventReviewWithdrawConsent", "review:purge_evidence": "eventReviewPurgeEvidence",
+  other: "other",
 } as const;
 const targetNames = {
-  user: "targetUser", astrologer_profile: "targetAstrologer", birth_profile: "targetBirth", token_family: "targetSession",
+  user: "targetUser", astrologer_profile: "targetAstrologer", birth_profile: "targetBirth",
+  token_family: "targetSession", review_item: "targetReviewItem", review_decision: "targetReviewDecision",
 } as const;
 
 function AdminTable({ caption, columns, rows }: {
@@ -86,7 +90,7 @@ function Confirmation({ target, busy, t, cancel, confirm }: {
 }
 
 export function AdminDataView({ section, t, locale, actorId, onDenied }: {
-  section: Exclude<AdminSection, "planned">;
+  section: Exclude<AdminSection, "planned" | "reviews">;
   t: AdminMessages;
   locale: Locale;
   actorId: string;

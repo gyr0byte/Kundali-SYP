@@ -90,10 +90,38 @@ test("does not retry or dispatch after a request was aborted during refresh", as
   assert.equal(dispatches, 1);
 });
 
-test("localized controls have parity and assistant is an allowed sign-in return path", () => {
+test("validates reviewable_claim bridge when present and rejects malformed reviewable claims", async () => {
+  const withBridge = {
+    ...body,
+    reviewable_claim: {
+      kind: "chart_fact",
+      fact_id: "f_moon",
+      target: { topic: "planet_in_house", planet: "Moon", house: 5 },
+      certainty: "exact",
+    },
+  };
+  const valid = await askGroundedChat({
+    getAccessToken: async () => "test-only",
+    fetchImpl: async () => Response.json(withBridge),
+  }, input, new AbortController().signal);
+  assert.deepEqual(valid.reviewable_claim, withBridge.reviewable_claim);
+
+  for (const invalidBridge of [
+    { ...body, reviewable_claim: { kind: "general_explanation", target: { topic: "planet_general", planet: "Moon" }, citation_id: "src@1/ch@1" } },
+    { ...body, reviewable_claim: { kind: "chart_fact", fact_id: "", target: { topic: "planet_in_house", planet: "Moon", house: 5 }, certainty: "exact" } },
+  ]) {
+    await assert.rejects(askGroundedChat({
+      getAccessToken: async () => "test-only",
+      fetchImpl: async () => Response.json(invalidBridge),
+    }, input, new AbortController().signal), /Invalid grounded chat response/);
+  }
+});
+
+test("localized controls have parity and assistant and reviews are allowed sign-in return paths", () => {
   const labels = (locale) => JSON.parse(readFileSync(new URL(`../../i18n/${locale}.json`, import.meta.url))).groundedChat;
   const keys = (node) => Object.entries(node).flatMap(([key, value]) =>
     value && typeof value === "object" && !Array.isArray(value) ? [key, ...keys(value)] : [key]);
   assert.deepEqual(keys(labels("en")), keys(labels("ne")));
   assert.equal(resolveSafePostLoginRedirect("/user/assistant"), "/user/assistant");
+  assert.equal(resolveSafePostLoginRedirect("/user/reviews"), "/user/reviews");
 });

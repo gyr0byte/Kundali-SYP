@@ -12,12 +12,14 @@ import {
   type AstrologerApplication,
 } from "@/lib/api/astrologer";
 import { WorkspaceAccountDisclosure } from "@/components/auth/WorkspaceAccountDisclosure";
+import { AstrologerReviewPanel } from "./AstrologerReviewPanel";
 import type { LogoutOutcomeBanner } from "@/lib/auth/ui-helpers";
 import type { AuthSessionUser } from "@/lib/auth/session-client";
 import type { Locale } from "@/lib/kundali/types";
 
 const dictionaries = { en, ne } satisfies Record<Locale, typeof en>;
 const common = { en: commonEn.userWorkspace, ne: commonNe.userWorkspace };
+const reviewCommon = { en: commonEn.reviewCommon, ne: commonNe.reviewCommon };
 const button = "inline-flex min-h-11 items-center rounded border border-[var(--kundali-border)] bg-white px-3 py-2 text-sm font-semibold text-[var(--kundali-navy)] hover:bg-[var(--kundali-strip)] disabled:opacity-60";
 const primary = "inline-flex min-h-11 items-center justify-center rounded bg-[var(--kundali-navy)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--kundali-navy-hover)] disabled:opacity-60";
 const sheet = "min-w-0 rounded border border-[var(--kundali-border)] bg-white p-4 sm:p-6";
@@ -146,19 +148,22 @@ function AuthenticatedWorkspace({ user, section, locale, openSection }: {
             {queue === "verified" ? accessStatus : null}
           </div>
           {queue === "verified" ? (
-            <div className="max-w-xl py-4">
-              <h3 className="font-semibold text-[var(--kundali-navy)]">{t.queueStub}</h3>
-              <p className={`mt-1 ${note}`}>{t.queueStubBody}</p>
-            </div>
+            <AstrologerReviewPanel
+              userId={user.id}
+              userRole={user.role === "admin" ? "admin" : "astrologer"}
+              locale={locale}
+              t={t}
+              common={reviewCommon[locale]}
+              onAccessLost={(kind) => setQueue(kind)}
+            />
           ) : (
             <div>
               {queue === "forbidden" ? <h3 className="mb-1 font-semibold">{t.accessDenied}</h3> : null}
               {accessStatus}
             </div>
           )}
-          {accessActions}
+          {queue !== "verified" ? accessActions : null}
         </section>
-        {queue === "verified" ? <PlannedReview t={t} /> : null}
       </div>
     );
   }
@@ -262,15 +267,15 @@ export function AstrologerWorkspace() {
     <div lang={locale} className="flex min-h-screen flex-col bg-[var(--kundali-cream)] text-[var(--kundali-ink)]">
       <a href="#astrologer-main" className="sr-only focus:not-sr-only focus:absolute focus:z-40 focus:bg-white focus:px-4 focus:py-2">{t.skip}</a>
       <header className="bg-[var(--kundali-navy)] px-3 text-white sm:px-6">
-        <div className="mx-auto flex min-h-16 max-w-[1600px] items-center justify-between gap-2">
+        <div className="mx-auto flex min-h-16 max-w-[1600px] flex-wrap items-center justify-between gap-2 py-1">
           <Link href="/" className="inline-flex min-h-11 items-center gap-2">
-            <svg width="27" height="27" viewBox="0 0 36 36" fill="none" stroke="currentColor" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" stroke="currentColor" aria-hidden="true" className="sm:h-[27px] sm:w-[27px]">
               <circle cx="18" cy="18" r="15" /><path d="M18 3 33 18 18 33 3 18Z M10 10l16 16m0-16L10 26" /><circle cx="18" cy="18" r="4" />
             </svg>
-            <span className="font-serif text-xl font-semibold">{labels.brandName}</span>
+            <span className="font-serif text-lg font-semibold sm:text-xl">{labels.brandName}</span>
             <span lang="ne" className="hidden text-xs text-white/85 sm:inline">{labels.brandNative}</span>
           </Link>
-          <div className="flex items-center gap-2 sm:gap-4">
+          <div className="flex min-w-0 items-center gap-1.5 sm:gap-4">
             <div role="group" aria-label={t.language} className="flex rounded border border-white/35">
               {(["en", "ne"] as const).map((language) => (
                 <button key={language} type="button" lang={language} aria-pressed={locale === language}
@@ -284,7 +289,7 @@ export function AstrologerWorkspace() {
           </div>
         </div>
       </header>
-      <div className="mx-auto grid w-full max-w-[1600px] flex-1 grid-rows-[auto_1fr] lg:grid-cols-[230px_minmax(0,1fr)] lg:grid-rows-1">
+      <div className="mx-auto grid w-full max-w-[1600px] flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr] lg:grid-cols-[230px_minmax(0,1fr)] lg:grid-rows-1">
         <aside className="border-b border-[var(--kundali-border)] bg-[var(--kundali-strip)] px-4 py-2.5 lg:border-r lg:border-b-0 lg:px-5 lg:py-8">
           <button type="button" aria-expanded={menuOpen} aria-controls="astrologer-navigation" onClick={() => setMenuOpen((open) => !open)} className={`${button} w-full justify-between gap-2 lg:hidden`}>
             {t.menu}<span aria-hidden="true">{menuOpen ? "−" : "+"}</span>

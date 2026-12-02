@@ -12,15 +12,12 @@ from pydantic import Field, field_validator, model_validator
 
 from app.ai.guardrails import passage_is_safe
 from app.ai.schemas import (
-    ActiveDashaClaim,
     CitationReference,
     ClaimCertainty,
     ClaimKind,
-    GeneralExplanation,
-    Interpretation,
     Locale,
-    PlacementClaim,
     Reference,
+    ReviewableClaim,
 )
 from app.api.schemas.dasha import DashaMethod
 from app.calc.ayanamsha import AyanamshaMode
@@ -40,11 +37,6 @@ from app.knowledge.provenance import Digest, Label, Language, Record, Version
 REVIEW_EVIDENCE_SCHEMA_VERSION: Literal[1] = 1
 MAX_REVIEWER_NOTE_CHARS = 1000
 MAX_PROPOSED_TEXT_CHARS = 1200
-
-ReviewableClaim = Annotated[
-    PlacementClaim | ActiveDashaClaim | GeneralExplanation | Interpretation,
-    Field(discriminator="kind"),
-]
 
 _EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 _ISO_DATE_RE = re.compile(r"\b(?:19|20)\d{2}-[01]\d-[0-3]\d\b")

@@ -24,12 +24,21 @@ test("sends only supported filters and pagination on each collection", async () 
 });
 
 test("projects audit fields and removes arbitrary metadata, private references and unknown event text", async () => {
-  const records = await fetchAdminRecords(config(() => Response.json(page([{
-    id, actor_id: id, created_at: "2026-01-01T00:00:00Z", action: "raw private input",
-    target_type: "birth_profile", target_id: id, ip: "private IP", metadata: { birth_date: "private date" },
-  }], 1))), { section: "audit" }, 20, 0);
+  const records = await fetchAdminRecords(config(() => Response.json(page([
+    {
+      id, actor_id: id, created_at: "2026-01-01T00:00:00Z", action: "raw private input",
+      target_type: "birth_profile", target_id: id, ip: "private IP", metadata: { birth_date: "private date" },
+    },
+    {
+      id, actor_id: id, created_at: "2026-01-01T00:00:00Z", action: "review:decide",
+      target_type: "review_item", target_id: id, ip: "private IP", metadata: { reviewer_note: "private note" },
+    },
+  ], 2))), { section: "audit" }, 20, 0);
   assert.deepEqual(records.page.items[0], {
     id, actor_id: id, created_at: "2026-01-01T00:00:00Z", action: "other", target_type: "birth_profile", target_id: null,
+  });
+  assert.deepEqual(records.page.items[1], {
+    id, actor_id: id, created_at: "2026-01-01T00:00:00Z", action: "review:decide", target_type: "review_item", target_id: id,
   });
 });
 

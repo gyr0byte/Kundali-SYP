@@ -66,6 +66,12 @@ function extractValidationMessages(body: unknown): string[] {
     if (typeof detail === "string" && detail.trim()) {
       return [cleanValidationMessage(detail)];
     }
+    if (detail && typeof detail === "object" && "message" in detail) {
+      const msg = (detail as { message?: unknown }).message;
+      if (typeof msg === "string" && msg.trim()) {
+        return [cleanValidationMessage(msg)];
+      }
+    }
     return [];
   }
   const messages: string[] = [];
@@ -85,7 +91,34 @@ function extractDetailMessage(body: unknown): string | null {
     return null;
   }
   const detail = (body as { detail?: unknown }).detail;
-  return typeof detail === "string" && detail.trim() ? detail.trim() : null;
+  if (typeof detail === "string" && detail.trim()) {
+    return detail.trim();
+  }
+  if (detail && typeof detail === "object" && "message" in detail) {
+    const msg = (detail as { message?: unknown }).message;
+    if (typeof msg === "string" && msg.trim()) {
+      return msg.trim();
+    }
+  }
+  return null;
+}
+
+function extractResponseCode(body: unknown): string | undefined {
+  if (!body || typeof body !== "object") {
+    return undefined;
+  }
+  const topCode = (body as { code?: unknown }).code;
+  if (typeof topCode === "string" && topCode.trim()) {
+    return topCode.trim();
+  }
+  const detail = (body as { detail?: unknown }).detail;
+  if (detail && typeof detail === "object" && "code" in detail) {
+    const nestedCode = (detail as { code?: unknown }).code;
+    if (typeof nestedCode === "string" && nestedCode.trim()) {
+      return nestedCode.trim();
+    }
+  }
+  return undefined;
 }
 
 async function resolveValidToken(getAccessToken?: AccessTokenProvider): Promise<string> {
@@ -159,11 +192,7 @@ async function sendAuthorizedFetch(
 }
 
 function buildApiErrorFromResponse(status: number, parsedBody: unknown): ApiClientError {
-  const responseCode =
-    parsedBody && typeof parsedBody === "object" && "code" in parsedBody &&
-    typeof parsedBody.code === "string"
-      ? parsedBody.code
-      : undefined;
+  const responseCode = extractResponseCode(parsedBody);
   if (status === 401) {
     return new ApiClientError({
       code: "UNAUTHORIZED",

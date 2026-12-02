@@ -8,7 +8,7 @@ from pydantic import Field, StringConstraints
 
 from app.ai.guardrails import MAX_QUESTION_CHARS
 from app.ai.rendering import FallbackCode
-from app.ai.schemas import CitationReference, ClaimKind, Locale
+from app.ai.schemas import CitationReference, ClaimKind, Locale, ReviewableClaim
 from app.db.models.profile import TimeCertainty
 from app.knowledge.chunking import Applicability
 from app.knowledge.provenance import Label, Language, Record, Version
@@ -65,3 +65,4 @@ class ChatResponse(Record):
     disclaimer: Annotated[str, Field(max_length=400)] | None = None
     snapshot: ChatSnapshotContext | None = None
     evaluated_at: datetime | None = None
+    reviewable_claim: ReviewableClaim | None = None

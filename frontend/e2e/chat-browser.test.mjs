@@ -161,7 +161,7 @@ for (const locale of ["en", "ne"]) {
       await send.scrollIntoViewIfNeeded();
       assert.ok(await send.evaluate((button) => button.getBoundingClientRect().height >= 44));
       await send.click();
-      await page.getByText("<em>literal</em>", { exact: true }).waitFor();
+      await page.locator("main ol").getByText("<em>literal</em>", { exact: true }).waitFor();
       assert.equal(await page.locator("main ol em").count(), 0);
       await page.getByRole("button", { name: chat.clear, exact: true }).click();
       await page.getByRole("button", { name: chat.chartQuestions[0], exact: true }).waitFor();

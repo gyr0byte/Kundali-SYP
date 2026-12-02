@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { useAuthSession } from "@/components/auth/AuthSessionProvider";
 import { WorkspaceAccountDisclosure } from "@/components/auth/WorkspaceAccountDisclosure";
 import { AdminDataView, adminButton, adminSheet, type AdminMessages, type AdminSection } from "./AdminDataView";
+import { AdminReviewsPanel } from "./AdminReviewsPanel";
 import en from "@/i18n/admin.en.json";
 import ne from "@/i18n/admin.ne.json";
 import commonEn from "@/i18n/en.json";
@@ -14,7 +15,8 @@ import type { Locale } from "@/lib/kundali/types";
 
 const messages = { en, ne } satisfies Record<Locale, AdminMessages>;
 const common = { en: commonEn.userWorkspace, ne: commonNe.userWorkspace };
-const sections = ["overview", "users", "astrologers", "audit", "planned"] as const;
+const reviewCommon = { en: commonEn.reviewCommon, ne: commonNe.reviewCommon };
+const sections = ["overview", "users", "astrologers", "reviews", "audit", "planned"] as const;
 const signIn = "/login?redirect=%2Fadmin";
 
 export function AdminWorkspace() {
@@ -53,15 +55,15 @@ function AdminConsole({ locale, setLocale, feedback, setFeedback }: {
     <div lang={locale} className="flex min-h-screen flex-col bg-[var(--kundali-cream)] text-[var(--kundali-ink)]">
       <a href="#admin-main" className="sr-only focus:not-sr-only focus:absolute focus:z-40 focus:bg-white focus:px-4 focus:py-2">{t.skip}</a>
       <header className="bg-[var(--kundali-navy)] px-3 text-white sm:px-6">
-        <div className="mx-auto flex min-h-16 max-w-[1600px] items-center justify-between gap-2">
+        <div className="mx-auto flex min-h-16 max-w-[1600px] flex-wrap items-center justify-between gap-2 py-1">
           <Link href="/" className="inline-flex min-h-11 items-center gap-2">
-            <svg width="27" height="27" viewBox="0 0 36 36" fill="none" stroke="currentColor" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" stroke="currentColor" aria-hidden="true" className="sm:h-[27px] sm:w-[27px]">
               <circle cx="18" cy="18" r="15" /><path d="M18 3 33 18 18 33 3 18Z M10 10l16 16m0-16L10 26" /><circle cx="18" cy="18" r="4" />
             </svg>
-            <span className="font-serif text-xl font-semibold">{labels.brandName}</span>
+            <span className="font-serif text-lg font-semibold sm:text-xl">{labels.brandName}</span>
             <span lang="ne" className="hidden text-xs text-white/85 sm:inline">{labels.brandNative}</span>
           </Link>
-          <div className="flex items-center gap-2 sm:gap-4">
+          <div className="flex min-w-0 items-center gap-1.5 sm:gap-4">
             <div role="group" aria-label={t.language} className="flex rounded border border-white/35">
               {(["en", "ne"] as const).map((language) => (
                 <button key={language} type="button" lang={language} aria-pressed={locale === language}
@@ -108,6 +110,8 @@ function AdminConsole({ locale, setLocale, feedback, setFeedback }: {
                   </li>
                 ))}
               </ul>
+            ) : section === "reviews" ? (
+              <AdminReviewsPanel actorId={admin.id} locale={locale} t={t} common={reviewCommon[locale]} onDenied={setDenied} />
             ) : <AdminDataView key={section} section={section} actorId={admin.id} locale={locale} t={t} onDenied={setDenied} />
           ) : (
             <section className={`${adminSheet} space-y-3 p-4 sm:p-6`}>

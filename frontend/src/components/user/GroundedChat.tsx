@@ -4,7 +4,18 @@ import Link from "next/link";
 import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { useAuthSession } from "@/components/auth/AuthSessionProvider";
 import { askGroundedChat, chatIssue, CHAT_QUESTION_LIMIT, type ChatResponse } from "@/lib/api/chat";
+import {
+  createScopedAuthConfig,
+  REVIEW_SUBMISSION_REASONS,
+  reviewIssue,
+  submitReview,
+  type ReviewIssue,
+  type ReviewSubmissionReason,
+  type SubmitterReviewView,
+} from "@/lib/api/reviews";
 import type { Locale, TimeCertainty } from "@/lib/kundali/types";
+import type { ReviewCommonMessages } from "../reviews/ReviewEvidenceView";
+import type { UserReviewMessages } from "./UserReviewsPanel";
 
 export interface ChatMessages {
   title: string;
@@ -64,11 +75,21 @@ interface Pending {
 
 const action = "inline-flex min-h-11 items-center justify-center rounded border border-[var(--kundali-border)] px-3 text-sm font-semibold text-[var(--kundali-navy)] hover:bg-[var(--kundali-strip)] disabled:opacity-60";
 
+interface TurnReviewDraft {
+  turnIndex: number;
+  reason: ReviewSubmissionReason;
+  consentGranted: boolean;
+  submitting: boolean;
+  error: ReviewIssue | null;
+}
+
 export function GroundedChat({
-  locale, messages: t, owner, chart, backToChart,
+  locale, messages: t, reviewMessages: rt, reviewCommon: rc, owner, chart, backToChart,
 }: {
   locale: Locale;
   messages: ChatMessages;
+  reviewMessages: UserReviewMessages;
+  reviewCommon: ReviewCommonMessages;
   owner: string;
   chart: ChatChart | null;
   backToChart: () => void;
@@ -82,7 +103,10 @@ export function GroundedChat({
   const [pending, setPending] = useState<Pending | null>(null);
   const [issue, setIssue] = useState<ReturnType<typeof chatIssue> | "timeout" | null>(null);
   const [notice, setNotice] = useState("");
+  const [reviewDraft, setReviewDraft] = useState<TurnReviewDraft | null>(null);
+  const [submittedReviews, setSubmittedReviews] = useState<Record<number, SubmitterReviewView>>({});
   const request = useRef<Pending | null>(null);
+  const reviewCtrl = useRef<AbortController | null>(null);
   const textarea = useRef<HTMLTextAreaElement>(null);
   const log = useRef<HTMLOListElement>(null);
   const followLatest = useRef(true);
@@ -94,6 +118,8 @@ export function GroundedChat({
       window.clearTimeout(request.current.timer);
       request.current = null;
     }
+    reviewCtrl.current?.abort();
+    reviewCtrl.current = null;
   }, [owner, activeId]);
 
   useLayoutEffect(() => {
@@ -106,6 +132,9 @@ export function GroundedChat({
       window.clearTimeout(request.current.timer);
       request.current = null;
     }
+    reviewCtrl.current?.abort();
+    reviewCtrl.current = null;
+    setReviewDraft(null);
     setPending(null);
     setIssue(null);
   }
@@ -119,10 +148,49 @@ export function GroundedChat({
   function clearConversation() {
     invalidate();
     setTurns([]);
+    setSubmittedReviews({});
     setDraft("");
     followLatest.current = true;
     setNotice(t.cleared);
     textarea.current?.focus();
+  }
+
+  async function submitTurnReview(turnIndex: number, response: ChatResponse) {
+    const claim = response.reviewable_claim;
+    if (!claim || reviewCtrl.current) return;
+    if (claim.kind !== "general_explanation" && !response.snapshot?.snapshot_id) return;
+    if (!reviewDraft || reviewDraft.turnIndex !== turnIndex) return;
+    const ctrl = new AbortController();
+    reviewCtrl.current = ctrl;
+    setReviewDraft({ ...reviewDraft, submitting: true, error: null });
+    try {
+      const cfg = createScopedAuthConfig(session, owner, ctrl.signal);
+      const created = await submitReview(
+        cfg,
+        {
+          consent_granted: reviewDraft.consentGranted,
+          submission_reason: reviewDraft.reason,
+          language: response.language,
+          snapshot_id: claim.kind === "general_explanation" ? null : (response.snapshot?.snapshot_id ?? null),
+          claim,
+        },
+        ctrl.signal,
+      );
+      if (!ctrl.signal.aborted) {
+        setSubmittedReviews((prev) => ({ ...prev, [turnIndex]: created }));
+        setReviewDraft(null);
+      }
+    } catch (err: unknown) {
+      if (!ctrl.signal.aborted) {
+        setReviewDraft((prev) =>
+          prev && prev.turnIndex === turnIndex
+            ? { ...prev, submitting: false, error: reviewIssue(err) }
+            : prev,
+        );
+      }
+    } finally {
+      if (reviewCtrl.current === ctrl) reviewCtrl.current = null;
+    }
   }
 
   async function send(event: FormEvent<HTMLFormElement>) {
@@ -220,7 +288,7 @@ export function GroundedChat({
           </div>
         ) : (
           <ol ref={log} tabIndex={0} aria-label={t.conversation} aria-live="polite" aria-relevant="additions text"
-            className="max-h-[25rem] overflow-y-auto overscroll-contain px-4 sm:px-6"
+            className="max-h-[34rem] overflow-y-auto overscroll-contain px-4 sm:px-6"
             onScroll={(event) => {
               const area = event.currentTarget;
               followLatest.current = area.scrollHeight - area.scrollTop - area.clientHeight < 56;
@@ -255,6 +323,118 @@ export function GroundedChat({
                       </li>)}
                     </ul>
                   </details> : null}
+                  {response.outcome === "answered" && response.reviewable_claim && (response.reviewable_claim.kind === "general_explanation" || response.snapshot?.snapshot_id) ? (
+                    <div className="mt-3 border-t border-[var(--kundali-border-subtle)] pt-3">
+                      {submittedReviews[index] ? (
+                        <div
+                          role="status"
+                          className="flex flex-wrap items-center justify-between gap-2 rounded border border-[var(--kundali-emerald-border)] bg-[var(--kundali-emerald-bg)] px-3 py-2 text-xs text-[var(--kundali-emerald)]"
+                        >
+                          <span className="font-semibold">
+                            {rt.submittedSuccess} ({rc.statuses[submittedReviews[index].status]})
+                          </span>
+                          <Link href="/user/reviews" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
+                            {rt.viewInMyReviews}
+                          </Link>
+                        </div>
+                      ) : reviewDraft?.turnIndex === index ? (
+                        <div className="space-y-2.5 rounded border border-[var(--kundali-border)] bg-[var(--kundali-cream)] p-3 text-sm">
+                          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--kundali-border-subtle)] pb-2">
+                            <p className="font-semibold text-[var(--kundali-navy)]">{rt.submitTitle}</p>
+                            <button
+                              type="button"
+                              disabled={reviewDraft.submitting}
+                              onClick={() => setReviewDraft(null)}
+                              className={action}
+                            >
+                              {rt.closeForm}
+                            </button>
+                          </div>
+                          <div className="rounded border border-[var(--kundali-border-subtle)] bg-white px-3 py-2 text-xs leading-relaxed text-[var(--kundali-ink)]">
+                            <p className="font-semibold text-[var(--kundali-navy)]">{rt.sharedNoticeTitle}</p>
+                            <p className="mt-0.5">{rt.sharedItems}</p>
+                            <p className="mt-0.5 text-[var(--kundali-muted)]">{rt.excludedItems}</p>
+                          </div>
+                          <div className="grid gap-2.5 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] sm:items-start">
+                            <div>
+                              <label htmlFor={`review-reason-${index}`} className="block text-xs font-semibold text-[var(--kundali-navy)]">
+                                {rt.reasonLabel}
+                              </label>
+                              <select
+                                id={`review-reason-${index}`}
+                                value={reviewDraft.reason}
+                                disabled={reviewDraft.submitting}
+                                onChange={(event) =>
+                                  setReviewDraft({
+                                    ...reviewDraft,
+                                    reason: event.target.value as ReviewSubmissionReason,
+                                  })
+                                }
+                                className="mt-1 min-h-11 w-full rounded border border-[var(--kundali-border)] bg-white px-2 text-sm"
+                              >
+                                {REVIEW_SUBMISSION_REASONS.map((reason) => (
+                                  <option key={reason} value={reason}>
+                                    {rc.submissionReasons[reason]}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                            <div className="space-y-1 sm:pt-1">
+                              <label className="flex items-start gap-2.5 text-xs leading-relaxed text-[var(--kundali-ink)]">
+                                <input
+                                  type="checkbox"
+                                  checked={reviewDraft.consentGranted}
+                                  disabled={reviewDraft.submitting}
+                                  onChange={(event) =>
+                                    setReviewDraft({
+                                      ...reviewDraft,
+                                      consentGranted: event.target.checked,
+                                      error: null,
+                                    })
+                                  }
+                                  className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--kundali-navy)]"
+                                />
+                                <span>{rt.consentLabel}</span>
+                              </label>
+                              <p className="ps-7 text-xs text-[var(--kundali-muted)]">{rt.consentHint}</p>
+                            </div>
+                          </div>
+                          {reviewDraft.error ? (
+                            <p role="alert" className="text-xs font-medium text-[var(--kundali-crimson)]">
+                              {rc.errors[reviewDraft.error]}
+                            </p>
+                          ) : null}
+                          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--kundali-border-subtle)] pt-2">
+                            <p className="max-w-[54ch] text-xs leading-relaxed text-[var(--kundali-muted)]">{rc.honestFraming}</p>
+                            <button
+                              type="button"
+                              disabled={!reviewDraft.consentGranted || reviewDraft.submitting}
+                              onClick={() => void submitTurnReview(index, response)}
+                              className="min-h-11 shrink-0 rounded bg-[var(--kundali-navy)] px-4 text-sm font-semibold text-white hover:bg-[var(--kundali-navy-hover)] disabled:opacity-60"
+                            >
+                              {reviewDraft.submitting ? rt.submittingButton : rt.submitButton}
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setReviewDraft({
+                              turnIndex: index,
+                              reason: "user_requested",
+                              consentGranted: false,
+                              submitting: false,
+                              error: null,
+                            })
+                          }
+                          className={action}
+                        >
+                          {rt.requestReview}
+                        </button>
+                      )}
+                    </div>
+                  ) : null}
                 </div>
               </li>
             ))}

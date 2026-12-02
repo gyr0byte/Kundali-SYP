@@ -30,12 +30,18 @@ async function scenario({ role, queue, apply }, run) {
     });
     await context.route("http://localhost:8000/api/v1/**", async (route) => {
       const request = route.request();
-      const endpoint = new URL(request.url()).pathname;
+      const url = new URL(request.url());
+      const endpoint = url.pathname;
       assert.ok(request.headers().authorization?.startsWith("Bearer "));
       calls.push(endpoint);
       if (endpoint === "/api/v1/review/queue") {
         assert.equal(request.method(), "GET");
         const [status, json] = typeof queue === "function" ? await queue() : queue;
+        if (status === 200 && json && !Array.isArray(json) && Array.isArray(json.items)) {
+          const limit = Number(url.searchParams.get("limit") ?? "20");
+          const offset = Number(url.searchParams.get("offset") ?? "0");
+          return route.fulfill({ status, json: { ...json, limit, offset } });
+        }
         return route.fulfill({ status, json });
       }
       assert.equal(endpoint, "/api/v1/astrologer/apply");
@@ -111,12 +117,13 @@ try {
   });
 
   for (const role of ["astrologer", "admin"]) {
-    await scenario({ role, queue: [200, []] }, async (page) => {
+    await scenario({ role, queue: [200, { items: [], total: 0, limit: 1, offset: 0 }] }, async (page) => {
       await visible(page, "Review access verified");
-      await visible(page, "Review service not yet available");
-      assert.equal(await page.getByRole("button", { name: /approve|reject|edit/i }).count(), 0);
+      await visible(page, "No review items match this view.");
       if (role === "astrologer") {
-        await localizedScreens(page, "verified", { en: "Review service not yet available", ne: "समीक्षा सेवा अझै उपलब्ध छैन" });
+        assert.equal(await page.getByRole("button", { name: /approve|reject|edit/i }).count(), 0);
+        await localizedScreens(page, "verified", { en: "Review queue", ne: "समीक्षा सूची" });
+        await visible(page, "No review items match this view.");
         await page.setViewportSize({ width: 375, height: 812 });
         await page.getByRole("button", { name: "Workspace menu" }).click();
         await page.getByRole("button", { name: "Planned features" }).click();
@@ -127,6 +134,8 @@ try {
         await page.getByRole("button", { name: "Sign out all devices" }).click();
         await page.keyboard.press("Escape");
         assert.equal(await account.evaluate((element) => element === document.activeElement), true);
+      } else {
+        await visible(page, "Open Admin console");
       }
     });
   }

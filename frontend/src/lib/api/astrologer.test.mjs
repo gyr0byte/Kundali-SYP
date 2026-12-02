@@ -40,14 +40,14 @@ test("distinguishes duplicate applications from errors without interpreting unsu
   }
 });
 
-test("review authorization accepts the empty stub and discards all unrecognized records", async () => {
+test("review authorization accepts the paginated review queue and rejects malformed records", async () => {
   await verifyReviewAccess(config((url, request) => {
-    assert.equal(url, "http://api.test/api/v1/review/queue");
+    assert.equal(url, "http://api.test/api/v1/review/queue?limit=1&offset=0");
     assert.equal(request.method, "GET");
-    return Response.json([]);
+    return Response.json({ items: [], total: 0, limit: 1, offset: 0 });
   }));
   await assert.rejects(verifyReviewAccess(config(() =>
-    Response.json([{ raw_birth_data: "unexpected" }]))), /supported empty stub/);
+    Response.json([{ raw_birth_data: "unexpected" }]))), /Unexpected review queue response/);
   await assert.rejects(verifyReviewAccess(config(() =>
     Response.json({ detail: "Approved astrologer or administrator access required" }, { status: 403 }))),
   (error) => astrologerIssue(error) === "forbidden");
@@ -60,7 +60,9 @@ test("queue requests require authentication and reuse the existing one-shot refr
   await verifyReviewAccess({
     ...config((_url, request) => {
       calls.push(request.headers.Authorization);
-      return calls.length === 1 ? Response.json({}, { status: 401 }) : Response.json([]);
+      return calls.length === 1
+        ? Response.json({}, { status: 401 })
+        : Response.json({ items: [], total: 0, limit: 1, offset: 0 });
     }),
     onUnauthorizedRefresh: async () => "renewed",
   });
