@@ -103,13 +103,14 @@ def test_checker_reports_known_statuses(checker: ModuleType) -> None:
 @pytest.mark.parametrize(
     ("revision", "review_tables_ok", "reported", "exit_code"),
     [
-        ("0008_astrologer_reviews", True, "0008_astrologer_reviews", 0),
+        ("0009_knowledge_publication", True, "0009_knowledge_publication", 0),
         (
-            "0008_astrologer_reviews",
+            "0009_knowledge_publication",
             False,
-            "0008_astrologer_reviews (incomplete tables)",
+            "0009_knowledge_publication (incomplete tables)",
             1,
         ),
+        ("0008_astrologer_reviews", None, "0008_astrologer_reviews", 1),
         ("0007_knowledge_embeddings", None, "0007_knowledge_embeddings", 1),
         ("0006_knowledge_corpus", None, "0006_knowledge_corpus", 1),
         ("0005_resolved_bs_profiles", None, "0005_resolved_bs_profiles", 1),

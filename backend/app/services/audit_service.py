@@ -147,7 +147,60 @@ _ALLOWED_RELEASE_REASONS: frozenset[str] = frozenset(
     {"astrologer_unclaimed", "admin_released", "astrologer_suspended", "user_deactivated"}
 )
 _ALLOWED_PURGE_TRIGGERS: frozenset[str] = frozenset(
-    {"user_cancelled", "consent_withdrawn", "profile_deleted", "snapshot_deleted"}
+    {
+        "user_cancelled",
+        "consent_withdrawn",
+        "profile_deleted",
+        "snapshot_deleted",
+        "source_rights_withdrawn",
+    }
+)
+
+ALLOWED_KNOWLEDGE_AUDIT_KEYS: frozenset[str] = frozenset(
+    {
+        "source_id",
+        "source_version",
+        "superseded_by_version",
+        "citation_id",
+        "language",
+        "collection",
+        "tier",
+        "rights_status",
+        "rights_clearance_status",
+        "editorial_status",
+        "approval_status",
+        "rights_withdrawn",
+        "revoked_approval_count",
+        "purged_review_count",
+        "chunk_count",
+    }
+)
+ALLOWED_KNOWLEDGE_ACTIONS: frozenset[str] = frozenset(
+    {
+        "knowledge:ingest_draft",
+        "knowledge:rights_clear",
+        "knowledge:rights_reject",
+        "knowledge:chunk_approve",
+        "knowledge:chunk_reject",
+        "knowledge:display_approve",
+        "knowledge:display_revoke",
+        "knowledge:source_publish",
+        "knowledge:source_supersede",
+        "knowledge:source_withdraw",
+    }
+)
+_ALLOWED_KNOWLEDGE_COLLECTIONS: frozenset[str] = frozenset({"production", "test"})
+_ALLOWED_KNOWLEDGE_RIGHTS_STATUSES: frozenset[str] = frozenset(
+    {"public_domain_mark", "licensed", "project_owned", "unresolved", "excluded"}
+)
+_ALLOWED_KNOWLEDGE_CLEARANCE_STATUSES: frozenset[str] = frozenset(
+    {"pending", "cleared", "rejected", "withdrawn"}
+)
+_ALLOWED_KNOWLEDGE_EDITORIAL_STATUSES: frozenset[str] = frozenset(
+    {"pending", "approved", "rejected"}
+)
+_ALLOWED_KNOWLEDGE_APPROVAL_STATUSES: frozenset[str] = frozenset(
+    {"active", "revoked", "superseded"}
 )
 
 _DROP = object()
@@ -275,6 +328,50 @@ def sanitize_review_metadata(meta: Mapping[str, Any] | None) -> dict[str, Any]:
     return {k: v for k, v in cleaned.items() if k in ALLOWED_REVIEW_AUDIT_KEYS}
 
 
+def sanitize_knowledge_metadata(meta: Mapping[str, Any] | None) -> dict[str, Any]:
+    """Strictly allowlist structural metadata permitted on knowledge lifecycle audit records."""
+    if not meta or not isinstance(meta, Mapping):
+        return {}
+
+    cleaned: dict[str, Any] = {}
+    for str_field in ("source_id", "citation_id", "language"):
+        raw_val = meta.get(str_field)
+        if isinstance(raw_val, str):
+            stripped = raw_val.strip()
+            if 1 <= len(stripped) <= 200:
+                cleaned[str_field] = stripped
+
+    enum_allowlists: tuple[tuple[str, frozenset[str]], ...] = (
+        ("collection", _ALLOWED_KNOWLEDGE_COLLECTIONS),
+        ("rights_status", _ALLOWED_KNOWLEDGE_RIGHTS_STATUSES),
+        ("rights_clearance_status", _ALLOWED_KNOWLEDGE_CLEARANCE_STATUSES),
+        ("editorial_status", _ALLOWED_KNOWLEDGE_EDITORIAL_STATUSES),
+        ("approval_status", _ALLOWED_KNOWLEDGE_APPROVAL_STATUSES),
+    )
+    for field_name, allowed in enum_allowlists:
+        raw_val = meta.get(field_name)
+        if isinstance(raw_val, str) and raw_val in allowed:
+            cleaned[field_name] = raw_val
+
+    for int_field in (
+        "source_version",
+        "superseded_by_version",
+        "tier",
+        "revoked_approval_count",
+        "purged_review_count",
+        "chunk_count",
+    ):
+        raw_val = meta.get(int_field)
+        if type(raw_val) is int and raw_val >= 0:
+            cleaned[int_field] = raw_val
+
+    raw_withdrawn = meta.get("rights_withdrawn")
+    if type(raw_withdrawn) is bool:
+        cleaned["rights_withdrawn"] = raw_withdrawn
+
+    return {k: v for k, v in cleaned.items() if k in ALLOWED_KNOWLEDGE_AUDIT_KEYS}
+
+
 def log_action(
     db: Session,
     action: str,
@@ -289,6 +386,12 @@ def log_action(
         clean_meta = sanitize_metadata(sanitize_profile_metadata(metadata))
     elif action.startswith("review:") or target_type in ("review_item", "review_decision"):
         clean_meta = sanitize_metadata(sanitize_review_metadata(metadata))
+    elif action.startswith("knowledge:") or target_type in (
+        "knowledge_source",
+        "knowledge_chunk",
+        "knowledge_display_approval",
+    ):
+        clean_meta = sanitize_metadata(sanitize_knowledge_metadata(metadata))
     else:
         clean_meta = sanitize_metadata(metadata)
     log = AuditLog(
@@ -347,4 +450,28 @@ def log_profile_action(
         target_id=str(profile_id),
         ip=ip,
         metadata=sanitize_profile_metadata(metadata),
+    )
+
+
+def log_knowledge_action(
+    db: Session,
+    *,
+    action: str,
+    actor_id: uuid.UUID | None,
+    target_type: str,
+    target_id: str,
+    ip: str | None = None,
+    metadata: Mapping[str, Any] | None = None,
+) -> AuditLog:
+    """Record an allowlisted knowledge publication lifecycle event without passage prose."""
+    if action not in ALLOWED_KNOWLEDGE_ACTIONS:
+        raise ValueError("Unsupported knowledge audit action")
+    return log_action(
+        db=db,
+        action=action,
+        actor_id=actor_id,
+        target_type=target_type,
+        target_id=target_id,
+        ip=ip,
+        metadata=sanitize_knowledge_metadata(metadata),
     )

@@ -15,7 +15,6 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.requests import ClientDisconnect
 from starlette.types import Message
 
-from app.ai.rendering import PassageApproval
 from app.api.schemas.review import (
     MAX_REVIEW_BODY_BYTES,
     ReviewerQueueListResponse,
@@ -26,7 +25,6 @@ from app.core.config import Settings
 from app.core.dependencies import get_clock, get_current_user, get_db, get_settings
 from app.core.permissions import Permission, UserRole, require_permission, require_role
 from app.db.models import ReviewStatus, User
-from app.services.chat_service import get_chat_passage_approvals
 from app.services.review_contracts import (
     ReviewAuthorizationError,
     ReviewConsentRequiredError,
@@ -148,7 +146,6 @@ def create_review_submission(
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
     clock: Clock = Depends(get_clock),
-    approvals: frozenset[PassageApproval] = Depends(get_chat_passage_approvals),
 ) -> SubmitterReviewView:
     """Submit a single validated reading for astrologer verification with explicit consent."""
     try:
@@ -158,7 +155,7 @@ def create_review_submission(
             request=payload,
             settings=settings,
             clock=clock,
-            approvals=approvals,
+            approvals=None,
             ip=_client_ip(request),
         )
     except Exception as exc:

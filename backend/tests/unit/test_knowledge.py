@@ -1,6 +1,7 @@
 """Offline knowledge tests. Publication stand-ins exist only in in-memory SQLite."""
 
 import json
+from datetime import UTC, datetime
 from importlib import import_module
 from pathlib import Path
 
@@ -9,11 +10,12 @@ from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
 from pydantic import ValidationError
-from sqlalchemy import MetaData, create_engine, event, select
+from sqlalchemy import MetaData, create_engine, event, inspect, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.db.models.knowledge import KnowledgeChunk, KnowledgeSource
+from app.db.models.knowledge import KnowledgeChunk, KnowledgeDisplayApproval, KnowledgeSource
+from app.db.models.user import User
 from app.knowledge.ingestion import ManifestConflict, import_manifest, parse_manifest
 from app.knowledge.provenance import canonical_bytes
 from app.knowledge.retrieval import Search, resolve_citation, retrieve
@@ -22,22 +24,54 @@ from tests.knowledge_fixtures import payload
 ROOT = Path(__file__).resolve().parents[3]
 
 
+def _enable_fk(dbapi_connection, _connection_record):
+    cursor = dbapi_connection.cursor()
+    cursor.execute("PRAGMA foreign_keys=ON")
+    cursor.close()
+
+
 def test_database_migration_matches_orm():
     engine = create_engine("sqlite://")
-    migration = import_module("migrations.versions.0006_knowledge_corpus")
+    event.listen(engine, "connect", _enable_fk)
+    revisions = [
+        import_module("migrations.versions.0001_initial_auth_tables"),
+        import_module("migrations.versions.0002_birth_profiles_table"),
+        import_module("migrations.versions.0004_chart_snapshots"),
+        import_module("migrations.versions.0006_knowledge_corpus"),
+        import_module("migrations.versions.0007_knowledge_embeddings"),
+        import_module("migrations.versions.0008_astrologer_reviews"),
+        import_module("migrations.versions.0009_knowledge_publication"),
+    ]
+    knowledge_tables = {
+        "knowledge_sources",
+        "knowledge_chunks",
+        "knowledge_display_approvals",
+    }
     with engine.begin() as connection:
-        context = MigrationContext.configure(connection, opts={"compare_server_default": True})
+        context = MigrationContext.configure(
+            connection,
+            opts={
+                "compare_type": True,
+                "compare_server_default": True,
+                "include_object": lambda obj, name, type_, reflected, compare_to: (
+                    (name in knowledge_tables)
+                    if type_ == "table"
+                    else getattr(obj, "table", None) is not None
+                    and obj.table.name in knowledge_tables
+                ),
+            },
+        )
         with Operations.context(context):
-            migration.upgrade()
+            for rev in revisions:
+                rev.upgrade()
             schema = MetaData()
+            User.__table__.to_metadata(schema)
             KnowledgeSource.__table__.to_metadata(schema)
-            chunks = KnowledgeChunk.__table__.to_metadata(schema)
-            # This check targets revision 0006. Revision 0007 adds the checksum index.
-            chunks.indexes = {
-                index for index in chunks.indexes if index.name != "uq_knowledge_chunk_checksum"
-            }
+            KnowledgeChunk.__table__.to_metadata(schema)
+            KnowledgeDisplayApproval.__table__.to_metadata(schema)
             assert compare_metadata(context, schema) == []
-            migration.downgrade()
+            revisions[-1].downgrade()
+            assert "knowledge_display_approvals" not in set(inspect(connection).get_table_names())
 
 
 def test_candidate_manifests(db_session: Session):
@@ -127,20 +161,28 @@ def test_idempotency_release_history_and_isolation(db_session: Session):
     assert resolve_citation(db_session, original.citation_id) is not None
     db_session.rollback()
     with db_session.begin():
-        db_session.get(KnowledgeSource, ("fixture-corpus", 1)).rights_status = "excluded"
+        source = db_session.get(KnowledgeSource, ("fixture-corpus", 1))
+        source.rights_status = "excluded"
+        source.rights_clearance_status = "withdrawn"
     assert resolve_citation(db_session, original.citation_id) is None
     assert len(list(db_session.scalars(select(KnowledgeChunk)))) == 9
 
 
 def _publish_fixture(session: Session, *, enabled=True, approve=True):
+    now = datetime(2026, 11, 28, tzinfo=UTC)
     with session.begin():
         source = session.get(KnowledgeSource, ("fixture-corpus", 1))
+        source.rights_clearance_status = "cleared"
+        source.rights_cleared_at = now
+        source.rights_clearance_reference = "isolated test assertion"
         source.enabled = enabled
         source.publication_review = "isolated test assertion"
+        source.published_at = now if enabled else None
         if approve:
             for chunk in session.scalars(select(KnowledgeChunk)):
                 chunk.editorial_status = "approved"
                 chunk.editorial_review = "isolated test assertion"
+                chunk.editorial_reviewed_at = now
 
 
 def test_failure_after_source_insert_rolls_back_entire_release(db_session: Session):

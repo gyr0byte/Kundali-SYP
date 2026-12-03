@@ -3,6 +3,7 @@
 import math
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 from time import perf_counter_ns
 from typing import Literal
@@ -135,16 +136,31 @@ def _seed(session: Session, passages: tuple[Passage, ...]) -> None:
         rights_status = {"withdrawn": "excluded", "unresolved": "unresolved"}.get(
             passage.state, "project_owned"
         )
+        clearance_status = {
+            "withdrawn": "withdrawn",
+            "unresolved": "pending",
+            "test": "pending",
+        }.get(passage.state, "cleared")
         approved = passage.state != "pending"
+        enabled = passage.state in {"approved", "pending"}
+        now = datetime(2026, 11, 28, tzinfo=UTC)
         session.add(
             KnowledgeSource(
                 source_id=passage.id,
                 version=1,
                 tier=passage.tier,
                 collection="test" if passage.state == "test" else "production",
-                enabled=passage.state in {"approved", "pending"},
+                enabled=enabled,
                 rights_status=rights_status,
+                rights_clearance_status=clearance_status,
+                rights_cleared_at=None if clearance_status == "pending" else now,
+                rights_clearance_reference=(
+                    None if clearance_status == "pending" else "evaluation clearance"
+                ),
                 publication_review="evaluation only",
+                published_at=now if enabled else None,
+                withdrawn_at=now if passage.state == "withdrawn" else None,
+                withdrawal_reason="evaluation withdrawn" if passage.state == "withdrawn" else None,
                 bibliography={"title": "Synthetic engineering fixture"},
                 rights={
                     "status": rights_status,
@@ -183,6 +199,7 @@ def _seed(session: Session, passages: tuple[Passage, ...]) -> None:
                 applicability=passage.rule.model_dump(mode="json", exclude_none=True),
                 editorial_status="approved" if approved else "pending",
                 editorial_review="fixture only" if approved else None,
+                editorial_reviewed_at=now if approved else None,
             )
         )
 

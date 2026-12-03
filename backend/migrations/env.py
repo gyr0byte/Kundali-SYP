@@ -26,6 +26,7 @@ from app.db.models import (  # noqa: E402, F401
     EmbeddingBuild,
     KnowledgeChunk,
     KnowledgeChunkVector,
+    KnowledgeDisplayApproval,
     KnowledgeSource,
     PasswordResetToken,
     RefreshToken,

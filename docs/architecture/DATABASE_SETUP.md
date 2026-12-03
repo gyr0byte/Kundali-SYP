@@ -15,8 +15,9 @@ Existing access JWTs can remain valid until expiry. Strict reuse detection can r
 | Role | Purpose and grants |
 |---|---|
 | `neondb_owner` | Original Neon administrator. Use for role and database administration only. |
-| `kundali_dev_migrator` | Owns the six application tables and `alembic_version` on development. Use for Alembic DDL only. |
-| `kundali_dev_app` | CRUD on `users`, `refresh_tokens`, `password_reset_tokens`, `astrologer_profiles`, and `birth_profiles`. SELECT and INSERT on `audit_logs`. SELECT only on `alembic_version`. No database CREATE, schema CREATE, or `neon_superuser` membership. |
+| `kundali_dev_migrator` | Owns the application tables and `alembic_version` on development. Use for Alembic DDL and explicit post-migration grants only. |
+| `kundali_dev_app` | Runtime application role: CRUD on `users`, `refresh_tokens`, `password_reset_tokens`, `astrologer_profiles`, and `birth_profiles`; `SELECT`/`INSERT` on `chart_snapshots` and `audit_logs`; `SELECT`/`INSERT`/`UPDATE` on `review_items`; `SELECT`/`INSERT` + column-scoped redaction `UPDATE` on `review_decisions`; `SELECT`-only on `alembic_version`, knowledge, display-approval (after `0009`), and vector tables. No database `CREATE`, schema `CREATE`, or `neon_superuser` membership. |
+| `kundali_dev_editorial` | Separate out-of-band editorial/publication role (provisioned for `0009`): `SELECT`/`INSERT`/`UPDATE` on `knowledge_sources`, `knowledge_chunks`, and `knowledge_display_approvals`; `SELECT`/`INSERT` on `audit_logs`; `SELECT`-only on `users`; `SELECT`/`UPDATE` on `review_items` and `SELECT` + column-scoped redaction `UPDATE` on `review_decisions` (for rights-withdrawal cleanup). No `UPDATE` on `users`, no `DELETE`/`TRUNCATE`/DDL, and zero access to private profile/auth tables. |
 
 ## Private PowerShell configuration
 
@@ -66,10 +67,10 @@ Only run live commands when explicitly authorized. Verify branch and database in
 
 Exit codes are `0` for ready, `1` for reachable with incomplete schema or extension, `2` for invalid configuration, and `3` for connectivity or inspection failure. The checker needs no JWT or Fernet key.
 
-Readiness requires revision `0008_astrologer_reviews`, tables `public.review_items` and `public.review_decisions`, and installed pgvector.
+Readiness requires revision `0009_knowledge_publication`, tables `public.review_items`, `public.review_decisions`, and `public.knowledge_display_approvals`, and installed pgvector.
 The checker reports recognized earlier revisions by name. For example,
-`0007_knowledge_embeddings`, `0006_knowledge_corpus`, and `0005_resolved_bs_profiles`
-are recognized and return exit code `1`.
+`0008_astrologer_reviews`, `0007_knowledge_embeddings`, `0006_knowledge_corpus`, and
+`0005_resolved_bs_profiles` are recognized and return exit code `1`.
 
 To apply migrations, run the Alembic command above from `backend` without `--sql`, then rerun the checker. Revision `0003_enable_pgvector` creates the PostgreSQL extension `vector` if absent. Availability and permission to install are separate. Downgrade retains the extension because it may predate the migration or be shared.
 
@@ -132,6 +133,167 @@ GRANT UPDATE (reviewer_note, proposed_text, notes_redacted_at) ON TABLE public.r
 Development migration `0004` applied successfully, the database checker returned exit code 0, and backend startup passed using the existing DPAPI loader. All 48 focused offline tests and all 12 disposable PostgreSQL integration tests passed. The live suite took 88.41 seconds and exited 0, covering concurrent duplicate saves, profile edits and deletions. Ruff lint and formatting, mypy, offline Alembic SQL generation and whitespace checks passed.
 
 The live HTTP smoke test authenticated a synthetic account with the restricted runtime role and verified profile creation (`201`), chart calculation (`200`), the snapshot `Location` header, and snapshot retrieval (`200`). The stored result matched the calculated chart, including verified metadata and fact units. Recalculation reused the same snapshot. Cross-user access returned `404`, and parent deletion (`204`) made the snapshot return `404`. Full browser-to-database verification and portable Fernet recovery backup remain pending. Disposable test databases and synthetic development accounts remain in place.
+
+### Knowledge publication migration and editorial role separation (`0009_knowledge_publication`)
+
+Revision `0009_knowledge_publication` extends `public.knowledge_sources` and `public.knowledge_chunks` with accountable rights-clearance, editorial-review, publication, and withdrawal columns, adds `uq_knowledge_chunk_approval_binding`, and creates `public.knowledge_display_approvals`.
+
+- **Legacy migration preservation (`0008 -> 0009`):** Existing immutable source/chunk content, digests, bibliography, rights JSON, and citations are preserved. Any legacy `enabled = TRUE` source release is fail-closed disabled (`enabled = FALSE`, `rights_clearance_status = 'pending'`), any legacy `editorial_status = 'approved'` chunk (lacking accountable `editorial_reviewed_at`) is reset to `'pending'`, legacy `'rejected'` chunks remain `'rejected'`, and zero rows are auto-inserted into `knowledge_display_approvals`.
+- **Downgrade limitations (`0009 -> 0008`):** Downgrading drops `knowledge_display_approvals` and all accountable lifecycle columns, permanently losing approval, clearance, and revocation history stored there. Previously disabled legacy releases are **not** automatically re-enabled on downgrade; withdrawn sources retain `enabled = FALSE` and `rights_status = 'excluded'`.
+
+Keep the web runtime role `kundali_dev_app` **`SELECT`-only** on all knowledge, approval, and vector tables (PostgreSQL 16 requires `UPDATE` privilege for `FOR SHARE`/`FOR KEY SHARE` row locks, so runtime review submission and practitioner claim/decision use transaction-level shared advisory locks `pg_advisory_xact_lock_shared(1263881796, 2)` instead of row locks on knowledge tables):
+
+```sql
+GRANT SELECT ON TABLE public.knowledge_display_approvals TO kundali_dev_app;
+```
+
+Controlled publication operations (`app.services.knowledge_publication_service`) run out-of-band under a separate least-privilege editorial role (`kundali_dev_editorial`). Administrator verification acquires the transaction-level administration advisory lock `pg_advisory_xact_lock(1263881796, 1)` followed by a fresh plain `SELECT` on `users` (no row lock or `UPDATE` privilege on `users`), and publication/withdrawal operations acquire the exclusive knowledge lifecycle advisory lock `pg_advisory_xact_lock(1263881796, 2)` before modifying knowledge or review tables. `kundali_dev_editorial` receives no `UPDATE` on `users`, no unrestricted `UPDATE` on `review_decisions`, no `DELETE`/`TRUNCATE`, no DDL, and zero access to private `birth_profiles`, `chart_snapshots`, `refresh_tokens`, `password_reset_tokens`, or `astrologer_profiles`:
+
+```sql
+GRANT SELECT, INSERT, UPDATE ON TABLE public.knowledge_sources TO kundali_dev_editorial;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.knowledge_chunks TO kundali_dev_editorial;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.knowledge_display_approvals TO kundali_dev_editorial;
+GRANT SELECT, INSERT ON TABLE public.audit_logs TO kundali_dev_editorial;
+GRANT SELECT ON TABLE public.users TO kundali_dev_editorial;
+-- Required for mandatory active-record review evidence removal/redaction during rights withdrawal:
+GRANT SELECT, UPDATE ON TABLE public.review_items TO kundali_dev_editorial;
+GRANT SELECT ON TABLE public.review_decisions TO kundali_dev_editorial;
+GRANT UPDATE (reviewer_note, proposed_text, notes_redacted_at) ON TABLE public.review_decisions TO kundali_dev_editorial;
+```
+
+- **Active-record removal vs. physical erasure:** Setting `review_items.evidence_payload = NULL` and redacting `review_decisions.reviewer_note` / `proposed_text` removes copied passage text and notes from active database rows so no application query can read them (reported as `review_evidence_erased=True` by the service). This is **logical deletion / active-record redaction**, not physical erasure of underlying PostgreSQL storage pages, MVCC dead tuples prior to `VACUUM`, Write-Ahead Log (WAL) segments, Neon branch history / point-in-time recovery snapshots, or offsite backups.
+- **Completed native PostgreSQL verification (6/6 passed across two disposable databases):**
+  - *Initial disposable run:* Passed `test_migrations_match_models_and_install_vector`, `test_postgres_migration_0008_to_0009_preserves_populated_legacy_corpus`, and `test_postgres_concurrent_rights_withdrawal_vs_review_submit_and_decide`.
+  - *Corrected retry run (test harness fixes only; zero production code changes between runs):* Passed `test_postgres_knowledge_publication_constraints_and_display_approvals`, `test_postgres_knowledge_publication_concurrency_and_rollback`, and `test_postgres_restricted_roles_publication_and_runtime_boundaries` (**3 passed, 31 deselected, 1 known Starlette/httpx deprecation warning in 125.00s, exit code 0**).
+  - Verified checks include `0009` schema/model parity, populated `0008 -> 0009` fail-closed preservation, PostgreSQL constraint enforcement (`ck_knowledge_source_publication`, `uq_knowledge_active_display_approval`, `fk_knowledge_display_approvals_chunk`), advisory-lock publication concurrency and audit-failure rollback, concurrent rights withdrawal vs. review submission/decision (`pg_blocking_pids`), and real 3-role separation (including `FOR KEY SHARE` / `FOR SHARE` privilege denials and cross-role shared/exclusive advisory lock contention).
+  - **Completed development migration (`0009_knowledge_publication`) & readiness verification:**
+    - Development migration `0009_knowledge_publication` was applied cleanly with verified TLS; `scripts/check_db.py` confirmed readiness at revision `0009_knowledge_publication` with `pgvector` installed.
+    - Effective runtime (`kundali_dev_app`) and editorial (`kundali_dev_editorial`) privileges were verified (runtime remains `SELECT`-only on knowledge, display-approval, and vector tables; editorial holds scoped knowledge/approval/audit and withdrawal-redaction grants without `UPDATE` on `users` or access to private profile/auth tables).
+    - Preserved development database counts: `users = 31`, `review_items = 19`, `review_decisions = 6`, `audit_logs = 178`, `birth_profiles = 0`, `chart_snapshots = 0`, `knowledge_sources = 0`, `knowledge_chunks = 0`, `embedding_builds = 0`, `knowledge_chunk_vectors = 0`, and `knowledge_display_approvals = 0`.
+    - Backend factory startup (`uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000`) and `GET /health` passed with HTTP `200`.
+  - **Editorial credential configuration & remaining security limitations:**
+    - `scripts/load-dev-secrets.ps1` only loads `kundali_dev_app` (`runtime-db.dpapi`) and intentionally rejects non-runtime DSNs; out-of-band editorial/publication tooling using `kundali_dev_editorial` must load its own separate private credential (never `kundali_dev_app`, `kundali_dev_migrator`, or `neondb_owner`, and never stored in `.env` files or shell history).
+    - Row-level security remains disabled for table-level `SELECT`, direct SQL writers can bypass application advisory locks, active-record evidence removal (`evidence_payload = NULL` / decision-note redaction) is logical deletion rather than physical storage/WAL/backup erasure, and stateless `/api/v1/chat` cannot retract an HTTP response already delivered to a client.
+    - Disposable test databases (`kundali_test_publication`, `kundali_test_publication_retry`) remain pending authorized operator cleanup.
+
+#### Development Migration Runbook (`0008_astrologer_reviews -> 0009_knowledge_publication`)
+
+Execute only when explicitly authorized. Keep all credentials in the current private PowerShell session (never in shell history, transcripts, `.env` files, or SQL literals for final passwords).
+
+1. **Pre-migration checks (read-only, before any DDL or role changes):**
+   - Independently confirm the development endpoint, database name, and migration-owner role (`kundali_dev_migrator`) in the Neon Console; record `KUNDALI_DB_MIGRATION_TARGET` as `<dev-host>:5432/<dev-db>`.
+   - Run `.\backend\.venv\Scripts\python.exe -B .\scripts\check_db.py` with `kundali_dev_migrator` (expected pre-migration output: verified TLS, `Alembic revision: 0008_astrologer_reviews`, `pgvector: installed`, exit code `1`).
+   - Run read-only SQL checks (under `kundali_dev_migrator` or `neondb_owner`) and record baseline values:
+     ```sql
+     -- 1a. Target identity and revision
+     SELECT current_database(), current_user, current_schema();
+     SELECT version_num FROM public.alembic_version; -- expect single row: 0008_astrologer_reviews
+
+     -- 1b. Table ownership required by 0009 ALTER/FK operations
+     SELECT tablename, tableowner FROM pg_tables
+     WHERE schemaname = 'public'
+       AND tablename IN ('alembic_version', 'users', 'knowledge_sources', 'knowledge_chunks', 'review_items', 'review_decisions')
+     ORDER BY tablename;
+
+     -- 1c. Baseline counts for knowledge and application preservation
+     SELECT 'users' AS tbl, count(*) FROM public.users
+     UNION ALL SELECT 'birth_profiles', count(*) FROM public.birth_profiles
+     UNION ALL SELECT 'chart_snapshots', count(*) FROM public.chart_snapshots
+     UNION ALL SELECT 'review_items', count(*) FROM public.review_items
+     UNION ALL SELECT 'review_decisions', count(*) FROM public.review_decisions
+     UNION ALL SELECT 'audit_logs', count(*) FROM public.audit_logs
+     UNION ALL SELECT 'knowledge_sources', count(*) FROM public.knowledge_sources
+     UNION ALL SELECT 'knowledge_chunks', count(*) FROM public.knowledge_chunks;
+
+     -- 1d. Existing runtime grants on knowledge and review tables
+     SELECT table_name, privilege_type
+     FROM information_schema.role_table_grants
+     WHERE grantee = 'kundali_dev_app' AND table_schema = 'public'
+       AND table_name IN ('knowledge_sources', 'knowledge_chunks', 'embedding_builds', 'knowledge_chunk_vectors', 'review_items', 'review_decisions', 'audit_logs', 'alembic_version')
+     ORDER BY table_name, privilege_type;
+     ```
+2. **Provision separate `kundali_dev_editorial` role (as `neondb_owner`, no table privileges yet):**
+   ```sql
+   CREATE ROLE kundali_dev_editorial WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+   GRANT CONNECT ON DATABASE <dev_db_name> TO kundali_dev_editorial;
+   GRANT USAGE ON SCHEMA public TO kundali_dev_editorial;
+   ```
+   Initialize/rotate the `kundali_dev_editorial` password via the Neon Console (or the documented passwordless-role initialization procedure followed by immediate Console rotation). Do not grant `neon_superuser`, `kundali_dev_migrator` membership, schema `CREATE`, or `ALTER DEFAULT PRIVILEGES`.
+3. **Apply migration `0009_knowledge_publication` (as `kundali_dev_migrator`):**
+   - From `backend` in the dedicated migration PowerShell shell (with `DATABASE_URL` for `kundali_dev_migrator`, `KUNDALI_DB_CA_FILE`, and independently confirmed `KUNDALI_DB_MIGRATION_TARGET`):
+     ```powershell
+     .\.venv\Scripts\python.exe -B -m alembic upgrade head
+     ```
+4. **Apply exact post-migration grants (as `kundali_dev_migrator`, table owner):**
+   - Preserve all existing `kundali_dev_app` privileges unchanged and grant **only** `SELECT` on the new table:
+     ```sql
+     GRANT SELECT ON TABLE public.knowledge_display_approvals TO kundali_dev_app;
+     ```
+   - Grant the exact least-privilege editorial permissions to `kundali_dev_editorial`:
+     ```sql
+     GRANT SELECT, INSERT, UPDATE ON TABLE public.knowledge_sources TO kundali_dev_editorial;
+     GRANT SELECT, INSERT, UPDATE ON TABLE public.knowledge_chunks TO kundali_dev_editorial;
+     GRANT SELECT, INSERT, UPDATE ON TABLE public.knowledge_display_approvals TO kundali_dev_editorial;
+     GRANT SELECT, INSERT ON TABLE public.audit_logs TO kundali_dev_editorial;
+     GRANT SELECT ON TABLE public.users TO kundali_dev_editorial;
+     GRANT SELECT, UPDATE ON TABLE public.review_items TO kundali_dev_editorial;
+     GRANT SELECT ON TABLE public.review_decisions TO kundali_dev_editorial;
+     GRANT UPDATE (reviewer_note, proposed_text, notes_redacted_at) ON TABLE public.review_decisions TO kundali_dev_editorial;
+     ```
+5. **Post-migration checks (read-only):**
+   - Run `.\backend\.venv\Scripts\python.exe -B .\scripts\check_db.py` with `kundali_dev_migrator`, and again in a clean runtime shell via `. .\scripts\load-dev-secrets.ps1` (`kundali_dev_app`): both must exit `0` reporting verified TLS, `Alembic revision: 0009_knowledge_publication`, and `pgvector: installed`.
+   - Verify schema, zero automatic publications/approvals, preserved application counts, and effective role boundaries:
+     ```sql
+     -- 5a. Revision and zero auto-published / auto-approved state
+     SELECT version_num FROM public.alembic_version; -- expect 0009_knowledge_publication
+     SELECT count(*) AS enabled_sources FROM public.knowledge_sources WHERE enabled IS TRUE; -- expect 0
+     SELECT count(*) AS cleared_sources FROM public.knowledge_sources WHERE rights_clearance_status <> 'pending'; -- expect 0
+     SELECT count(*) AS approved_chunks FROM public.knowledge_chunks WHERE editorial_status = 'approved'; -- expect 0
+     SELECT count(*) AS display_approvals FROM public.knowledge_display_approvals; -- expect 0
+
+     -- 5b. Preserved application counts (must match step 1c)
+     SELECT 'users' AS tbl, count(*) FROM public.users
+     UNION ALL SELECT 'birth_profiles', count(*) FROM public.birth_profiles
+     UNION ALL SELECT 'chart_snapshots', count(*) FROM public.chart_snapshots
+     UNION ALL SELECT 'review_items', count(*) FROM public.review_items
+     UNION ALL SELECT 'review_decisions', count(*) FROM public.review_decisions
+     UNION ALL SELECT 'audit_logs', count(*) FROM public.audit_logs
+     UNION ALL SELECT 'knowledge_sources', count(*) FROM public.knowledge_sources
+     UNION ALL SELECT 'knowledge_chunks', count(*) FROM public.knowledge_chunks;
+
+     -- 5c. Runtime role boundary (kundali_dev_app: SELECT-only on knowledge_display_approvals)
+     SELECT has_table_privilege('kundali_dev_app', 'public.knowledge_display_approvals', 'SELECT') AS app_sel,
+            has_table_privilege('kundali_dev_app', 'public.knowledge_display_approvals', 'INSERT') AS app_ins,
+            has_table_privilege('kundali_dev_app', 'public.knowledge_display_approvals', 'UPDATE') AS app_upd,
+            has_table_privilege('kundali_dev_app', 'public.knowledge_display_approvals', 'DELETE') AS app_del;
+     -- Expect: true, false, false, false
+
+     -- 5d. Editorial role attributes and boundaries (kundali_dev_editorial)
+     SELECT r.rolsuper, r.rolbypassrls,
+            pg_has_role('kundali_dev_editorial', 'kundali_dev_migrator', 'MEMBER') AS inherits_migrator,
+            has_table_privilege('kundali_dev_editorial', 'public.knowledge_display_approvals', 'SELECT') AS ed_sel,
+            has_table_privilege('kundali_dev_editorial', 'public.knowledge_display_approvals', 'INSERT') AS ed_ins,
+            has_table_privilege('kundali_dev_editorial', 'public.knowledge_display_approvals', 'UPDATE') AS ed_upd,
+            has_table_privilege('kundali_dev_editorial', 'public.knowledge_display_approvals', 'DELETE') AS ed_del,
+            has_table_privilege('kundali_dev_editorial', 'public.users', 'SELECT') AS ed_users_sel,
+            has_table_privilege('kundali_dev_editorial', 'public.users', 'UPDATE') AS ed_users_upd,
+            has_table_privilege('kundali_dev_editorial', 'public.birth_profiles', 'SELECT') AS ed_profiles_sel,
+            has_table_privilege('kundali_dev_editorial', 'public.chart_snapshots', 'SELECT') AS ed_snapshots_sel,
+            has_column_privilege('kundali_dev_editorial', 'public.review_decisions', 'reviewer_note', 'UPDATE') AS ed_note_upd,
+            has_column_privilege('kundali_dev_editorial', 'public.review_decisions', 'decision', 'UPDATE') AS ed_decision_upd
+     FROM pg_roles r WHERE r.rolname = 'kundali_dev_editorial';
+     -- Expect: false, false, false, true, true, true, false, true, false, false, false, true, false
+     ```
+   - Start FastAPI in factory mode (`uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000`) under `. .\scripts\load-dev-secrets.ps1` and verify `GET /health` returns HTTP `200` (`status: ok`), then stop the server.
+6. **Failure handling and narrowly scoped rollback (no automatic downgrade):**
+   - **Never automatically downgrade** on error. Capture only the failing step and SQLSTATE/sanitised error (no credentials).
+   - **If `alembic upgrade head` fails mid-migration:** PostgreSQL DDL in Alembic runs transactionally; verify `alembic_version` remains `0008_astrologer_reviews` and `public.knowledge_display_approvals` does not exist before diagnosing ownership/constraint causes.
+   - **If post-migration grants fail:** Do not downgrade `0009`; re-verify object ownership (`kundali_dev_migrator`) and re-apply the failed `GRANT` statement.
+   - **If an authorized rollback from `0009` to `0008` is explicitly required** (only before any live editorial clearances or display approvals exist, or after accepting permanent loss of `knowledge_display_approvals` and `0009` lifecycle columns):
+     1. Stop any running backend/editorial processes.
+     2. Revoke `kundali_dev_app` and `kundali_dev_editorial` grants on `public.knowledge_display_approvals` (and any `kundali_dev_editorial` table grants if decommissioning the role).
+     3. Run `.\.venv\Scripts\python.exe -B -m alembic downgrade 0008_astrologer_reviews` as `kundali_dev_migrator`.
+     4. Confirm `alembic_version` is `0008_astrologer_reviews`, `to_regclass('public.knowledge_display_approvals') IS NULL`, and application record counts match step 1c. Remember that downgrade does **not** re-enable any previously enabled legacy knowledge releases.
 
 ## Disposable integration tests
 

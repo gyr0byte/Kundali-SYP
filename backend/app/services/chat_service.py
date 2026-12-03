@@ -1,6 +1,7 @@
 """Read-only orchestration for the authenticated, locally selected assistant."""
 
 import asyncio
+from collections.abc import Sequence
 from datetime import UTC
 from unicodedata import category
 from uuid import UUID
@@ -38,19 +39,35 @@ from app.api.schemas.chat import (
 from app.calc.dasha import DashaInputError
 from app.core.clock import Clock
 from app.core.config import Settings
-from app.knowledge.retrieval import Evaluation, Match, Search, current_matches, rank_keyword
+from app.knowledge.retrieval import (
+    Evaluation,
+    Match,
+    Search,
+    active_display_approval_tuples,
+    approved_current_matches,
+    current_matches,
+    rank_keyword,
+)
 from app.services.chart_service import get_chart_snapshot, get_owned_snapshot_revisions
 from app.services.dasha_service import derive_snapshot_dasha
 
-_MAX_APPROVALS = 64
 _MAX_PASSAGE_CHARS = 1200
 _MAX_RETRIEVED = 6
 _MAX_CHART_FACTS = 16
 
 
-def get_chat_passage_approvals() -> frozenset[PassageApproval]:
-    """Server-controlled exact-text approvals. The initial deployment has none."""
-    return frozenset()
+def get_chat_passage_approvals(
+    db: Session,
+    *,
+    citation_ids: Sequence[str] | None = None,
+) -> frozenset[PassageApproval]:
+    """Resolve active exact-text display approvals from persisted database records."""
+    return frozenset(
+        PassageApproval(citation_id, digest, language)
+        for citation_id, digest, language in active_display_approval_tuples(
+            db, citation_ids=citation_ids
+        )
+    )
 
 
 def chat_fallback(
@@ -106,6 +123,11 @@ def _retrieve(
     )
 
 
+def _retrieve_approved(db: Session, search: Search) -> tuple[Match, ...]:
+    candidates = approved_current_matches(db, search, max_content_chars=_MAX_PASSAGE_CHARS)
+    return rank_keyword(search, candidates)
+
+
 def respond_to_chat(
     db: Session,
     request: ChatRequest,
@@ -113,7 +135,7 @@ def respond_to_chat(
     owner_id: UUID,
     settings: Settings,
     clock: Clock,
-    approvals: frozenset[PassageApproval],
+    approvals: frozenset[PassageApproval] | None = None,
 ) -> ChatResponse | None:
     """Return None for missing or non-owned snapshots, including those deleted mid-request."""
     language = request.language
@@ -133,8 +155,6 @@ def respond_to_chat(
         return chat_fallback(language, FallbackCode.SNAPSHOT_REQUIRED)
     if isinstance(snapshot, ChartSnapshotResponse) and len(snapshot.chart.facts) > _MAX_CHART_FACTS:
         return chat_fallback(language, FallbackCode.GROUNDING_FAILED)
-    if len(approvals) > _MAX_APPROVALS:
-        approvals = frozenset()
 
     evaluated_at = None
     evaluation = None
@@ -160,15 +180,29 @@ def respond_to_chat(
     mode = options.mode if options is not None else "interpretation"
     search = None
     matches: tuple[Match, ...] = ()
-    if options is not None and intent.intent is not None and mode == "interpretation" and approvals:
+    if (
+        options is not None
+        and intent.intent is not None
+        and mode == "interpretation"
+        and (approvals is None or bool(approvals))
+    ):
         search = intent_search(
             intent.intent,
             authorized,
             query=canonical_keyword_text(intent.intent),
             limit=_MAX_RETRIEVED,
         )
-        matches = _retrieve(db, search, approvals)
+        matches = (
+            _retrieve_approved(db, search)
+            if approvals is None
+            else _retrieve(db, search, approvals)
+        )
 
+    effective_approvals = (
+        frozenset(passage_approval(match) for match in matches)
+        if approvals is None
+        else approvals
+    )
     target = intent.intent.targets[0] if intent.intent is not None else None
     evidence = GroundingEvidence(intent, language, snapshot, dasha, evaluation, matches)
     db.rollback()
@@ -178,7 +212,7 @@ def respond_to_chat(
             request.question,
             evidence,
             LocalSelector(target, matches),
-            approvals=approvals,
+            approvals=effective_approvals,
             mode=mode,
             current_at=evaluated_at,
         )
@@ -213,17 +247,28 @@ def respond_to_chat(
         original = next(
             (match for match in matches if match.citation_id == claim.citation_id), None
         )
-        # A fresh SELECT refreshes ORM objects and checks the current published source and chunk.
-        latest = next(
-            current_matches(
+        # Fresh SELECT refreshes ORM objects and checks publication, clearance, and approval.
+        latest_iter = (
+            approved_current_matches(
                 db,
                 search,
                 citation_ids=(claim.citation_id,),
                 max_content_chars=_MAX_PASSAGE_CHARS,
-            ),
-            None,
+            )
+            if approvals is None
+            else current_matches(
+                db,
+                search,
+                citation_ids=(claim.citation_id,),
+                max_content_chars=_MAX_PASSAGE_CHARS,
+            )
         )
-        if latest is None or latest != original or passage_approval(latest) not in approvals:
+        latest = next(latest_iter, None)
+        if (
+            latest is None
+            or latest != original
+            or passage_approval(latest) not in effective_approvals
+        ):
             return chat_fallback(language, FallbackCode.INSUFFICIENT_KNOWLEDGE, context)
         citation = _public_citation(latest)
         if citation is None:

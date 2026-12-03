@@ -13,7 +13,7 @@ from typing import Literal
 from uuid import UUID
 
 from pydantic import TypeAdapter, ValidationError
-from sqlalchemy import ColumnElement, Select, exists, func, select
+from sqlalchemy import ColumnElement, Select, and_, exists, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
@@ -51,6 +51,8 @@ from app.db.models import (
     AstrologerStatus,
     BirthProfile,
     ChartSnapshot,
+    KnowledgeChunk,
+    KnowledgeSource,
     ReviewDecision,
     ReviewDecisionType,
     ReviewEvidenceScope,
@@ -60,16 +62,22 @@ from app.db.models import (
 )
 from app.knowledge.chunking import Planet, Sign
 from app.knowledge.provenance import canonical_bytes, sha256
-from app.knowledge.retrieval import Evaluation, Match, current_matches
+from app.knowledge.retrieval import (
+    Evaluation,
+    Match,
+    approved_current_matches,
+    current_matches,
+)
 from app.services.account_locks import (
     AdministrativeAuthorizationError,
     lock_administration,
+    lock_knowledge_shared,
     lock_user,
     require_active_admin,
 )
 from app.services.audit_service import log_review_action
 from app.services.chart_service import get_chart_snapshot
-from app.services.chat_service import _public_citation, get_chat_passage_approvals
+from app.services.chat_service import _public_citation
 from app.services.dasha_service import derive_snapshot_dasha
 from app.services.review_cleanup import (
     purge_profile_review_evidence,
@@ -240,6 +248,29 @@ def _load_validated_evidence(item: ReviewItem) -> ReviewEvidenceV1:
     return evidence
 
 
+def _evidence_has_withdrawn_source(db: Session, evidence: ReviewEvidenceV1) -> bool:
+    """Return True if any copied citation belongs to a rights-withdrawn source."""
+    for source_evidence in evidence.sources:
+        row = db.execute(
+            select(KnowledgeChunk, KnowledgeSource)
+            .join(
+                KnowledgeSource,
+                and_(
+                    KnowledgeChunk.source_id == KnowledgeSource.source_id,
+                    KnowledgeChunk.source_version == KnowledgeSource.version,
+                ),
+            )
+            .where(KnowledgeChunk.citation_id == source_evidence.citation_id)
+            .execution_options(populate_existing=True)
+        ).one_or_none()
+        if row is None:
+            return True
+        _, source = row
+        if source.rights_status == "excluded" or source.rights_clearance_status == "withdrawn":
+            return True
+    return False
+
+
 def _project_source_evidence(match: Match) -> ReviewSourceEvidenceV1:
     public = _public_citation(match)
     if public is None:
@@ -267,7 +298,7 @@ def _build_submission_evidence(
     submitter_id: UUID,
     request: ReviewSubmissionRequest,
     settings: Settings,
-    approvals: frozenset[PassageApproval],
+    approvals: frozenset[PassageApproval] | None,
 ) -> ReviewEvidenceV1:
     claim = request.claim
     basis = claim.basis if isinstance(claim, Interpretation) else claim
@@ -325,11 +356,8 @@ def _build_submission_evidence(
 
     matches: tuple[Match, ...] = ()
     sources: tuple[ReviewSourceEvidenceV1, ...] = ()
+    render_approvals: frozenset[PassageApproval] = frozenset()
     if isinstance(claim, (GeneralExplanation, Interpretation)):
-        if not approvals:
-            raise ReviewInvalidEvidenceError(
-                "Cited passage is not approved in the display-approval registry"
-            )
         assert intent.intent is not None
         search = intent_search(
             intent.intent,
@@ -337,19 +365,40 @@ def _build_submission_evidence(
             query=canonical_keyword_text(intent.intent),
             limit=1,
         )
-        match = next(
-            current_matches(
-                db,
-                search,
-                citation_ids=(claim.citation_id,),
-                max_content_chars=_MAX_PASSAGE_CHARS,
-            ),
-            None,
-        )
-        if match is None or passage_approval(match) not in approvals:
-            raise ReviewInvalidEvidenceError(
-                "Cited passage is unavailable or not approved for display"
+        if approvals is None:
+            match = next(
+                approved_current_matches(
+                    db,
+                    search,
+                    citation_ids=(claim.citation_id,),
+                    max_content_chars=_MAX_PASSAGE_CHARS,
+                ),
+                None,
             )
+            if match is None:
+                raise ReviewInvalidEvidenceError(
+                    "Cited passage is unavailable or not approved for display"
+                )
+            render_approvals = frozenset({passage_approval(match)})
+        else:
+            if not approvals:
+                raise ReviewInvalidEvidenceError(
+                    "Cited passage is not approved in the display-approval registry"
+                )
+            match = next(
+                current_matches(
+                    db,
+                    search,
+                    citation_ids=(claim.citation_id,),
+                    max_content_chars=_MAX_PASSAGE_CHARS,
+                ),
+                None,
+            )
+            if match is None or passage_approval(match) not in approvals:
+                raise ReviewInvalidEvidenceError(
+                    "Cited passage is unavailable or not approved for display"
+                )
+            render_approvals = approvals
         sources = (_project_source_evidence(match),)
         matches = (match,)
 
@@ -379,7 +428,7 @@ def _build_submission_evidence(
         claim,
         request.language,
         {m.citation_id: m for m in matches},
-        approvals,
+        render_approvals,
     )
     if rendered is None:
         raise ReviewInvalidEvidenceError(
@@ -495,6 +544,8 @@ def _to_reviewer_detail_view(
         )
     )
     evidence = _load_validated_evidence(item) if can_expose_evidence else None
+    if evidence is not None and _evidence_has_withdrawn_source(db, evidence):
+        evidence = None
 
     decision_view: ReviewerDecisionView | None = None
     if item.decision is not None:
@@ -586,17 +637,19 @@ def submit_review(
     if request.consent_granted is not True:
         raise ReviewConsentRequiredError("Explicit user consent is required to submit a review")
 
+    if isinstance(request.claim, (GeneralExplanation, Interpretation)):
+        lock_knowledge_shared(db)
+
     user = _lock_active_user(db, submitter_id)
     if not has_permission(user.role, Permission.CHAT_USE):
         raise ReviewAuthorizationError("Insufficient permissions to submit a review")
 
-    effective_approvals = get_chat_passage_approvals() if approvals is None else approvals
     evidence = _build_submission_evidence(
         db,
         submitter_id=submitter_id,
         request=request,
         settings=settings,
-        approvals=effective_approvals,
+        approvals=approvals,
     )
     digest = _evidence_digest(evidence)
     now = clock.now().astimezone(UTC)
@@ -901,6 +954,7 @@ def claim_review(
     ip: str | None = None,
 ) -> ReviewerReviewDetailView:
     """Assign an open review item to one active, currently approved astrologer."""
+    lock_knowledge_shared(db)
     _lock_approved_astrologer(db, astrologer_id)
     item = _lock_review_item(db, review_id)
 
@@ -923,7 +977,9 @@ def claim_review(
     ):
         raise ReviewStateConflictError("Underlying chart snapshot was deleted")
 
-    _load_validated_evidence(item)
+    evidence = _load_validated_evidence(item)
+    if _evidence_has_withdrawn_source(db, evidence):
+        raise ReviewStateConflictError("Cited source rights have been withdrawn")
     now = clock.now().astimezone(UTC)
     item.status = ReviewStatus.ASSIGNED
     item.assigned_astrologer_id = astrologer_id
@@ -1053,6 +1109,7 @@ def record_review_decision(
     ip: str | None = None,
 ) -> ReviewerReviewDetailView:
     """Record a single practitioner decision on an assigned review without publishing knowledge."""
+    lock_knowledge_shared(db)
     _lock_approved_astrologer(db, astrologer_id)
     item = _lock_review_item(db, review_id)
 
@@ -1079,7 +1136,9 @@ def record_review_decision(
     ):
         raise ReviewStateConflictError("Underlying chart snapshot was deleted during review")
 
-    _load_validated_evidence(item)
+    evidence = _load_validated_evidence(item)
+    if _evidence_has_withdrawn_source(db, evidence):
+        raise ReviewStateConflictError("Cited source rights have been withdrawn")
     if not hmac.compare_digest(decision_input.expected_evidence_sha256, item.evidence_sha256):
         raise ReviewInvalidEvidenceError(
             "expected_evidence_sha256 does not match the review item's evidence digest"

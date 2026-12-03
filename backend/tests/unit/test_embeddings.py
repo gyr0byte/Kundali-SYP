@@ -2,6 +2,7 @@
 
 import json
 import math
+from datetime import UTC, datetime
 from importlib import import_module
 from unittest.mock import MagicMock
 
@@ -34,6 +35,7 @@ from app.ai.vector_store import (
     load_build,
     register_build,
 )
+from app.db.models import User
 from app.db.models.embedding import EmbeddingBuild, KnowledgeChunkVector
 from app.db.models.knowledge import KnowledgeChunk, KnowledgeSource
 from app.knowledge.ingestion import import_manifest, parse_manifest
@@ -230,16 +232,22 @@ def test_production_embedding_checks_status_collection_and_hosted_rights(db_sess
         embed_chunk(db_session, build_id, provider, key)
     with pytest.raises(IneligibleDocument):
         embed_chunk(db_session, build_id, provider, "test-source@1/moon-fifth@1")
+    now = datetime(2026, 11, 28, tzinfo=UTC)
     with db_session.begin():
         source = db_session.get(KnowledgeSource, ("fixture-corpus", 1))
+        source.rights_clearance_status = "cleared"
+        source.rights_cleared_at = now
+        source.rights_clearance_reference = "isolated synthetic test"
         source.enabled = True
         source.publication_review = "isolated synthetic test"
+        source.published_at = now
     with pytest.raises(IneligibleDocument):  # Still pending.
         embed_chunk(db_session, build_id, provider, key)
     with db_session.begin():
         chunk = db_session.get(KnowledgeChunk, key)
         chunk.editorial_status = "approved"
         chunk.editorial_review = "isolated synthetic test"
+        chunk.editorial_reviewed_at = now
     with pytest.raises(IneligibleDocument, match="hosted"):
         embed_chunk(db_session, build_id, provider, key)
     assert not provider.embed_document.called
@@ -247,6 +255,7 @@ def test_production_embedding_checks_status_collection_and_hosted_rights(db_sess
         source = db_session.get(KnowledgeSource, ("fixture-corpus", 1))
         source.enabled = False
         source.rights_status = "excluded"
+        source.rights_clearance_status = "withdrawn"
     with pytest.raises(IneligibleDocument):
         embed_chunk(db_session, build_id, provider, key)
     assert not provider.embed_document.called
@@ -256,13 +265,19 @@ def test_semantic_path_without_lexical_overlap_and_with_local_filtering(db_sessi
     data = payload()
     data["source"]["rights"]["permitted_uses"].append("third_party_processing")
     import_manifest(db_session, parse_manifest(canonical_bytes(data)))
+    now = datetime(2026, 11, 28, tzinfo=UTC)
     with db_session.begin():
         source = db_session.get(KnowledgeSource, ("fixture-corpus", 1))
+        source.rights_clearance_status = "cleared"
+        source.rights_cleared_at = now
+        source.rights_clearance_reference = "isolated synthetic test"
         source.enabled = True
         source.publication_review = "isolated synthetic test"
+        source.published_at = now
         for chunk in db_session.scalars(select(KnowledgeChunk)):
             chunk.editorial_review = "isolated synthetic test"
             chunk.editorial_status = "approved"
+            chunk.editorial_reviewed_at = now
     search = Search(
         query="private phrase with zero lexical overlap",
         topics=("planet_in_house",),
@@ -335,13 +350,31 @@ def test_embedding_migration_matches_orm_offline():
     engine = create_engine("sqlite://")
     corpus = import_module("migrations.versions.0006_knowledge_corpus")
     vectors = import_module("migrations.versions.0007_knowledge_embeddings")
+    embedding_tables = {"embedding_builds", "knowledge_chunk_vectors"}
     with engine.begin() as connection:
-        context = MigrationContext.configure(connection, opts={"compare_server_default": True})
+        context = MigrationContext.configure(
+            connection,
+            opts={
+                "compare_server_default": True,
+                "include_object": lambda obj, name, type_, reflected, compare_to: (
+                    (name in embedding_tables)
+                    if type_ == "table"
+                    else getattr(obj, "table", None) is not None
+                    and obj.table.name in embedding_tables
+                ),
+            },
+        )
         with Operations.context(context):
             corpus.upgrade()
             vectors.upgrade()
             schema = MetaData()
-            for model in (KnowledgeSource, KnowledgeChunk, EmbeddingBuild, KnowledgeChunkVector):
+            for model in (
+                User,
+                KnowledgeSource,
+                KnowledgeChunk,
+                EmbeddingBuild,
+                KnowledgeChunkVector,
+            ):
                 model.__table__.to_metadata(schema)
             assert compare_metadata(context, schema) == []
             vectors.downgrade()

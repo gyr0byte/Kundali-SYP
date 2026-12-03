@@ -12,13 +12,13 @@ This reference describes `main` at `0abc2210f3fde77acbd0b9d62715ccb02d502fe3`. T
 
 | Architecture | API and storage | Access and language |
 | --- | --- | --- |
-| Next.js with an auth BFF, FastAPI with Swiss Ephemeris and local grounded selection, and PostgreSQL with pgvector | **41** mounted backend HTTP operations, including liveness and the operational astrologer review API. **13** application tables, with Alembic bookkeeping counted separately. | **3** account roles — user, astrologer and administrator. **2** interface languages — English and Nepali. |
+| Next.js with an auth BFF, FastAPI with Swiss Ephemeris and local grounded selection, and PostgreSQL with pgvector | **41** mounted backend HTTP operations, including liveness and the operational astrologer review API. **14** application tables, with Alembic bookkeeping counted separately. | **3** account roles — user, astrologer and administrator. **2** interface languages — English and Nepali. |
 
 | Capability status | At this baseline |
 | --- | --- |
-| **Implemented** | Private birth profiles, encrypted natal and Moon-only snapshots, Vimshottari Dasha, bilingual grounded facts and abstentions, astrologer applications, admin controls, astrologer review persistence, lifecycle services, HTTP API, and bilingual frontend review workflows (`/user/assistant` review submission, `/user/reviews`, `/astrologer` review workspace, and `/admin` review oversight and audit labels). The production passage display-approval registry is empty. |
+| **Implemented** | Private birth profiles, encrypted natal and Moon-only snapshots, Vimshottari Dasha, bilingual grounded facts and abstentions, astrologer applications, admin controls, astrologer review persistence, lifecycle services, HTTP API, bilingual frontend review workflows (`/user/assistant`, `/user/reviews`, `/astrologer`, `/admin`), and controlled knowledge publication lifecycle with persistent DB-backed exact-text display approvals (`knowledge_publication_service.py`, `knowledge_display_approvals`; `0` published candidate passages at baseline). |
 | **Evaluation-only at this baseline** | Hosted Gemini embedding and generation pilots. Optional semantic retrieval and the Vertex embedding adapter sit outside the serving path. |
-| **Planned** | Knowledge publication and withdrawal tooling, transit alerts and account-wide privacy workflows. |
+| **Planned** | Human editorial and jurisdiction clearance UI/operations for candidate passages, Tier 1 contributor workflows, transit alerts and account-wide privacy workflows. |
 
 ## Contents
 
@@ -208,6 +208,7 @@ erDiagram
     refresh_tokens o|--o{ refresh_tokens : successor_of
     knowledge_sources o|--o| knowledge_sources : precedes
     knowledge_sources ||--o{ knowledge_chunks : releases
+    knowledge_chunks ||--o{ knowledge_display_approvals : approved_for_display
     knowledge_chunks ||--o{ knowledge_chunk_vectors : provides
     embedding_builds ||--o{ knowledge_chunk_vectors : groups
     users o|--o{ review_items : submits
@@ -269,6 +270,13 @@ erDiagram
         int source_version FK
         string content_sha256
     }
+    knowledge_display_approvals {
+        uuid id PK
+        string citation_id FK
+        string content_sha256 FK
+        string language FK
+        string status
+    }
     embedding_builds {
         string id PK
         int dimension
@@ -303,7 +311,8 @@ erDiagram
 | Audit logs | Actor is an optional user FK. Target identifiers are descriptive fields. Action and actor indexes support audit queries. Account hard deletion would clear nullable actor and approver references. Admin deactivation is a status change. |
 | Birth profiles | Owner FK and index, positive revision, calendar and birth-time checks. Fernet encrypts names, entered and resolved dates, time, place, coordinates and timezone. The calendar, certainty, owner and revision remain queryable. |
 | Chart snapshots | Encrypted typed payloads and an opaque UUID. Unique `(profile_id, profile_revision, schema_version, fingerprint_key)` protects idempotency. Profile edits preserve historical snapshots. Deleting an owned profile cascades to its snapshots. |
-| Knowledge sources and chunks | Composite source release key `(source_id, version)` and optional self-reference to the prior release. A partial unique index permits one enabled release per lineage. Chunks have a citation PK, composite source FK, unique logical chunk key within a release, and a topic/source index. |
+| `knowledge_sources`, `knowledge_chunks` | Composite source release key `(source_id, version)` with accountable rights-clearance, publication, and withdrawal timestamps/actors (`ck_knowledge_source_rights_clearance`, `ck_knowledge_source_withdrawal`, `ck_knowledge_source_publication`), and a partial unique index for one enabled release per lineage. Chunks have citation PK, composite source FK, editorial review metadata (`ck_knowledge_chunk_review`), and a 5-column approval-binding unique index. |
+| `knowledge_display_approvals` | Persistent exact-text display approvals bound via composite FK to `(citation_id, source_id, source_version, content_sha256, language)` with `active` / `revoked` / `superseded` lifecycle invariants and partial unique index `uq_knowledge_active_display_approval` (`status = 'active'`). |
 | Embeddings | Explicit provider/build configuration and dimension checks. The vector PK is `(build_id, citation_id)`. A composite FK binds a vector to the citation and exact content checksum. Deleting a build or chunk cascades to its vectors. PostgreSQL uses `VECTOR(384)`. |
 | Astrologer reviews | User-consented submissions (`review_items`) store versioned, privacy-minimised evidence packets bound by SHA-256 digest and single-assignee state constraints, with no self-assignment. Decisions (`review_decisions`) enforce one immutable decision per review item (`uq_review_decisions_item`). Cancellation, consent withdrawal and profile/snapshot deletion purge `evidence_payload` and redact decision free-text while retaining non-personal traceability. |
 
@@ -320,6 +329,7 @@ erDiagram
 | `0006` | Versioned knowledge sources and chunks. |
 | `0007_knowledge_embeddings` | Versioned embedding builds and chunk vectors. |
 | `0008_astrologer_reviews` | Astrologer review items, privacy-minimised evidence retention and decision history. |
+| `0009_knowledge_publication` | Accountable knowledge rights clearance, editorial/publication/withdrawal audit columns, and persistent `knowledge_display_approvals` table. |
 
 Migration identity and grants are managed separately from runtime. SQLite variants support offline tests and use JSON for vector and review-evidence fixtures. The schema contains no conversation or transit-alert table.
 
@@ -473,7 +483,7 @@ flowchart TD
 
 The resolver recognises a bounded vocabulary in English, Nepali, common Romanised Nepali and mixed input. It maps variants to typed concepts and distinguishes general questions from chart-specific ones. User assertions supply intent cues. The system derives placement facts and active Dasha evidence from the authorised snapshot. A single server-controlled evaluation instant ties active Dasha evidence to the response.
 
-Explicit fact questions can use calculated evidence directly. General explanations and chart interpretations require a matching knowledge passage. The current exact-text production display-approval registry is empty. Unsupported interpretations therefore abstain even when the underlying astronomical fact is available. The assistant has no stored memory, external model dependency or open-ended generation path.
+Explicit fact questions can use calculated evidence directly. General explanations and chart interpretations require a matching, rights-cleared, editorially approved, and enabled knowledge passage backed by an active record in `knowledge_display_approvals` (checked via topic/language-bounded SQL queries rather than a fixed global approval cap, and rechecked live prior to response delivery). No production passages are currently published in development, so interpretations abstain even when the underlying astronomical fact is available. The assistant has no stored memory, external model dependency or open-ended generation path.
 
 ### Knowledge ingestion and retrieval
 
@@ -754,15 +764,15 @@ Several documents reflect their original milestone. The [README status table](RE
 | --- | --- |
 | Implemented and verified for the tested paths | Auth and session rotation, role-scoped administration, encrypted profiles and snapshots, calendar and birthplace entry, natal and Moon-only calculations, Dasha, bilingual grounded chat, astrologer review backend APIs, and bilingual frontend review workflows (verified in mocked Playwright suites across desktop/mobile viewports and live against Neon/FastAPI for user and two-practitioner workflows, with synthetic profiles/snapshots cleaned up). |
 | Implemented with data and verification limitations | BS dates are bounded and exclude four disputed periods. Offline birthplace search covers Nepal, and historical timezone data has gaps. Unknown-time enclosures depend on the documented motion bound and numerical margin. Dasha lookup returns a complete one-cycle timeline, with conditional approximate-time results. Live administrator assignment release, translated audit-log inspection, and post-restart cancelled-review `404` HTTP verification remain pending for Commit 15.5; temporary synthetic `live-rev-%` accounts remain pending operator deactivation. |
-| Implemented with operational limitations | Snapshot history uses UUIDs without a history picker. Some Nepali answers retain canonical English terms. The approval registry is empty, and the 35 candidate passages remain unpublished. Publication checks use the application layer and draft rows remain readable by the runtime SQL role. Shared rate limits, recovery, delivery and production hosting remain open. |
+| Implemented with operational limitations | Snapshot history uses UUIDs without a history picker. Some Nepali answers retain canonical English terms. No production passages have been cleared or published yet (`0` published passages in development; the 35 candidate passages remain unimported pending human editorial and launch-jurisdiction clearance). Publication checks use application queries plus least-privilege SQL role separation (`kundali_dev_app` remains `SELECT`-only on knowledge and approval tables; publication tooling uses a separate `kundali_dev_editorial` role, and row-level security remains disabled for table-level `SELECT`). Shared rate limits, recovery, delivery and production hosting remain open. |
 | Experimental or evaluation-only | Versioned vectors, optional semantic ranking, Developer API embedding and generation pilots, and the Vertex embedding adapter. No production embedding build is recorded in the development verification. Live Vertex behaviour and real-world multilingual or safety performance remain unverified. |
-| Planned | Knowledge approval and withdrawal operations, Tier 1 authoring, transit alerts, privacy export and account deletion, and production hardening. Compatibility, divisional charts and Yoga detection remain later features. |
+| Planned | Human publication/rights-clearance administration UI, Tier 1 authoring (requires verified practitioner credentials, signed contribution-rights agreements, and separate editorial/display approval), transit alerts, privacy export and account deletion, and production hardening. Compatibility, divisional charts and Yoga detection remain later features. |
 
 <details>
 <summary>Planned workflow boundaries</summary>
 
 - **Astrologer verification.** Commits 15.1–15.3 implement the `review_items` / `review_decisions` schema (`0008_astrologer_reviews`), privacy-minimised `ReviewEvidenceV1` projection, consent/cancellation/erasure lifecycle, lock ordering, FastAPI review endpoints (`/api/v1/reviews*`, `/api/v1/review/*`, `/api/v1/admin/reviews*`), `ChatResponse.reviewable_claim` chat-to-review contract bridge, astrologer terminal-queue visibility filtering, uniform `404` responses on cancelled practitioner review actions, and bilingual frontend review workspaces (`/user/assistant`, `/user/reviews`, `/astrologer`, `/admin`). Mocked Playwright suites cover all roles; user and two-practitioner flows have been verified live against the development backend and Neon, while live administrator assignment release and post-restart cancelled-review `404` HTTP verification remain scheduled for Commit 15.5. See [astrologer review architecture](docs/architecture/astrologer-review.md).
-- **Knowledge operations.** Candidate clearance, editorial approval, explicit release enablement and exact-text display approval precede production interpretation. Add publication and withdrawal tooling with traceable controls before opening contributor workflows.
+- **Knowledge operations.** Commit 15.4A implements transactional publication lifecycle services (`backend/app/services/knowledge_publication_service.py`) and persistent exact-text display approvals (`0009_knowledge_publication` / `knowledge_display_approvals`) separating draft ingestion, human rights clearance, chunk editorial review, exact-text display approval, atomic source release/supersession, and rights/editorial withdrawal with active-record `review_items` evidence removal and `review_decisions` note redaction (logical active-record deletion, distinct from physical storage/WAL/backup erasure). Commit 15.4A passed offline unit/integration suites, all 6 native PostgreSQL verification requirements across two disposable databases, development migration `0009_knowledge_publication` with verified TLS, effective `kundali_dev_app` and `kundali_dev_editorial` privilege checks (preserving `31` users, `19` review items, `6` review decisions, `178` audit logs, `0` profiles/snapshots, and `0` corpus/approval rows), and backend factory `GET /health` (`200`). Out-of-band `kundali_dev_editorial` credential configuration, dropping the disposable test databases, and human editorial + jurisdiction review of the 35 candidate passages remain pending. Tier 1 remains disabled (`tier IN (2, 3)`) until practitioner contribution-rights agreements and credential-bound approval workflows are implemented. See [knowledge ingestion](docs/architecture/knowledge-ingestion.md) and [database setup](docs/architecture/DATABASE_SETUP.md).
 - **Transit alerts.** The project plan describes deterministic transit and ingress computation followed by a scheduler and delivery path. The repository declares APScheduler, with no operational alert workflow.
 - **Privacy lifecycle.** Profile deletion currently removes its snapshots. Account-wide export, account deletion, auditable retention and recovery are future work.
 - **Production hardening.** Validate secrets and recoverability, deployment isolation, ingress and quotas, monitoring, failure recovery and representative concurrency before drawing production conclusions.

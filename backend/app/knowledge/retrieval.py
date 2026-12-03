@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator
+import hmac
+from collections.abc import Iterable, Iterator, Sequence
 from datetime import datetime
 from typing import Annotated, Literal
 from unicodedata import category, normalize
@@ -13,7 +14,7 @@ from sqlalchemy import Select, and_, func, select
 from sqlalchemy.orm import Session
 
 from app.calc.dasha import DashaLevel, DashaLord
-from app.db.models.knowledge import KnowledgeChunk, KnowledgeSource
+from app.db.models.knowledge import KnowledgeChunk, KnowledgeDisplayApproval, KnowledgeSource
 from app.knowledge.chunking import (
     Applicability,
     DashaRule,
@@ -27,7 +28,7 @@ from app.knowledge.chunking import (
     Sign,
     Topic,
 )
-from app.knowledge.provenance import CLEARED, Label, Language, Record, Rights
+from app.knowledge.provenance import CLEARED, Label, Language, Record, Rights, sha256
 
 
 class PlacementEvidence(Record):
@@ -135,9 +136,15 @@ def eligible_statement(*, current: bool) -> Select[KnowledgeChunk, KnowledgeSour
     predicates = [
         KnowledgeSource.collection == "production",
         KnowledgeSource.rights_status.in_(CLEARED),
+        KnowledgeSource.rights_clearance_status == "cleared",
+        KnowledgeSource.rights_cleared_at.is_not(None),
+        KnowledgeSource.rights_clearance_reference.is_not(None),
+        KnowledgeSource.withdrawn_at.is_(None),
         KnowledgeSource.publication_review.is_not(None),
+        KnowledgeSource.published_at.is_not(None),
         KnowledgeChunk.editorial_status == "approved",
         KnowledgeChunk.editorial_review.is_not(None),
+        KnowledgeChunk.editorial_reviewed_at.is_not(None),
     ]
     if current:
         predicates.append(KnowledgeSource.enabled.is_(True))
@@ -161,11 +168,20 @@ def _citation(
         rights = Rights.model_validate(source.rights)
         if (
             rights.status != source.rights_status
+            or source.rights_clearance_status != "cleared"
+            or source.rights_cleared_at is None
+            or not source.rights_clearance_reference
+            or not source.rights_clearance_reference.strip()
+            or source.withdrawn_at is not None
+            or source.published_at is None
             or rule.topic != chunk.topic
             or not source.publication_review
             or not source.publication_review.strip()
             or not chunk.editorial_review
             or not chunk.editorial_review.strip()
+            or chunk.editorial_reviewed_at is None
+            or not chunk.content_sha256
+            or not hmac.compare_digest(sha256(chunk.content.encode("utf-8")), chunk.content_sha256)
         ):
             return None
         return Citation(
@@ -239,7 +255,11 @@ def match_candidate(chunk: KnowledgeChunk, source: KnowledgeSource, search: Sear
         not source.enabled
         or source.collection != "production"
         or source.rights_status not in CLEARED
+        or source.rights_clearance_status != "cleared"
+        or source.withdrawn_at is not None
+        or source.published_at is None
         or chunk.editorial_status != "approved"
+        or chunk.editorial_reviewed_at is None
         or (chunk.source_id, chunk.source_version) != (source.source_id, source.version)
         or chunk.topic not in search.topics
         or chunk.language not in search.languages
@@ -258,6 +278,154 @@ def match_candidate(chunk: KnowledgeChunk, source: KnowledgeSource, search: Sear
     if citation is None:
         return None
     return Match(**citation.model_dump(), applicability=rule, conditional=conditional)
+
+
+def verify_display_approval(
+    chunk: KnowledgeChunk,
+    source: KnowledgeSource,
+    approval: KnowledgeDisplayApproval,
+) -> bool:
+    """Verify exact-text display approval binding and active publication invariants fail-closed."""
+    if (
+        source.collection != "production"
+        or not source.enabled
+        or source.rights_status not in CLEARED
+        or source.rights_clearance_status != "cleared"
+        or source.rights_cleared_at is None
+        or not source.rights_clearance_reference
+        or not source.rights_clearance_reference.strip()
+        or source.withdrawn_at is not None
+        or not source.publication_review
+        or not source.publication_review.strip()
+        or source.published_at is None
+        or chunk.editorial_status != "approved"
+        or not chunk.editorial_review
+        or not chunk.editorial_review.strip()
+        or chunk.editorial_reviewed_at is None
+        or approval.status != "active"
+        or approval.revoked_at is not None
+        or approval.revocation_reason is not None
+        or approval.approved_at is None
+        or not approval.review_reference
+        or not approval.review_reference.strip()
+        or approval.citation_id != chunk.citation_id
+        or approval.source_id != chunk.source_id
+        or approval.source_id != source.source_id
+        or approval.source_version != chunk.source_version
+        or approval.source_version != source.version
+        or approval.language != chunk.language
+        or not chunk.content_sha256
+        or not approval.content_sha256
+    ):
+        return False
+    try:
+        rights = Rights.model_validate(source.rights)
+    except ValidationError:
+        return False
+    if rights.status != source.rights_status:
+        return False
+    computed = sha256(chunk.content.encode("utf-8"))
+    return hmac.compare_digest(computed, chunk.content_sha256) and hmac.compare_digest(
+        computed, approval.content_sha256
+    )
+
+
+def _approved_base_statement() -> Select[
+    KnowledgeChunk, KnowledgeSource, KnowledgeDisplayApproval
+]:
+    return (
+        select(KnowledgeChunk, KnowledgeSource, KnowledgeDisplayApproval)
+        .join(
+            KnowledgeSource,
+            and_(
+                KnowledgeChunk.source_id == KnowledgeSource.source_id,
+                KnowledgeChunk.source_version == KnowledgeSource.version,
+            ),
+        )
+        .join(
+            KnowledgeDisplayApproval,
+            and_(
+                KnowledgeDisplayApproval.citation_id == KnowledgeChunk.citation_id,
+                KnowledgeDisplayApproval.source_id == KnowledgeChunk.source_id,
+                KnowledgeDisplayApproval.source_version == KnowledgeChunk.source_version,
+                KnowledgeDisplayApproval.content_sha256 == KnowledgeChunk.content_sha256,
+                KnowledgeDisplayApproval.language == KnowledgeChunk.language,
+            ),
+        )
+        .where(
+            KnowledgeSource.collection == "production",
+            KnowledgeSource.enabled.is_(True),
+            KnowledgeSource.rights_status.in_(CLEARED),
+            KnowledgeSource.rights_clearance_status == "cleared",
+            KnowledgeSource.rights_cleared_at.is_not(None),
+            KnowledgeSource.rights_clearance_reference.is_not(None),
+            KnowledgeSource.withdrawn_at.is_(None),
+            KnowledgeSource.publication_review.is_not(None),
+            KnowledgeSource.published_at.is_not(None),
+            KnowledgeChunk.editorial_status == "approved",
+            KnowledgeChunk.editorial_review.is_not(None),
+            KnowledgeChunk.editorial_reviewed_at.is_not(None),
+            KnowledgeDisplayApproval.status == "active",
+            KnowledgeDisplayApproval.approved_at.is_not(None),
+            KnowledgeDisplayApproval.review_reference.is_not(None),
+            KnowledgeDisplayApproval.revoked_at.is_(None),
+            KnowledgeDisplayApproval.revocation_reason.is_(None),
+        )
+        .order_by(KnowledgeSource.tier.asc(), KnowledgeChunk.citation_id.asc())
+    )
+
+
+def approved_search_statement(
+    search: Search,
+) -> Select[KnowledgeChunk, KnowledgeSource, KnowledgeDisplayApproval]:
+    return _approved_base_statement().where(
+        KnowledgeChunk.topic.in_(search.topics),
+        KnowledgeChunk.language.in_(search.languages),
+    )
+
+
+def approved_current_matches(
+    session: Session,
+    search: Search,
+    *,
+    citation_ids: tuple[str, ...] | None = None,
+    max_content_chars: int | None = None,
+) -> Iterator[Match]:
+    if citation_ids == ():
+        return
+    statement = approved_search_statement(search)
+    if citation_ids is not None:
+        statement = statement.where(KnowledgeChunk.citation_id.in_(citation_ids))
+    if max_content_chars is not None:
+        statement = statement.where(func.length(KnowledgeChunk.content) <= max_content_chars)
+    for chunk, source, approval in session.execute(
+        statement.execution_options(populate_existing=True)
+    ):
+        if not verify_display_approval(chunk, source, approval):
+            continue
+        match = match_candidate(chunk, source, search)
+        if match is not None:
+            yield match
+
+
+def active_display_approval_tuples(
+    session: Session,
+    *,
+    citation_ids: Sequence[str] | None = None,
+) -> tuple[tuple[str, str, str], ...]:
+    """Return verified active (citation_id, content_sha256, language) display approvals."""
+    if citation_ids == ():
+        return ()
+    statement = _approved_base_statement()
+    if citation_ids is not None:
+        statement = statement.where(KnowledgeChunk.citation_id.in_(citation_ids))
+    verified: list[tuple[str, str, str]] = []
+    for chunk, source, approval in session.execute(
+        statement.execution_options(populate_existing=True)
+    ):
+        if verify_display_approval(chunk, source, approval):
+            verified.append((approval.citation_id, approval.content_sha256, approval.language))
+    return tuple(verified)
 
 
 def validated_citation(chunk: KnowledgeChunk, source: KnowledgeSource) -> Citation | None:

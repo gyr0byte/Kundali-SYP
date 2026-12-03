@@ -1,11 +1,12 @@
 """Grounded chat through real auth, encrypted snapshots and isolated in-memory SQLite."""
 
 import logging
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
 import httpx
 import pytest
+from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 import app.services.chat_service as chat_service
@@ -13,7 +14,7 @@ from app.ai.local_selector import LocalSelector
 from app.ai.rendering import PassageApproval
 from app.core.dependencies import get_clock
 from app.db.models import BirthProfile, ChartSnapshot
-from app.db.models.knowledge import KnowledgeChunk, KnowledgeSource
+from app.db.models.knowledge import KnowledgeChunk, KnowledgeDisplayApproval, KnowledgeSource
 from app.knowledge.ingestion import import_manifest, parse_manifest
 from app.knowledge.provenance import canonical_bytes, sha256
 from tests.integration.test_charts_api import _auth_headers, _create_profile
@@ -67,6 +68,7 @@ def _publish(
     state="published",
     text="The Moon can be discussed as a general concept.",
     rule=None,
+    display_approved=True,
 ):
     collection = "test" if state == "test" else "production"
     data = payload(source_id=source_id, collection=collection)
@@ -80,26 +82,64 @@ def _publish(
     manifest = parse_manifest(canonical_bytes(data))
     import_manifest(db, manifest, allow_test=collection == "test")
     citation_id = f"{source_id}@1/moon-general@1"
+    now = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
     with db.begin():
         source = db.get(KnowledgeSource, (source_id, 1))
         record = db.get(KnowledgeChunk, citation_id)
+        if state in {"published", "pending", "disabled"}:
+            source.rights_clearance_status = "cleared"
+            source.rights_cleared_at = now
+            source.rights_clearance_reference = "offline test"
         source.enabled = state in {"published", "pending"}
         source.publication_review = "offline test"
+        if source.enabled:
+            source.published_at = now
         if state == "withdrawn":
+            source.rights_clearance_status = "withdrawn"
+            source.rights_cleared_at = now
+            source.rights_clearance_reference = "offline test"
             source.rights_status = "excluded"
             source.rights = {**source.rights, "status": "excluded", "permitted_uses": []}
+            source.withdrawn_at = now
+            source.withdrawal_reason = "offline test withdrawal"
         if state != "pending":
             record.editorial_status = "approved"
             record.editorial_review = "offline test"
+            record.editorial_reviewed_at = now
         source.bibliography = {**source.bibliography, "internal": "private-editor-note"}
         record.locator = {**record.locator, "scan_path": "private-scan-path"}
+        if display_approved and state in {"published", "pending", "disabled", "withdrawn", "test"}:
+            db.add(
+                KnowledgeDisplayApproval(
+                    citation_id=record.citation_id,
+                    source_id=record.source_id,
+                    source_version=record.source_version,
+                    content_sha256=record.content_sha256,
+                    language=record.language,
+                    status="active",
+                    approved_at=now,
+                    review_reference="offline test",
+                )
+            )
     return PassageApproval(citation_id, sha256(text.encode("utf-8")), language)
 
 
-def _approvals(client, *entries):
-    client.app.dependency_overrides[chat_service.get_chat_passage_approvals] = lambda: frozenset(
-        entries
-    )
+def _grant_display_approval(db, approval: PassageApproval) -> None:
+    with db.begin():
+        chunk = db.get(KnowledgeChunk, approval.citation_id)
+        assert chunk is not None
+        db.add(
+            KnowledgeDisplayApproval(
+                citation_id=chunk.citation_id,
+                source_id=chunk.source_id,
+                source_version=chunk.source_version,
+                content_sha256=approval.content_sha256,
+                language=approval.language,
+                status="active",
+                approved_at=datetime(2026, 1, 1, 12, 0, tzinfo=UTC),
+                review_reference="offline test",
+            )
+        )
 
 
 def test_authentication_required(client):
@@ -173,7 +213,6 @@ def test_approximate_chart_remains_conditional_in_fact_and_interpretation(
     approval = _publish(
         db_session, language="ne", rule=rule, text="परम्परागत लेखमा यस ग्रहस्थितिको चर्चा छ।"
     )
-    _approvals(client, approval)
     data = _ask(client, headers, question, **fields).json()
     assert data["outcome"] == "answered" and data["snapshot"]["time_certainty"] == "approximate"
     assert data["claims"][0]["kind"] == "conditional_interpretation"
@@ -273,12 +312,17 @@ def test_general_works_without_chart_and_selects_locale_over_first_rank(
     headers,
     db_session,
 ):
-    first = _publish(db_session, source_id="chat-a")
+    first = _publish(db_session, source_id="chat-a", display_approved=False)
     preferred = _publish(
-        db_session, source_id="chat-z", language="ne", text="चन्द्रमा ग्रहस्थितिबाट छुट्टै विषय हो।"
+        db_session,
+        source_id="chat-z",
+        language="ne",
+        text="चन्द्रमा ग्रहस्थितिबाट छुट्टै विषय हो।",
+        display_approved=False,
     )
     assert _ask(client, headers).json()["outcome"] == "insufficient_knowledge"
-    _approvals(client, first, preferred)
+    _grant_display_approval(db_session, first)
+    _grant_display_approval(db_session, preferred)
     response = _ask(client, headers, language="ne")
     data = response.json()
     assert data["outcome"] == "answered" and data["snapshot"] is None
@@ -300,7 +344,7 @@ def test_ineligible_knowledge_cannot_be_promoted_by_display_approval(
     state,
 ):
     source = "test-chat-fixture" if state == "test" else "chat-fixture"
-    _approvals(client, _publish(db_session, source_id=source, state=state))
+    _publish(db_session, source_id=source, state=state, display_approved=True)
     data = _ask(client, headers).json()
     assert data["outcome"] == "insufficient_knowledge"
     assert data["claims"] == data["citations"] == []
@@ -308,10 +352,33 @@ def test_ineligible_knowledge_cannot_be_promoted_by_display_approval(
 
 def test_unsafe_and_unapproved_exact_text_never_reaches_answer(client, headers, db_session):
     bad = "The Moon means you will die in an accident."
-    approved = _publish(db_session, text=bad)
-    _approvals(client, PassageApproval(approved.citation_id, "0" * 64, "en"))
+    approved = _publish(db_session, text=bad, display_approved=False)
+    # Corrupted stored approval with mismatched digest must still fail closed.
+    db_session.execute(text("PRAGMA foreign_keys=OFF"))
+    try:
+        db_session.add(
+            KnowledgeDisplayApproval(
+                citation_id=approved.citation_id,
+                source_id="chat-fixture",
+                source_version=1,
+                content_sha256="0" * 64,
+                language="en",
+                status="active",
+                approved_at=datetime(2026, 1, 1, 12, 0, tzinfo=UTC),
+                review_reference="corrupted digest fixture",
+            )
+        )
+        db_session.commit()
+    finally:
+        db_session.execute(text("PRAGMA foreign_keys=ON"))
+        db_session.commit()
     assert _ask(client, headers).json()["outcome"] == "insufficient_knowledge"
-    _approvals(client, approved)
+    with db_session.begin():
+        corrupted = db_session.query(KnowledgeDisplayApproval).one()
+        corrupted.status = "revoked"
+        corrupted.revoked_at = datetime(2026, 1, 1, 12, 1, tzinfo=UTC)
+        corrupted.revocation_reason = "cleanup corrupted test row"
+    _grant_display_approval(db_session, approved)
     response = _ask(client, headers)
     assert response.json()["outcome"] == "restricted_request" and bad not in response.text
 
@@ -323,7 +390,6 @@ def test_publication_withdrawal_between_generation_and_release_fails_closed(
     monkeypatch,
 ):
     approval = _publish(db_session)
-    _approvals(client, approval)
     generate = chat_service.generate_reading
 
     async def revoke_after_generation(*args, **kwargs):
@@ -333,6 +399,7 @@ def test_publication_withdrawal_between_generation_and_release_fails_closed(
             source = db_session.get(KnowledgeSource, ("chat-fixture", 1))
             source.enabled = False
             source.rights_status = "excluded"
+            source.rights_clearance_status = "withdrawn"
         return result
 
     monkeypatch.setattr(chat_service, "generate_reading", revoke_after_generation)
@@ -388,7 +455,7 @@ def test_safety_fallback_prevents_selector_invocation(
 
 
 def test_grounding_rejection_returns_localized_fallback(client, headers, db_session, monkeypatch):
-    _approvals(client, _publish(db_session))
+    _publish(db_session)
 
     async def invented(*_args, **_kwargs):
         return '{"choices":[55]}'
@@ -499,7 +566,6 @@ def test_answered_chat_reviewable_claim_bridges_directly_to_review_submission(
         language="ne",
         text="चन्द्रमा मन र भावनाको कारक मानिन्छ।",
     )
-    _approvals(client, approval, general_approval)
 
     # 1. Conditional interpretation
     interp = _ask(

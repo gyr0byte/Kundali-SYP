@@ -26,6 +26,7 @@ from app.api.schemas.dasha import DashaActivePeriodFact
 from app.calc.facts import ChartFactPlacement, ChartFacts, ChartMetadata, ChartSettings
 from app.db.models.knowledge import KnowledgeChunk, KnowledgeSource
 from app.db.models.profile import TimeCertainty
+from app.knowledge.provenance import sha256
 from app.knowledge.retrieval import Evaluation, match_candidate, validated_citation
 from app.services.dasha_service import derive_snapshot_dasha
 from tests.knowledge_fixtures import payload as knowledge_fixture
@@ -113,6 +114,8 @@ def _response(*claims, language="en", snapshot_id=SNAPSHOT_ID):
 def _rows(target):
     fixture = knowledge_fixture()
     release = fixture["source"]
+    now = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
+    content = "चन्द्रमाको परिचय।"
     source = KnowledgeSource(
         source_id=release["source_id"],
         version=1,
@@ -120,8 +123,12 @@ def _rows(target):
         enabled=True,
         collection="production",
         rights_status="project_owned",
+        rights_clearance_status="cleared",
+        rights_cleared_at=now,
+        rights_clearance_reference="offline fixture",
         rights=release["rights"],
         publication_review="offline fixture",
+        published_at=now,
         bibliography={"title": release["title"]},
     )
     chunk = KnowledgeChunk(
@@ -131,11 +138,13 @@ def _rows(target):
         language="ne",
         tradition="fixture",
         topic=target["topic"],
-        content="चन्द्रमाको परिचय।",
+        content=content,
+        content_sha256=sha256(content.encode("utf-8")),
         applicability=target,
         locator={"page": "fixture"},
         editorial_status="approved",
         editorial_review="offline fixture",
+        editorial_reviewed_at=now,
     )
     return chunk, source
 
@@ -421,6 +430,9 @@ def test_a_later_invalid_claim_rejects_the_entire_reading():
         ("editorial_status", "pending"),
         ("rights_status", "excluded"),
         ("rights_status", "unresolved"),
+        ("rights_clearance_status", "pending"),
+        ("rights_clearance_status", "withdrawn"),
+        ("withdrawn_at", datetime(2026, 1, 2, tzinfo=UTC)),
         ("collection", "test"),
         ("publication_review", None),
     ],

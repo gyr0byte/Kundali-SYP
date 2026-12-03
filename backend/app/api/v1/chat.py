@@ -12,7 +12,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.requests import ClientDisconnect
 from starlette.types import Message
 
-from app.ai.rendering import FallbackCode, PassageApproval
+from app.ai.rendering import FallbackCode
 from app.ai.validator import ResponseDecodeError, decode_response
 from app.api.schemas.chat import (
     MAX_CHAT_BODY_BYTES,
@@ -26,7 +26,7 @@ from app.core.dependencies import get_clock, get_db, get_rate_limiter, get_setti
 from app.core.permissions import Permission, require_permission
 from app.core.rate_limit import InMemoryRateLimiter
 from app.db.models import User
-from app.services.chat_service import chat_fallback, get_chat_passage_approvals, respond_to_chat
+from app.services.chat_service import chat_fallback, respond_to_chat
 
 CHAT_PATH = "/api/v1/chat"
 
@@ -99,7 +99,6 @@ def chat(
     settings: Settings = Depends(get_settings),
     clock: Clock = Depends(get_clock),
     limiter: InMemoryRateLimiter = Depends(get_rate_limiter),
-    approvals: frozenset[PassageApproval] = Depends(get_chat_passage_approvals),
 ) -> ChatResponse | Response:
     owner_id = current_user.id
     allowed, retry_after = limiter.check_rate_limit(f"chat:{owner_id}", 10, 60)
@@ -114,7 +113,6 @@ def chat(
             owner_id=owner_id,
             settings=settings,
             clock=clock,
-            approvals=approvals,
         )
         if result is not None and len(result.model_dump_json().encode("utf-8")) > (
             MAX_CHAT_RESPONSE_BYTES

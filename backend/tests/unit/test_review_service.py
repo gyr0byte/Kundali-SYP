@@ -47,6 +47,7 @@ from app.db.models import (
     ChartSnapshot,
     InputCalendar,
     KnowledgeChunk,
+    KnowledgeDisplayApproval,
     KnowledgeSource,
     ReviewDecision,
     ReviewDecisionType,
@@ -176,6 +177,7 @@ def _seed_synthetic_published_corpus(
     db_session: Session,
     *,
     moon_house: int = 5,
+    display_approved: bool = True,
 ) -> tuple[str, str, frozenset[PassageApproval]]:
     data: dict[str, Any] = payload("synthetic-review-source")  # type: ignore[no-untyped-call]
     for chunk_data in data["chunks"]:
@@ -183,15 +185,34 @@ def _seed_synthetic_published_corpus(
             chunk_data["applicability"]["house"] = moon_house
     db_session.rollback()
     import_manifest(db_session, parse_manifest(canonical_bytes(data)))
+    now = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
     source = db_session.get(KnowledgeSource, ("synthetic-review-source", 1))
     assert source is not None
+    source.rights_clearance_status = "cleared"
+    source.rights_cleared_at = now
+    source.rights_clearance_reference = "isolated offline unit fixture"
     source.enabled = True
     source.publication_review = "isolated offline unit fixture"
+    source.published_at = now
     for chunk in db_session.scalars(
         select(KnowledgeChunk).where(KnowledgeChunk.source_id == "synthetic-review-source")
     ):
         chunk.editorial_status = "approved"
         chunk.editorial_review = "isolated offline unit fixture"
+        chunk.editorial_reviewed_at = now
+        if display_approved:
+            db_session.add(
+                KnowledgeDisplayApproval(
+                    citation_id=chunk.citation_id,
+                    source_id=chunk.source_id,
+                    source_version=chunk.source_version,
+                    content_sha256=chunk.content_sha256,
+                    language=chunk.language,
+                    status="active",
+                    approved_at=now,
+                    review_reference="isolated offline unit fixture",
+                )
+            )
     db_session.commit()
 
     house_matches = list(
@@ -649,14 +670,14 @@ def test_dasha_and_cited_submissions_plus_publication_isolation(
 
     # 2. Empty production approval registry rejects cited interpretations without fabricating.
     house_cit, general_cit, synthetic_approvals = _seed_synthetic_published_corpus(
-        db_session, moon_house=moon.house
+        db_session, moon_house=moon.house, display_approved=False
     )
     interp_claim = Interpretation(
         kind="interpretation",
         basis=_moon_placement_claim(natal),
         citation_id=house_cit,
     )
-    with pytest.raises(ReviewInvalidEvidenceError, match="display-approval registry"):
+    with pytest.raises(ReviewInvalidEvidenceError, match="not approved"):
         submit_review(
             db_session,
             submitter_id=user.id,
@@ -752,7 +773,7 @@ def test_dasha_and_cited_submissions_plus_publication_isolation(
     ).all()
     assert all(chunk.editorial_status == "pending" for chunk in pending_chunks)
     assert db_session.scalars(select(KnowledgeSource).where(KnowledgeSource.tier == 1)).all() == []
-    assert get_chat_passage_approvals() == frozenset()
+    assert get_chat_passage_approvals(db_session) == frozenset()
 
 
 def test_authorization_self_review_unapproved_and_suspended_astrologer_controls(

@@ -8,6 +8,7 @@ import uuid
 from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from math import hypot
 from pathlib import Path
 from queue import Queue
@@ -22,16 +23,21 @@ from alembic.config import Config
 from alembic.migration import MigrationContext
 from cryptography.fernet import Fernet
 from fastapi.testclient import TestClient
-from psycopg.errors import CheckViolation, ForeignKeyViolation, UniqueViolation
+from psycopg.errors import (
+    CheckViolation,
+    ForeignKeyViolation,
+    InsufficientPrivilege,
+    UniqueViolation,
+)
 from sqlalchemy import event, insert, inspect, select, text, update
 from sqlalchemy.engine import URL, Connection, Engine, Row
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, ProgrammingError
 from sqlalchemy.orm import Session
 
 from app.ai import retrieval as semantic_retrieval
 from app.ai.embeddings import DIMENSION, EmbeddingQuery, SyntheticEmbeddingProvider
 from app.ai.retrieval import order_by_cosine, vector_candidates
-from app.ai.schemas import PlacementClaim
+from app.ai.schemas import GeneralExplanation, PlacementClaim
 from app.ai.vector_store import BuildCompatibilityError, embed_chunk, load_build, register_build
 from app.api.schemas.chart import ChartCalculationResponse
 from app.api.schemas.profile import BirthProfileCreate, BirthProfileUpdate
@@ -42,7 +48,12 @@ from app.core.mailer import ConsoleMailer
 from app.core.permissions import UserRole
 from app.core.security import hash_token
 from app.db.base import Base
-from app.db.connection import DatabaseConfigurationError, postgres_engine, postgres_url
+from app.db.connection import (
+    DatabaseConfigurationError,
+    DatabaseConnectionError,
+    postgres_engine,
+    postgres_url,
+)
 from app.db.models import (
     AstrologerProfile,
     AstrologerStatus,
@@ -52,6 +63,7 @@ from app.db.models import (
     InputCalendar,
     KnowledgeChunk,
     KnowledgeChunkVector,
+    KnowledgeDisplayApproval,
     KnowledgeSource,
     RefreshToken,
     ReviewDecision,
@@ -63,12 +75,23 @@ from app.db.models import (
     TimeCertainty,
     User,
 )
-from app.knowledge.chunking import PlanetInHouse
-from app.knowledge.ingestion import ManifestConflict, import_manifest, parse_manifest
-from app.knowledge.provenance import canonical_bytes
-from app.knowledge.retrieval import PlacementEvidence, Search, resolve_citation, retrieve
+from app.knowledge.chunking import PlanetGeneral, PlanetInHouse
+from app.knowledge.ingestion import ManifestConflict, citation_id, import_manifest, parse_manifest
+from app.knowledge.provenance import canonical_bytes, sha256
+from app.knowledge.retrieval import (
+    PlacementEvidence,
+    Search,
+    approved_current_matches,
+    resolve_citation,
+    retrieve,
+)
 from app.services import astrologer_service, auth_service, user_service
-from app.services.account_locks import lock_administration, lock_user
+from app.services.account_locks import (
+    lock_administration,
+    lock_knowledge_exclusive,
+    lock_knowledge_shared,
+    lock_user,
+)
 from app.services.astrologer_service import approve_astrologer
 from app.services.audit_service import log_action
 from app.services.chart_service import (
@@ -78,10 +101,21 @@ from app.services.chart_service import (
     persist_chart_snapshot,
 )
 from app.services.chat_service import get_chat_passage_approvals
+from app.services.knowledge_publication_service import (
+    KnowledgeAuthorizationError,
+    KnowledgeStateConflictError,
+    approve_chunk_editorial,
+    approve_passage_display,
+    clear_source_rights,
+    ingest_draft_manifest,
+    publish_source_release,
+    withdraw_source_release,
+)
 from app.services.profile_service import create_profile, delete_profile, update_profile
 from app.services.review_service import (
     ReviewAuthorizationError,
     ReviewDecisionInput,
+    ReviewInvalidEvidenceError,
     ReviewResourceNotFoundError,
     ReviewStateConflictError,
     ReviewSubmissionRequest,
@@ -98,6 +132,11 @@ BACKEND = Path(__file__).resolve().parents[2]
 
 
 def disposable_url(value: str, ca_file: str | None, expected: str | None) -> URL:
+    if any(ord(ch) < 32 or ord(ch) == 127 for ch in value):
+        raise DatabaseConfigurationError(
+            "Disposable PostgreSQL URL contains disallowed control characters "
+            "(check clipboard/paste)."
+        )
     url = postgres_url(value, ca_file)
     if (
         not expected
@@ -106,6 +145,107 @@ def disposable_url(value: str, ca_file: str | None, expected: str | None) -> URL
     ):
         raise DatabaseConfigurationError("Disposable PostgreSQL test target did not match.")
     return url
+
+
+def _validate_disposable_env_url(env_var: str, ca_file: str | None, expected: str | None) -> URL:
+    __tracebackhide__ = True
+    try:
+        return disposable_url(os.environ.get(env_var, ""), ca_file, expected)
+    except DatabaseConfigurationError as exc:
+        raise DatabaseConfigurationError(f"{env_var}: {exc}") from None
+
+
+def _preflight_restricted_roles(
+    owner_connection: Connection,
+    *,
+    owner_db: str,
+    owner_role: str,
+    ca_file: str | None,
+    expected_target: str | None,
+) -> RestrictedRoleEngines | None:
+    """Validate and probe restricted test roles BEFORE running migrations, with zero secret echo."""
+    __tracebackhide__ = True
+    has_editorial = bool(os.environ.get("KUNDALI_TEST_EDITORIAL_DATABASE_URL"))
+    has_runtime = bool(os.environ.get("KUNDALI_TEST_RUNTIME_DATABASE_URL"))
+    if not has_editorial and not has_runtime:
+        return None
+    if has_editorial != has_runtime:
+        raise DatabaseConfigurationError(
+            "Both KUNDALI_TEST_EDITORIAL_DATABASE_URL and KUNDALI_TEST_RUNTIME_DATABASE_URL "
+            "must be set together."
+        )
+
+    editorial_url = _validate_disposable_env_url(
+        "KUNDALI_TEST_EDITORIAL_DATABASE_URL", ca_file, expected_target
+    )
+    runtime_url = _validate_disposable_env_url(
+        "KUNDALI_TEST_RUNTIME_DATABASE_URL", ca_file, expected_target
+    )
+
+    editorial_engine: Engine | None = None
+    runtime_engine: Engine | None = None
+    try:
+        editorial_engine = postgres_engine(editorial_url)
+        runtime_engine = postgres_engine(runtime_url)
+        try:
+            with editorial_engine.connect() as ed_conn:
+                ed_db, ed_role = ed_conn.execute(
+                    text("SELECT current_database(), current_user")
+                ).one()
+        except Exception:
+            raise DatabaseConnectionError(
+                "Restricted-role preflight failed for KUNDALI_TEST_EDITORIAL_DATABASE_URL. "
+                "Check credentials, TLS, and database CONNECT privileges privately."
+            ) from None
+
+        try:
+            with runtime_engine.connect() as rt_conn:
+                rt_db, rt_role = rt_conn.execute(
+                    text("SELECT current_database(), current_user")
+                ).one()
+        except Exception:
+            raise DatabaseConnectionError(
+                "Restricted-role preflight failed for KUNDALI_TEST_RUNTIME_DATABASE_URL. "
+                "Check credentials, TLS, and database CONNECT privileges privately."
+            ) from None
+
+        if ed_db != owner_db or rt_db != owner_db:
+            raise DatabaseConfigurationError(
+                "Restricted-role preflight failed: database targets do not match the owner target."
+            )
+        if len({owner_role, ed_role, rt_role}) != 3:
+            raise DatabaseConfigurationError(
+                "Restricted-role preflight failed: owner, editorial, and runtime roles must be "
+                "three distinct PostgreSQL roles."
+            )
+
+        for role_name in (ed_role, rt_role):
+            rolsuper, rolbypassrls, inherits_owner = owner_connection.execute(
+                text(
+                    "SELECT r.rolsuper, r.rolbypassrls, "
+                    "pg_has_role(:role_name, :owner_role, 'MEMBER') "
+                    "FROM pg_roles r WHERE r.rolname = :role_name"
+                ),
+                {"role_name": role_name, "owner_role": owner_role},
+            ).one()
+            if rolsuper or rolbypassrls or inherits_owner:
+                raise DatabaseConfigurationError(
+                    f"Restricted-role preflight failed: role {role_name!r} must not be superuser, "
+                    "bypass RLS, or inherit the migration-owner role."
+                )
+
+        return RestrictedRoleEngines(
+            editorial_engine=editorial_engine,
+            editorial_role=str(ed_role),
+            runtime_engine=runtime_engine,
+            runtime_role=str(rt_role),
+        )
+    except Exception:
+        if editorial_engine is not None:
+            editorial_engine.dispose()
+        if runtime_engine is not None:
+            runtime_engine.dispose()
+        raise
 
 
 @pytest.mark.parametrize(
@@ -125,18 +265,100 @@ def test_disposable_guard_rejects_wrong_target(
         )
 
 
+def test_disposable_guard_rejects_control_characters_without_echoing_secret(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("PGSERVICE", raising=False)
+    monkeypatch.delenv("PGHOSTADDR", raising=False)
+    secret = "super-secret-\x16-token"
+    with pytest.raises(DatabaseConfigurationError, match="disallowed control characters") as exc:
+        disposable_url(
+            f"postgresql://fixture:{secret}@db.example/kundali_test_retry",
+            __file__,
+            "db.example:5432/kundali_test_retry",
+        )
+    assert "super-secret" not in str(exc.value)
+    assert "\x16" not in str(exc.value)
+
+
+def test_restricted_role_preflight_requires_both_urls(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv(
+        "KUNDALI_TEST_EDITORIAL_DATABASE_URL",
+        "postgresql://ed:secret@db.example/kundali_test_retry",
+    )
+    monkeypatch.delenv("KUNDALI_TEST_RUNTIME_DATABASE_URL", raising=False)
+    with pytest.raises(DatabaseConfigurationError, match="must be set together") as exc:
+        _preflight_restricted_roles(
+            owner_connection=None,  # type: ignore[arg-type]
+            owner_db="kundali_test_retry",
+            owner_role="owner_role",
+            ca_file=__file__,
+            expected_target="db.example:5432/kundali_test_retry",
+        )
+    assert "secret" not in str(exc.value)
+
+
+def test_restricted_role_preflight_sanitises_connection_errors(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("PGSERVICE", raising=False)
+    monkeypatch.delenv("PGHOSTADDR", raising=False)
+    ed_secret = "editorial-secret-pw"
+    rt_secret = "runtime-secret-pw"
+    monkeypatch.setenv(
+        "KUNDALI_TEST_EDITORIAL_DATABASE_URL",
+        f"postgresql://ed_role:{ed_secret}@db.example/kundali_test_retry",
+    )
+    monkeypatch.setenv(
+        "KUNDALI_TEST_RUNTIME_DATABASE_URL",
+        f"postgresql://rt_role:{rt_secret}@db.example/kundali_test_retry",
+    )
+
+    class _FailingEngine:
+        def __init__(self) -> None:
+            self.disposed = False
+
+        def connect(self) -> Any:
+            raise DatabaseConnectionError(f"raw leak {ed_secret}")
+
+        def dispose(self) -> None:
+            self.disposed = True
+
+    created: list[_FailingEngine] = []
+
+    def _fake_engine(_url: URL) -> Any:
+        eng = _FailingEngine()
+        created.append(eng)
+        return eng
+
+    monkeypatch.setattr("tests.integration.test_postgresql.postgres_engine", _fake_engine)
+    with pytest.raises(
+        DatabaseConnectionError,
+        match="KUNDALI_TEST_EDITORIAL_DATABASE_URL",
+    ) as exc:
+        _preflight_restricted_roles(
+            owner_connection=None,  # type: ignore[arg-type]
+            owner_db="kundali_test_retry",
+            owner_role="owner_role",
+            ca_file=__file__,
+            expected_target="db.example:5432/kundali_test_retry",
+        )
+    assert ed_secret not in str(exc.value)
+    assert rt_secret not in str(exc.value)
+    assert len(created) == 2 and all(eng.disposed for eng in created)
+
+
 @pytest.fixture(scope="module")
 def migrated_database() -> Iterator[MigratedDatabase]:
     if os.environ.get("KUNDALI_RUN_POSTGRES_TESTS") != "1":
         pytest.skip("Disposable PostgreSQL integration is opt-in.")
 
-    engine = None
+    engine: Engine | None = None
+    restricted_roles: RestrictedRoleEngines | None = None
     try:
-        url = disposable_url(
-            os.environ.get("KUNDALI_TEST_DATABASE_URL", ""),
-            os.environ.get("KUNDALI_DB_CA_FILE"),
-            os.environ.get("KUNDALI_TEST_DATABASE_TARGET"),
-        )
+        ca_file = os.environ.get("KUNDALI_DB_CA_FILE")
+        expected_target = os.environ.get("KUNDALI_TEST_DATABASE_TARGET")
+        url = _validate_disposable_env_url("KUNDALI_TEST_DATABASE_URL", ca_file, expected_target)
         engine = postgres_engine(url)
         with engine.begin() as connection:
             correct_target = connection.scalar(
@@ -160,26 +382,50 @@ def migrated_database() -> Iterator[MigratedDatabase]:
                     "Expected an empty disposable database and the intended role.", pytrace=False
                 )
 
+            # Fail fast on restricted-role credentials/connectivity BEFORE mutating the empty DB.
+            restricted_roles = _preflight_restricted_roles(
+                connection,
+                owner_db=str(url.database),
+                owner_role=str(url.username),
+                ca_file=ca_file,
+                expected_target=expected_target,
+            )
+
             cfg = Config(str(BACKEND / "alembic.ini"))
             cfg.set_main_option("script_location", str(BACKEND / "migrations"))
             cfg.attributes["connection"] = connection
             command.upgrade(cfg, "0004_chart_snapshots")
             legacy = _seed_legacy_profiles(connection)
             command.upgrade(cfg, "0006_knowledge_corpus")
-            with Session(bind=connection) as session:
-                manifest = parse_manifest(canonical_bytes(payload("test-legacy-knowledge", "test")))
-                import_manifest(session, manifest, allow_test=True)
+            _seed_legacy_knowledge(connection)
             knowledge_before = _legacy_knowledge(connection)
+            command.upgrade(cfg, "0008_astrologer_reviews")
+            legacy_enabled_before = _seed_legacy_0008_enabled_knowledge(connection)
             command.upgrade(cfg, "head")
-        yield MigratedDatabase(engine, legacy, knowledge_before)
+        yield MigratedDatabase(
+            engine, legacy, knowledge_before, legacy_enabled_before, restricted_roles
+        )
+    except (DatabaseConfigurationError, DatabaseConnectionError) as exc:
+        pytest.fail(str(exc), pytrace=False)
     except Exception:
         pytest.fail(
             "Disposable PostgreSQL setup failed. Check the target and permissions privately.",
             pytrace=False,
         )
     finally:
+        if restricted_roles is not None:
+            restricted_roles.editorial_engine.dispose()
+            restricted_roles.runtime_engine.dispose()
         if engine is not None:
             engine.dispose()
+
+
+@dataclass(frozen=True)
+class RestrictedRoleEngines:
+    editorial_engine: Engine
+    editorial_role: str
+    runtime_engine: Engine
+    runtime_role: str
 
 
 @dataclass(frozen=True)
@@ -196,19 +442,160 @@ class MigratedDatabase:
     engine: Engine
     legacy: LegacyProfiles
     knowledge_before: tuple[list[Row[Any]], list[Row[Any]]]
+    legacy_enabled_before: tuple[list[Row[Any]], list[Row[Any]]]
+    restricted_roles: RestrictedRoleEngines | None = None
 
 
-def _legacy_knowledge(connection: Connection) -> tuple[list[Row[Any]], list[Row[Any]]]:
-    source_id = "test-legacy-knowledge"
+def _insert_legacy_manifest_0006_schema(
+    connection: Connection,
+    *,
+    source_id: str,
+    collection: str,
+    enabled: bool = False,
+    publication_review: str | None = None,
+    chunk_statuses: dict[str, tuple[str, str | None]] | None = None,
+) -> None:
+    import json
+
+    manifest = parse_manifest(canonical_bytes(payload(source_id, collection)))
+    serialized = manifest.model_dump(mode="json")
+    serialized["source"]["rights"]["permitted_uses"].sort()
+    digest = sha256(canonical_bytes(serialized))
+    source = manifest.source
+    bibliography = source.model_dump(mode="json", exclude={"rights"})
+    rights = source.rights.model_dump(mode="json")
+    rights["permitted_uses"].sort()
+    connection.execute(
+        text(
+            "INSERT INTO knowledge_sources "
+            "(source_id, version, supersedes_version, tier, collection, rights_status, "
+            "bibliography, rights, artifact_sha256, content_sha256, manifest_sha256, "
+            "enabled, publication_review) "
+            "VALUES (:source_id, :version, :supersedes_version, :tier, :collection, "
+            ":rights_status, CAST(:bibliography AS jsonb), CAST(:rights AS jsonb), "
+            ":artifact_sha256, :content_sha256, :manifest_sha256, :enabled, :publication_review)"
+        ),
+        {
+            "source_id": source.source_id,
+            "version": source.version,
+            "supersedes_version": source.supersedes_version,
+            "tier": source.tier,
+            "collection": source.collection,
+            "rights_status": source.rights.status,
+            "bibliography": json.dumps(bibliography),
+            "rights": json.dumps(rights),
+            "artifact_sha256": source.artifact_sha256,
+            "content_sha256": source.content_sha256,
+            "manifest_sha256": digest,
+            "enabled": enabled,
+            "publication_review": publication_review,
+        },
+    )
+    status_map = chunk_statuses or {}
+    for chunk in manifest.chunks:
+        ed_status, ed_review = status_map.get(chunk.key, ("pending", None))
+        connection.execute(
+            text(
+                "INSERT INTO knowledge_chunks "
+                "(citation_id, source_id, source_version, chunk_key, revision, language, topic, "
+                "tradition, locator, applicability, content, content_sha256, "
+                "editorial_status, editorial_review) "
+                "VALUES (:citation_id, :source_id, :source_version, :chunk_key, :revision, "
+                ":language, :topic, :tradition, CAST(:locator AS jsonb), "
+                "CAST(:applicability AS jsonb), :content, :content_sha256, "
+                ":editorial_status, :editorial_review)"
+            ),
+            {
+                "citation_id": citation_id(source, chunk),
+                "source_id": source.source_id,
+                "source_version": source.version,
+                "chunk_key": chunk.key,
+                "revision": chunk.revision,
+                "language": chunk.language,
+                "topic": chunk.applicability.topic,
+                "tradition": source.tradition,
+                "locator": json.dumps(chunk.locator.model_dump(mode="json", exclude_none=True)),
+                "applicability": json.dumps(
+                    chunk.applicability.model_dump(mode="json", exclude_none=True)
+                ),
+                "content": chunk.text,
+                "content_sha256": chunk.content_sha256,
+                "editorial_status": ed_status,
+                "editorial_review": ed_review,
+            },
+        )
+
+
+def _seed_legacy_knowledge(connection: Connection) -> None:
+    _insert_legacy_manifest_0006_schema(
+        connection,
+        source_id="test-legacy-knowledge",
+        collection="test",
+    )
+
+
+def _seed_legacy_0008_enabled_knowledge(
+    connection: Connection,
+) -> tuple[list[Row[Any]], list[Row[Any]]]:
+    source_id = "legacy-enabled-0008"
+    _insert_legacy_manifest_0006_schema(
+        connection,
+        source_id=source_id,
+        collection="production",
+        enabled=True,
+        publication_review="legacy 0008 review",
+        chunk_statuses={
+            "moon-general": ("approved", "legacy approved note"),
+            "moon-fifth": ("pending", None),
+            "venus-period": ("rejected", None),
+        },
+    )
+    return _legacy_knowledge(connection, source_id=source_id)
+
+
+def _legacy_knowledge(
+    connection: Connection,
+    *,
+    source_id: str = "test-legacy-knowledge",
+) -> tuple[list[Row[Any]], list[Row[Any]]]:
     return (
         list(
             connection.execute(
-                select(KnowledgeSource.__table__).where(KnowledgeSource.source_id == source_id)
+                select(
+                    KnowledgeSource.source_id,
+                    KnowledgeSource.version,
+                    KnowledgeSource.supersedes_version,
+                    KnowledgeSource.tier,
+                    KnowledgeSource.collection,
+                    KnowledgeSource.rights_status,
+                    KnowledgeSource.bibliography,
+                    KnowledgeSource.rights,
+                    KnowledgeSource.artifact_sha256,
+                    KnowledgeSource.content_sha256,
+                    KnowledgeSource.manifest_sha256,
+                    KnowledgeSource.enabled,
+                    KnowledgeSource.publication_review,
+                ).where(KnowledgeSource.source_id == source_id)
             )
         ),
         list(
             connection.execute(
-                select(KnowledgeChunk.__table__)
+                select(
+                    KnowledgeChunk.citation_id,
+                    KnowledgeChunk.source_id,
+                    KnowledgeChunk.source_version,
+                    KnowledgeChunk.chunk_key,
+                    KnowledgeChunk.revision,
+                    KnowledgeChunk.language,
+                    KnowledgeChunk.topic,
+                    KnowledgeChunk.tradition,
+                    KnowledgeChunk.locator,
+                    KnowledgeChunk.applicability,
+                    KnowledgeChunk.content,
+                    KnowledgeChunk.content_sha256,
+                    KnowledgeChunk.editorial_status,
+                    KnowledgeChunk.editorial_review,
+                )
                 .where(KnowledgeChunk.source_id == source_id)
                 .order_by(KnowledgeChunk.citation_id)
             )
@@ -346,7 +733,7 @@ def test_migrations_match_models_and_install_vector(migrated_engine: Engine) -> 
     with migrated_engine.connect() as connection:
         assert (
             connection.scalar(text("SELECT version_num FROM public.alembic_version"))
-            == "0008_astrologer_reviews"
+            == "0009_knowledge_publication"
         )
         assert connection.scalar(
             text("SELECT EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'vector')")
@@ -608,19 +995,32 @@ def test_postgres_pgvector_semantic_filters_and_conditionality(
                 if state == "hard-negative":
                     data["chunks"][1]["applicability"]["planet"] = "Venus"
                 import_manifest(session, parse_manifest(canonical_bytes(data)))
+            now = datetime(2026, 11, 28, tzinfo=UTC)
             for state in ("eligible", "disabled", "withdrawn", "pending", "hard-negative"):
                 source_id = f"fixture-vector-{state}"
                 source = session.get(KnowledgeSource, (source_id, 1))
                 assert source is not None
+                if state in {"eligible", "disabled", "pending", "hard-negative"}:
+                    source.rights_clearance_status = "cleared"
+                    source.rights_cleared_at = now
+                    source.rights_clearance_reference = "rolled-back test only"
                 source.enabled = state not in {"disabled", "withdrawn"}
                 source.publication_review = "rolled-back test only"
+                if source.enabled:
+                    source.published_at = now
                 if state == "withdrawn":
+                    source.rights_clearance_status = "withdrawn"
+                    source.rights_cleared_at = now
+                    source.rights_clearance_reference = "rolled-back test only"
                     source.rights_status = "excluded"
+                    source.withdrawn_at = now
+                    source.withdrawal_reason = "rolled-back test only"
                 chunk = session.get(KnowledgeChunk, f"{source_id}@1/moon-fifth@1")
                 assert chunk is not None
                 if state != "pending":
                     chunk.editorial_status = "approved"
                     chunk.editorial_review = "rolled-back test only"
+                    chunk.editorial_reviewed_at = now
                 # Ineligible entries have closer vectors and must never win this top-1 lookup.
                 pair = [0.0, 1.0] if state == "eligible" else [1.0, 0.0]
                 session.add(
@@ -713,6 +1113,8 @@ def test_postgres_knowledge_competing_publications(migrated_engine: Engine) -> N
                 session, parse_manifest(canonical_bytes(payload(source_id, version=version)))
             )
 
+    now = datetime(2026, 11, 28, tzinfo=UTC)
+
     def enable(session: Session, version: int) -> None:
         session.execute(
             update(KnowledgeSource)
@@ -720,7 +1122,14 @@ def test_postgres_knowledge_competing_publications(migrated_engine: Engine) -> N
                 KnowledgeSource.source_id == source_id,
                 KnowledgeSource.version == version,
             )
-            .values(enabled=True, publication_review="disposable synthetic race")
+            .values(
+                rights_clearance_status="cleared",
+                rights_cleared_at=now,
+                rights_clearance_reference="disposable synthetic race",
+                enabled=True,
+                publication_review="disposable synthetic race",
+                published_at=now,
+            )
         )
 
     def compete(session: Session) -> None:
@@ -758,13 +1167,19 @@ def test_postgres_knowledge_retrieval_and_citation_gates(db_session: Session) ->
     assert retrieve(db_session, query) == ()
     db_session.rollback()
 
+    now = datetime(2026, 11, 28, tzinfo=UTC)
+
     def approve(source: str) -> None:
         db_session.execute(
             update(KnowledgeChunk)
             .where(
                 KnowledgeChunk.source_id == source,
             )
-            .values(editorial_status="approved", editorial_review="disposable synthetic approval")
+            .values(
+                editorial_status="approved",
+                editorial_review="disposable synthetic approval",
+                editorial_reviewed_at=now,
+            )
         )
 
     with db_session.begin():
@@ -776,16 +1191,30 @@ def test_postgres_knowledge_retrieval_and_citation_gates(db_session: Session) ->
                     .where(
                         KnowledgeSource.source_id == excluded,
                     )
-                    .values(enabled=True, publication_review="disposable synthetic approval")
+                    .values(
+                        rights_clearance_status="cleared",
+                        rights_cleared_at=now,
+                        rights_clearance_reference="disposable synthetic approval",
+                        enabled=True,
+                        publication_review="disposable synthetic approval",
+                        published_at=now,
+                    )
                 )
             assert isinstance(failure.value.orig, CheckViolation)
-            assert failure.value.orig.diag.constraint_name == "ck_knowledge_source_publication"
+            assert failure.value.orig.diag.constraint_name == "ck_knowledge_source_rights_clearance"
         db_session.execute(
             update(KnowledgeSource)
             .where(
                 KnowledgeSource.source_id == source_id,
             )
-            .values(enabled=True, publication_review="disposable synthetic approval")
+            .values(
+                rights_clearance_status="cleared",
+                rights_cleared_at=now,
+                rights_clearance_reference="disposable synthetic approval",
+                enabled=True,
+                publication_review="disposable synthetic approval",
+                published_at=now,
+            )
         )
     assert retrieve(db_session, query) == ()  # Source enabled, chunks still pending.
     db_session.rollback()
@@ -820,7 +1249,7 @@ def test_postgres_knowledge_retrieval_and_citation_gates(db_session: Session) ->
             .where(
                 KnowledgeSource.source_id == source_id,
             )
-            .values(rights_status="excluded")
+            .values(rights_status="excluded", rights_clearance_status="withdrawn")
         )
     assert resolve_citation(db_session, match.citation_id) is None
 
@@ -1400,7 +1829,7 @@ def test_postgres_concurrent_review_claims_and_decisions(
         ).all()
         assert len(decisions) == 1
         assert decisions[0].reviewer_id == astro_one.id
-        assert get_chat_passage_approvals() == frozenset()
+        assert get_chat_passage_approvals(db) == frozenset()
 
 
 def test_postgres_suspension_and_deactivation_race_with_review_operations(
@@ -1735,3 +2164,907 @@ def test_postgres_review_submit_serializes_with_profile_deletion_without_snapsho
     )
     with Session(migrated_engine) as db:
         assert db.scalar(select(ReviewItem.id).where(ReviewItem.submitter_id == owner_id)) is None
+
+
+def test_postgres_knowledge_publication_constraints_and_display_approvals(
+    migrated_engine: Engine,
+    db_session: Session,
+    test_clock: FrozenClock,
+    user_factory: Any,
+) -> None:
+    admin = user_factory(email="pg-kpub-admin@example.com", role=UserRole.ADMIN)
+    astro = user_factory(
+        email="pg-kpub-astro@example.com",
+        role=UserRole.ASTROLOGER,
+        astrologer_status=AstrologerStatus.APPROVED,
+    )
+    source_id = "pg-publication-constraints"
+    manifest = parse_manifest(canonical_bytes(payload(source_id)))
+    with Session(migrated_engine) as import_db:
+        import_manifest(import_db, manifest)
+
+    # Enabling without human rights clearance violates DB check constraint.
+    with Session(migrated_engine) as probe_db:
+        with pytest.raises(IntegrityError) as failure, probe_db.begin():
+            probe_db.execute(
+                update(KnowledgeSource)
+                .where(KnowledgeSource.source_id == source_id, KnowledgeSource.version == 1)
+                .values(
+                    enabled=True,
+                    publication_review="bypass clearance attempt",
+                    published_at=test_clock.now(),
+                )
+            )
+        assert isinstance(failure.value.orig, CheckViolation)
+        assert failure.value.orig.diag.constraint_name == "ck_knowledge_source_publication"
+
+    with pytest.raises(KnowledgeAuthorizationError):
+        clear_source_rights(
+            db_session,
+            source_id=source_id,
+            version=1,
+            actor_id=astro.id,
+            review_reference="non-admin clearance attempt",
+            clock=test_clock,
+        )
+
+    clear_source_rights(
+        db_session,
+        source_id=source_id,
+        version=1,
+        actor_id=admin.id,
+        review_reference="pg clearance verified",
+        clock=test_clock,
+    )
+    citation = f"{source_id}@1/moon-fifth@1"
+    chunk = db_session.get(KnowledgeChunk, citation)
+    assert chunk is not None
+    chunk_sha256 = chunk.content_sha256
+    chunk_language = chunk.language
+    approve_chunk_editorial(
+        db_session,
+        citation_id=citation,
+        actor_id=admin.id,
+        review_reference="pg editorial verified",
+        clock=test_clock,
+    )
+    approval = approve_passage_display(
+        db_session,
+        citation_id=citation,
+        expected_content_sha256=chunk_sha256,
+        expected_language=chunk_language,
+        expected_source_version=1,
+        actor_id=admin.id,
+        review_reference="pg display verified",
+        clock=test_clock,
+    )
+
+    # Partial unique index prevents a second active display approval for the same citation.
+    with Session(migrated_engine) as probe_db:
+        with pytest.raises(IntegrityError) as dup_failure, probe_db.begin():
+            probe_db.add(
+                KnowledgeDisplayApproval(
+                    citation_id=citation,
+                    source_id=source_id,
+                    source_version=1,
+                    content_sha256=chunk_sha256,
+                    language=chunk_language,
+                    status="active",
+                    approved_by=admin.id,
+                    approved_at=test_clock.now(),
+                    review_reference="duplicate active approval",
+                )
+            )
+            probe_db.flush()
+        assert isinstance(dup_failure.value.orig, UniqueViolation)
+        assert dup_failure.value.orig.diag.constraint_name == "uq_knowledge_active_display_approval"
+
+    # Composite FK rejects mismatched content_sha256 binding.
+    with Session(migrated_engine) as probe_db:
+        with pytest.raises(IntegrityError) as fk_failure, probe_db.begin():
+            probe_db.add(
+                KnowledgeDisplayApproval(
+                    citation_id=f"{source_id}@1/moon-general@1",
+                    source_id=source_id,
+                    source_version=1,
+                    content_sha256="f" * 64,
+                    language="en",
+                    status="active",
+                    approved_by=admin.id,
+                    approved_at=test_clock.now(),
+                    review_reference="mismatched digest",
+                )
+            )
+            probe_db.flush()
+        assert isinstance(fk_failure.value.orig, ForeignKeyViolation)
+        assert fk_failure.value.orig.diag.constraint_name == "fk_knowledge_display_approvals_chunk"
+
+    publish_source_release(
+        db_session,
+        source_id=source_id,
+        version=1,
+        actor_id=admin.id,
+        publication_review="pg release published",
+        clock=test_clock,
+    )
+    active = get_chat_passage_approvals(db_session, citation_ids=(citation,))
+    assert len(active) == 1 and next(iter(active)).citation_id == approval.citation_id
+
+    withdrawal = withdraw_source_release(
+        db_session,
+        source_id=source_id,
+        version=1,
+        actor_id=admin.id,
+        reason="pg withdrawal check",
+        clock=test_clock,
+        rights_withdrawn=True,
+    )
+    assert withdrawal.revoked_approval_count == 1
+    assert get_chat_passage_approvals(db_session, citation_ids=(citation,)) == frozenset()
+
+
+def test_postgres_knowledge_publication_concurrency_and_rollback(
+    migrated_engine: Engine,
+    test_clock: FrozenClock,
+    user_factory: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    admin = user_factory(email="pg-kpub-race-admin@example.com", role=UserRole.ADMIN)
+    source_id = "pg-publication-race"
+    for ver in (1, 2):
+        with Session(migrated_engine) as import_db:
+            import_manifest(
+                import_db, parse_manifest(canonical_bytes(payload(source_id, version=ver)))
+            )
+        with Session(migrated_engine) as setup_db:
+            clear_source_rights(
+                setup_db,
+                source_id=source_id,
+                version=ver,
+                actor_id=admin.id,
+                review_reference=f"pg race clearance v{ver}",
+                clock=test_clock,
+            )
+            approve_chunk_editorial(
+                setup_db,
+                citation_id=f"{source_id}@{ver}/moon-fifth@1",
+                actor_id=admin.id,
+                review_reference=f"pg race editorial v{ver}",
+                clock=test_clock,
+            )
+
+    def second_publish(db: Session) -> None:
+        with pytest.raises(KnowledgeStateConflictError, match="already enabled"):
+            publish_source_release(
+                db,
+                source_id=source_id,
+                version=1,
+                actor_id=admin.id,
+                publication_review="competing publish",
+                clock=test_clock,
+            )
+
+    _run_blocked_race(
+        migrated_engine,
+        lock_administration,
+        lambda db: publish_source_release(
+            db,
+            source_id=source_id,
+            version=1,
+            actor_id=admin.id,
+            publication_review="winning publish",
+            clock=test_clock,
+        ),
+        second_publish,
+    )
+
+    from app.services import knowledge_publication_service
+
+    def fail_audit(*args: Any, **kwargs: Any) -> None:
+        raise RuntimeError("forced knowledge audit failure")
+
+    monkeypatch.setattr(knowledge_publication_service, "log_knowledge_action", fail_audit)
+    with pytest.raises(RuntimeError, match="forced knowledge audit failure"), Session(
+        migrated_engine
+    ) as db:
+        publish_source_release(
+            db,
+            source_id=source_id,
+            version=2,
+            actor_id=admin.id,
+            publication_review="should roll back",
+            clock=test_clock,
+        )
+
+    with Session(migrated_engine) as db:
+        v1 = db.get(KnowledgeSource, (source_id, 1))
+        v2 = db.get(KnowledgeSource, (source_id, 2))
+        assert v1 is not None and v1.enabled is True
+        assert v2 is not None and v2.enabled is False and v2.published_at is None
+
+
+def test_postgres_migration_0008_to_0009_preserves_populated_legacy_corpus(
+    migrated_database: MigratedDatabase,
+) -> None:
+    before_sources, before_chunks = migrated_database.legacy_enabled_before
+    assert len(before_sources) == 1 and len(before_chunks) == 3
+    with migrated_database.engine.connect() as connection:
+        after_sources, after_chunks = _legacy_knowledge(
+            connection, source_id="legacy-enabled-0008"
+        )
+        assert len(after_sources) == 1 and len(after_chunks) == 3
+
+        # Immutable source identity, provenance, and digests preserved; enabled fail-closed False.
+        b_src, a_src = before_sources[0], after_sources[0]
+        assert b_src[:11] == a_src[:11]
+        assert b_src.enabled is True and a_src.enabled is False
+        assert a_src.publication_review == "legacy 0008 review"
+
+        # Immutable chunk identity, content, and digests preserved; legacy approved reset pending.
+        by_key = {row.chunk_key: row for row in after_chunks}
+        for b_chk in before_chunks:
+            a_chk = by_key[b_chk.chunk_key]
+            assert b_chk[:12] == a_chk[:12]
+        assert by_key["moon-general"].editorial_status == "pending"
+        assert by_key["moon-fifth"].editorial_status == "pending"
+        assert by_key["venus-period"].editorial_status == "rejected"
+
+        with Session(bind=connection) as session:
+            src = session.get(KnowledgeSource, ("legacy-enabled-0008", 1))
+            assert src is not None
+            assert src.rights_clearance_status == "pending"
+            assert src.rights_cleared_at is None
+            assert src.published_at is None
+            assert (
+                session.scalar(
+                    select(KnowledgeDisplayApproval.id).where(
+                        KnowledgeDisplayApproval.source_id == "legacy-enabled-0008"
+                    )
+                )
+                is None
+            )
+            query = Search(query="Moon", topics=("planet_general",), languages=("en",))
+            assert all(m.source_id != "legacy-enabled-0008" for m in retrieve(session, query))
+            assert all(
+                m.source_id != "legacy-enabled-0008"
+                for m in approved_current_matches(session, query)
+            )
+
+        # Verify expected constraints, foreign keys, and indexes on PostgreSQL.
+        inspector = inspect(connection)
+        source_checks = {
+            c["name"] for c in inspector.get_check_constraints("knowledge_sources")
+        }
+        assert {
+            "ck_knowledge_source_rights_clearance",
+            "ck_knowledge_source_withdrawal",
+            "ck_knowledge_source_publication",
+        } <= source_checks
+        chunk_indexes = {idx["name"] for idx in inspector.get_indexes("knowledge_chunks")}
+        assert "uq_knowledge_chunk_approval_binding" in chunk_indexes
+        approval_fks = {
+            fk["name"] for fk in inspector.get_foreign_keys("knowledge_display_approvals")
+        }
+        assert {
+            "fk_knowledge_display_approvals_chunk",
+            "fk_knowledge_display_approvals_source",
+        } <= approval_fks
+        approval_indexes = {
+            idx["name"] for idx in inspector.get_indexes("knowledge_display_approvals")
+        }
+        assert {
+            "uq_knowledge_active_display_approval",
+            "ix_knowledge_display_approvals_source_status",
+        } <= approval_indexes
+
+
+def test_postgres_concurrent_rights_withdrawal_vs_review_submit_and_decide(
+    migrated_engine: Engine,
+    db_session: Session,
+    test_clock: FrozenClock,
+    test_settings: Settings,
+    user_factory: Any,
+) -> None:
+    admin = user_factory(email="pg-withdraw-race-admin@example.com", role=UserRole.ADMIN)
+    submitter = user_factory(email="pg-withdraw-race-user@example.com")
+    astro = user_factory(
+        email="pg-withdraw-race-astro@example.com",
+        role=UserRole.ASTROLOGER,
+        astrologer_status=AstrologerStatus.APPROVED,
+    )
+
+    def _publish_source(src_id: str) -> str:
+        ingest_draft_manifest(
+            db_session,
+            manifest=parse_manifest(canonical_bytes(payload(src_id))),
+            actor_id=admin.id,
+        )
+        clear_source_rights(
+            db_session,
+            source_id=src_id,
+            version=1,
+            actor_id=admin.id,
+            review_reference=f"clearance-{src_id}",
+            clock=test_clock,
+        )
+        cid = f"{src_id}@1/moon-general@1"
+        chunk = db_session.get(KnowledgeChunk, cid)
+        assert chunk is not None
+        approve_chunk_editorial(
+            db_session,
+            citation_id=cid,
+            actor_id=admin.id,
+            review_reference=f"editorial-{src_id}",
+            clock=test_clock,
+        )
+        approve_passage_display(
+            db_session,
+            citation_id=cid,
+            expected_content_sha256=chunk.content_sha256,
+            expected_language=chunk.language,
+            expected_source_version=1,
+            actor_id=admin.id,
+            review_reference=f"display-{src_id}",
+            clock=test_clock,
+        )
+        publish_source_release(
+            db_session,
+            source_id=src_id,
+            version=1,
+            actor_id=admin.id,
+            publication_review=f"publish-{src_id}",
+            clock=test_clock,
+        )
+        return cid
+
+    def _general_request(cid: str) -> ReviewSubmissionRequest:
+        return ReviewSubmissionRequest(
+            consent_granted=True,
+            submission_reason=ReviewSubmissionReason.USER_REQUESTED,
+            language="en",
+            snapshot_id=None,
+            claim=GeneralExplanation(
+                kind="general_explanation",
+                target=PlanetGeneral(topic="planet_general", planet="Moon"),
+                citation_id=cid,
+            ),
+        )
+
+    # Race A: submit_review holds shared knowledge advisory lock (L2) first; withdrawal blocks
+    # on exclusive knowledge advisory lock until submit_review commits, then purges the item.
+    src_a = "pg-withdraw-race-a"
+    cid_a = _publish_source(src_a)
+    withdrawal_a: list[tuple[int, bool]] = []
+
+    def withdraw_a(db: Session) -> None:
+        res = withdraw_source_release(
+            db,
+            source_id=src_a,
+            version=1,
+            actor_id=admin.id,
+            reason="race A rights withdrawn",
+            clock=test_clock,
+            rights_withdrawn=True,
+        )
+        withdrawal_a.append((res.purged_review_count, res.review_evidence_erased))
+
+    submitted_a = _run_blocked_race(
+        migrated_engine,
+        lock_knowledge_shared,
+        lambda db: submit_review(
+            db,
+            submitter_id=submitter.id,
+            request=_general_request(cid_a),
+            settings=test_settings,
+            clock=test_clock,
+            approvals=None,
+        ),
+        withdraw_a,
+    )
+    assert withdrawal_a == [(1, True)]
+    with Session(migrated_engine) as db:
+        item_a = db.get(ReviewItem, submitted_a.review_id)
+        assert item_a is not None
+        assert item_a.status == ReviewStatus.CANCELLED
+        assert item_a.evidence_payload is None and item_a.evidence_purged_at is not None
+
+    # Race B: withdraw_source_release holds exclusive knowledge advisory lock (L2) first;
+    # submit_review blocks on shared knowledge advisory lock and fails closed after commit.
+    src_b = "pg-withdraw-race-b"
+    cid_b = _publish_source(src_b)
+
+    def blocked_submit_b(db: Session) -> None:
+        with pytest.raises(ReviewInvalidEvidenceError, match="not approved for display"):
+            submit_review(
+                db,
+                submitter_id=submitter.id,
+                request=_general_request(cid_b),
+                settings=test_settings,
+                clock=test_clock,
+                approvals=None,
+            )
+
+    _run_blocked_race(
+        migrated_engine,
+        lock_knowledge_exclusive,
+        lambda db: withdraw_source_release(
+            db,
+            source_id=src_b,
+            version=1,
+            actor_id=admin.id,
+            reason="race B rights withdrawn",
+            clock=test_clock,
+            rights_withdrawn=True,
+        ),
+        blocked_submit_b,
+    )
+    with Session(migrated_engine) as db:
+        remaining_b = [
+            row
+            for row in db.scalars(
+                select(ReviewItem).where(ReviewItem.submitter_id == submitter.id)
+            ).all()
+            if row.id != submitted_a.review_id
+        ]
+        assert remaining_b == []
+
+    # Race C: record_review_decision holds shared knowledge advisory lock (L2) while withdrawal
+    # blocks on exclusive knowledge advisory lock; once decision commits, withdrawal purges
+    # ReviewItem evidence AND redacts ReviewDecision notes atomically with zero deadlock.
+    src_c = "pg-withdraw-race-c"
+    cid_c = _publish_source(src_c)
+    sub_c = submit_review(
+        db_session,
+        submitter_id=submitter.id,
+        request=_general_request(cid_c),
+        settings=test_settings,
+        clock=test_clock,
+        approvals=None,
+    )
+    claimed_c = claim_review(
+        db_session, review_id=sub_c.review_id, astrologer_id=astro.id, clock=test_clock
+    )
+    withdrawal_c: list[tuple[int, bool]] = []
+
+    def withdraw_c(db: Session) -> None:
+        res = withdraw_source_release(
+            db,
+            source_id=src_c,
+            version=1,
+            actor_id=admin.id,
+            reason="race C rights withdrawn",
+            clock=test_clock,
+            rights_withdrawn=True,
+        )
+        withdrawal_c.append((res.purged_review_count, res.review_evidence_erased))
+
+    _run_blocked_race(
+        migrated_engine,
+        lock_knowledge_shared,
+        lambda db: record_review_decision(
+            db,
+            review_id=sub_c.review_id,
+            astrologer_id=astro.id,
+            decision_input=ReviewDecisionInput(
+                decision=ReviewDecisionType.CORRECTION_REQUESTED,
+                expected_evidence_sha256=claimed_c.evidence_sha256,
+                reason_code=ReviewReasonCode.WRONG_RULE,
+                reviewer_note="Competing practitioner note must be redacted.",
+                proposed_text="Competing proposed rewrite must be redacted.",
+            ),
+            clock=test_clock,
+        ),
+        withdraw_c,
+    )
+    assert withdrawal_c == [(1, True)]
+    with Session(migrated_engine) as db:
+        item_c = db.get(ReviewItem, sub_c.review_id)
+        dec_c = db.scalar(
+            select(ReviewDecision).where(ReviewDecision.review_item_id == sub_c.review_id)
+        )
+        assert item_c is not None and item_c.evidence_payload is None
+        assert item_c.evidence_purged_at is not None
+        assert dec_c is not None
+        assert dec_c.reviewer_note is None and dec_c.proposed_text is None
+        assert dec_c.notes_redacted_at is not None
+
+
+def _run_cross_engine_blocked_race[T](
+    observer_engine: Engine,
+    holder_engine: Engine,
+    waiter_engine: Engine,
+    hold_lock: Callable[[Session], Any],
+    first: Callable[[Session], T],
+    second: Callable[[Session], None],
+) -> T:
+    """Verify real pg_blocking_pids contention between two distinct restricted-role engines."""
+    pids: Queue[int] = Queue()
+
+    def run_second() -> None:
+        with Session(waiter_engine) as db:
+            db.execute(text("SET LOCAL lock_timeout = '20s'"))
+            pid = db.scalar(text("SELECT pg_backend_pid()"))
+            assert isinstance(pid, int)
+            pids.put(pid)
+            second(db)
+
+    with ThreadPoolExecutor(max_workers=1) as workers:
+        with Session(holder_engine) as db, observer_engine.connect() as observer:
+            db.execute(text("SET LOCAL lock_timeout = '20s'"))
+            first_pid = db.scalar(text("SELECT pg_backend_pid()"))
+            hold_lock(db)
+            pending = workers.submit(run_second)
+            second_pid = pids.get(timeout=10)
+            assert first_pid != second_pid
+
+            deadline = monotonic() + 10
+            poll = Event()
+            while not observer.scalar(
+                text("SELECT :holder = ANY(pg_blocking_pids(:waiter))"),
+                {"holder": first_pid, "waiter": second_pid},
+            ):
+                assert not pending.done(), "Second restricted-role operation did not block"
+                assert monotonic() < deadline, "PostgreSQL never reported cross-role lock wait"
+                poll.wait(0.02)
+            result = first(db)
+        pending.result(timeout=25)
+    return result
+
+
+def _quote_pg_role(name: str) -> str:
+    if not re.fullmatch(r"[a-z][a-z0-9_]{0,62}", name):
+        raise AssertionError(f"Unexpected PostgreSQL test role identifier: {name!r}")
+    return f'"{name}"'
+
+
+def _grant_restricted_test_roles(
+    owner_engine: Engine, *, editorial_role: str, runtime_role: str
+) -> None:
+    """Apply explicit post-migration grants from the table owner in a single test lifecycle."""
+    ed = _quote_pg_role(editorial_role)
+    rt = _quote_pg_role(runtime_role)
+    statements = (
+        f"GRANT SELECT, INSERT, UPDATE ON TABLE public.knowledge_sources TO {ed}",
+        f"GRANT SELECT, INSERT, UPDATE ON TABLE public.knowledge_chunks TO {ed}",
+        f"GRANT SELECT, INSERT, UPDATE ON TABLE public.knowledge_display_approvals TO {ed}",
+        f"GRANT SELECT, INSERT ON TABLE public.audit_logs TO {ed}",
+        f"GRANT SELECT ON TABLE public.users TO {ed}",
+        f"GRANT SELECT, UPDATE ON TABLE public.review_items TO {ed}",
+        f"GRANT SELECT ON TABLE public.review_decisions TO {ed}",
+        "GRANT UPDATE (reviewer_note, proposed_text, notes_redacted_at) "
+        f"ON TABLE public.review_decisions TO {ed}",
+        "GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.users, public.refresh_tokens, "
+        f"public.password_reset_tokens, public.astrologer_profiles, public.birth_profiles TO {rt}",
+        f"GRANT SELECT, INSERT ON TABLE public.chart_snapshots TO {rt}",
+        f"GRANT SELECT, INSERT ON TABLE public.audit_logs TO {rt}",
+        f"GRANT SELECT, INSERT, UPDATE ON TABLE public.review_items TO {rt}",
+        f"GRANT SELECT, INSERT ON TABLE public.review_decisions TO {rt}",
+        "GRANT UPDATE (reviewer_note, proposed_text, notes_redacted_at) "
+        f"ON TABLE public.review_decisions TO {rt}",
+        "GRANT SELECT ON TABLE public.alembic_version, public.knowledge_sources, "
+        "public.knowledge_chunks, public.knowledge_display_approvals, public.embedding_builds, "
+        f"public.knowledge_chunk_vectors TO {rt}",
+    )
+    with owner_engine.begin() as conn:
+        for stmt in statements:
+            conn.execute(text(stmt))
+
+
+def test_postgres_restricted_roles_publication_and_runtime_boundaries(
+    migrated_database: MigratedDatabase,
+    test_clock: FrozenClock,
+    test_settings: Settings,
+    user_factory: Any,
+) -> None:
+    """Verify real least-privilege editorial and runtime roles in a single migrated lifecycle."""
+    restricted = migrated_database.restricted_roles
+    if restricted is None:
+        pytest.skip(
+            "Restricted-role PostgreSQL check requires KUNDALI_TEST_EDITORIAL_DATABASE_URL "
+            "and KUNDALI_TEST_RUNTIME_DATABASE_URL."
+        )
+
+    migrated_engine = migrated_database.engine
+    editorial_engine = restricted.editorial_engine
+    runtime_engine = restricted.runtime_engine
+    ed_role = restricted.editorial_role
+    rt_role = restricted.runtime_role
+
+    admin = user_factory(email="pg-role-admin@example.com", role=UserRole.ADMIN)
+    submitter = user_factory(email="pg-role-user@example.com")
+    astro = user_factory(
+        email="pg-role-astro@example.com",
+        role=UserRole.ASTROLOGER,
+        astrologer_status=AstrologerStatus.APPROVED,
+    )
+
+    # Apply exact explicit post-migration grants from the table owner (no default privileges).
+    _grant_restricted_test_roles(migrated_engine, editorial_role=ed_role, runtime_role=rt_role)
+
+    with editorial_engine.connect() as ed_conn:
+        for tbl in ("knowledge_sources", "knowledge_chunks", "knowledge_display_approvals"):
+            for priv, expected in (
+                ("SELECT", True),
+                ("INSERT", True),
+                ("UPDATE", True),
+                ("DELETE", False),
+                ("TRUNCATE", False),
+            ):
+                assert (
+                    ed_conn.scalar(
+                        text("SELECT has_table_privilege(current_user, :tbl, :priv)"),
+                        {"tbl": f"public.{tbl}", "priv": priv},
+                    )
+                    is expected
+                ), f"{ed_role} {priv} on {tbl}"
+        assert (
+            ed_conn.scalar(
+                text("SELECT has_table_privilege(current_user, 'public.users', 'SELECT')")
+            )
+            is True
+        )
+        assert (
+            ed_conn.scalar(
+                text("SELECT has_table_privilege(current_user, 'public.users', 'UPDATE')")
+            )
+            is False
+        )
+        for forbidden_tbl in (
+            "public.birth_profiles",
+            "public.chart_snapshots",
+            "public.refresh_tokens",
+            "public.password_reset_tokens",
+            "public.astrologer_profiles",
+        ):
+            assert (
+                ed_conn.scalar(
+                    text("SELECT has_table_privilege(current_user, :tbl, 'SELECT')"),
+                    {"tbl": forbidden_tbl},
+                )
+                is False
+            )
+        for col, expected in (
+            ("reviewer_note", True),
+            ("proposed_text", True),
+            ("notes_redacted_at", True),
+            ("decision", False),
+            ("reason_code", False),
+            ("evidence_sha256", False),
+        ):
+            assert (
+                ed_conn.scalar(
+                    text(
+                        "SELECT has_column_privilege("
+                        "current_user, 'public.review_decisions', :col, 'UPDATE')"
+                    ),
+                    {"col": col},
+                )
+                is expected
+            )
+
+    with runtime_engine.connect() as rt_conn:
+        for tbl in (
+            "knowledge_sources",
+            "knowledge_chunks",
+            "knowledge_display_approvals",
+            "embedding_builds",
+            "knowledge_chunk_vectors",
+        ):
+            assert (
+                rt_conn.scalar(
+                    text("SELECT has_table_privilege(current_user, :tbl, 'SELECT')"),
+                    {"tbl": f"public.{tbl}"},
+                )
+                is True
+            )
+            for priv in ("INSERT", "UPDATE", "DELETE", "TRUNCATE"):
+                assert (
+                    rt_conn.scalar(
+                        text("SELECT has_table_privilege(current_user, :tbl, :priv)"),
+                        {"tbl": f"public.{tbl}", "priv": priv},
+                    )
+                    is False
+                )
+
+    def _publish_as_editorial(src_id: str) -> str:
+        cid = f"{src_id}@1/moon-general@1"
+        with Session(editorial_engine) as ed_db:
+            ingest_draft_manifest(
+                ed_db,
+                manifest=parse_manifest(canonical_bytes(payload(src_id))),
+                actor_id=admin.id,
+            )
+            clear_source_rights(
+                ed_db,
+                source_id=src_id,
+                version=1,
+                actor_id=admin.id,
+                review_reference=f"restricted role clearance {src_id}",
+                clock=test_clock,
+            )
+            chunk = ed_db.get(KnowledgeChunk, cid)
+            assert chunk is not None
+            chunk_sha256 = chunk.content_sha256
+            chunk_language = chunk.language
+            approve_chunk_editorial(
+                ed_db,
+                citation_id=cid,
+                actor_id=admin.id,
+                review_reference=f"restricted role editorial {src_id}",
+                clock=test_clock,
+            )
+            approve_passage_display(
+                ed_db,
+                citation_id=cid,
+                expected_content_sha256=chunk_sha256,
+                expected_language=chunk_language,
+                expected_source_version=1,
+                actor_id=admin.id,
+                review_reference=f"restricted role display {src_id}",
+                clock=test_clock,
+            )
+            publish_source_release(
+                ed_db,
+                source_id=src_id,
+                version=1,
+                actor_id=admin.id,
+                publication_review=f"restricted role publish {src_id}",
+                clock=test_clock,
+            )
+        return cid
+
+    def _review_req(cid: str) -> ReviewSubmissionRequest:
+        return ReviewSubmissionRequest(
+            consent_granted=True,
+            submission_reason=ReviewSubmissionReason.USER_REQUESTED,
+            language="en",
+            snapshot_id=None,
+            claim=GeneralExplanation(
+                kind="general_explanation",
+                target=PlanetGeneral(topic="planet_general", planet="Moon"),
+                citation_id=cid,
+            ),
+        )
+
+    # 1. End-to-end editorial publish + runtime review/decision + editorial withdrawal.
+    src_one = "pg-restricted-role-source"
+    cid_one = _publish_as_editorial(src_one)
+    with Session(runtime_engine) as rt_db:
+        assert len(get_chat_passage_approvals(rt_db, citation_ids=(cid_one,))) == 1
+        sub = submit_review(
+            rt_db,
+            submitter_id=submitter.id,
+            request=_review_req(cid_one),
+            settings=test_settings,
+            clock=test_clock,
+            approvals=None,
+        )
+        claimed = claim_review(
+            rt_db, review_id=sub.review_id, astrologer_id=astro.id, clock=test_clock
+        )
+        record_review_decision(
+            rt_db,
+            review_id=sub.review_id,
+            astrologer_id=astro.id,
+            decision_input=ReviewDecisionInput(
+                decision=ReviewDecisionType.CORRECTION_REQUESTED,
+                expected_evidence_sha256=claimed.evidence_sha256,
+                reason_code=ReviewReasonCode.CITATION_MISMATCH,
+                reviewer_note="Restricted role note to be redacted on rights withdrawal.",
+                proposed_text="Restricted role proposal to be redacted.",
+            ),
+            clock=test_clock,
+        )
+    with Session(editorial_engine) as ed_db:
+        withdrawn = withdraw_source_release(
+            ed_db,
+            source_id=src_one,
+            version=1,
+            actor_id=admin.id,
+            reason="restricted role rights withdrawal",
+            clock=test_clock,
+            rights_withdrawn=True,
+        )
+        assert withdrawn.revoked_approval_count == 1
+        assert withdrawn.purged_review_count == 1
+        assert withdrawn.review_evidence_erased is True
+
+    # 2. Cross-role shared/exclusive advisory lock contention (runtime vs editorial).
+    src_race_a = "pg-restricted-race-a"
+    cid_race_a = _publish_as_editorial(src_race_a)
+    race_a_purged: list[int] = []
+
+    def ed_withdraw_race_a(ed_db: Session) -> None:
+        res = withdraw_source_release(
+            ed_db,
+            source_id=src_race_a,
+            version=1,
+            actor_id=admin.id,
+            reason="cross-role race A",
+            clock=test_clock,
+            rights_withdrawn=True,
+        )
+        race_a_purged.append(res.purged_review_count)
+
+    sub_race_a = _run_cross_engine_blocked_race(
+        migrated_engine,
+        runtime_engine,
+        editorial_engine,
+        lock_knowledge_shared,
+        lambda rt_db: submit_review(
+            rt_db,
+            submitter_id=submitter.id,
+            request=_review_req(cid_race_a),
+            settings=test_settings,
+            clock=test_clock,
+            approvals=None,
+        ),
+        ed_withdraw_race_a,
+    )
+    assert race_a_purged == [1]
+    with Session(migrated_engine) as verify_db:
+        row_a = verify_db.get(ReviewItem, sub_race_a.review_id)
+        assert row_a is not None and row_a.evidence_payload is None
+        assert row_a.status == ReviewStatus.CANCELLED
+
+    src_race_b = "pg-restricted-race-b"
+    cid_race_b = _publish_as_editorial(src_race_b)
+
+    def rt_submit_blocked_race_b(rt_db: Session) -> None:
+        with pytest.raises(ReviewInvalidEvidenceError, match="not approved for display"):
+            submit_review(
+                rt_db,
+                submitter_id=submitter.id,
+                request=_review_req(cid_race_b),
+                settings=test_settings,
+                clock=test_clock,
+                approvals=None,
+            )
+
+    _run_cross_engine_blocked_race(
+        migrated_engine,
+        editorial_engine,
+        runtime_engine,
+        lock_knowledge_exclusive,
+        lambda ed_db: withdraw_source_release(
+            ed_db,
+            source_id=src_race_b,
+            version=1,
+            actor_id=admin.id,
+            reason="cross-role race B",
+            clock=test_clock,
+            rights_withdrawn=True,
+        ),
+        rt_submit_blocked_race_b,
+    )
+
+    # 3. Negative privilege assertions (including explicit row locks requiring UPDATE).
+    with Session(editorial_engine) as ed_db:
+        for sql_stmt in (
+            "SELECT id FROM public.birth_profiles LIMIT 1",
+            "SELECT id FROM public.chart_snapshots LIMIT 1",
+            "SELECT id FROM public.refresh_tokens LIMIT 1",
+            "SELECT id FROM public.password_reset_tokens LIMIT 1",
+            "SELECT user_id FROM public.astrologer_profiles LIMIT 1",
+            "UPDATE public.users SET is_active = is_active WHERE false",
+            "SELECT id FROM public.users LIMIT 1 FOR KEY SHARE",
+            "UPDATE public.review_decisions SET decision = 'verified' WHERE false",
+            "DELETE FROM public.knowledge_display_approvals WHERE false",
+        ):
+            with pytest.raises(ProgrammingError) as exc_info:
+                ed_db.execute(text(sql_stmt))
+            assert isinstance(exc_info.value.orig, InsufficientPrivilege), sql_stmt
+            ed_db.rollback()
+
+    with Session(runtime_engine) as rt_db:
+        assert get_chat_passage_approvals(rt_db, citation_ids=(cid_one,)) == frozenset()
+        for sql_stmt in (
+            "UPDATE public.knowledge_sources SET enabled = false WHERE false",
+            "SELECT source_id FROM public.knowledge_sources LIMIT 1 FOR SHARE",
+            "UPDATE public.knowledge_chunks SET editorial_status = 'pending' WHERE false",
+            "UPDATE public.knowledge_display_approvals SET status = 'revoked' WHERE false",
+        ):
+            with pytest.raises(ProgrammingError) as exc_info:
+                rt_db.execute(text(sql_stmt))
+            assert isinstance(exc_info.value.orig, InsufficientPrivilege), sql_stmt
+            rt_db.rollback()

@@ -54,6 +54,7 @@ def test_astrologer_role_permissions() -> None:
     # Should not have admin rights
     assert Permission.ADMIN_USERS_MANAGE not in astro_perms
     assert Permission.ADMIN_ASTROLOGERS_MANAGE not in astro_perms
+    assert Permission.KNOWLEDGE_PUBLISH not in astro_perms
 
 
 def test_admin_role_permissions() -> None:

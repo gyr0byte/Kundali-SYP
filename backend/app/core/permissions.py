@@ -26,6 +26,7 @@ class Permission(StrEnum):
     REVIEW_READ_QUEUE = "review:read_queue"
     REVIEW_DECIDE = "review:decide"
     KNOWLEDGE_AUTHOR = "knowledge:author"
+    KNOWLEDGE_PUBLISH = "knowledge:publish"
     ADMIN_ASTROLOGERS_MANAGE = "admin:astrologers_manage"
     ADMIN_USERS_MANAGE = "admin:users_manage"
     ADMIN_AUDIT_READ = "admin:audit_read"

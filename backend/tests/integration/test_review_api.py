@@ -70,6 +70,7 @@ def _create_profile_and_snapshot(
 def test_review_api_end_to_end_lifecycle_and_privacy(
     client: TestClient,
     user_factory: Any,
+    db_session: Any,
 ) -> None:
     owner = user_factory(email="api-owner@example.com")
     astro_one = user_factory(
@@ -235,7 +236,7 @@ def test_review_api_end_to_end_lifecycle_and_privacy(
     owner_after = client.get(f"/api/v1/reviews/{review_id}", headers=owner_headers).json()
     assert owner_after["decision"]["decision"] == "correction_requested"
     assert str(astro_two.id) not in json.dumps(owner_after)
-    assert get_chat_passage_approvals() == frozenset()
+    assert get_chat_passage_approvals(db_session) == frozenset()
 
 
 def test_review_api_authorization_foreign_ownership_suspension_and_conflicts(
