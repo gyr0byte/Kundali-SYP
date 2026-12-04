@@ -174,3 +174,7 @@ or safety performance remain unverified.
 All four synthetic profiles were deleted and their snapshots returned
 HTTP 404. Two synthetic accounts and their audit histories remain. The
 localhost backend was stopped after cleanup.
+
+## Commit 15.5 live saved-chart verification
+
+Authenticated requests against authorised saved synthetic charts verified Sun in Aries and Moon in Taurus interpretations against the trusted placements. Both returned the exact published citation identity and approved Kundali paraphrase. A request that conflicted with the trusted placement abstained from interpretation. The live review flow preserved the independent published corpus. Bilingual browser regression coverage verified the document language and the English language annotation and exact text of approved passages.

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useDocumentLanguage } from "@/lib/i18n/useDocumentLanguage";
 import { useOptionalAuthSession } from "@/components/auth/AuthSessionProvider";
 import { calculateChart, getChartIssue, matchesChartProfile, type ChartIssue } from "@/lib/api/charts";
 import { DashaTimeline, type DashaLabels } from "./DashaTimeline";
@@ -338,6 +339,7 @@ export function UserChartWorkspace({
     onUnauthorizedRefresh ?? (hasExplicitTokenProp ? undefined : session?.onUnauthorizedRefresh);
 
   const [locale, setLocale] = useState<Locale>("en");
+  useDocumentLanguage(locale);
   const [profileState, setProfileState] = useState<ProfileWorkspaceState>(
     createInitialWorkspaceState
   );

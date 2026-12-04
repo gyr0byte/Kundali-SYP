@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
+import { useDocumentLanguage } from "@/lib/i18n/useDocumentLanguage";
 import { useAuthSession } from "@/components/auth/AuthSessionProvider";
 import { WorkspaceAccountDisclosure } from "@/components/auth/WorkspaceAccountDisclosure";
 import { AdminDataView, adminButton, adminSheet, type AdminMessages, type AdminSection } from "./AdminDataView";
@@ -23,6 +24,7 @@ const signIn = "/login?redirect=%2Fadmin";
 export function AdminWorkspace() {
   const auth = useAuthSession();
   const [locale, setLocale] = useState<Locale>("en");
+  useDocumentLanguage(locale);
   const [feedback, setFeedback] = useState<LogoutOutcomeBanner | null>(null);
   return <AdminConsole key={`${auth.status}:${auth.user?.id}:${auth.user?.role}`}
     locale={locale} setLocale={setLocale} feedback={feedback} setFeedback={setFeedback} />;

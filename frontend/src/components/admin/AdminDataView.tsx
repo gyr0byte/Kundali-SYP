@@ -8,6 +8,7 @@ import {
   type AdminAction, type AdminIssue, type AdminQuery, type AdminRecords, type AdminRole, type AstrologerStatus,
 } from "@/lib/api/admin";
 import type { Locale } from "@/lib/kundali/types";
+import { formatReviewTimestamp } from "@/lib/reviews/format";
 
 export type AdminMessages = typeof en;
 export type AdminSection = "overview" | "users" | "astrologers" | "reviews" | "knowledgeLibrary" | "audit" | "planned";
@@ -242,7 +243,9 @@ export function AdminDataView({ section, t, locale, actorId, onDenied }: {
     table = <AdminTable caption={t.audit} columns={[t.date, t.action, t.actor, t.target]}
       rows={records.page.items.map((row) => ({
         id: row.id, cells: [
-          timestamp(row.created_at), t[eventNames[row.action]],
+          <time key="date" dateTime={row.created_at} className="tabular-nums">
+            {formatReviewTimestamp(row.created_at, locale, t.none)}
+          </time>, t[eventNames[row.action]],
           <span key="actor" className="font-mono text-xs">{row.actor_id ?? t.none}</span>,
           row.target_type ? <div key="target">{t[targetNames[row.target_type]]}
             {row.target_id ? <p className="font-mono text-xs">{row.target_id}</p> : null}

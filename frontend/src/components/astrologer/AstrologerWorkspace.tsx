@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from "react";
+import { useDocumentLanguage } from "@/lib/i18n/useDocumentLanguage";
 import { useAuthSession } from "@/components/auth/AuthSessionProvider";
 import en from "@/i18n/astrologer.en.json";
 import ne from "@/i18n/astrologer.ne.json";
@@ -249,6 +250,7 @@ function AuthenticatedWorkspace({ user, section, locale, openSection }: {
 export function AstrologerWorkspace() {
   const auth = useAuthSession();
   const [locale, setLocale] = useState<Locale>("en");
+  useDocumentLanguage(locale);
   const [section, setSection] = useState<Section>("review");
   const [menuOpen, setMenuOpen] = useState(false);
   const [feedback, setFeedback] = useState<LogoutOutcomeBanner | null>(null);

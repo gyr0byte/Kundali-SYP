@@ -3,6 +3,7 @@
 import Link from "next/link";
 import React from "react";
 import type { AuthLocale, AuthMessages } from "@/lib/auth/ui-helpers";
+import { useDocumentLanguage } from "@/lib/i18n/useDocumentLanguage";
 
 interface AuthPanelLayoutProps {
   locale: AuthLocale;
@@ -21,6 +22,7 @@ export function AuthPanelLayout({
   subtitle,
   children,
 }: AuthPanelLayoutProps) {
+  useDocumentLanguage(locale);
   return (
     <div
       lang={locale}

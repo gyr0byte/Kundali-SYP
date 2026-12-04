@@ -142,6 +142,7 @@ for (const locale of ["en", "ne"]) {
       assert.equal(await passage.textContent(), approvedPassage);
       const response = passage.locator("../..");
       assert.equal(await response.getAttribute("lang"), locale);
+      assert.equal(await page.locator("html").getAttribute("lang"), locale);
       assert.equal(await response.getByText(answer[locale], { exact: true }).count(), 1);
       await response.getByText(`${chat.paraphrase} · ${chat.sourceLanguage} ${chat.sourceLanguages.en}`, { exact: true }).waitFor();
       assert.deepEqual(requests[1], { question: chat.chartQuestions[0], language: locale, snapshot_id: snapshotId });

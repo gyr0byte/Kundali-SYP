@@ -362,3 +362,11 @@ try {
 ```
 
 For the audit check, use a separate authorized read-only audit session. Filter by the synthetic user ID from the registration response and inspect only `action` and `target_type`. Expect `auth:register` for `user` and `profile:create` and `profile:delete` for `birth_profile`. Successful login and profile reads do not emit a dedicated audit event. Deleting the profile leaves the synthetic user and audit history on the development branch. Close the HTTP shell when finished.
+
+## Commit 15.5 integration and operational follow-up
+
+The operator's read-only storage verifier exited successfully using `kundali_dev_app` and verified TLS from the psycopg client connection. It confirmed persisted evidence removal and expected decision-note redaction, absence of the synthetic birth profile and chart snapshot, and preservation of two enabled rights-cleared source releases, nine exact knowledge chunks, and nine active display approvals. The admin API confirmed the same corpus before and after synthetic account cleanup.
+
+The Windows DNS incident resolved at the environment level. Production hardening should cover database connectivity failures with sanitised service-unavailable responses and actionable diagnostics.
+
+The disposable databases `kundali_test_publication`, `kundali_test_publication_retry`, and `kundali_test_pub_guard` remain pending operational maintenance. Confirm each exact Neon project and branch ID in the Neon Console before separately authorising database removal.

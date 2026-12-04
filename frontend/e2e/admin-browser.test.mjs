@@ -187,6 +187,17 @@ try {
     await button(page, "Refresh").click();
     await text(page, "Birth profile updated");
     assert.equal(await page.getByText(/PRIVATE ERROR|PRIVATE AUDIT MARKER|192\.0\.2\.25/).count(), 0);
+    const auditTime = page.getByRole("table", { name: "Audit logs" }).locator("time");
+    assert.equal(await auditTime.getAttribute("datetime"), created_at);
+    assert.match(await auditTime.textContent(), /Nov/);
+    await button(page, "नेपाली").click();
+    assert.equal(await page.locator("html").getAttribute("lang"), "ne");
+    const localizedTime = page.getByRole("table", { name: "लेखापरीक्षण अभिलेख" }).locator("time");
+    assert.match(await localizedTime.textContent(), /२०२६ नोभेम्बर/);
+    assert.equal(await localizedTime.getAttribute("datetime"), created_at);
+    await button(page, "EN").click();
+    assert.equal(await page.locator("html").getAttribute("lang"), "en");
+    assert.match(await auditTime.textContent(), /Nov/);
     await capture(page, "audit", { en: "Audit logs", ne: "लेखापरीक्षण अभिलेख" });
     await page.setViewportSize({ width: 375, height: 812 });
     await button(page, "Console menu").click();
