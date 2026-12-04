@@ -118,6 +118,31 @@ class TimeConversionResult(BaseModel):
     longitude: float
 
 
+def utc_to_julian_day(utc_dt: datetime.datetime) -> float:
+    """Convert an aware UTC instant to Swiss Ephemeris Julian Day (UT)."""
+    if utc_dt.utcoffset() != datetime.timedelta(0):
+        raise TimeConversionError("Julian Day conversion requires a UTC datetime.")
+
+    utc_hour_dec = (
+        utc_dt.hour
+        + utc_dt.minute / 60.0
+        + utc_dt.second / 3600.0
+        + utc_dt.microsecond / 3_600_000_000.0
+    )
+    with SWE_LOCK:
+        swe = get_swe_engine()
+        try:
+            jd = float(
+                swe.swe_julday(utc_dt.year, utc_dt.month, utc_dt.day, utc_hour_dec, SE_GREG_CAL)
+            )
+        except Exception as exc:
+            raise CalculationError("Swiss Ephemeris Julian Day computation failed.") from exc
+
+    if not math.isfinite(jd):
+        raise CalculationError("Swiss Ephemeris returned a non-finite Julian Day.")
+    return jd
+
+
 def convert_local_to_utc_jd(inp: TimeInput) -> TimeConversionResult:
     """Convert local birth time and coordinates to UTC and Julian Day (UT).
 
@@ -207,30 +232,11 @@ def convert_local_to_utc_jd(inp: TimeInput) -> TimeConversionResult:
         utc_dt = aware_local.astimezone(datetime.UTC)
         tz_name = None
 
-    # Compute Julian Day (UT) using shared synchronized engine instance
-    utc_hour_dec = (
-        utc_dt.hour
-        + utc_dt.minute / 60.0
-        + utc_dt.second / 3600.0
-        + utc_dt.microsecond / 3_600_000_000.0
-    )
-    with SWE_LOCK:
-        swe = get_swe_engine()
-        try:
-            jd = float(
-                swe.swe_julday(utc_dt.year, utc_dt.month, utc_dt.day, utc_hour_dec, SE_GREG_CAL)
-            )
-        except Exception as exc:
-            raise CalculationError("Swiss Ephemeris Julian Day computation failed.") from exc
-
-    if not math.isfinite(jd):
-        raise CalculationError("Swiss Ephemeris returned a non-finite Julian Day.")
-
     return TimeConversionResult(
         date_local=inp.date,
         time_local=inp.time,
         datetime_utc=utc_dt,
-        julian_day=jd,
+        julian_day=utc_to_julian_day(utc_dt),
         utc_offset_hours=offset_hours,
         timezone_name=tz_name,
         latitude=lat,

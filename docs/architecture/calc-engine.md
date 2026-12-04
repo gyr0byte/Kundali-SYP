@@ -493,6 +493,107 @@ data when the instant is also outside the native fallback interval. Unknown
 native failures return the generic HTTP 500. The response and operational logs
 omit native messages, ephemeris paths, and birth inputs.
 
+### Sidereal transits and sign ingresses
+
+`calculate_transit_positions(at)` returns geocentric sidereal longitude,
+zero-based zodiac sign (Aries 0 through Pisces 11), speed in degrees per day,
+and direct, retrograde or stationary motion for Sun, Moon, Mars, Mercury,
+Jupiter, Venus, Saturn, Rahu and Ketu. It accepts an aware datetime, normalizes
+it to UTC and uses the natal Gregorian UTC-to-Julian-Day conversion. Omitting
+the instant samples the current UTC clock once. A snapshot records the
+Julian Day (UT), ayanamsha, node type and aggregate and per-body ephemeris
+sources. It uses the existing Swiss ephemeris flags, lock and Moshier fallback
+policy. The defaults are Lahiri and mean nodes, with the same ayanamsha and
+node options as the natal calculation.
+
+Ketu is Rahu plus 180° modulo 360° and inherits Rahu's speed and source. Transit
+ingress searches use the Rahu track for both nodes and shift the boundary by
+180° for Ketu. This keeps the two event times identical even when adding 180°
+to a longitude would round the result onto a sign boundary. Transit
+motion uses measured speed, with `|speed| <= 0.00001°/day` classified as
+stationary. This permits true-node direct motion while the natal fact's
+traditional retrograde flag for both nodes retains its meaning. An exact
+multiple of 30° belongs to the sign that starts at that longitude in a
+snapshot. Ingress direction and destination describe which side the body
+enters. The stationary classification threshold plays no role in crossing
+detection.
+
+`find_ingresses(body, start, end)` searches one supported body over a positive
+interval of at most 366 days. It returns chronological events whose reported
+UTC instants are in `[start, end)`. Each event carries the boundary longitude
+(0° through 330°), the two sign indices, crossing direction and the calculation
+conventions and source. Invalid times, settings and spans raise `ValueError`.
+Native date coverage errors propagate as `EphemerisDateRangeError`. Other
+native calculation failures or a change of ephemeris source within the sampled
+track raise `CalculationError` and abort the search.
+
+The search uses a fixed three-hour UTC grid. It splits cells at bracketed
+speed reversals before looking for longitude crossings, so it can detect
+direct and retrograde crossings of the same boundary within one cell.
+Shortest signed angular differences handle 0°/360° wraparound. A sample
+segment with a measured angular change of 30° or more raises a calculation
+error. An exact contact must exit on the opposite side to count as a
+crossing. Bisection of a bracket ends with adjacent UTC milliseconds and
+reports the first tick at the boundary or on the entered side, at most 24
+refinement iterations for a three-hour bracket. Millisecond resolution is a
+numerical convention for reported times, and physical accuracy depends on the
+ephemeris, Julian Day precision and local motion near the root.
+
+The scan may sample up to three hours before the request and up to six hours
+after it to keep brackets and exact-contact checks consistent across adjacent
+windows. The padded dates must also be covered. The event ID includes a
+version, body, ayanamsha, node type, boundary, direction and UTC Unix
+millisecond. Timezone offsets and query bounds do not enter the ID. With the
+same ephemeris and settings, partitioning a range assigns each locally
+resolved crossing to exactly one adjacent window with the same ID. The
+ephemeris source is reported separately. Source changes abort a search when
+observed in its samples. The source flag does not fingerprint the underlying
+files. Changed data or calculation conventions can change the computed
+millisecond and ID.
+
+The finite scan detects a single bracketed reversal per cell. Opposing
+reversals within one cell that do not bracket a speed sign change, crossings
+separated only below the time resolution, and very shallow excursions within
+native numerical noise can escape detection. A contact still on the exact
+boundary at the end of the scan remains unresolved. Local verification
+includes synthetic edge cases and a minute scan of the installed Swiss Ephemeris.
+
+A 366-day request has at most 2,932 grid samples. Each of the at most 2,931
+cells can add 24 speed-refinement samples, one neighboring sample and up to
+two longitude bisections of 24 samples each. The middle segment at a refined
+reversal spans only one millisecond and needs no further refinement. This
+gives a conservative ceiling of 216,895 native position evaluations per
+body. Each position evaluation also makes one Julian Day conversion and
+sets the sidereal mode. Ordinary searches refine only cells with candidate
+crossings or reversals.
+
+The local Swiss Ephemeris review sampled near-boundary cells every 15 minutes.
+Over 10 years for the seven classical bodies and mean node, the largest
+observed three-hour displacement was 1.923° for the Moon, and no sampled
+cell contained multiple crossings. Over 100 years for the true node, one
+near-boundary cell showed multiple speed reversals and no sampled crossing.
+A one-year fallback probe found no sampled same-cell double crossings.
+These probes cannot resolve excursions between samples or establish
+completeness over all dates and conventions. No independent astronomical
+reference was checked.
+
+On the development workstation, serial 366-day searches for all nine bodies
+used 31,643 native position evaluations in 7.05 seconds with mean nodes and
+34,269 in 8.91 seconds with true nodes. Serial 30-day searches used 2,597
+and 2,791 evaluations respectively and took about 0.6 seconds each. These
+measurements describe the local 2026 search and do not establish service
+latency under load. For 16.2, the proposed service limits are a 30-day
+default, a 90-day maximum horizon, a budget of 270 body-days per request
+(body count multiplied by window length), and bounded concurrent searches.
+
+Initial verification passed 176 affected tests. After the node correction,
+the focused run passed 26 transit tests, including two new regression cases
+and transit tests already covered by the initial run.
+
+The engine provides positions and crossings as astronomical facts. Natal
+house overlays, standalone station events, and alerts are separate milestones.
+Traditional transit interpretations require their own approved evidence.
+
 ---
 
 ## 4. Tool Variance Analysis & Benchmark Findings

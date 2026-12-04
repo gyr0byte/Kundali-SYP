@@ -61,6 +61,20 @@ class NodeType(StrEnum):
     TRUE = "true"
 
 
+class CelestialBody(StrEnum):
+    """Bodies supported by the natal and transit engines."""
+
+    SUN = "sun"
+    MOON = "moon"
+    MARS = "mars"
+    MERCURY = "mercury"
+    JUPITER = "jupiter"
+    VENUS = "venus"
+    SATURN = "saturn"
+    RAHU = "rahu"
+    KETU = "ketu"
+
+
 class PlanetPosition(BaseModel):
     """Astronomical position and motion of a celestial body."""
 
@@ -82,15 +96,16 @@ class EphemerisResult(BaseModel):
     body_sources: dict[str, BodyEphemerisSource]
 
 
-_PLANET_BODIES = [
-    ("sun", SE_SUN),
-    ("moon", SE_MOON),
-    ("mars", SE_MARS),
-    ("mercury", SE_MERCURY),
-    ("jupiter", SE_JUPITER),
-    ("venus", SE_VENUS),
-    ("saturn", SE_SATURN),
-]
+_PLANET_BODIES = {
+    CelestialBody.SUN: SE_SUN,
+    CelestialBody.MOON: SE_MOON,
+    CelestialBody.MARS: SE_MARS,
+    CelestialBody.MERCURY: SE_MERCURY,
+    CelestialBody.JUPITER: SE_JUPITER,
+    CelestialBody.VENUS: SE_VENUS,
+    CelestialBody.SATURN: SE_SATURN,
+}
+_NODE_BODIES = (CelestialBody.RAHU, CelestialBody.KETU)
 
 
 def _resolve_overall_ephemeris_source(
@@ -174,6 +189,20 @@ def calculate_positions(
 
     Thread-safe: sets sid_mode and queries positions under SWE_LOCK.
     """
+    return _calculate_positions(jd, ayanamsha, node_type, tuple(CelestialBody))
+
+
+def calculate_body_position(
+    jd: float, body: CelestialBody, ayanamsha: AyanamshaMode, node_type: NodeType
+) -> tuple[PlanetPosition, BodyEphemerisSource]:
+    """Calculate only the requested body under the shared ephemeris policy."""
+    result = _calculate_positions(jd, ayanamsha, node_type, (body,))
+    return result.positions[body], result.body_sources[body]
+
+
+def _calculate_positions(
+    jd: float, ayanamsha: AyanamshaMode, node_type: NodeType, bodies: tuple[CelestialBody, ...]
+) -> EphemerisResult:
     if isinstance(jd, bool) or not isinstance(jd, (int, float)) or not math.isfinite(float(jd)):
         raise CalculationError("Julian Day must be a finite numeric value.")
 
@@ -194,8 +223,11 @@ def calculate_positions(
         except Exception as exc:
             raise CalculationError("Failed to configure sidereal mode.") from exc
 
-        # 7 Classical planets
-        for name, pid in _PLANET_BODIES:
+        for body in bodies:
+            if body in _NODE_BODIES:
+                continue
+            name = body.value
+            pid = _PLANET_BODIES[body]
             lon, speed, source = _calc_single_body(swe, jd_float, pid, flags, name, xx, serr)
             body_sources[name] = source
 
@@ -208,29 +240,24 @@ def calculate_positions(
                 retrograde=retrograde,
             )
 
-        # Rahu (Mean or True node)
-        node_id = SE_MEAN_NODE if node_type == NodeType.MEAN else SE_TRUE_NODE
-        rahu_lon, rahu_speed, node_source = _calc_single_body(
-            swe, jd_float, node_id, flags, "rahu", xx, serr
-        )
-        body_sources.update(rahu=node_source, ketu=node_source)
-
-        # Rahu is always flagged retrograde in Vedic astrology
-        positions["rahu"] = PlanetPosition(
-            name="rahu",
-            longitude=rahu_lon,
-            speed=rahu_speed,
-            retrograde=True,
-        )
-
-        # Ketu = Rahu + 180° (mod 360), always retrograde
-        ketu_lon = normalize_longitude(rahu_lon + 180.0)
-        positions["ketu"] = PlanetPosition(
-            name="ketu",
-            longitude=ketu_lon,
-            speed=rahu_speed,
-            retrograde=True,
-        )
+        nodes = [body for body in _NODE_BODIES if body in bodies]
+        if nodes:
+            node_id = SE_MEAN_NODE if node_type == NodeType.MEAN else SE_TRUE_NODE
+            rahu_lon, speed, source = _calc_single_body(
+                swe, jd_float, node_id, flags, "rahu", xx, serr
+            )
+            for node in nodes:
+                name = node.value
+                longitude = (
+                    rahu_lon
+                    if node == CelestialBody.RAHU
+                    else (normalize_longitude(rahu_lon + 180.0))
+                )
+                body_sources[name] = source
+                # Preserve the natal presentation convention for both nodes.
+                positions[name] = PlanetPosition(
+                    name=name, longitude=longitude, speed=speed, retrograde=True
+                )
 
     return EphemerisResult(
         positions=positions,
