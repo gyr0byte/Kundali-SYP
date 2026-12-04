@@ -46,6 +46,7 @@ test("rejects mismatched response scope and fabricated or malformed citation str
     { ...body, claims: [{ ...body.claims[0], citation_id: "missing@1/ref@1" }] },
     { ...body, outcome: "insufficient_knowledge" },
     { ...body, evaluated_at: "invalid" },
+    { ...body, approved_passage: "A fact response cannot carry an approved passage." },
   ]) {
     await assert.rejects(askGroundedChat({
       getAccessToken: async () => "test-only",

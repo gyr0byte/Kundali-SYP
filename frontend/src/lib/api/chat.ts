@@ -95,6 +95,7 @@ export interface ChatResponse {
   language: Locale;
   outcome: ChatOutcome;
   answer: string;
+  approved_passage?: string | null;
   claims: readonly ChatClaim[];
   citations: readonly ChatCitation[];
   disclaimer: string | null;
@@ -196,8 +197,10 @@ function isResponse(value: unknown, request: ChatRequest): value is ChatResponse
     typeof value.snapshot.is_current_profile_revision !== "boolean" ||
     !member(value.snapshot.time_certainty, ["exact", "approximate", "unknown"]))) return false;
   if (value.evaluated_at !== null && !isoInstant(value.evaluated_at)) return false;
+  const hasPassage = value.approved_passage !== undefined && value.approved_passage !== null;
+  if (hasPassage && !bounded(value.approved_passage, 1200)) return false;
   if (value.outcome !== "answered") {
-    return value.claims.length === 0 && value.citations.length === 0 &&
+    return !hasPassage && value.claims.length === 0 && value.citations.length === 0 &&
       (value.reviewable_claim === undefined || value.reviewable_claim === null);
   }
   const claim: unknown = value.claims[0];
@@ -210,7 +213,7 @@ function isResponse(value: unknown, request: ChatRequest): value is ChatResponse
     claim.kind === "conditional_interpretation";
   return knowledge
     ? citationId(claim.citation_id) && value.citations[0]?.citation_id === claim.citation_id
-    : claim.citation_id === null && value.citations.length === 0;
+    : !hasPassage && claim.citation_id === null && value.citations.length === 0;
 }
 
 export async function askGroundedChat(config: ApiClientConfig, request: ChatRequest, signal: AbortSignal) {

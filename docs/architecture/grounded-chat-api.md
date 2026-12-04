@@ -66,9 +66,12 @@ passage, the response is:
 }
 ```
 
-`answer` and claim text are plain text. An interpretation includes one
-applicable passage and at most one citation. Public citation fields are the
-immutable citation ID, source version, language, tier, title, author, edition,
+`answer` and claim text are plain text. A cited answer also returns
+`approved_passage` with the exact approved text. Its language comes from the
+matching citation. The web client renders it separately from the response
+framing, with a localized language label and paraphrase attribution. The
+combined `answer` remains available for existing clients. Public citation fields
+are the immutable citation ID, source version, language, tier, title, author, edition,
 chapter, page, verse and attribution. Internal provenance and review notes
 stay local. Approximate-time answers have visibly conditional wording and
 `conditional: true`. General answers and fallbacks can have no snapshot
@@ -95,6 +98,16 @@ errors return sanitized diagnostics.
 | `crisis_support` | Localized encouragement to seek immediate human support. |
 | `provider_failure`, `provider_timeout` | Local selection could not complete. |
 
+### Intent coverage for milestone 18
+
+The current resolver accepts general house questions such as “What is the
+fourth house?” and general sign questions such as “What is Aries?”. Open
+formulations such as “What does the fourth house represent?” and “Which
+Nakshatras divide Aries?” fall outside its current vocabulary. A
+planet-in-sign explanation needs explicit chart context in the prompt and
+a matching placement in the caller's owned snapshot. Evaluate broader
+wording in milestone 18.
+
 ## Ownership, publication and selection
 
 Snapshot lookup joins the current birth profile by the authenticated
@@ -111,8 +124,8 @@ the fact path. General concepts and chart questions asking for an explanation
 use the knowledge path. Retrieval intersects typed applicability with enabled,
 editorially approved and rights-cleared production rows. Before ranking,
 candidates must also match the server's exact-text display approval for that
-citation ID, language and content SHA-256. There are no production display
-approvals. Drafts and pending classical candidates remain unpublished.
+citation ID, language and content SHA-256. The first nine approved passages
+are documented in the [15.4C publication record](knowledge-shortlist-review-15.4c.md#live-publication-and-verification).
 
 The local selector verifies that options match the resolved target and
 retrieved evidence. It prefers the requested language, then a rule specific

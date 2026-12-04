@@ -1,0 +1,88 @@
+{
+  "manifest_schema_version": 1,
+  "source": {
+    "source_id": "brihat-samhita-iyer-1884-1885",
+    "version": 1,
+    "tier": 2,
+    "collection": "production",
+    "title": "The Brihat Samhita of Varaha Mihira",
+    "author": "Varāhamihira",
+    "translator": "N. Chidambaram Iyer",
+    "edition": "Wellcome Collection digitization of the Iyer English edition",
+    "publisher": "South Indian Press, Madura (part I); Foster Press, Madras (part II)",
+    "publication": "1884–1885",
+    "language": "en",
+    "tradition": "Varāhamihira Jyotish",
+    "source_url": "https://wellcomecollection.org/works/hzaaf9ak",
+    "artifact_url": "https://iiif.wellcomecollection.org/presentation/v2/b29353130",
+    "archive_id": "b29353130",
+    "retrieved_on": "2026-12-04",
+    "artifact_format": "IIIF Presentation 2 JSON",
+    "artifact_sha256": "0b57b7bc033e567cee0029b9f8abbdbbaad44d06503bf3c5e87be51c1a3a9b3d",
+    "content_sha256": "62b772c9bcb580f9ee4adbad33c8c83a823a8ee446e4f2c7606bf671b9d74817",
+    "selection": "Part II printed page 238, Chapter LV (102), verse 1",
+    "transcription": "Kundali-authored English paraphrases visually compared with the Wellcome JPEGs and the Commons copy of the same archival item.",
+    "rights": {
+      "status": "public_domain_mark",
+      "basis": "Creative Commons Public Domain Mark 1.0 on this Wellcome edition; launch-jurisdiction clearance pending",
+      "holder_or_custodian": "Wellcome Collection",
+      "evidence": [
+        "https://wellcomecollection.org/works/hzaaf9ak",
+        "https://creativecommons.org/publicdomain/mark/1.0/",
+        "https://theosophy.world/sites/default/files/Theosophical%20Publications/The%20Theosophist/1892/theosophist_v13_n06_march_1892.pdf#page=38",
+        "https://upload.wikimedia.org/wikipedia/commons/c/c2/The_Brihat_jataka_%28IA_brihatjataka00varaiala%29.pdf#page=7",
+        "https://www.wipo.int/wipolex/en/legislation/details/7230",
+        "https://sso.agc.gov.sg/Act/CA2021?ValidDate=20250901&ViewType=Pdf#page=77"
+      ],
+      "attribution": "Kundali paraphrase based on The Brihat Samhita of Varaha Mihira, translated by N. Chidambaram Iyer. Public Domain Mark. Source: Wellcome Collection.",
+      "jurisdictions": [
+        "Institutional public-domain assessment; launch jurisdiction review pending"
+      ],
+      "permitted_uses": [
+        "adapt",
+        "redistribute",
+        "reproduce"
+      ],
+      "reviewed_on": "2026-11-27",
+      "review_reference": "Commit 12.1 edition research; candidate only, no editorial approval"
+    }
+  },
+  "chunks": [
+    {
+      "key": "aries-division",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "Part II, LV (102)",
+        "page": "238",
+        "verse": "1",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0472.jp2/full/1050,/0/default.jpg",
+        "image_sha256": "cc2add7e45f3f0fc13dbb534324fa2c436b11dbd0debfe1a04b9b14f87b179c8"
+      },
+      "applicability": {
+        "topic": "sign_general",
+        "sign": "Aries"
+      },
+      "text": "The chapter on zodiac division describes Aries by the following lunar-mansion sequence: all of Ashwini and Bharani, then Krittika quarter 1. This maps sign subdivisions and assigns no meanings to individual Padas.",
+      "content_sha256": "eedd245a6f8bdc05bfb4b6ee75573db5b166b12bccb21bde8f4ef9ed8e085082"
+    },
+    {
+      "key": "taurus-division",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "Part II, LV (102)",
+        "page": "238",
+        "verse": "1",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0472.jp2/full/1050,/0/default.jpg",
+        "image_sha256": "cc2add7e45f3f0fc13dbb534324fa2c436b11dbd0debfe1a04b9b14f87b179c8"
+      },
+      "applicability": {
+        "topic": "sign_general",
+        "sign": "Taurus"
+      },
+      "text": "The chapter on zodiac division describes Taurus by the following lunar-mansion sequence: Krittika quarters 2–4, all of Rohini, then Mrigashira quarters 1–2. This maps sign subdivisions and assigns no meanings to individual Padas.",
+      "content_sha256": "62de4ad1e6ac2bb9a4f4bfd25edb906ab9b12e9e1ff4a974fc46215b25645d91"
+    }
+  ]
+}

@@ -30,6 +30,7 @@ from app.ai.schemas import Abstention, Locale
 from app.ai.validator import GroundingEvidence
 from app.api.schemas.chart import ChartSnapshotResponse
 from app.api.schemas.chat import (
+    MAX_CHAT_PASSAGE_CHARS,
     ChatCitation,
     ChatClaim,
     ChatRequest,
@@ -51,7 +52,6 @@ from app.knowledge.retrieval import (
 from app.services.chart_service import get_chart_snapshot, get_owned_snapshot_revisions
 from app.services.dasha_service import derive_snapshot_dasha
 
-_MAX_PASSAGE_CHARS = 1200
 _MAX_RETRIEVED = 6
 _MAX_CHART_FACTS = 16
 
@@ -117,14 +117,16 @@ def _retrieve(
     db: Session, search: Search, approvals: frozenset[PassageApproval]
 ) -> tuple[Match, ...]:
     ids = tuple(sorted({approval.citation_id for approval in approvals}))
-    candidates = current_matches(db, search, citation_ids=ids, max_content_chars=_MAX_PASSAGE_CHARS)
+    candidates = current_matches(
+        db, search, citation_ids=ids, max_content_chars=MAX_CHAT_PASSAGE_CHARS
+    )
     return rank_keyword(
         search, (match for match in candidates if passage_approval(match) in approvals)
     )
 
 
 def _retrieve_approved(db: Session, search: Search) -> tuple[Match, ...]:
-    candidates = approved_current_matches(db, search, max_content_chars=_MAX_PASSAGE_CHARS)
+    candidates = approved_current_matches(db, search, max_content_chars=MAX_CHAT_PASSAGE_CHARS)
     return rank_keyword(search, candidates)
 
 
@@ -199,9 +201,7 @@ def respond_to_chat(
         )
 
     effective_approvals = (
-        frozenset(passage_approval(match) for match in matches)
-        if approvals is None
-        else approvals
+        frozenset(passage_approval(match) for match in matches) if approvals is None else approvals
     )
     target = intent.intent.targets[0] if intent.intent is not None else None
     evidence = GroundingEvidence(intent, language, snapshot, dasha, evaluation, matches)
@@ -253,14 +253,14 @@ def respond_to_chat(
                 db,
                 search,
                 citation_ids=(claim.citation_id,),
-                max_content_chars=_MAX_PASSAGE_CHARS,
+                max_content_chars=MAX_CHAT_PASSAGE_CHARS,
             )
             if approvals is None
             else current_matches(
                 db,
                 search,
                 citation_ids=(claim.citation_id,),
-                max_content_chars=_MAX_PASSAGE_CHARS,
+                max_content_chars=MAX_CHAT_PASSAGE_CHARS,
             )
         )
         latest = next(latest_iter, None)
@@ -278,6 +278,7 @@ def respond_to_chat(
         language=language,
         outcome="answered",
         answer=f"{claim.text}\n\n{claim.passage}" if claim.passage is not None else claim.text,
+        approved_passage=claim.passage,
         claims=(
             ChatClaim(
                 kind=claim.kind,

@@ -47,6 +47,9 @@ export interface ChatMessages {
   conditional: string;
   historical: string;
   sources: string;
+  paraphrase: string;
+  sourceLanguage: string;
+  sourceLanguages: Record<Locale, string>;
   chapter: string;
   page: string;
   verse: string;
@@ -302,7 +305,20 @@ export function GroundedChat({
                 </div>
                 <div lang={response.language} className="min-w-0">
                   <p className="text-sm font-semibold text-[var(--kundali-navy)]">{t.assistant}</p>
-                  <p className="mt-1 max-w-[70ch] whitespace-pre-wrap wrap-anywhere leading-relaxed">{response.answer}</p>
+                  <p className="mt-1 max-w-[70ch] whitespace-pre-wrap wrap-anywhere leading-relaxed">
+                    {response.approved_passage ? response.claims[0].text : response.answer}
+                  </p>
+                  {response.approved_passage && response.citations.map(({ citation_id, language }) => (
+                    <div key={citation_id} className="mt-3 max-w-[70ch]">
+                      <p className="text-xs font-medium text-[var(--kundali-muted)]">
+                        {t.paraphrase} · {t.sourceLanguage}{" "}
+                        {language === "en" || language === "ne" ? t.sourceLanguages[language] : language}
+                      </p>
+                      <p lang={language} className="mt-1 whitespace-pre-wrap wrap-anywhere leading-relaxed">
+                        {response.approved_passage}
+                      </p>
+                    </div>
+                  ))}
                   {response.claims.some((claim) => claim.conditional) ? <p className="mt-2 text-sm font-medium text-[var(--kundali-ink)]">{t.conditional}</p> : null}
                   {response.snapshot && !response.snapshot.is_current_profile_revision ? <p className="mt-2 text-sm text-[var(--kundali-muted)]">{t.historical}</p> : null}
                   {response.evaluated_at ? <p className="mt-2 text-sm text-[var(--kundali-muted)]">

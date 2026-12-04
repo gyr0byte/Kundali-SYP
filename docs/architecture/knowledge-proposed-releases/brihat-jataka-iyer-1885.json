@@ -1,0 +1,180 @@
+{
+  "manifest_schema_version": 1,
+  "source": {
+    "source_id": "brihat-jataka-iyer-1885",
+    "version": 1,
+    "tier": 2,
+    "collection": "production",
+    "title": "The Brihat Jataka of Varaha Mihira",
+    "author": "Varāhamihira",
+    "translator": "N. Chidambaram Iyer",
+    "edition": "Wellcome Collection digitization of the Iyer English edition",
+    "publisher": "Foster Press, Madras",
+    "publication": "1885",
+    "language": "en",
+    "tradition": "Varāhamihira Jyotish",
+    "source_url": "https://wellcomecollection.org/works/afmgm695",
+    "artifact_url": "https://iiif.wellcomecollection.org/presentation/v2/b2488442x",
+    "archive_id": "b2488442x",
+    "retrieved_on": "2026-12-04",
+    "artifact_format": "IIIF Presentation 2 JSON",
+    "artifact_sha256": "cbfbdf9d96e378f8b925ac0b94585dbb62e435bb3c357c9094677df7398b4dbf",
+    "content_sha256": "4434aaeb0d86d97b57823ed841af6e88e4d3dd4a6a3a6e4f3c8dcf29640a9daa",
+    "selection": "Printed pages 10, 12 and 15",
+    "transcription": "Kundali-authored English paraphrases visually compared with the Wellcome JPEGs and the Commons copy of the same archival item.",
+    "rights": {
+      "status": "public_domain_mark",
+      "basis": "Creative Commons Public Domain Mark 1.0 on this Wellcome edition; launch-jurisdiction clearance pending",
+      "holder_or_custodian": "Wellcome Collection",
+      "evidence": [
+        "https://wellcomecollection.org/works/afmgm695",
+        "https://creativecommons.org/publicdomain/mark/1.0/",
+        "https://theosophy.world/sites/default/files/Theosophical%20Publications/The%20Theosophist/1892/theosophist_v13_n06_march_1892.pdf#page=38",
+        "https://upload.wikimedia.org/wikipedia/commons/c/c2/The_Brihat_jataka_%28IA_brihatjataka00varaiala%29.pdf#page=7",
+        "https://www.wipo.int/wipolex/en/legislation/details/7230",
+        "https://sso.agc.gov.sg/Act/CA2021?ValidDate=20250901&ViewType=Pdf#page=77"
+      ],
+      "attribution": "Kundali paraphrase based on The Brihat Jataka of Varaha Mihira, translated by N. Chidambaram Iyer. Public Domain Mark. Source: Wellcome Collection.",
+      "jurisdictions": [
+        "Institutional public-domain assessment; launch jurisdiction review pending"
+      ],
+      "permitted_uses": [
+        "adapt",
+        "redistribute",
+        "reproduce"
+      ],
+      "reviewed_on": "2026-11-27",
+      "review_reference": "Commit 12.1 edition research; candidate only, no editorial approval"
+    }
+  },
+  "chunks": [
+    {
+      "key": "rahu-node",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "II",
+        "page": "15",
+        "verse": "3",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0055.jp2/full/1050,/0/default.jpg",
+        "image_sha256": "9a5d6858131a4b488882ae464baa1e5840bb812c4d44f2dc442b77638d9cf950"
+      },
+      "applicability": {
+        "topic": "planet_general",
+        "planet": "Rahu"
+      },
+      "text": "Iyer identifies Rahu with the Moon's ascending node and gives Tama, Agu and Asura as traditional terminology in this entry.",
+      "content_sha256": "58f820130e2df36986a85295932fa3554e6776e32c948c7edfa1efe9d8dd7e48"
+    },
+    {
+      "key": "ketu-node",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "II",
+        "page": "15",
+        "verse": "3",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0055.jp2/full/1050,/0/default.jpg",
+        "image_sha256": "9a5d6858131a4b488882ae464baa1e5840bb812c4d44f2dc442b77638d9cf950"
+      },
+      "applicability": {
+        "topic": "planet_general",
+        "planet": "Ketu"
+      },
+      "text": "Iyer identifies Ketu with the Moon's descending node and gives Sikhi as traditional terminology in this entry.",
+      "content_sha256": "6762647dce68d4530e49e4e1e1ef3e3fdbdca1c6d01915a624ab629403e8a115"
+    },
+    {
+      "key": "sun-aries-exaltation",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "I",
+        "page": "10",
+        "verse": "13, Iyer's reference table",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0050.jp2/full/1050,/0/default.jpg",
+        "image_sha256": "54e0fabeb655a9e9c8698ea08dd9049696d3a6d7b8a8b819a93ada00cfdd8296"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Sun",
+        "sign": "Aries"
+      },
+      "text": "Iyer's table names Aries as the exaltation sign of Sun and the 10° point as its principal exaltation degree. A sign placement alone does not identify the degree or determine a personal outcome.",
+      "content_sha256": "004b6e20f8a48440ec75dcbddb4dbb99cbe6a921795a7212819a0b8ca3adf9c8"
+    },
+    {
+      "key": "moon-taurus-exaltation",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "I",
+        "page": "10",
+        "verse": "13, Iyer's reference table",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0050.jp2/full/1050,/0/default.jpg",
+        "image_sha256": "54e0fabeb655a9e9c8698ea08dd9049696d3a6d7b8a8b819a93ada00cfdd8296"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Moon",
+        "sign": "Taurus"
+      },
+      "text": "Iyer's table names Taurus as the exaltation sign of Moon and the 3° point as its principal exaltation degree. A sign placement alone does not identify the degree or determine a personal outcome.",
+      "content_sha256": "a974839f3d7f6ed5319394968e15b103ca4bc0ed9c52aa44d48984f7402b5680"
+    },
+    {
+      "key": "fourth-house",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "I",
+        "page": "12",
+        "verse": "15, note (a)",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0052.jp2/full/1050,/0/default.jpg",
+        "image_sha256": "884c567cd3d5f88bcab08ccfd67711894f352285186e25e7e4421e5c774b3b71"
+      },
+      "applicability": {
+        "topic": "house_general",
+        "house": 4
+      },
+      "text": "Iyer's fourth-house entry associates this house, counted from the ascendant, with home, relatives, education and comfort. These are topics for the house itself.",
+      "content_sha256": "2fd1b0bed47816b32bcc517c531695dc67968cdb4c28c8f6365d6d727d2d72d8"
+    },
+    {
+      "key": "fifth-house",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "I",
+        "page": "12",
+        "verse": "16",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0052.jp2/full/1050,/0/default.jpg",
+        "image_sha256": "884c567cd3d5f88bcab08ccfd67711894f352285186e25e7e4421e5c774b3b71"
+      },
+      "applicability": {
+        "topic": "house_general",
+        "house": 5
+      },
+      "text": "Iyer uses Pratibha, glossed as intelligence, for the fifth house counted from the ascendant. This is house terminology.",
+      "content_sha256": "a9e14f2154073b78d0d5c0f810aec23d0eb381a0bfe830ce8f940390c453e73e"
+    },
+    {
+      "key": "tenth-house",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "I",
+        "page": "12",
+        "verse": "15, note (a)",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0052.jp2/full/1050,/0/default.jpg",
+        "image_sha256": "884c567cd3d5f88bcab08ccfd67711894f352285186e25e7e4421e5c774b3b71"
+      },
+      "applicability": {
+        "topic": "house_general",
+        "house": 10
+      },
+      "text": "Among the traditional topics of the tenth house counted from the ascendant, Iyer includes occupation and knowledge. These associations describe a house rather than a vocational outcome.",
+      "content_sha256": "53c226bb33b20b1f9b55d290fd006340d549f04a40de53230d684bf0ac14c274"
+    }
+  ]
+}

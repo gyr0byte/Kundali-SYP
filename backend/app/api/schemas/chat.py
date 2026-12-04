@@ -15,6 +15,7 @@ from app.knowledge.provenance import Label, Language, Record, Version
 
 MAX_CHAT_BODY_BYTES = 4096
 MAX_CHAT_RESPONSE_BYTES = 12 * 1024
+MAX_CHAT_PASSAGE_CHARS = 1200
 
 
 class ChatRequest(Record):
@@ -60,6 +61,9 @@ class ChatResponse(Record):
     language: Locale
     outcome: Literal["answered"] | FallbackCode
     answer: str = Field(min_length=1, max_length=2000)
+    approved_passage: str | None = Field(
+        default=None, min_length=1, max_length=MAX_CHAT_PASSAGE_CHARS
+    )
     claims: tuple[ChatClaim, ...] = Field(default=(), max_length=1)
     citations: tuple[ChatCitation, ...] = Field(default=(), max_length=1)
     disclaimer: Annotated[str, Field(max_length=400)] | None = None

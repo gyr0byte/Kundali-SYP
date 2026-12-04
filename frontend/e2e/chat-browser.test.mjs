@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { test } from "node:test";
 import { chromium } from "playwright";
 
-const origin = "http://127.0.0.1:3114";
+const origin = process.env.KUNDALI_CHAT_TEST_ORIGIN ?? "http://127.0.0.1:3114";
 const snapshotId = "2b97cfa1-a291-45b4-a72d-2f8076067440";
 const user = { id: "chat-browser", email: "chat-browser@example.com", role: "user", language: "en",
   is_active: true, created_at: "2026-01-01T00:00:00Z" };
@@ -15,6 +15,7 @@ const profile = { id: "2e9269c9-cba8-43eb-9cb7-4ec55964c081", owner_id: user.id,
 const logged = { en: "No approved source is available for this question.", ne: "यस प्रश्नका लागि स्वीकृत स्रोत उपलब्ध छैन।" };
 const answer = { en: "With the approximate time, the Moon is in house five.", ne: "अनुमानित जन्मसमयअनुसार चन्द्रमा पाँचौँ भावमा छ।" };
 const fixtureId = "browser-fixture@1/moon@1";
+const approvedPassage = "A synthetic paraphrase — first line.\nSecond line with  two spaces.";
 const citation = { citation_id: fixtureId, source_version: 1, language: "en", tier: 3,
   title: "Synthetic browser test source", attribution: "Synthetic UI fixture", author: null,
   edition: null, chapter: "2", page: "13", verse: null };
@@ -86,7 +87,8 @@ async function mockApi(page, savedProfile = profile) {
     const selected = body.snapshot_id === snapshotId;
     return route.fulfill({ headers, json: {
       language: body.language, outcome: selected ? "answered" : "insufficient_knowledge",
-      answer: selected ? answer[body.language] : logged[body.language],
+      answer: selected ? `${answer[body.language]}\n\n${approvedPassage}` : logged[body.language],
+      approved_passage: selected ? approvedPassage : null,
       claims: selected ? [{ kind: "conditional_interpretation", target: { topic: "planet_in_house", planet: "Moon", house: 5 },
         text: answer[body.language], conditional: true, citation_id: fixtureId }] : [],
       citations: selected ? [citation] : [], disclaimer: null, evaluated_at: null,
@@ -136,6 +138,12 @@ for (const locale of ["en", "ne"]) {
       if (locale === "ne") await page.getByRole("button", { name: chat.send, exact: true }).tap();
       else await composer.press("Enter");
       await page.getByText(answer[locale], { exact: true }).waitFor();
+      const passage = page.locator('p[lang="en"]').filter({ hasText: "A synthetic paraphrase" });
+      assert.equal(await passage.textContent(), approvedPassage);
+      const response = passage.locator("../..");
+      assert.equal(await response.getAttribute("lang"), locale);
+      assert.equal(await response.getByText(answer[locale], { exact: true }).count(), 1);
+      await response.getByText(`${chat.paraphrase} · ${chat.sourceLanguage} ${chat.sourceLanguages.en}`, { exact: true }).waitFor();
       assert.deepEqual(requests[1], { question: chat.chartQuestions[0], language: locale, snapshot_id: snapshotId });
       await page.getByText(chat.conditional, { exact: true }).waitFor();
       await page.getByText(chat.sources, { exact: true }).focus();

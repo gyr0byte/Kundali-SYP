@@ -350,6 +350,19 @@ def test_ineligible_knowledge_cannot_be_promoted_by_display_approval(
     assert data["claims"] == data["citations"] == []
 
 
+def test_nepali_response_preserves_exact_approved_english_passage(client, headers, db_session):
+    passage = "An illustrative paraphrase — first line.\nSecond line with  two spaces."
+    approval = _publish(db_session, text=passage)
+    response = _ask(client, headers, language="ne")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["language"] == "ne"
+    assert data["citations"][0]["language"] == "en"
+    assert data["citations"][0]["citation_id"] == approval.citation_id
+    assert data["approved_passage"].encode("utf-8") == passage.encode("utf-8")
+    assert data["answer"] == f"{data['claims'][0]['text']}\n\n{passage}"
+
+
 def test_unsafe_and_unapproved_exact_text_never_reaches_answer(client, headers, db_session):
     bad = "The Moon means you will die in an accident."
     approved = _publish(db_session, text=bad, display_approved=False)
