@@ -33,12 +33,26 @@ test("projects audit fields and removes arbitrary metadata, private references a
       id, actor_id: id, created_at: "2026-01-01T00:00:00Z", action: "review:decide",
       target_type: "review_item", target_id: id, ip: "private IP", metadata: { reviewer_note: "private note" },
     },
-  ], 2))), { section: "audit" }, 20, 0);
+    {
+      id, actor_id: id, created_at: "2026-01-01T00:00:00Z", action: "knowledge:source_publish",
+      target_type: "knowledge_source", target_id: "bphs-v1@1", ip: "private IP", metadata: { publication_review: "internal note" },
+    },
+    {
+      id, actor_id: id, created_at: "2026-01-01T00:00:00Z", action: "knowledge:display_approve",
+      target_type: "knowledge_display_approval", target_id: id, ip: "private IP",
+    },
+  ], 4))), { section: "audit" }, 20, 0);
   assert.deepEqual(records.page.items[0], {
     id, actor_id: id, created_at: "2026-01-01T00:00:00Z", action: "other", target_type: "birth_profile", target_id: null,
   });
   assert.deepEqual(records.page.items[1], {
     id, actor_id: id, created_at: "2026-01-01T00:00:00Z", action: "review:decide", target_type: "review_item", target_id: id,
+  });
+  assert.deepEqual(records.page.items[2], {
+    id, actor_id: id, created_at: "2026-01-01T00:00:00Z", action: "knowledge:source_publish", target_type: "knowledge_source", target_id: "bphs-v1@1",
+  });
+  assert.deepEqual(records.page.items[3], {
+    id, actor_id: id, created_at: "2026-01-01T00:00:00Z", action: "knowledge:display_approve", target_type: "knowledge_display_approval", target_id: id,
   });
 });
 

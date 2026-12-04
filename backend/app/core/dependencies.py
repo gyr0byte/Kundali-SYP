@@ -1,23 +1,31 @@
 """Core FastAPI dependencies for authentication, database, and system services."""
 
+from collections.abc import Generator
 from typing import Any
 
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.core.clock import Clock, SystemClock
 from app.core.config import Settings, get_settings
 from app.core.mailer import ConsoleMailer, Mailer
-from app.core.permissions import UserRole
+from app.core.permissions import Permission, UserRole, require_permission
 from app.core.rate_limit import InMemoryRateLimiter
 from app.core.security import decode_access_token
-from app.db.session import get_db
+from app.db.connection import (
+    DatabaseConfigurationError,
+    DatabaseConnectionError,
+    EditorialDatabaseUnavailableError,
+)
+from app.db.session import get_db, get_editorial_session_factory
 
 __all__ = [
     "get_clock",
     "get_current_user",
     "get_db",
+    "get_editorial_db",
     "get_mailer",
     "get_owned_or_404",
     "get_rate_limiter",
@@ -137,3 +145,39 @@ def get_owned_or_404[T](
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Item not found")
 
     return item
+
+
+def get_editorial_db(
+    _admin: Any = Depends(require_permission(Permission.KNOWLEDGE_PUBLISH)),
+    settings: Settings = Depends(get_settings),
+) -> Generator[Session, None, None]:
+    """Yield an isolated session using KUNDALI_EDITORIAL_DATABASE_URL after admin auth."""
+    try:
+        factory = get_editorial_session_factory(settings)
+        session = factory()
+    except (
+        EditorialDatabaseUnavailableError,
+        DatabaseConfigurationError,
+        DatabaseConnectionError,
+        SQLAlchemyError,
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "code": "editorial_unavailable",
+                "message": "Editorial administration is currently unavailable.",
+            },
+        ) from None
+    try:
+        yield session
+    except Exception:
+        try:
+            session.rollback()
+        except Exception:
+            pass
+        raise
+    finally:
+        try:
+            session.close()
+        except Exception:
+            pass

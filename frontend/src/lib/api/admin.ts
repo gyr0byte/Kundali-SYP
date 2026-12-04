@@ -29,6 +29,10 @@ export const auditActions = [
   "astrologer:approve", "astrologer:suspend", "profile:create", "profile:update", "profile:delete",
   "review:submit", "review:claim", "review:release", "review:decide",
   "review:cancel", "review:withdraw_consent", "review:purge_evidence",
+  "knowledge:ingest_draft", "knowledge:rights_clear", "knowledge:rights_reject",
+  "knowledge:chunk_approve", "knowledge:chunk_reject", "knowledge:display_approve",
+  "knowledge:display_revoke", "knowledge:source_publish", "knowledge:source_supersede",
+  "knowledge:source_withdraw",
 ] as const;
 type AuditAction = (typeof auditActions)[number];
 export type AdminAuditTargetType =
@@ -37,7 +41,10 @@ export type AdminAuditTargetType =
   | "birth_profile"
   | "token_family"
   | "review_item"
-  | "review_decision";
+  | "review_decision"
+  | "knowledge_source"
+  | "knowledge_chunk"
+  | "knowledge_display_approval";
 export interface AdminAudit {
   id: string;
   actor_id: string | null;
@@ -58,6 +65,8 @@ export type AdminRecords =
   | { section: "audit"; page: Page<AdminAudit> };
 
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const knowledgeSourceTargetId = /^[a-z0-9][a-z0-9-]{0,79}@[1-9][0-9]{0,9}$/;
+const knowledgeChunkTargetId = /^[a-z0-9][a-z0-9-]{0,79}@[1-9][0-9]{0,9}\/[a-z0-9][a-z0-9-]{0,79}@[1-9][0-9]{0,9}$/;
 const targets = [
   "user",
   "astrologer_profile",
@@ -65,6 +74,9 @@ const targets = [
   "token_family",
   "review_item",
   "review_decision",
+  "knowledge_source",
+  "knowledge_chunk",
+  "knowledge_display_approval",
 ] as const;
 
 function known<T extends string>(values: readonly T[], value: unknown): T | undefined {
@@ -114,18 +126,30 @@ function astrologerRecord(value: unknown): AdminAstrologer {
 
 function auditRecord(value: unknown): AdminAudit {
   const row = object(value);
-  const safeId = (value: unknown) => typeof value === "string" && uuid.test(value) ? value : null;
+  const safeId = (val: unknown) => (typeof val === "string" && uuid.test(val) ? val : null);
+  const safeKnowledgeId = (val: unknown, pattern: RegExp) =>
+    typeof val === "string" && pattern.test(val) ? val : null;
   const targetType = known(targets, row.target_type) ?? null;
+  let targetId: string | null = null;
+  if (
+    targetType === "user" ||
+    targetType === "astrologer_profile" ||
+    targetType === "review_item" ||
+    targetType === "review_decision" ||
+    targetType === "knowledge_display_approval"
+  ) {
+    targetId = safeId(row.target_id);
+  } else if (targetType === "knowledge_source") {
+    targetId = safeKnowledgeId(row.target_id, knowledgeSourceTargetId);
+  } else if (targetType === "knowledge_chunk") {
+    targetId = safeKnowledgeId(row.target_id, knowledgeChunkTargetId);
+  }
   return {
-    id: id(row.id), actor_id: safeId(row.actor_id), action: known(auditActions, row.action) ?? "other",
+    id: id(row.id),
+    actor_id: safeId(row.actor_id),
+    action: known(auditActions, row.action) ?? "other",
     target_type: targetType,
-    target_id:
-      targetType === "user" ||
-      targetType === "astrologer_profile" ||
-      targetType === "review_item" ||
-      targetType === "review_decision"
-        ? safeId(row.target_id)
-        : null,
+    target_id: targetId,
     created_at: string(row.created_at),
   };
 }

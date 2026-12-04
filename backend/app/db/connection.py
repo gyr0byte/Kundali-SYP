@@ -18,6 +18,46 @@ class DatabaseConnectionError(RuntimeError):
     """Safe connection error with no driver details."""
 
 
+class EditorialDatabaseUnavailableError(RuntimeError):
+    """Safe error indicating the separate editorial database configuration is unavailable."""
+
+
+_DISALLOWED_EDITORIAL_ROLES: frozenset[str] = frozenset({"neondb_owner", "postgres"})
+
+
+def editorial_postgres_url(
+    runtime_raw: str,
+    editorial_raw: str,
+    ca_file: str | None,
+) -> URL:
+    """Validate that runtime and editorial PostgreSQL URLs share one target with distinct roles."""
+    if not editorial_raw or any(ord(ch) < 32 or ord(ch) == 127 for ch in editorial_raw):
+        raise DatabaseConfigurationError("Unsupported PostgreSQL connection configuration.")
+    runtime = postgres_url(runtime_raw, ca_file)
+    editorial = postgres_url(editorial_raw, ca_file)
+    if (editorial.host, editorial.port, editorial.database) != (
+        runtime.host,
+        runtime.port,
+        runtime.database,
+    ):
+        raise DatabaseConfigurationError(
+            "Editorial and runtime database URLs must target the same PostgreSQL database."
+        )
+    ed_user = editorial.username or ""
+    rt_user = runtime.username or ""
+    ed_lower = ed_user.casefold()
+    if (
+        not ed_user
+        or ed_user == rt_user
+        or ed_lower in _DISALLOWED_EDITORIAL_ROLES
+        or ed_lower.endswith(("_migrator", "_owner"))
+    ):
+        raise DatabaseConfigurationError(
+            "Editorial database URL must use a dedicated non-owner, non-runtime role."
+        )
+    return editorial
+
+
 def database_url(value: str) -> URL:
     """Parse a database URL without including its contents in error messages."""
     try:

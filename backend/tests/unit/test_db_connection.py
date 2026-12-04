@@ -12,9 +12,12 @@ from app.core.config import Settings
 from app.db.connection import (
     DatabaseConfigurationError,
     DatabaseConnectionError,
+    EditorialDatabaseUnavailableError,
+    editorial_postgres_url,
     postgres_engine,
     postgres_url,
 )
+from app.db.session import get_editorial_engine, reset_editorial_engine
 
 REPO = Path(__file__).resolve().parents[3]
 FIXTURE = "postgresql://fixture:encoded%25value@db.example/kundali_test_probe"
@@ -82,9 +85,65 @@ def test_driver_refuses_a_connection_without_tls(monkeypatch: pytest.MonkeyPatch
 
 
 def test_settings_exclude_secrets_from_diagnostics(test_settings: Settings) -> None:
-    secrets = {"DATABASE_URL", "JWT_SECRET", "ENCRYPTION_KEY"}
+    secrets = {
+        "DATABASE_URL",
+        "KUNDALI_EDITORIAL_DATABASE_URL",
+        "JWT_SECRET",
+        "ENCRYPTION_KEY",
+    }
     assert secrets.isdisjoint(test_settings.model_dump())
     assert all(f"{key}=" not in repr(test_settings) for key in secrets)
+
+
+def test_malformed_editorial_url_preserves_runtime_settings_and_fails_editorial_closed(
+    test_settings: Settings,
+) -> None:
+    reset_editorial_engine()
+    try:
+        cfg = Settings(
+            ENVIRONMENT="test",
+            JWT_SECRET=test_settings.JWT_SECRET,
+            DATABASE_URL="sqlite:///:memory:",
+            KUNDALI_EDITORIAL_DATABASE_URL="postgresql://ed:sec\x16ret@db.example/kundali_dev",
+            ENCRYPTION_KEY=test_settings.ENCRYPTION_KEY,
+        )
+        assert "sec\x16ret" not in repr(cfg)
+        with pytest.raises(EditorialDatabaseUnavailableError) as exc:
+            get_editorial_engine(cfg)
+        assert "sec\x16ret" not in str(exc.value)
+        assert "db.example" not in str(exc.value)
+    finally:
+        reset_editorial_engine()
+
+
+def test_editorial_postgres_url_enforces_same_target_and_distinct_restricted_role() -> None:
+    runtime = "postgresql://kundali_dev_app:apppw@db.example/kundali_dev"
+    editorial = "postgresql://kundali_dev_editorial:edpw@db.example/kundali_dev"
+    parsed = editorial_postgres_url(runtime, editorial, __file__)
+    assert parsed.username == "kundali_dev_editorial"
+    assert parsed.database == "kundali_dev"
+
+    # Reject same role (runtime fallback), owner/migrator roles, or different DB targets.
+    for bad_editorial in (
+        "postgresql://kundali_dev_app:apppw@db.example/kundali_dev",
+        "postgresql://kundali_dev_migrator:migpw@db.example/kundali_dev",
+        "postgresql://neondb_owner:ownpw@db.example/kundali_dev",
+        "postgresql://kundali_dev_editorial:edpw@other.example/kundali_dev",
+        "postgresql://kundali_dev_editorial:edpw@db.example/other_db",
+    ):
+        with pytest.raises(DatabaseConfigurationError) as exc:
+            editorial_postgres_url(runtime, bad_editorial, __file__)
+        assert "pw" not in str(exc.value)
+        assert "db.example" not in str(exc.value)
+
+
+def test_editorial_engine_fails_closed_when_unconfigured(test_settings: Settings) -> None:
+    reset_editorial_engine()
+    try:
+        with pytest.raises(EditorialDatabaseUnavailableError, match="not configured"):
+            get_editorial_engine(test_settings)
+    finally:
+        reset_editorial_engine()
 
 
 def test_checker_reports_known_statuses(checker: ModuleType) -> None:

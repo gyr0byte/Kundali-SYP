@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     ENVIRONMENT: str = "prod"
     JWT_SECRET: str = Field(repr=False, exclude=True)
     DATABASE_URL: str = Field(repr=False, exclude=True)
+    KUNDALI_EDITORIAL_DATABASE_URL: str | None = Field(default=None, repr=False, exclude=True)
     KUNDALI_DB_CA_FILE: str | None = None
     # Required 32-byte URL-safe base64 Fernet key for at-rest profile encryption.
     # IMPORTANT: Must remain stable and securely backed up; losing or changing it
@@ -46,6 +47,24 @@ class Settings(BaseSettings):
     def validate_encryption_key(cls, v: str) -> str:
         """Validate that ENCRYPTION_KEY is a valid Fernet key in every environment."""
         return validate_fernet_key(v)
+
+    @field_validator("KUNDALI_EDITORIAL_DATABASE_URL", mode="before")
+    @classmethod
+    def validate_editorial_database_url(cls, v: object) -> str | None:
+        """Preserve raw malformed values so ordinary runtime startup never fails.
+
+        Strict URL, role, target-parity, and control-character checks run lazily inside
+        ``get_editorial_engine()`` so editorial endpoints fail closed with HTTP 503 while
+        ordinary runtime endpoints remain unaffected.
+        """
+        if v is None:
+            return None
+        if not isinstance(v, str):
+            return "\x00"
+        if any(ord(ch) < 32 or ord(ch) == 127 for ch in v):
+            return v
+        stripped = v.strip()
+        return stripped or None
 
 
 # Global settings instance placeholder (can be initialized with environment or overridden)

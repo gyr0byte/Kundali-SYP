@@ -5,10 +5,10 @@ from __future__ import annotations
 import os
 import re
 import uuid
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from math import hypot
 from pathlib import Path
 from queue import Queue
@@ -44,9 +44,17 @@ from app.api.schemas.profile import BirthProfileCreate, BirthProfileUpdate
 from app.calc.facts import ChartFactPlacement, ChartSettings
 from app.core.clock import FrozenClock
 from app.core.config import Settings
+from app.core.dependencies import (
+    get_clock,
+    get_db,
+    get_editorial_db,
+    get_rate_limiter,
+    get_settings,
+)
 from app.core.mailer import ConsoleMailer
 from app.core.permissions import UserRole
-from app.core.security import hash_token
+from app.core.rate_limit import InMemoryRateLimiter
+from app.core.security import create_access_token, hash_token
 from app.db.base import Base
 from app.db.connection import (
     DatabaseConfigurationError,
@@ -85,6 +93,7 @@ from app.knowledge.retrieval import (
     resolve_citation,
     retrieve,
 )
+from app.main import create_app
 from app.services import astrologer_service, auth_service, user_service
 from app.services.account_locks import (
     lock_administration,
@@ -103,12 +112,14 @@ from app.services.chart_service import (
 from app.services.chat_service import get_chat_passage_approvals
 from app.services.knowledge_publication_service import (
     KnowledgeAuthorizationError,
+    KnowledgeNoUsablePassagesError,
     KnowledgeStateConflictError,
     approve_chunk_editorial,
     approve_passage_display,
     clear_source_rights,
     ingest_draft_manifest,
     publish_source_release,
+    revoke_passage_display,
     withdraw_source_release,
 )
 from app.services.profile_service import create_profile, delete_profile, update_profile
@@ -2893,6 +2904,16 @@ def test_postgres_restricted_roles_publication_and_runtime_boundaries(
                 review_reference=f"restricted role editorial {src_id}",
                 clock=test_clock,
             )
+            with pytest.raises(KnowledgeNoUsablePassagesError):
+                publish_source_release(
+                    ed_db,
+                    source_id=src_id,
+                    version=1,
+                    actor_id=admin.id,
+                    publication_review=f"restricted role blocked empty {src_id}",
+                    clock=test_clock,
+                    require_display_approval=True,
+                )
             approve_passage_display(
                 ed_db,
                 citation_id=cid,
@@ -2910,6 +2931,7 @@ def test_postgres_restricted_roles_publication_and_runtime_boundaries(
                 actor_id=admin.id,
                 publication_review=f"restricted role publish {src_id}",
                 clock=test_clock,
+                require_display_approval=True,
             )
         return cid
 
@@ -3068,3 +3090,371 @@ def test_postgres_restricted_roles_publication_and_runtime_boundaries(
                 rt_db.execute(text(sql_stmt))
             assert isinstance(exc_info.value.orig, InsufficientPrivilege), sql_stmt
             rt_db.rollback()
+
+
+def test_postgres_knowledge_guarded_publication_and_concurrency(
+    migrated_engine: Engine,
+    test_clock: FrozenClock,
+    test_settings: Settings,
+    user_factory: Any,
+) -> None:
+    """Verify atomic guarded publication, invalid/revoked preconditions, and advisory races."""
+    admin = user_factory(email="pg-guarded-pub-admin@example.com", role=UserRole.ADMIN)
+    source_id = "pg-guarded-pub"
+    cid_v1 = f"{source_id}@1/moon-fifth@1"
+    cid_v2_fifth = f"{source_id}@2/moon-fifth@1"
+    cid_v2_general = f"{source_id}@2/moon-general@1"
+    cid_v3_fifth = f"{source_id}@3/moon-fifth@1"
+
+    def _seed_release(ver: int) -> tuple[str, str]:
+        raw = payload(source_id, version=ver)
+        manifest = parse_manifest(canonical_bytes(raw))
+        with Session(migrated_engine) as import_db:
+            import_manifest(import_db, manifest)
+        with Session(migrated_engine) as setup_db:
+            clear_source_rights(
+                setup_db,
+                source_id=source_id,
+                version=ver,
+                actor_id=admin.id,
+                review_reference=f"pg guarded clearance v{ver}",
+                clock=test_clock,
+            )
+            src = setup_db.get(KnowledgeSource, (source_id, ver))
+            assert src is not None
+            fifth = setup_db.get(KnowledgeChunk, f"{source_id}@{ver}/moon-fifth@1")
+            assert fifth is not None
+            approve_chunk_editorial(
+                setup_db,
+                citation_id=fifth.citation_id,
+                actor_id=admin.id,
+                review_reference=f"pg guarded editorial fifth v{ver}",
+                clock=test_clock,
+            )
+            return src.manifest_sha256, fifth.content_sha256
+
+    # 1. Publish v1 as an active predecessor with a genuine exact-text display approval.
+    _v1_digest, v1_fifth_sha = _seed_release(1)
+    with Session(migrated_engine) as setup_db:
+        v1_app = approve_passage_display(
+            setup_db,
+            citation_id=cid_v1,
+            expected_content_sha256=v1_fifth_sha,
+            expected_language="en",
+            expected_source_version=1,
+            actor_id=admin.id,
+            review_reference="DISP-PG-V1",
+            clock=test_clock,
+        )
+        v1_app_id = v1_app.id
+        publish_source_release(
+            setup_db,
+            source_id=source_id,
+            version=1,
+            actor_id=admin.id,
+            publication_review="PUB-PG-V1",
+            clock=test_clock,
+            require_display_approval=True,
+        )
+
+    # 2. Seed v2 (rights cleared, 2 editorially approved chunks, 0 display approvals).
+    v2_digest, v2_fifth_sha = _seed_release(2)
+    with Session(migrated_engine) as setup_db:
+        gen_v2 = setup_db.get(KnowledgeChunk, cid_v2_general)
+        assert gen_v2 is not None
+        v2_gen_sha = gen_v2.content_sha256
+        approve_chunk_editorial(
+            setup_db,
+            citation_id=cid_v2_general,
+            actor_id=admin.id,
+            review_reference="pg guarded editorial general v2",
+            clock=test_clock,
+        )
+
+    def _audit_actions_for(actions: tuple[str, ...]) -> list[tuple[str, str | None]]:
+        with Session(migrated_engine) as audit_db:
+            rows = audit_db.execute(
+                select(AuditLog.action, AuditLog.target_id).where(
+                    AuditLog.action.in_(actions),
+                    AuditLog.target_id.like(f"{source_id}@%"),
+                )
+            ).all()
+            return [(row[0], row[1]) for row in rows]
+
+    def _assert_v1_preserved_and_v2_unpublished() -> None:
+        with Session(migrated_engine) as check_db:
+            v1 = check_db.get(KnowledgeSource, (source_id, 1))
+            v2 = check_db.get(KnowledgeSource, (source_id, 2))
+            app1 = check_db.get(KnowledgeDisplayApproval, v1_app_id)
+            assert v1 is not None and v1.enabled is True
+            assert v2 is not None and v2.enabled is False and v2.published_at is None
+            assert app1 is not None and app1.status == "active"
+        pub_events = _audit_actions_for(("knowledge:source_publish", "knowledge:source_supersede"))
+        assert pub_events == [("knowledge:source_publish", f"{source_id}@1")]
+
+    # Mount the real FastAPI editorial API backed by independent PostgreSQL sessions.
+    app = create_app(settings=test_settings)
+    limiter = InMemoryRateLimiter(clock=test_clock)
+
+    def _pg_db() -> Generator[Session, None, None]:
+        with Session(migrated_engine) as session:
+            yield session
+
+    def _pg_editorial_db() -> Generator[Session, None, None]:
+        session = Session(migrated_engine)
+        try:
+            yield session
+        except Exception:
+            session.rollback()
+            raise
+        finally:
+            session.close()
+
+    app.dependency_overrides[get_db] = _pg_db
+    app.dependency_overrides[get_editorial_db] = _pg_editorial_db
+    app.dependency_overrides[get_clock] = lambda: test_clock
+    app.dependency_overrides[get_settings] = lambda: test_settings
+    app.dependency_overrides[get_rate_limiter] = lambda: limiter
+    admin_token = create_access_token(
+        subject=str(admin.id),
+        role=admin.role.value,
+        secret=test_settings.JWT_SECRET,
+        expires_delta=timedelta(minutes=15),
+    )
+    admin_hdr = {"Authorization": f"Bearer {admin_token}"}
+
+    with TestClient(app, base_url="http://localhost:3000") as tc:
+        # Case A: Zero approvals -> HTTP 409 no_usable_passages; bypass flag rejected with 422.
+        res_empty = tc.post(
+            f"/api/v1/admin/knowledge/sources/{source_id}/2/publish",
+            headers=admin_hdr,
+            json={"publication_review": "PUB-PG-V2-EMPTY", "expected_manifest_sha256": v2_digest},
+        )
+        assert res_empty.status_code == 409
+        assert res_empty.json()["detail"]["code"] == "no_usable_passages"
+
+        res_bypass = tc.post(
+            f"/api/v1/admin/knowledge/sources/{source_id}/2/publish",
+            headers=admin_hdr,
+            json={
+                "publication_review": "PUB-PG-V2-BYPASS",
+                "expected_manifest_sha256": v2_digest,
+                "allow_empty_display_approvals": True,
+            },
+        )
+        assert res_bypass.status_code == 422
+
+        with Session(migrated_engine) as svc_db, pytest.raises(KnowledgeNoUsablePassagesError):
+            publish_source_release(
+                svc_db,
+                source_id=source_id,
+                version=2,
+                actor_id=admin.id,
+                publication_review="PUB-PG-V2-SVC-EMPTY",
+                clock=test_clock,
+                require_display_approval=True,
+            )
+        _assert_v1_preserved_and_v2_unpublished()
+
+        # Case B: Revoked approval and invalid (whitespace review_reference) approval fail closed.
+        with Session(migrated_engine) as svc_db:
+            approve_passage_display(
+                svc_db,
+                citation_id=cid_v2_fifth,
+                expected_content_sha256=v2_fifth_sha,
+                expected_language="en",
+                expected_source_version=2,
+                actor_id=admin.id,
+                review_reference="DISP-PG-V2-REVOKED",
+                clock=test_clock,
+            )
+            revoke_passage_display(
+                svc_db,
+                citation_id=cid_v2_fifth,
+                actor_id=admin.id,
+                reason="Revoked prior to guarded publish",
+                clock=test_clock,
+            )
+        with Session(migrated_engine) as svc_db, pytest.raises(KnowledgeNoUsablePassagesError):
+            publish_source_release(
+                svc_db,
+                source_id=source_id,
+                version=2,
+                actor_id=admin.id,
+                publication_review="PUB-PG-V2-AFTER-REVOKE",
+                clock=test_clock,
+                require_display_approval=True,
+            )
+
+        with Session(migrated_engine) as svc_db:
+            bad_app = approve_passage_display(
+                svc_db,
+                citation_id=cid_v2_general,
+                expected_content_sha256=v2_gen_sha,
+                expected_language="en",
+                expected_source_version=2,
+                actor_id=admin.id,
+                review_reference="DISP-PG-V2-TO-CORRUPT",
+                clock=test_clock,
+            )
+            bad_app_id = bad_app.id
+        with Session(migrated_engine) as sql_db, sql_db.begin():
+            sql_db.execute(
+                update(KnowledgeDisplayApproval)
+                .where(KnowledgeDisplayApproval.id == bad_app_id)
+                .values(review_reference="   ")
+            )
+        res_invalid = tc.post(
+            f"/api/v1/admin/knowledge/sources/{source_id}/2/publish",
+            headers=admin_hdr,
+            json={"publication_review": "PUB-PG-V2-INVALID", "expected_manifest_sha256": v2_digest},
+        )
+        assert res_invalid.status_code == 409
+        assert res_invalid.json()["detail"]["code"] == "no_usable_passages"
+        _assert_v1_preserved_and_v2_unpublished()
+        with Session(migrated_engine) as svc_db:
+            revoke_passage_display(
+                svc_db,
+                citation_id=cid_v2_general,
+                actor_id=admin.id,
+                reason="Clean up invalid approval test row",
+                clock=test_clock,
+            )
+
+        # Case C (Race 1): Revocation holds L1/L2 first; blocked guarded publish fails closed.
+        with Session(migrated_engine) as svc_db:
+            race1_app = approve_passage_display(
+                svc_db,
+                citation_id=cid_v2_fifth,
+                expected_content_sha256=v2_fifth_sha,
+                expected_language="en",
+                expected_source_version=2,
+                actor_id=admin.id,
+                review_reference="DISP-PG-RACE-1",
+                clock=test_clock,
+            )
+            race1_app_id = race1_app.id
+
+        def blocked_guarded_publish_v2(db: Session) -> None:
+            with pytest.raises(KnowledgeNoUsablePassagesError):
+                publish_source_release(
+                    db,
+                    source_id=source_id,
+                    version=2,
+                    actor_id=admin.id,
+                    publication_review="PUB-PG-RACE-1-LOSER",
+                    clock=test_clock,
+                    require_display_approval=True,
+                )
+
+        _run_blocked_race(
+            migrated_engine,
+            lock_administration,
+            lambda db: revoke_passage_display(
+                db,
+                citation_id=cid_v2_fifth,
+                actor_id=admin.id,
+                reason="Concurrent revocation before guarded publish",
+                clock=test_clock,
+            ),
+            blocked_guarded_publish_v2,
+        )
+        with Session(migrated_engine) as check_db:
+            r1 = check_db.get(KnowledgeDisplayApproval, race1_app_id)
+            assert r1 is not None and r1.status == "revoked"
+        _assert_v1_preserved_and_v2_unpublished()
+
+        # Case D: Genuine active display approval -> guarded API publish succeeds & supersedes v1.
+        with Session(migrated_engine) as svc_db:
+            v2_live_app = approve_passage_display(
+                svc_db,
+                citation_id=cid_v2_fifth,
+                expected_content_sha256=v2_fifth_sha,
+                expected_language="en",
+                expected_source_version=2,
+                actor_id=admin.id,
+                review_reference="DISP-PG-V2-LIVE",
+                clock=test_clock,
+            )
+            v2_live_app_id = v2_live_app.id
+
+        res_ok = tc.post(
+            f"/api/v1/admin/knowledge/sources/{source_id}/2/publish",
+            headers=admin_hdr,
+            json={"publication_review": "PUB-PG-V2-LIVE", "expected_manifest_sha256": v2_digest},
+        )
+        assert res_ok.status_code == 200
+        assert res_ok.json()["enabled"] is True
+        assert res_ok.json()["readiness"]["retrieval_eligible_count"] == 1
+
+        with Session(migrated_engine) as check_db:
+            v1_after = check_db.get(KnowledgeSource, (source_id, 1))
+            v2_after = check_db.get(KnowledgeSource, (source_id, 2))
+            app1_after = check_db.get(KnowledgeDisplayApproval, v1_app_id)
+            assert v1_after is not None and v1_after.enabled is False
+            assert v2_after is not None and v2_after.enabled is True
+            assert app1_after is not None and app1_after.status == "superseded"
+            live_cids = {
+                a.citation_id
+                for a in get_chat_passage_approvals(check_db, citation_ids=(cid_v1, cid_v2_fifth))
+            }
+            assert live_cids == {cid_v2_fifth}
+
+        pub_events_after_v2 = _audit_actions_for(
+            ("knowledge:source_publish", "knowledge:source_supersede")
+        )
+        assert ("knowledge:source_supersede", f"{source_id}@1") in pub_events_after_v2
+        assert ("knowledge:source_publish", f"{source_id}@2") in pub_events_after_v2
+
+        # Case E (Race 2): Guarded publish v3 holds L1/L2 first; concurrent revocation blocks
+        # until publish commits, then revokes v3's approval cleanly with consistent state.
+        _v3_digest, v3_fifth_sha = _seed_release(3)
+        with Session(migrated_engine) as svc_db:
+            race2_app = approve_passage_display(
+                svc_db,
+                citation_id=cid_v3_fifth,
+                expected_content_sha256=v3_fifth_sha,
+                expected_language="en",
+                expected_source_version=3,
+                actor_id=admin.id,
+                review_reference="DISP-PG-RACE-2",
+                clock=test_clock,
+            )
+            race2_app_id = race2_app.id
+
+        def revoke_v3_fifth(db: Session) -> None:
+            revoke_passage_display(
+                db,
+                citation_id=cid_v3_fifth,
+                actor_id=admin.id,
+                reason="Serialized post-publish revocation",
+                clock=test_clock,
+            )
+
+        _run_blocked_race(
+            migrated_engine,
+            lock_administration,
+            lambda db: publish_source_release(
+                db,
+                source_id=source_id,
+                version=3,
+                actor_id=admin.id,
+                publication_review="PUB-PG-V3-WINNER",
+                clock=test_clock,
+                require_display_approval=True,
+            ),
+            revoke_v3_fifth,
+        )
+        with Session(migrated_engine) as check_db:
+            v2_sup = check_db.get(KnowledgeSource, (source_id, 2))
+            v3_pub = check_db.get(KnowledgeSource, (source_id, 3))
+            app2_sup = check_db.get(KnowledgeDisplayApproval, v2_live_app_id)
+            app3_rev = check_db.get(KnowledgeDisplayApproval, race2_app_id)
+            assert v2_sup is not None and v2_sup.enabled is False
+            assert v3_pub is not None and v3_pub.enabled is True
+            assert app2_sup is not None and app2_sup.status == "superseded"
+            assert app3_rev is not None and app3_rev.status == "revoked"
+            assert (
+                get_chat_passage_approvals(check_db, citation_ids=(cid_v2_fifth, cid_v3_fifth))
+                == frozenset()
+            )

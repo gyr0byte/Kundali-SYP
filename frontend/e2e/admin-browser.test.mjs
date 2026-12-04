@@ -192,7 +192,7 @@ try {
     await button(page, "Console menu").click();
     await button(page, "Planned features").click();
     await text(page, "Calculation analytics");
-    assert.equal(await page.getByText("Unavailable", { exact: true }).count(), 4);
+    assert.equal(await page.getByText("Unavailable", { exact: true }).count(), 3);
     assert.deepEqual(await page.evaluate(() => Object.keys(localStorage)), []);
   });
   console.log("Admin Playwright checks passed with mocked authentication and API routes.");

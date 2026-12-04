@@ -12,6 +12,7 @@ from pydantic import ValidationError
 from pydantic_settings import SettingsError
 
 from app.api.v1.admin import router as admin_router
+from app.api.v1.admin_knowledge import router as admin_knowledge_router
 from app.api.v1.astrologer import router as astrologer_router
 from app.api.v1.auth import router as auth_router
 from app.api.v1.birthplaces import router as birthplaces_router
@@ -84,6 +85,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api_v1 = APIRouter(prefix="/api/v1")
     api_v1.include_router(auth_router)
     api_v1.include_router(admin_router)
+    api_v1.include_router(admin_knowledge_router)
     api_v1.include_router(astrologer_router)
     api_v1.include_router(birthplaces_router)
     api_v1.include_router(profiles_router)
@@ -102,7 +104,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if (
             path.rstrip("/") == CHAT_PATH
             or (path.startswith("/api/v1/charts/") and path.rstrip("/").endswith("/dasha"))
-            or path.startswith(("/api/v1/reviews", "/api/v1/review/", "/api/v1/admin/reviews"))
+            or path.startswith(
+                (
+                    "/api/v1/reviews",
+                    "/api/v1/review/",
+                    "/api/v1/admin/reviews",
+                    "/api/v1/admin/knowledge",
+                )
+            )
         ):
             response.headers["Cache-Control"] = "no-store"
         return response
@@ -125,6 +134,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "/api/v1/reviews",
                 "/api/v1/review/",
                 "/api/v1/admin/reviews",
+                "/api/v1/admin/knowledge",
             )
         ):
             sanitized_detail = [

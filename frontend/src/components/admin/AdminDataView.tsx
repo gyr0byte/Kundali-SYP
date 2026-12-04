@@ -10,7 +10,7 @@ import {
 import type { Locale } from "@/lib/kundali/types";
 
 export type AdminMessages = typeof en;
-export type AdminSection = "overview" | "users" | "astrologers" | "reviews" | "audit" | "planned";
+export type AdminSection = "overview" | "users" | "astrologers" | "reviews" | "knowledgeLibrary" | "audit" | "planned";
 type AccessIssue = Extract<AdminIssue, "expired" | "forbidden">;
 type Action = { action: AdminAction; id: string; label: string; expected: string };
 const limit = 20;
@@ -27,11 +27,23 @@ const eventNames = {
   "profile:delete": "eventDelete", "review:submit": "eventReviewSubmit", "review:claim": "eventReviewClaim",
   "review:release": "eventReviewRelease", "review:decide": "eventReviewDecide", "review:cancel": "eventReviewCancel",
   "review:withdraw_consent": "eventReviewWithdrawConsent", "review:purge_evidence": "eventReviewPurgeEvidence",
+  "knowledge:ingest_draft": "eventKnowledgeIngestDraft",
+  "knowledge:rights_clear": "eventKnowledgeRightsClear",
+  "knowledge:rights_reject": "eventKnowledgeRightsReject",
+  "knowledge:chunk_approve": "eventKnowledgeChunkApprove",
+  "knowledge:chunk_reject": "eventKnowledgeChunkReject",
+  "knowledge:display_approve": "eventKnowledgeDisplayApprove",
+  "knowledge:display_revoke": "eventKnowledgeDisplayRevoke",
+  "knowledge:source_publish": "eventKnowledgeSourcePublish",
+  "knowledge:source_supersede": "eventKnowledgeSourceSupersede",
+  "knowledge:source_withdraw": "eventKnowledgeSourceWithdraw",
   other: "other",
 } as const;
 const targetNames = {
   user: "targetUser", astrologer_profile: "targetAstrologer", birth_profile: "targetBirth",
   token_family: "targetSession", review_item: "targetReviewItem", review_decision: "targetReviewDecision",
+  knowledge_source: "targetKnowledgeSource", knowledge_chunk: "targetKnowledgeChunk",
+  knowledge_display_approval: "targetKnowledgeDisplayApproval",
 } as const;
 
 function AdminTable({ caption, columns, rows }: {
@@ -90,7 +102,7 @@ function Confirmation({ target, busy, t, cancel, confirm }: {
 }
 
 export function AdminDataView({ section, t, locale, actorId, onDenied }: {
-  section: Exclude<AdminSection, "planned" | "reviews">;
+  section: Exclude<AdminSection, "planned" | "reviews" | "knowledgeLibrary">;
   t: AdminMessages;
   locale: Locale;
   actorId: string;

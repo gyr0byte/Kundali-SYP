@@ -48,6 +48,10 @@ class KnowledgeStateConflictError(KnowledgePublicationError):
     """Raised when the current publication, rights, or approval state forbids an operation."""
 
 
+class KnowledgeNoUsablePassagesError(KnowledgeStateConflictError):
+    """Raised when publication requires at least one usable active exact-text display approval."""
+
+
 class KnowledgeValidationError(KnowledgePublicationError):
     """Raised when publication inputs, digests, applicability, or safety checks fail."""
 
@@ -760,6 +764,7 @@ def publish_source_release(
     publication_review: str,
     clock: Clock,
     ip: str | None = None,
+    require_display_approval: bool = False,
 ) -> KnowledgeSource:
     """Publish a rights-cleared release atomically, superseding any active prior version."""
     cleaned_review = _clean_text(publication_review, field_name="publication_review")
@@ -792,21 +797,75 @@ def publish_source_release(
                 "Cannot publish an older release after a newer version has been published"
             )
 
-        approved_chunk_count = len(
-            db.scalars(
-                select(KnowledgeChunk.citation_id).where(
-                    KnowledgeChunk.source_id == source_id,
-                    KnowledgeChunk.source_version == version,
-                    KnowledgeChunk.editorial_status == "approved",
-                    KnowledgeChunk.editorial_review.is_not(None),
-                    KnowledgeChunk.editorial_reviewed_at.is_not(None),
-                )
-            ).all()
+        approved_chunks_query = (
+            select(KnowledgeChunk)
+            .where(
+                KnowledgeChunk.source_id == source_id,
+                KnowledgeChunk.source_version == version,
+                KnowledgeChunk.editorial_status == "approved",
+                KnowledgeChunk.editorial_review.is_not(None),
+                KnowledgeChunk.editorial_reviewed_at.is_not(None),
+            )
+            .execution_options(populate_existing=True)
         )
+        if require_display_approval:
+            approved_chunks_query = approved_chunks_query.order_by(
+                KnowledgeChunk.citation_id.asc()
+            ).with_for_update()
+        approved_chunks = [
+            chunk
+            for chunk in db.scalars(approved_chunks_query).all()
+            if chunk.editorial_review and chunk.editorial_review.strip()
+        ]
+        approved_chunk_count = len(approved_chunks)
         if approved_chunk_count == 0:
             raise KnowledgeStateConflictError(
                 "At least one editorially approved chunk is required before source publication"
             )
+
+        if require_display_approval:
+            active_approvals = {
+                row.citation_id: row
+                for row in db.scalars(
+                    select(KnowledgeDisplayApproval)
+                    .where(
+                        KnowledgeDisplayApproval.source_id == source_id,
+                        KnowledgeDisplayApproval.source_version == version,
+                        KnowledgeDisplayApproval.status == "active",
+                    )
+                    .order_by(KnowledgeDisplayApproval.id.asc())
+                    .with_for_update()
+                    .execution_options(populate_existing=True)
+                ).all()
+            }
+            usable_count = 0
+            for chunk in approved_chunks:
+                approval = active_approvals.get(chunk.citation_id)
+                if approval is None:
+                    continue
+                computed_digest = sha256(chunk.content.encode("utf-8"))
+                if (
+                    approval.status == "active"
+                    and approval.approved_at is not None
+                    and approval.revoked_at is None
+                    and approval.revocation_reason is None
+                    and bool(approval.review_reference and approval.review_reference.strip())
+                    and approval.citation_id == chunk.citation_id
+                    and approval.source_id == target.source_id
+                    and approval.source_version == target.version
+                    and approval.language == chunk.language
+                    and bool(chunk.content_sha256)
+                    and bool(approval.content_sha256)
+                    and hmac.compare_digest(computed_digest, chunk.content_sha256)
+                    and hmac.compare_digest(computed_digest, approval.content_sha256)
+                    and passage_is_safe(chunk.content)
+                ):
+                    usable_count += 1
+            if usable_count == 0:
+                raise KnowledgeNoUsablePassagesError(
+                    "At least one active exact-text display approval is required before "
+                    "enabling this release from the editorial console."
+                )
 
         for prior in lineage:
             if prior.version < version and prior.enabled:
@@ -992,6 +1051,7 @@ def reconcile_withdrawn_source_review_evidence(
 __all__ = [
     "KnowledgeAuthorizationError",
     "KnowledgeNotFoundError",
+    "KnowledgeNoUsablePassagesError",
     "KnowledgePublicationError",
     "KnowledgeStateConflictError",
     "KnowledgeValidationError",
