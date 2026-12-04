@@ -581,18 +581,102 @@ On the development workstation, serial 366-day searches for all nine bodies
 used 31,643 native position evaluations in 7.05 seconds with mean nodes and
 34,269 in 8.91 seconds with true nodes. Serial 30-day searches used 2,597
 and 2,791 evaluations respectively and took about 0.6 seconds each. These
-measurements describe the local 2026 search and do not establish service
-latency under load. For 16.2, the proposed service limits are a 30-day
-default, a 90-day maximum horizon, a budget of 270 body-days per request
-(body count multiplied by window length), and bounded concurrent searches.
+measurements describe the local 2026 search. Service latency under load
+remains unmeasured.
 
 Initial verification passed 176 affected tests. After the node correction,
 the focused run passed 26 transit tests, including two new regression cases
 and transit tests already covered by the initial run.
 
-The engine provides positions and crossings as astronomical facts. Natal
-house overlays, standalone station events, and alerts are separate milestones.
-Traditional transit interpretations require their own approved evidence.
+#### Read-only transit API
+
+The three `GET` routes below require an active bearer account with the
+existing chart-read permission. Their success and error responses use
+`Cache-Control: no-store`. Unknown or repeated query parameters receive
+`422`. Timestamps use ISO 8601 with an explicit offset and up to six
+fractional digits. The service normalizes them to UTC.
+
+| Route | Query and response |
+| --- | --- |
+| `/api/v1/transits/positions` | Optional `date` defaults to the request clock. Optional `ayanamsha` and `node_type` default to Lahiri and mean. The response includes `at_utc`, Julian Day (UT), engine version, effective settings, aggregate source and nine body positions with their own source, longitude in degrees and speed in degrees per day. |
+| `/api/v1/transits/upcoming` | Optional inclusive `start` defaults to the request clock. Optional exclusive `end` defaults to 30 days after `start`. `planets` accepts case-insensitive comma-separated names and defaults to all nine bodies. Duplicate names are collapsed before charging the search budget. The response includes `evaluated_at`, the UTC bounds, effective settings, engine and ingress method versions, chronological `events`, and the sampled source for every selected body, including tracks without an event. |
+| `/api/v1/charts/{snapshot_id}/transits` | Optional `date` works as in the positions route. Optional `ayanamsha` and `node_type` assert the effective conventions and a mismatch returns `409`. The response adds the snapshot context and Whole Sign house possibilities relative to Lagna and the natal Moon. |
+
+Whole Sign houses are counted from an anchor's zero-based sign as house 1,
+with wrap at Pisces to Aries. Each reference reports `established`,
+`conditional` or `unavailable`. Exact natal snapshots supply a single
+Lagna and natal Moon sign, with a separate flag for stored Lagna boundary
+sensitivity. Approximate-time snapshots supply one conditional result for
+each reference at the saved estimate. A Moon-only snapshot supplies an
+established Moon-relative result for a stable sign, one conditional result
+per possible Moon sign when ambiguous, or an unavailable result for missing
+lunar evidence. Its Lagna result is always unavailable. The Moon-only
+snapshot preserves ayanamsha and has no node convention. Its transit nodes
+use mean, identified by `node_type_source: transit_default`. Known-time
+overlays use both stored conventions.
+
+Personalised reads use the existing owner-scoped snapshot integrity checks
+and give the same `404 {"detail":"Item not found"}` for a foreign or missing
+UUID. The service decrypts the authorised snapshot only. It ends the read
+transaction before calling the transit engine, then rechecks snapshot
+ownership, revision and account activity before returning facts. A parent
+edit during calculation can make `is_current_profile_revision` false with
+the stored result still available. A deletion observed at recheck yields
+`404`, and an inactive account yields `401`. One metadata-only `SELECT`
+checks both conditions and the revision against the same database view.
+Under PostgreSQL `READ COMMITTED`, it sees changes committed before the
+statement begins. Revocation after that point can race with response
+delivery. The read acquires no row locks. The response excludes birth
+details and profile fields. All results are computed facts, with transit
+interpretation, standalone station events and alerts outside this API.
+
+Ingress validation allows a positive UTC span up to 90 days and at most
+270 body-days using the exact duration times the unique body count. Explicit
+windows may be historical within ephemeris coverage. With the padded grid,
+an accepted request has at most 2,196 grid samples and 2,187 cells across
+all selected bodies. At most 73 additional samples per cell give a
+conservative ceiling of 161,847 native position evaluations. Date coverage
+errors, including padded dates, return `422`. Other calculation failures
+return a generic `500` without a partial calendar.
+
+Positions and overlays share a 30 requests per minute account limit.
+Ingress searches allow six per minute per account. A limit rejection returns
+`429` with `Retry-After` rounded up to whole seconds. The limiter removes
+expired keys on traffic, at most once per minute, including accounts that
+never request again. It retains counters for active windows per process.
+Each process admits one transit calculation across all three routes using
+a non-blocking permit before submitting to the dedicated worker. Otherwise
+eligible requests that overlap active work return `503` with
+`Retry-After: 1` after authentication and any snapshot read. The worker
+future releases the permit on completion, including
+failure. Request cancellation leaves admitted work running, and an ASGI
+disconnect need not cancel the request. Neither case admits a second job
+while native calculation is running. Database and auth work can still wait
+for the framework's shared worker pool. Natal and other native calculations
+can contend for the same Swiss Ephemeris lock (`SWE_LOCK`) without using the transit
+permit. Admissions, rate budgets and native locking are per process, so
+multiple workers multiply those budgets. Coverage and runtime depend on the
+installed ephemeris.
+
+Before the admission worker change, an offline Windows run measured
+authenticated `TestClient` requests with in-memory SQLite and the installed
+Swiss Ephemeris, after one warm-up per case. The fixed clock was January 1,
+2026 at 12:00 UTC. Transit positions
+had a median of 5.06 ms (12 requests) and the exact natal overlay had a
+median of 6.97 ms (12 requests). The default nine-body, 30-day calendar took
+602 ms at the median and used 2,621 track evaluations. A 90-day Moon,
+Mercury and true Rahu calendar took 825 ms at the median and used 3,545
+evaluations (five requests per calendar). These samples cover local request
+handling and native calculation. Production throughput and tail latency
+remain unmeasured.
+
+Initial verification passed 864 offline tests and skipped 30 opt-in
+PostgreSQL tests. After the authorization, rate-limit and admission changes,
+25 focused tests passed. The focused run includes cases from the initial
+suite along with new regression coverage. Live PostgreSQL revocation
+visibility with independent sessions and disconnect behavior on the deployed
+HTTP stack are deferred to 16.6. Independent astronomical validation of the
+ingress results remains outstanding.
 
 ---
 

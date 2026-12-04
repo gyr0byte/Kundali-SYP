@@ -9,7 +9,7 @@ import uuid
 from typing import Final, Literal
 
 from pydantic import BaseModel, ConfigDict, ValidationError
-from sqlalchemy import Select, select
+from sqlalchemy import Select, select, true
 from sqlalchemy.orm import Session, undefer
 
 from app.api.schemas.chart import (
@@ -31,6 +31,7 @@ from app.core.config import Settings
 from app.core.security import decrypt_text, encrypt_text
 from app.db.models.chart import ChartSnapshot
 from app.db.models.profile import BirthProfile, InputCalendar, TimeCertainty
+from app.db.models.user import User
 from app.services.profile_service import ProfileCalcInputs, decrypt_profile_calc_inputs
 
 SNAPSHOT_SCHEMA_VERSION = 1
@@ -354,6 +355,32 @@ def get_owned_snapshot_revisions(
         )
     ).one_or_none()
     return (row[0], row[1]) if row is not None else None
+
+
+def get_snapshot_read_access(
+    db: Session, snapshot_id: uuid.UUID, *, owner_id: uuid.UUID
+) -> tuple[bool, tuple[int, int] | None]:
+    """Read account activity and owned revisions in one statement without loading content."""
+    owned = (
+        _owned_snapshot(snapshot_id, owner_id)
+        .with_only_columns(
+            ChartSnapshot.profile_revision.label("saved_revision"),
+            BirthProfile.revision.label("current_revision"),
+        )
+        .subquery()
+    )
+    row = db.execute(
+        select(User.is_active, owned.c.saved_revision, owned.c.current_revision)
+        .select_from(User)
+        .outerjoin(owned, true())
+        .where(User.id == owner_id)
+    ).one_or_none()
+    if row is None or not row.is_active:
+        return False, None
+    revisions = (
+        (row.saved_revision, row.current_revision) if row.saved_revision is not None else None
+    )
+    return True, revisions
 
 
 def get_chart_snapshot(

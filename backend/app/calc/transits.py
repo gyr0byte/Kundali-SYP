@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from math import remainder
+from typing import Final
 
 from app.calc.ayanamsha import AyanamshaMode, CalculationError
 from app.calc.ephemeris import (
@@ -23,6 +24,7 @@ from app.calc.houses import sign_of
 from app.calc.timeconv import utc_to_julian_day
 
 MAX_INGRESS_SPAN = timedelta(days=366)
+INGRESS_METHOD: Final = "ingress-v1"
 STATIONARY_SPEED = 1e-5  # degrees per day
 _EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 _TICK = timedelta(milliseconds=1)
@@ -71,6 +73,12 @@ class IngressEvent:
     direction: IngressDirection
     ayanamsha: AyanamshaMode
     node_type: NodeType
+    ephemeris_source: BodyEphemerisSource
+
+
+@dataclass(frozen=True)
+class IngressSearch:
+    events: tuple[IngressEvent, ...]
     ephemeris_source: BodyEphemerisSource
 
 
@@ -223,6 +231,18 @@ def find_ingresses(
     node_type: NodeType = NodeType.MEAN,
 ) -> tuple[IngressEvent, ...]:
     """Find one body's sign crossings with canonical UTC times in [start, end)."""
+    return search_ingresses(body, start, end, ayanamsha=ayanamsha, node_type=node_type).events
+
+
+def search_ingresses(
+    body: CelestialBody,
+    start: datetime,
+    end: datetime,
+    *,
+    ayanamsha: AyanamshaMode = AyanamshaMode.LAHIRI,
+    node_type: NodeType = NodeType.MEAN,
+) -> IngressSearch:
+    """Find crossings and report the sampled track's source even when it has no events."""
     body = CelestialBody(body)
     ayanamsha = AyanamshaMode(ayanamsha)
     node_type = NodeType(node_type)
@@ -270,7 +290,7 @@ def find_ingresses(
             assert source is not None  # Every crossing comes from sampled positions.
             events.append(
                 IngressEvent(
-                    event_id=f"ingress-v1:{body}:{ayanamsha}:{node_type}:"
+                    event_id=f"{INGRESS_METHOD}:{body}:{ayanamsha}:{node_type}:"
                     f"{boundary}:{direction}:{root.tick}",
                     body=body,
                     at_utc=at_utc,
@@ -283,4 +303,5 @@ def find_ingresses(
                     ephemeris_source=source,
                 )
             )
-    return tuple(events)
+    assert source is not None  # Every successful search samples the padded grid.
+    return IngressSearch(events=tuple(events), ephemeris_source=source)

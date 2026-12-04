@@ -21,6 +21,8 @@ from app.api.v1.chat import CHAT_PATH
 from app.api.v1.chat import router as chat_router
 from app.api.v1.profiles import router as profiles_router
 from app.api.v1.reviews import router as reviews_router
+from app.api.v1.transits import TRANSITS_PATH
+from app.api.v1.transits import router as transits_router
 from app.calc.bikram_sambat import CALENDAR_DATE_ERROR_CODES
 from app.core.config import Settings, get_settings
 from app.core.security import validate_fernet_key
@@ -92,6 +94,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api_v1.include_router(charts_router)
     api_v1.include_router(chat_router)
     api_v1.include_router(reviews_router)
+    api_v1.include_router(transits_router)
     app.include_router(api_v1)
 
     @app.middleware("http")
@@ -103,7 +106,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         path = request.url.path
         if (
             path.rstrip("/") == CHAT_PATH
+            or path == TRANSITS_PATH
+            or path.startswith(TRANSITS_PATH + "/")
             or (path.startswith("/api/v1/charts/") and path.rstrip("/").endswith("/dasha"))
+            or (path.startswith("/api/v1/charts/") and path.rstrip("/").endswith("/transits"))
             or path.startswith(
                 (
                     "/api/v1/reviews",
@@ -135,6 +141,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "/api/v1/review/",
                 "/api/v1/admin/reviews",
                 "/api/v1/admin/knowledge",
+                TRANSITS_PATH,
             )
         ):
             sanitized_detail = [
