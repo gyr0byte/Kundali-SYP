@@ -3,12 +3,12 @@
 import uuid
 from collections.abc import Sequence
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 from app.core.clock import Clock
 from app.core.permissions import UserRole
-from app.db.models import User
+from app.db.models import AlertNotification, AlertSubscription, User
 from app.services.account_locks import lock_administration, lock_user, require_active_admin
 from app.services.audit_service import log_action
 from app.services.auth_service import revoke_all_tokens
@@ -87,6 +87,16 @@ def deactivate_user(
 
     # Revoke all active sessions
     revoke_all_tokens(db, target.id, clock)
+
+    owned_subscriptions = AlertSubscription.owner_id == target.id
+    db.execute(update(AlertSubscription).where(owned_subscriptions).values(enabled=False))
+    db.execute(
+        delete(AlertNotification).where(
+            AlertNotification.subscription_id.in_(
+                select(AlertSubscription.id).where(owned_subscriptions)
+            )
+        )
+    )
 
     log_action(
         db,

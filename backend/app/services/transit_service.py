@@ -3,6 +3,7 @@
 import asyncio
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from threading import BoundedSemaphore
 from typing import Literal
@@ -142,7 +143,7 @@ def transit_ingresses(
 
 
 def _house_overlay(
-    positions: tuple[TransitPositionResponse, ...],
+    longitudes: dict[CelestialBody, float],
     reference_signs: tuple[int, ...],
     *,
     conditional: bool,
@@ -155,12 +156,67 @@ def _house_overlay(
             TransitHousePossibility(
                 reference_sign_index=sign,
                 houses=tuple(
-                    TransitHouse(body=position.body, house=house_of(position.longitude, sign * 30))
-                    for position in positions
+                    TransitHouse(body=body, house=house_of(longitude, sign * 30))
+                    for body, longitude in longitudes.items()
                 ),
             )
             for sign in reference_signs
         ),
+    )
+
+
+@dataclass(frozen=True)
+class NatalTransitReferences:
+    settings: TransitSettings
+    lagna_signs: tuple[int, ...]
+    moon_signs: tuple[int, ...]
+    conditional: bool
+    boundary_sensitive: bool | None
+
+
+def natal_transit_references(snapshot: SnapshotResponse) -> NatalTransitReferences:
+    """Resolve the same saved reference signs for overlays and ingress matching."""
+    if isinstance(snapshot, ChartSnapshotResponse):
+        chart = snapshot.chart
+        (lagna,) = (fact for fact in chart.facts if isinstance(fact, ChartFactLagna))
+        (moon,) = (
+            fact
+            for fact in chart.facts
+            if isinstance(fact, ChartFactPlacement) and fact.planet == "Moon"
+        )
+        return NatalTransitReferences(
+            TransitSettings(ayanamsha=chart.settings.ayanamsha, node_type=chart.settings.node_type),
+            (lagna.sign_index,),
+            (moon.sign_index,),
+            snapshot.time_certainty == TimeCertainty.APPROXIMATE,
+            any(isinstance(fact, ChartFactSensitivity) for fact in chart.facts),
+        )
+
+    # Moon-only v2 stores ayanamsha and possible Moon signs. It has no node convention or Lagna.
+    evidence = snapshot.moon.signs
+    signs = evidence.possible if evidence.status != "unavailable" else ()
+    return NatalTransitReferences(
+        TransitSettings(ayanamsha=snapshot.moon.ayanamsha, node_type=NodeType.MEAN),
+        (),
+        signs,
+        evidence.status != "stable" or len(signs) != 1,
+        None,
+    )
+
+
+def ingress_overlays(
+    event: IngressEvent, references: NatalTransitReferences
+) -> tuple[TransitHouseOverlay, TransitHouseOverlay]:
+    """Project the destination sign, including at a retrograde crossing boundary."""
+    if (event.ayanamsha, event.node_type) != (
+        references.settings.ayanamsha,
+        references.settings.node_type,
+    ):
+        raise TransitSettingsConflictError
+    longitudes = {event.body: float(event.to_sign_index * 30)}
+    return (
+        _house_overlay(longitudes, references.lagna_signs, conditional=references.conditional),
+        _house_overlay(longitudes, references.moon_signs, conditional=references.conditional),
     )
 
 
@@ -169,40 +225,21 @@ def transit_overlay(
     query: TransitPositionQuery,
     at: datetime,
 ) -> TransitOverlayResponse:
-    lagna_signs: tuple[int, ...] = ()
-    boundary_sensitive = None
+    references = natal_transit_references(snapshot)
+    settings = references.settings
     natal_engine_version = None
     natal_source: EphemerisSource | None
     moon_window_method: Literal["moon-civil-window-v1"] | None = None
-    moon_signs: tuple[int, ...]
     node_source: Literal["snapshot", "transit_default"]
     if isinstance(snapshot, ChartSnapshotResponse):
         chart = snapshot.chart
-        settings = TransitSettings(
-            ayanamsha=chart.settings.ayanamsha, node_type=chart.settings.node_type
-        )
         node_source = "snapshot"
         natal_source = chart.metadata.ephemeris_source
         natal_engine_version = chart.engine_version
-        lagna = next(fact for fact in chart.facts if isinstance(fact, ChartFactLagna))
-        moon = next(
-            fact
-            for fact in chart.facts
-            if isinstance(fact, ChartFactPlacement) and fact.planet == "Moon"
-        )
-        lagna_signs = (lagna.sign_index,)
-        moon_signs = (moon.sign_index,)
-        conditional = snapshot.time_certainty == TimeCertainty.APPROXIMATE
-        boundary_sensitive = any(isinstance(fact, ChartFactSensitivity) for fact in chart.facts)
     else:
-        # Moon-only v2 stores ayanamsha. It has no node convention or ascendant.
-        settings = TransitSettings(ayanamsha=snapshot.moon.ayanamsha, node_type=NodeType.MEAN)
         node_source = "transit_default"
         natal_source = snapshot.moon.ephemeris_source
         moon_window_method = snapshot.moon.method
-        evidence = snapshot.moon.signs
-        moon_signs = evidence.possible if evidence.status != "unavailable" else ()
-        conditional = evidence.status != "stable" or len(moon_signs) != 1
 
     if (query.ayanamsha is not None and query.ayanamsha != settings.ayanamsha) or (
         query.node_type is not None and query.node_type != settings.node_type
@@ -210,6 +247,7 @@ def transit_overlay(
         raise TransitSettingsConflictError
 
     positions = transit_positions(at, settings)
+    longitudes = {position.body: position.longitude for position in positions.positions}
     return TransitOverlayResponse(
         **positions.model_dump(),
         snapshot=TransitSnapshotContext(
@@ -223,7 +261,11 @@ def transit_overlay(
             moon_window_method=moon_window_method,
         ),
         node_type_source=node_source,
-        lagna_boundary_sensitive=boundary_sensitive,
-        lagna=_house_overlay(positions.positions, lagna_signs, conditional=conditional),
-        natal_moon=_house_overlay(positions.positions, moon_signs, conditional=conditional),
+        lagna_boundary_sensitive=references.boundary_sensitive,
+        lagna=_house_overlay(
+            longitudes, references.lagna_signs, conditional=references.conditional
+        ),
+        natal_moon=_house_overlay(
+            longitudes, references.moon_signs, conditional=references.conditional
+        ),
     )

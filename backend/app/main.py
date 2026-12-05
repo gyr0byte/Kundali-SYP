@@ -13,6 +13,8 @@ from pydantic_settings import SettingsError
 
 from app.api.v1.admin import router as admin_router
 from app.api.v1.admin_knowledge import router as admin_knowledge_router
+from app.api.v1.alerts import ALERTS_PATH
+from app.api.v1.alerts import router as alerts_router
 from app.api.v1.astrologer import router as astrologer_router
 from app.api.v1.auth import router as auth_router
 from app.api.v1.birthplaces import router as birthplaces_router
@@ -88,6 +90,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api_v1.include_router(auth_router)
     api_v1.include_router(admin_router)
     api_v1.include_router(admin_knowledge_router)
+    api_v1.include_router(alerts_router)
     api_v1.include_router(astrologer_router)
     api_v1.include_router(birthplaces_router)
     api_v1.include_router(profiles_router)
@@ -108,6 +111,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             path.rstrip("/") == CHAT_PATH
             or path == TRANSITS_PATH
             or path.startswith(TRANSITS_PATH + "/")
+            or path == ALERTS_PATH
+            or path.startswith(ALERTS_PATH + "/")
             or (path.startswith("/api/v1/charts/") and path.rstrip("/").endswith("/dasha"))
             or (path.startswith("/api/v1/charts/") and path.rstrip("/").endswith("/transits"))
             or path.startswith(
@@ -142,6 +147,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "/api/v1/admin/reviews",
                 "/api/v1/admin/knowledge",
                 TRANSITS_PATH,
+                ALERTS_PATH,
             )
         ):
             sanitized_detail = [

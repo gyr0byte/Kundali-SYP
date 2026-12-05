@@ -67,9 +67,9 @@ Only run live commands when explicitly authorized. Verify branch and database in
 
 Exit codes are `0` for ready, `1` for reachable with incomplete schema or extension, `2` for invalid configuration, and `3` for connectivity or inspection failure. The checker needs no JWT or Fernet key.
 
-Readiness requires revision `0009_knowledge_publication`, tables `public.review_items`, `public.review_decisions`, and `public.knowledge_display_approvals`, and installed pgvector.
+Readiness requires revision `0010_transit_alerts`, installed pgvector, and the review, knowledge display approval, and three transit alert tables.
 The checker reports recognized earlier revisions by name. For example,
-`0008_astrologer_reviews`, `0007_knowledge_embeddings`, `0006_knowledge_corpus`, and
+`0009_knowledge_publication`, `0008_astrologer_reviews`, `0007_knowledge_embeddings`, `0006_knowledge_corpus`, and
 `0005_resolved_bs_profiles` are recognized and return exit code `1`.
 
 To apply migrations, run the Alembic command above from `backend` without `--sql`, then rerun the checker. Revision `0003_enable_pgvector` creates the PostgreSQL extension `vector` if absent. Availability and permission to install are separate. Downgrade retains the extension because it may predate the migration or be shared.
@@ -227,7 +227,7 @@ Execute only when explicitly authorized. Keep all credentials in the current pri
 3. **Apply migration `0009_knowledge_publication` (as `kundali_dev_migrator`):**
    - From `backend` in the dedicated migration PowerShell shell (with `DATABASE_URL` for `kundali_dev_migrator`, `KUNDALI_DB_CA_FILE`, and independently confirmed `KUNDALI_DB_MIGRATION_TARGET`):
      ```powershell
-     .\.venv\Scripts\python.exe -B -m alembic upgrade head
+     .\.venv\Scripts\python.exe -B -m alembic upgrade 0009_knowledge_publication
      ```
 4. **Apply exact post-migration grants (as `kundali_dev_migrator`, table owner):**
    - Preserve all existing `kundali_dev_app` privileges unchanged and grant **only** `SELECT` on the new table:
@@ -246,7 +246,7 @@ Execute only when explicitly authorized. Keep all credentials in the current pri
      GRANT UPDATE (reviewer_note, proposed_text, notes_redacted_at) ON TABLE public.review_decisions TO kundali_dev_editorial;
      ```
 5. **Post-migration checks (read-only):**
-   - Run `.\backend\.venv\Scripts\python.exe -B .\scripts\check_db.py` with `kundali_dev_migrator`, and again in a clean runtime shell via `. .\scripts\load-dev-secrets.ps1` (`kundali_dev_app`): both must exit `0` reporting verified TLS, `Alembic revision: 0009_knowledge_publication`, and `pgvector: installed`.
+   - Run `.\backend\.venv\Scripts\python.exe -B .\scripts\check_db.py` with `kundali_dev_migrator`, and again in a clean runtime shell via `. .\scripts\load-dev-secrets.ps1` (`kundali_dev_app`). Confirm verified TLS, `Alembic revision: 0009_knowledge_publication`, and `pgvector: installed`. The checker at revision `0010_transit_alerts` reports `0009_knowledge_publication` as an earlier revision and exits `1`.
    - Verify schema, zero automatic publications/approvals, preserved application counts, and effective role boundaries:
      ```sql
      -- 5a. Revision and zero auto-published / auto-approved state
@@ -292,13 +292,21 @@ Execute only when explicitly authorized. Keep all credentials in the current pri
    - Start FastAPI in factory mode (`uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000`) under `. .\scripts\load-dev-secrets.ps1` and verify `GET /health` returns HTTP `200` (`status: ok`), then stop the server.
 6. **Failure handling and narrowly scoped rollback (no automatic downgrade):**
    - **Never automatically downgrade** on error. Capture only the failing step and SQLSTATE/sanitised error (no credentials).
-   - **If `alembic upgrade head` fails mid-migration:** PostgreSQL DDL in Alembic runs transactionally; verify `alembic_version` remains `0008_astrologer_reviews` and `public.knowledge_display_approvals` does not exist before diagnosing ownership/constraint causes.
+   - **If the Alembic upgrade fails mid-migration:** PostgreSQL DDL in Alembic runs transactionally. Verify `alembic_version` remains `0008_astrologer_reviews` and `public.knowledge_display_approvals` does not exist before diagnosing ownership or constraint errors.
    - **If post-migration grants fail:** Do not downgrade `0009`; re-verify object ownership (`kundali_dev_migrator`) and re-apply the failed `GRANT` statement.
    - **If an authorized rollback from `0009` to `0008` is explicitly required** (only before any live editorial clearances or display approvals exist, or after accepting permanent loss of `knowledge_display_approvals` and `0009` lifecycle columns):
      1. Stop any running backend/editorial processes.
      2. Revoke `kundali_dev_app` and `kundali_dev_editorial` grants on `public.knowledge_display_approvals` (and any `kundali_dev_editorial` table grants if decommissioning the role).
      3. Run `.\.venv\Scripts\python.exe -B -m alembic downgrade 0008_astrologer_reviews` as `kundali_dev_migrator`.
      4. Confirm `alembic_version` is `0008_astrologer_reviews`, `to_regclass('public.knowledge_display_approvals') IS NULL`, and application record counts match step 1c. Remember that downgrade does **not** re-enable any previously enabled legacy knowledge releases.
+
+## Transit alert migration and grants
+
+Revision `0010_transit_alerts` adds `alert_subscriptions`, `transit_events`, and `alert_notifications`. The migration round trip and exact privileges passed on disposable PostgreSQL 18 with pgvector and verified TLS. The native suite also checked lifecycle races and database-enforced duplicate detection.
+
+For an operator-authorised hosted development rollout, confirm the direct migration target and revision `0009_knowledge_publication` before running `alembic upgrade 0010_transit_alerts` as `kundali_dev_migrator`. Apply the SQL file in one transaction as the table owner. It grants only the runtime role access to the new tables, including column-scoped updates for subscription preferences and notification read state. Run `scripts/check_db.py` with the restricted runtime role after applying the grants and before deploying the updated backend. [Transit alert grants](../../scripts/grant-transit-alerts.sql)
+
+An authorised downgrade to `0009_knowledge_publication` drops all subscriptions, event records and notifications. The earlier schema and its records survive the downgrade.
 
 ## Disposable integration tests
 

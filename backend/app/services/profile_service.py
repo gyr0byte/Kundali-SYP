@@ -6,7 +6,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.api.schemas.profile import (
@@ -29,6 +29,7 @@ from app.core.security import (
     encrypt_optional_text,
     encrypt_text,
 )
+from app.db.models import AlertSubscription, ChartSnapshot
 from app.db.models.profile import BirthProfile, InputCalendar, TimeCertainty
 from app.services.audit_service import log_profile_action
 from app.services.review_cleanup import purge_profile_review_evidence
@@ -335,6 +336,16 @@ def update_profile(
     profile.revision += 1
     profile.updated_at = clock.now()
     db.flush()
+
+    # Subscriptions authorise the specific encrypted snapshot revision. A profile
+    # edit retires those subscriptions and cascades to their inbox entries.
+    db.execute(
+        delete(AlertSubscription).where(
+            AlertSubscription.snapshot_id.in_(
+                select(ChartSnapshot.id).where(ChartSnapshot.profile_id == profile.id)
+            )
+        )
+    )
 
     log_profile_action(
         db,

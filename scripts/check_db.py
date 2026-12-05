@@ -16,7 +16,7 @@ from app.db.connection import (  # noqa: E402
     postgres_url,
 )
 
-HEAD = "0009_knowledge_publication"
+HEAD = "0010_transit_alerts"
 
 
 def inspect_database(engine: Engine) -> tuple[str, str]:
@@ -41,6 +41,7 @@ def inspect_database(engine: Engine) -> tuple[str, str]:
                 "0006_knowledge_corpus",
                 "0007_knowledge_embeddings",
                 "0008_astrologer_reviews",
+                "0009_knowledge_publication",
                 HEAD,
             }
             detected = revisions.all()
@@ -50,7 +51,10 @@ def inspect_database(engine: Engine) -> tuple[str, str]:
             text(
                 "SELECT to_regclass('public.review_items') IS NOT NULL "
                 "AND to_regclass('public.review_decisions') IS NOT NULL "
-                "AND to_regclass('public.knowledge_display_approvals') IS NOT NULL"
+                "AND to_regclass('public.knowledge_display_approvals') IS NOT NULL "
+                "AND to_regclass('public.alert_subscriptions') IS NOT NULL "
+                "AND to_regclass('public.transit_events') IS NOT NULL "
+                "AND to_regclass('public.alert_notifications') IS NOT NULL"
             )
         ):
             revision = f"{HEAD} (incomplete tables)"

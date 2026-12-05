@@ -82,6 +82,21 @@ class IngressSearch:
     ephemeris_source: BodyEphemerisSource
 
 
+def ingress_event_id(
+    body: CelestialBody,
+    ayanamsha: AyanamshaMode,
+    node_type: NodeType,
+    boundary: int,
+    direction: IngressDirection,
+    at: datetime,
+) -> str:
+    elapsed = _as_utc(at) - _EPOCH
+    tick, sub_tick = divmod(elapsed, _TICK)
+    if sub_tick:
+        raise ValueError("Ingress time must fall on the calculation grid.")
+    return f"{INGRESS_METHOD}:{body}:{ayanamsha}:{node_type}:{boundary}:{direction}:{tick}"
+
+
 def _as_utc(at: datetime) -> datetime:
     if not isinstance(at, datetime) or at.utcoffset() is None:
         raise ValueError("Transit times must be timezone-aware datetimes.")
@@ -290,8 +305,9 @@ def search_ingresses(
             assert source is not None  # Every crossing comes from sampled positions.
             events.append(
                 IngressEvent(
-                    event_id=f"{INGRESS_METHOD}:{body}:{ayanamsha}:{node_type}:"
-                    f"{boundary}:{direction}:{root.tick}",
+                    event_id=ingress_event_id(
+                        body, ayanamsha, node_type, boundary, direction, at_utc
+                    ),
                     body=body,
                     at_utc=at_utc,
                     boundary_longitude=boundary,

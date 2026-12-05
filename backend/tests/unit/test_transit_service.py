@@ -2,28 +2,17 @@
 
 import pytest
 
-from app.api.schemas.transit import TransitPositionResponse
 from app.calc.ephemeris import CelestialBody
-from app.calc.transits import Motion
 from app.services.transit_service import _house_overlay
 
 
 @pytest.mark.parametrize("anchor", range(12))
 def test_house_mapping_for_each_anchor_and_transit_sign(anchor: int) -> None:
-    positions = tuple(
-        TransitPositionResponse(
-            body=CelestialBody.SATURN,
-            longitude=sign * 30.0,
-            sign_index=sign,
-            speed=0.1,
-            motion=Motion.DIRECT,
-            ephemeris_source="swieph",
-        )
+    houses = [
+        _house_overlay({CelestialBody.SATURN: sign * 30.0}, (anchor,), conditional=False)
         for sign in range(12)
-    )
-    overlay = _house_overlay(positions, (anchor,), conditional=False)
-    assert overlay.status == "established"
-    (possibility,) = overlay.possibilities
-    assert possibility.reference_sign_index == anchor
-    houses = [item.house for item in possibility.houses]
-    assert houses[anchor:] + houses[:anchor] == list(range(1, 13))
+    ]
+    assert all(overlay.status == "established" for overlay in houses)
+    assert all(overlay.possibilities[0].reference_sign_index == anchor for overlay in houses)
+    values = [overlay.possibilities[0].houses[0].house for overlay in houses]
+    assert values[anchor:] + values[:anchor] == list(range(1, 13))
