@@ -14,6 +14,8 @@ Monotonic lock hierarchy (acquire strictly from lower to higher level):
       Alert operations lock the owner and, when personalised, the parent profile first.
       Profile changes already hold the profile lock and cascade to alert rows without
       taking a user row lock. A worker must commit between alert candidates.
+The transit worker takes a session advisory lock (namespace, key 3) before
+starting a batch. API and profile operations never request that lock.
 """
 
 import uuid

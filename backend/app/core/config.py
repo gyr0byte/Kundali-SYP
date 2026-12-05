@@ -34,6 +34,10 @@ class Settings(BaseSettings):
     LOCKOUT_THRESHOLD: int = 5
     LOCKOUT_MINUTES: int = 15
 
+    TRANSIT_SCHEDULER_ENABLED: bool = False
+    TRANSIT_SCHEDULER_INTERVAL_SECONDS: int = Field(default=300, ge=30, le=3600)
+    TRANSIT_SCHEDULER_CATCH_UP_HOURS: int = Field(default=48, ge=1, le=168)
+
     @field_validator("JWT_SECRET")
     @classmethod
     def validate_jwt_secret(cls, v: str) -> str:

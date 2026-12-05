@@ -30,6 +30,7 @@ from app.calc.transits import (
     Motion,
     calculate_transit_positions,
     find_ingresses,
+    find_stations,
 )
 
 ORIGIN = datetime(2026, 1, 1, tzinfo=UTC)
@@ -63,6 +64,56 @@ def _synthetic_track(
     )
     monkeypatch.setattr(transits, "calculate_body_position", position_at)
     return queries
+
+
+@pytest.mark.parametrize("sense", [-1, 1])
+def test_station_identity_uses_fixed_grid_and_confirmed_new_sign(monkeypatch, sense):
+    _synthetic_track(monkeypatch, lambda t: (45.0, sense * (t - 3)))
+    (event,) = find_stations(MERCURY, ORIGIN, ORIGIN + timedelta(hours=8))
+    assert event.at_utc == ORIGIN + timedelta(hours=3, milliseconds=1)
+    assert event.sign_index == 1 and event.ephemeris_source == "swieph"
+    assert event.direction == ("direct" if sense == 1 else "retrograde")
+    assert find_stations(MERCURY, event.at_utc, event.at_utc + timedelta(milliseconds=1)) == (
+        event,
+    )
+    assert find_stations(MERCURY, ORIGIN, event.at_utc) == ()
+
+
+def test_stations_ignore_tangent_and_near_stationary_motion(monkeypatch):
+    for speed in (lambda t: (t - 3) ** 2, lambda t: 1e-8, lambda t: 0.0):
+        _synthetic_track(monkeypatch, lambda t: (45.0, speed(t)))
+        assert find_stations(MERCURY, ORIGIN, ORIGIN + timedelta(hours=6)) == ()
+
+
+def test_station_node_symmetry_and_source_conflict(monkeypatch):
+    _synthetic_track(monkeypatch, lambda t: (45.0, t - 1))
+    end = ORIGIN + timedelta(hours=3)
+    assert find_stations(CelestialBody.RAHU, ORIGIN, end) == ()
+    (rahu,) = find_stations(CelestialBody.RAHU, ORIGIN, end, node_type=NodeType.TRUE)
+    (ketu,) = find_stations(CelestialBody.KETU, ORIGIN, end, node_type=NodeType.TRUE)
+    assert rahu.at_utc == ketu.at_utc and rahu.direction == ketu.direction
+    assert ketu.sign_index == (rahu.sign_index + 6) % 12 and ketu.event_id != rahu.event_id
+    _synthetic_track(
+        monkeypatch, lambda t: (45.0, t - 1), lambda t: "swieph" if t < 0 else "moshier"
+    )
+    with pytest.raises(CalculationError, match="source changed"):
+        find_stations(MERCURY, ORIGIN, end)
+
+
+def test_native_mercury_stations_reverse_measured_speed():
+    events = find_stations(MERCURY, ORIGIN, ORIGIN + timedelta(days=100))
+    assert {event.direction for event in events} == set(IngressDirection)
+    for event in events:
+        speeds = [
+            next(
+                p.speed
+                for p in calculate_transit_positions(event.at_utc + offset).positions
+                if p.body == MERCURY
+            )
+            for offset in (-timedelta(minutes=5), timedelta(minutes=5))
+        ]
+        assert speeds[0] * speeds[1] < 0
+        assert (speeds[1] > 0) == (event.direction == IngressDirection.DIRECT)
 
 
 @pytest.mark.parametrize(

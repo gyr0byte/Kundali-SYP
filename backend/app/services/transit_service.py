@@ -31,7 +31,12 @@ from app.calc.facts import (
     ChartFactSensitivity,
 )
 from app.calc.houses import house_of
-from app.calc.transits import IngressEvent, calculate_transit_positions, search_ingresses
+from app.calc.transits import (
+    IngressEvent,
+    StationEvent,
+    calculate_transit_positions,
+    search_ingresses,
+)
 from app.db.models.profile import TimeCertainty
 
 DEFAULT_INGRESS_SPAN = timedelta(days=30)
@@ -204,8 +209,8 @@ def natal_transit_references(snapshot: SnapshotResponse) -> NatalTransitReferenc
     )
 
 
-def ingress_overlays(
-    event: IngressEvent, references: NatalTransitReferences
+def event_overlays(
+    event: IngressEvent | StationEvent, references: NatalTransitReferences
 ) -> tuple[TransitHouseOverlay, TransitHouseOverlay]:
     """Project the destination sign, including at a retrograde crossing boundary."""
     if (event.ayanamsha, event.node_type) != (
@@ -213,7 +218,8 @@ def ingress_overlays(
         references.settings.node_type,
     ):
         raise TransitSettingsConflictError
-    longitudes = {event.body: float(event.to_sign_index * 30)}
+    sign = event.to_sign_index if isinstance(event, IngressEvent) else event.sign_index
+    longitudes = {event.body: float(sign * 30)}
     return (
         _house_overlay(longitudes, references.lagna_signs, conditional=references.conditional),
         _house_overlay(longitudes, references.moon_signs, conditional=references.conditional),

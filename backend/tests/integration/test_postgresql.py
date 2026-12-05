@@ -31,7 +31,7 @@ from psycopg.errors import (
 )
 from sqlalchemy import event, insert, inspect, select, text, update
 from sqlalchemy.engine import URL, Connection, Engine, Row
-from sqlalchemy.exc import IntegrityError, ProgrammingError
+from sqlalchemy.exc import DBAPIError, IntegrityError, ProgrammingError
 from sqlalchemy.orm import Session
 
 from app.ai import retrieval as semantic_retrieval
@@ -86,8 +86,10 @@ from app.db.models import (
     ReviewSubmissionReason,
     TimeCertainty,
     TransitEvent,
+    TransitSchedulerProgress,
     User,
 )
+from app.jobs import scheduler
 from app.knowledge.chunking import PlanetGeneral, PlanetInHouse
 from app.knowledge.ingestion import ManifestConflict, citation_id, import_manifest, parse_manifest
 from app.knowledge.provenance import canonical_bytes, sha256
@@ -110,7 +112,7 @@ from app.services.alert_service import (
     create_subscription,
     delete_subscription,
     list_notifications,
-    record_ingress_notification,
+    record_transit_notification,
     set_notification_read,
     update_subscription,
 )
@@ -152,6 +154,7 @@ from app.services.review_service import (
 )
 from tests.integration.test_alerts_api import sample_ingress
 from tests.knowledge_fixtures import payload
+from tests.unit.test_transit_scheduler import sample_station
 
 BACKEND = Path(__file__).resolve().parents[2]
 
@@ -758,7 +761,7 @@ def test_migrations_match_models_and_install_vector(migrated_engine: Engine) -> 
     with migrated_engine.connect() as connection:
         assert (
             connection.scalar(text("SELECT version_num FROM public.alembic_version"))
-            == "0010_transit_alerts"
+            == "0011_transit_scheduler"
         )
         assert connection.scalar(
             text("SELECT EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'vector')")
@@ -2841,7 +2844,7 @@ def test_postgres_transit_alert_lifecycle_serializes_with_generation(
     event = sample_ingress(test_clock.now() + timedelta(days=3))
 
     def write(db: Session) -> uuid.UUID | None:
-        return record_ingress_notification(
+        return record_transit_notification(
             db,
             owner_id=owner_id,
             subscription_id=sub_id,
@@ -2945,7 +2948,7 @@ def test_postgres_transit_alert_concurrent_global_event_upsert(
 
     def write(db: Session, index: int) -> None:
         assert (
-            record_ingress_notification(
+            record_transit_notification(
                 db,
                 owner_id=owners[index],
                 subscription_id=subscriptions[index],
@@ -3010,7 +3013,7 @@ def test_postgres_transit_alert_restricted_grants_and_constraints(
             opt_in=True, bodies=[CelestialBody.SATURN], snapshot_id=snapshot_id
         )
         sub_id = create_subscription(db, owner_id, payload, clock, test_settings).id
-        notification_id = record_ingress_notification(
+        notification_id = record_transit_notification(
             db,
             owner_id=owner_id,
             subscription_id=sub_id,
@@ -3110,6 +3113,173 @@ def test_postgres_transit_alert_restricted_grants_and_constraints(
             with pytest.raises(ProgrammingError) as privilege_error, connection.begin_nested():
                 connection.execute(select(table.id))
             assert isinstance(privilege_error.value.orig, InsufficientPrivilege)
+
+
+def test_postgres_scheduler_migration_and_station_constraints(migrated_engine: Engine) -> None:
+    cfg = Config(str(BACKEND / "alembic.ini"))
+    cfg.set_main_option("script_location", str(BACKEND / "migrations"))
+    with migrated_engine.connect() as conn, conn.begin():
+        cfg.attributes["connection"] = conn
+        owner = conn.scalar(select(User.id).limit(1))
+        assert owner is not None
+        now = datetime.now(UTC)
+        existing = conn.scalar(
+            insert(AlertSubscription)
+            .values(
+                owner_id=owner,
+                body_mask=64,
+                event_type="ingress",
+                enabled=True,
+                effective_at=now,
+                created_at=now,
+            )
+            .returning(AlertSubscription.id)
+        )
+        command.downgrade(cfg, "0010_transit_alerts")
+        assert "transit_scheduler_progress" not in inspect(conn).get_table_names()
+        command.upgrade(cfg, "0011_transit_scheduler")
+        assert conn.scalar(select(TransitSchedulerProgress.id)) == 1
+        assert (
+            conn.scalar(select(AlertSubscription.id).where(AlertSubscription.id == existing))
+            == existing
+        )
+        station = sample_station(now.replace(microsecond=0))
+        with pytest.raises(IntegrityError) as error, conn.begin_nested():
+            conn.execute(
+                insert(TransitEvent).values(
+                    id="invalid-station",
+                    event_type=station.event_type,
+                    body=station.body,
+                    at_utc=station.at_utc,
+                    from_sign_index=0,
+                    to_sign_index=1,
+                    direction=station.direction,
+                    ayanamsha=station.ayanamsha,
+                    node_type=station.node_type,
+                    ephemeris_source=station.ephemeris_source,
+                )
+            )
+        assert error.value.orig.diag.constraint_name == "ck_transit_event_crossing"
+        conn.execute(
+            insert(AlertSubscription).values(
+                owner_id=owner,
+                body_mask=64,
+                event_type="station_retro",
+                enabled=True,
+                effective_at=now,
+                created_at=now,
+            )
+        )
+        with (
+            pytest.raises(DBAPIError, match="Station subscriptions and events prevent downgrade"),
+            conn.begin_nested(),
+        ):
+            command.downgrade(cfg, "0010_transit_alerts")
+        conn.rollback()  # Isolate this round trip from the shared native fixture.
+
+
+def test_postgres_scheduler_coordinates_runtime_workers_and_rechecks_withdrawal(
+    migrated_database: MigratedDatabase,
+    test_clock: FrozenClock,
+    test_settings: Settings,
+    user_factory: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    roles = migrated_database.restricted_roles
+    if roles is None:
+        pytest.skip("Disposable runtime and editorial URLs are required")
+    _grant_restricted_test_roles(
+        migrated_database.engine,
+        editorial_role=roles.editorial_role,
+        runtime_role=roles.runtime_role,
+    )
+    replacements = {
+        "kundali_dev_app": _quote_pg_role(roles.runtime_role),
+        "kundali_dev_editorial": _quote_pg_role(roles.editorial_role),
+    }
+    with migrated_database.engine.begin() as conn:
+        for filename in ("grant-transit-alerts.sql", "grant-transit-scheduler.sql"):
+            sql = (BACKEND.parent / "scripts" / filename).read_text(encoding="utf-8")
+            sql = re.sub(
+                r"\b(kundali_dev_app|kundali_dev_editorial)\b", lambda m: replacements[m[0]], sql
+            )
+            for statement in sql.split(";"):
+                if statement.strip():
+                    conn.execute(text(statement))
+    with roles.editorial_engine.connect() as conn, pytest.raises(ProgrammingError) as error:
+        conn.execute(select(TransitSchedulerProgress.id))
+    assert isinstance(error.value.orig, InsufficientPrivilege)
+    owner = user_factory(email="worker-coordination@example.com").id
+    other = user_factory(email="worker-retained@example.com").id
+    inactive = user_factory(email="worker-deactivate@example.com").id
+    personalised = user_factory(email="worker-profile@example.com").id
+    admin = user_factory(email="worker-admin@example.com", role=UserRole.ADMIN).id
+    event = sample_station(test_clock.now())
+    with Session(roles.runtime_engine) as db:
+        profile_id, snapshot_id, _ = _seed_synthetic_review_snapshot(
+            db, owner_id=personalised, clock=test_clock, settings=test_settings
+        )
+        sub_ids = [
+            create_subscription(
+                db,
+                account,
+                AlertSubscriptionCreate(
+                    opt_in=True,
+                    bodies=[CelestialBody.SATURN],
+                    event_type=event.event_type,
+                    snapshot_id=snapshot,
+                ),
+                test_clock.now(),
+                test_settings,
+            ).id
+            for account, snapshot in (
+                (owner, None),
+                (other, None),
+                (inactive, None),
+                (personalised, snapshot_id),
+            )
+        ]
+        with pytest.raises(ProgrammingError) as error, db.begin_nested():
+            db.execute(text("UPDATE public.transit_scheduler_progress SET id = id"))
+        assert isinstance(error.value.orig, InsufficientPrivilege)
+    test_clock.advance(timedelta(minutes=1))
+    entered, proceed = Event(), Event()
+
+    def find(*_, **_settings):
+        entered.set()
+        assert proceed.wait(20)
+        return (event,)
+
+    monkeypatch.setattr(scheduler, "find_stations", find)
+    engine = roles.runtime_engine
+    with ThreadPoolExecutor(max_workers=1) as worker:
+        pending = worker.submit(
+            scheduler.generate_due_notifications, engine, test_settings, test_clock
+        )
+        try:
+            assert entered.wait(10)
+            assert not scheduler.generate_due_notifications(engine, test_settings, test_clock)
+            with Session(engine) as db:
+                delete_subscription(db, owner, sub_ids[0])
+                user_service.deactivate_user(db, inactive, admin, test_clock)
+                profile = db.get(BirthProfile, profile_id, with_for_update={"key_share": True})
+                assert profile is not None
+                delete_profile(db, profile=profile, owner_id=personalised, clock=test_clock)
+        finally:
+            proceed.set()
+        assert pending.result(timeout=25)
+    test_clock.advance(timedelta(minutes=1))
+    assert scheduler.generate_due_notifications(engine, test_settings, test_clock)
+    with Session(engine) as db:
+        rows = db.scalars(
+            select(AlertNotification).where(AlertNotification.event_id == event.event_id)
+        ).all()
+        assert len(rows) == 1 and rows[0].subscription_id == sub_ids[1]
+        stored = db.get(TransitEvent, event.event_id)
+        assert (
+            stored is not None
+            and stored.from_sign_index == stored.to_sign_index == event.sign_index
+        )
 
 
 def test_postgres_restricted_roles_publication_and_runtime_boundaries(

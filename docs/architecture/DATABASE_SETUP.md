@@ -67,9 +67,9 @@ Only run live commands when explicitly authorized. Verify branch and database in
 
 Exit codes are `0` for ready, `1` for reachable with incomplete schema or extension, `2` for invalid configuration, and `3` for connectivity or inspection failure. The checker needs no JWT or Fernet key.
 
-Readiness requires revision `0010_transit_alerts`, installed pgvector, and the review, knowledge display approval, and three transit alert tables.
+Readiness requires revision `0011_transit_scheduler`, installed pgvector, and the review, knowledge display approval, transit alert, and scheduler checkpoint tables.
 The checker reports recognized earlier revisions by name. For example,
-`0009_knowledge_publication`, `0008_astrologer_reviews`, `0007_knowledge_embeddings`, `0006_knowledge_corpus`, and
+`0010_transit_alerts`, `0009_knowledge_publication`, `0008_astrologer_reviews`, `0007_knowledge_embeddings`, `0006_knowledge_corpus`, and
 `0005_resolved_bs_profiles` are recognized and return exit code `1`.
 
 To apply migrations, run the Alembic command above from `backend` without `--sql`, then rerun the checker. Revision `0003_enable_pgvector` creates the PostgreSQL extension `vector` if absent. Availability and permission to install are separate. Downgrade retains the extension because it may predate the migration or be shared.
@@ -304,9 +304,28 @@ Execute only when explicitly authorized. Keep all credentials in the current pri
 
 Revision `0010_transit_alerts` adds `alert_subscriptions`, `transit_events`, and `alert_notifications`. The migration round trip and exact privileges passed on disposable PostgreSQL 18 with pgvector and verified TLS. The native suite also checked lifecycle races and database-enforced duplicate detection.
 
+The operator verified hosted development migration `0010_transit_alerts`, including verified TLS, restricted grants and editorial isolation, preserved application counts and the published corpus of two sources, nine chunks and nine active display approvals, three empty alert tables, runtime readiness, and HTTP 200 health.
+
 For an operator-authorised hosted development rollout, confirm the direct migration target and revision `0009_knowledge_publication` before running `alembic upgrade 0010_transit_alerts` as `kundali_dev_migrator`. Apply the SQL file in one transaction as the table owner. It grants only the runtime role access to the new tables, including column-scoped updates for subscription preferences and notification read state. Run `scripts/check_db.py` with the restricted runtime role after applying the grants and before deploying the updated backend. [Transit alert grants](../../scripts/grant-transit-alerts.sql)
 
 An authorised downgrade to `0009_knowledge_publication` drops all subscriptions, event records and notifications. The earlier schema and its records survive the downgrade.
+
+## Transit scheduler rollout
+
+Disposable PostgreSQL 18 verification covered `0011_transit_scheduler` migration parity, its supported downgrade and station constraints, restricted checkpoint grants, cross-worker coordination, and withdrawal, deactivation and profile deletion during generation.
+
+1. For an authorised hosted rollout, stop the development backend and any transit worker. Confirm the existing direct development target and `0010_transit_alerts` with the approved migration role and TLS settings. Set the independently confirmed `KUNDALI_DB_MIGRATION_TARGET` and run `python -B -m alembic upgrade 0011_transit_scheduler` from the backend virtual environment.
+2. As the table owner, apply the committed grant file in one transaction. Verify a singleton checkpoint with `id = 1` and three `NULL` progress columns. Confirm runtime `SELECT` and column-scoped `UPDATE`, editorial isolation, and preservation of the alert records and publication counts. Run `scripts/check_db.py` using normal restricted runtime credentials before starting the updated backend. [Scheduler grants](../../scripts/grant-transit-scheduler.sql)
+3. With separate authorisation to activate the worker, use a dedicated PowerShell process and the usual runtime loader. Confirm the direct development endpoint, then run the commands below from the repository root. API startup leaves worker scheduling disabled. Stop the worker with Ctrl+C.
+
+   ```powershell
+   . .\scripts\load-dev-secrets.ps1
+   $env:TRANSIT_SCHEDULER_ENABLED = 'true'
+   Set-Location .\backend
+   .\.venv\Scripts\python.exe -B -m app.jobs.scheduler
+   ```
+
+`TRANSIT_SCHEDULER_INTERVAL_SECONDS` defaults to 300 and accepts 30 to 3600 seconds. `TRANSIT_SCHEDULER_CATCH_UP_HOURS` defaults to 48 and accepts 1 to 168 hours. The worker needs a direct PostgreSQL session for its advisory lock. A bounded catch-up can exclude older intervals after downtime. An already opened window stays pending until its pages complete. Report only the failing phase and sanitised diagnostics after a failed operation. An approved downgrade to `0010_transit_alerts` discards checkpoint progress and refuses to proceed while any station subscription or station event exists.
 
 ## Disposable integration tests
 

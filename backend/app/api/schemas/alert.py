@@ -16,8 +16,7 @@ from pydantic import (
 
 from app.api.schemas.transit import TransitSettings
 from app.calc.ephemeris import BodyEphemerisSource, CelestialBody
-from app.calc.transits import IngressDirection
-from app.db.models.alert import AlertEventType
+from app.calc.transits import IngressDirection, TransitEventType
 
 
 def _unique_bodies(value: list[CelestialBody]) -> list[CelestialBody]:
@@ -41,7 +40,7 @@ class AlertSubscriptionCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     bodies: AlertBodies
-    event_type: AlertEventType = "ingress"
+    event_type: TransitEventType = TransitEventType.INGRESS
     snapshot_id: UUID | None = None
     opt_in: Annotated[Literal[True], BeforeValidator(_explicit_opt_in)]
 
@@ -70,16 +69,16 @@ class AlertNotificationUpdate(BaseModel):
 class AlertSubscriptionResponse(BaseModel):
     id: UUID
     snapshot_id: UUID | None
-    event_type: AlertEventType
+    event_type: TransitEventType
     bodies: tuple[CelestialBody, ...]
     enabled: bool
     created_at: datetime
     effective_at: datetime
 
 
-class AlertIngressResponse(BaseModel):
+class AlertEventResponse(BaseModel):
     event_id: str
-    event_type: AlertEventType
+    event_type: TransitEventType
     body: CelestialBody
     at_utc: datetime
     from_sign_index: int
@@ -92,7 +91,7 @@ class AlertIngressResponse(BaseModel):
 class AlertNotificationResponse(BaseModel):
     id: UUID
     subscription_id: UUID
-    event: AlertIngressResponse
+    event: AlertEventResponse
     lagna_house: int | None
     moon_house: int | None
     created_at: datetime

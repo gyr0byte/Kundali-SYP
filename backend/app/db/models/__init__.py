@@ -1,6 +1,11 @@
 """SQLAlchemy ORM models."""
 
-from app.db.models.alert import AlertNotification, AlertSubscription, TransitEvent
+from app.db.models.alert import (
+    AlertNotification,
+    AlertSubscription,
+    TransitEvent,
+    TransitSchedulerProgress,
+)
 from app.db.models.astrologer_profile import AstrologerProfile, AstrologerStatus
 from app.db.models.audit_log import AuditLog
 from app.db.models.chart import ChartSnapshot
@@ -45,5 +50,6 @@ __all__ = [
     "ReviewSubmissionReason",
     "TimeCertainty",
     "TransitEvent",
+    "TransitSchedulerProgress",
     "User",
 ]

@@ -16,7 +16,6 @@ from app.calc.ephemeris import (
     EphemerisDateRangeError,
     EphemerisSource,
     NodeType,
-    PlanetPosition,
     calculate_body_position,
     calculate_positions,
 )
@@ -25,6 +24,7 @@ from app.calc.timeconv import utc_to_julian_day
 
 MAX_INGRESS_SPAN = timedelta(days=366)
 INGRESS_METHOD: Final = "ingress-v1"
+STATION_METHOD: Final = "station-v1"
 STATIONARY_SPEED = 1e-5  # degrees per day
 _EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 _TICK = timedelta(milliseconds=1)
@@ -40,6 +40,12 @@ class Motion(StrEnum):
 class IngressDirection(StrEnum):
     DIRECT = "direct"
     RETROGRADE = "retrograde"
+
+
+class TransitEventType(StrEnum):
+    INGRESS = "ingress"
+    STATION_RETRO = "station_retro"
+    STATION_DIRECT = "station_direct"
 
 
 @dataclass(frozen=True)
@@ -75,6 +81,28 @@ class IngressEvent:
     node_type: NodeType
     ephemeris_source: BodyEphemerisSource
 
+    @property
+    def event_type(self) -> TransitEventType:
+        return TransitEventType.INGRESS
+
+
+@dataclass(frozen=True)
+class StationEvent:
+    event_id: str
+    body: CelestialBody
+    at_utc: datetime
+    sign_index: int
+    direction: IngressDirection
+    ayanamsha: AyanamshaMode
+    node_type: NodeType
+    ephemeris_source: BodyEphemerisSource
+
+    @property
+    def event_type(self) -> TransitEventType:
+        if self.direction == IngressDirection.DIRECT:
+            return TransitEventType.STATION_DIRECT
+        return TransitEventType.STATION_RETRO
+
 
 @dataclass(frozen=True)
 class IngressSearch:
@@ -90,11 +118,26 @@ def ingress_event_id(
     direction: IngressDirection,
     at: datetime,
 ) -> str:
+    tick = _event_tick(at)
+    return f"{INGRESS_METHOD}:{body}:{ayanamsha}:{node_type}:{boundary}:{direction}:{tick}"
+
+
+def station_event_id(
+    body: CelestialBody,
+    ayanamsha: AyanamshaMode,
+    node_type: NodeType,
+    direction: IngressDirection,
+    at: datetime,
+) -> str:
+    return f"{STATION_METHOD}:{body}:{ayanamsha}:{node_type}:{direction}:{_event_tick(at)}"
+
+
+def _event_tick(at: datetime) -> int:
     elapsed = _as_utc(at) - _EPOCH
     tick, sub_tick = divmod(elapsed, _TICK)
     if sub_tick:
-        raise ValueError("Ingress time must fall on the calculation grid.")
-    return f"{INGRESS_METHOD}:{body}:{ayanamsha}:{node_type}:{boundary}:{direction}:{tick}"
+        raise ValueError("Transit event time must fall on the calculation grid.")
+    return tick
 
 
 def _as_utc(at: datetime) -> datetime:
@@ -149,6 +192,38 @@ class _Sample:
     tick: int
     longitude: float
     speed: float
+
+
+@dataclass
+class _Track:
+    body: CelestialBody
+    ayanamsha: AyanamshaMode
+    node_type: NodeType
+    source: BodyEphemerisSource | None = None
+
+    def sample(self, tick: int) -> _Sample:
+        try:
+            instant = _EPOCH + tick * _TICK
+        except OverflowError as exc:
+            raise EphemerisDateRangeError(
+                "Transit search extends beyond representable UTC."
+            ) from exc
+        position, source = calculate_body_position(
+            utc_to_julian_day(instant), self.body, self.ayanamsha, self.node_type
+        )
+        if self.source is not None and self.source != source:
+            raise CalculationError("Ephemeris source changed within the transit search.")
+        self.source = source
+        return _Sample(tick, position.longitude, position.speed)
+
+
+def _search_grid(start: datetime, end: datetime) -> tuple[int, int]:
+    if not timedelta(0) < end - start <= MAX_INGRESS_SPAN:
+        raise ValueError("Transit search must span more than zero and at most 366 days.")
+    step = _SCAN_STEP * _TICK
+    first = ((start - _EPOCH - datetime.resolution) // step) * _SCAN_STEP
+    last = ((end - _EPOCH) // step + 2) * _SCAN_STEP
+    return first, last
 
 
 def _bisect(
@@ -262,39 +337,16 @@ def search_ingresses(
     ayanamsha = AyanamshaMode(ayanamsha)
     node_type = NodeType(node_type)
     start, end = _as_utc(start), _as_utc(end)
-    if not timedelta(0) < end - start <= MAX_INGRESS_SPAN:
-        raise ValueError("Ingress search must span more than zero and at most 366 days.")
-
     # Use the same UTC scan cells even when a caller subdivides the search.
-    start_offset, end_offset = start - _EPOCH, end - _EPOCH
-    step = _SCAN_STEP * _TICK
-    first = ((start_offset - datetime.resolution) // step) * _SCAN_STEP
-    last = (end_offset // step + 2) * _SCAN_STEP
+    first, last = _search_grid(start, end)
 
     # Search the same native longitude for opposite node events. Adding 180°
     # before refinement can round Ketu onto a boundary one sample early.
     sampled_body = CelestialBody.RAHU if body == CelestialBody.KETU else body
-    source: BodyEphemerisSource | None = None
-
-    def sample(tick: int) -> _Sample:
-        nonlocal source
-        try:
-            instant = _EPOCH + tick * _TICK
-        except OverflowError as exc:
-            raise EphemerisDateRangeError(
-                "Ingress search extends beyond representable UTC."
-            ) from exc
-        position: PlanetPosition
-        position, reported_source = calculate_body_position(
-            utc_to_julian_day(instant), sampled_body, ayanamsha, node_type
-        )
-        if source is not None and source != reported_source:
-            raise CalculationError("Ephemeris source changed within the ingress search.")
-        source = reported_source
-        return _Sample(tick, position.longitude, position.speed)
+    track = _Track(sampled_body, ayanamsha, node_type)
 
     events: list[IngressEvent] = []
-    for root, boundary, sense in _find_crossings(sample, first, last):
+    for root, boundary, sense in _find_crossings(track.sample, first, last):
         at_utc = _EPOCH + root.tick * _TICK
         if start <= at_utc < end:
             if body == CelestialBody.KETU:
@@ -302,7 +354,7 @@ def search_ingresses(
             upper_sign = boundary // 30
             lower_sign = (upper_sign - 1) % 12
             direction = IngressDirection.DIRECT if sense > 0 else IngressDirection.RETROGRADE
-            assert source is not None  # Every crossing comes from sampled positions.
+            assert track.source is not None
             events.append(
                 IngressEvent(
                     event_id=ingress_event_id(
@@ -316,8 +368,59 @@ def search_ingresses(
                     direction=direction,
                     ayanamsha=ayanamsha,
                     node_type=node_type,
-                    ephemeris_source=source,
+                    ephemeris_source=track.source,
                 )
             )
-    assert source is not None  # Every successful search samples the padded grid.
-    return IngressSearch(events=tuple(events), ephemeris_source=source)
+    assert track.source is not None  # Every successful search samples the padded grid.
+    return IngressSearch(events=tuple(events), ephemeris_source=track.source)
+
+
+def find_stations(
+    body: CelestialBody,
+    start: datetime,
+    end: datetime,
+    *,
+    ayanamsha: AyanamshaMode = AyanamshaMode.LAHIRI,
+    node_type: NodeType = NodeType.MEAN,
+) -> tuple[StationEvent, ...]:
+    """Bracket actual speed sign reversals on the fixed UTC grid in [start, end)."""
+    body, ayanamsha, node_type = CelestialBody(body), AyanamshaMode(ayanamsha), NodeType(node_type)
+    start, end = _as_utc(start), _as_utc(end)
+    first, last = _search_grid(start, end)
+    # A grid point at exact zero needs a confirmed sign on each side. Use at most
+    # one intervening zero cell, with sufficient padding for either window edge.
+    first -= _SCAN_STEP
+    nodes = (CelestialBody.RAHU, CelestialBody.KETU)
+    if body in nodes and node_type == NodeType.MEAN:
+        return ()
+    track = _Track(CelestialBody.RAHU if body in nodes else body, ayanamsha, node_type)
+    left: _Sample | None = None
+    events: list[StationEvent] = []
+    for tick in range(first, last + 1, _SCAN_STEP):
+        right = track.sample(tick)
+        if right.speed == 0:
+            continue
+        previous, left = left, right
+        if previous is None or tick - previous.tick > 2 * _SCAN_STEP:
+            continue
+        if (previous.speed > 0) == (right.speed > 0):
+            continue
+        direction = IngressDirection.DIRECT if right.speed > 0 else IngressDirection.RETROGRADE
+        sense = 1 if right.speed > 0 else -1
+        root = _bisect(track.sample, previous, right, lambda x: sense * x.speed > 0)
+        instant = _EPOCH + root.tick * _TICK
+        if start <= instant < end:
+            assert track.source is not None
+            events.append(
+                StationEvent(
+                    station_event_id(body, ayanamsha, node_type, direction, instant),
+                    body,
+                    instant,
+                    (sign_of(root.longitude) + (6 if body == CelestialBody.KETU else 0)) % 12,
+                    direction,
+                    ayanamsha,
+                    node_type,
+                    track.source,
+                )
+            )
+    return tuple(events)

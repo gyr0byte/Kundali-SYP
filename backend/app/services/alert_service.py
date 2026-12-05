@@ -9,8 +9,8 @@ from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session
 
 from app.api.schemas.alert import (
+    AlertEventResponse,
     AlertInboxQuery,
-    AlertIngressResponse,
     AlertNotificationResponse,
     AlertPage,
     AlertPageQuery,
@@ -19,7 +19,13 @@ from app.api.schemas.alert import (
     AlertSubscriptionUpdate,
 )
 from app.api.schemas.transit import TransitHouseOverlay, TransitSettings
-from app.calc.transits import IngressDirection, IngressEvent, ingress_event_id
+from app.calc.transits import (
+    IngressDirection,
+    IngressEvent,
+    StationEvent,
+    ingress_event_id,
+    station_event_id,
+)
 from app.core.config import Settings
 from app.core.security import DecryptionError
 from app.db.models import (
@@ -36,7 +42,7 @@ from app.services.chart_service import get_chart_snapshot
 from app.services.transit_service import (
     NatalTransitReferences,
     TransitSettingsConflictError,
-    ingress_overlays,
+    event_overlays,
     natal_transit_references,
 )
 
@@ -134,6 +140,7 @@ def create_subscription(
         select(AlertSubscription.id).where(
             AlertSubscription.owner_id == owner_id,
             AlertSubscription.snapshot_id == request.snapshot_id,
+            AlertSubscription.event_type == request.event_type,
         )
     )
     if duplicate is not None:
@@ -248,7 +255,7 @@ def _notification_response(
     return AlertNotificationResponse(
         id=notification.id,
         subscription_id=notification.subscription_id,
-        event=AlertIngressResponse(
+        event=AlertEventResponse(
             event_id=event.id,
             event_type=event.event_type,
             body=event.body,
@@ -316,12 +323,53 @@ def _established_house(overlay: TransitHouseOverlay) -> int | None:
     return None
 
 
-def record_ingress_notification(
+def subscription_transit_settings(
+    db: Session,
+    owner_id: UUID,
+    subscription_id: UUID,
+    snapshot_id: UUID | None,
+    settings: Settings,
+) -> TransitSettings | None:
+    """Read planning conventions. Verify under the write locks before retiring evidence."""
+    if snapshot_id is None:
+        return TransitSettings()
+    try:
+        return _current_references(db, snapshot_id, owner_id, settings).settings
+    except AlertConflictError:
+        if not _lock_active_account(db, owner_id):
+            return None
+        try:
+            subscription = _owned_subscription(db, subscription_id, owner_id)
+        except AlertNotFoundError:
+            return None
+        if subscription.enabled and subscription.snapshot_id == snapshot_id:
+            refreshed = _references_or_disable(db, subscription, owner_id, snapshot_id, settings)
+            return refreshed.settings if refreshed is not None else None
+        return None
+
+
+def _references_or_disable(
+    db: Session,
+    subscription: AlertSubscription,
+    owner_id: UUID,
+    snapshot_id: UUID,
+    settings: Settings,
+) -> NatalTransitReferences | None:
+    try:
+        return _current_references(db, snapshot_id, owner_id, settings)
+    except AlertConflictError:
+        _clear_inbox(db, subscription.id)
+        subscription.enabled = False
+        _audit_subscription(db, subscription, "alert:evidence_unavailable")
+        return None
+
+
+def record_transit_notification(
     db: Session,
     *,
     owner_id: UUID,
     subscription_id: UUID,
-    event: IngressEvent,
+    event: IngressEvent | StationEvent,
     now: datetime,
     settings: Settings,
 ) -> UUID | None:
@@ -334,7 +382,7 @@ def record_ingress_notification(
         return None
     if (
         not subscription.enabled
-        or subscription.event_type != "ingress"
+        or subscription.event_type != event.event_type
         or not subscription.body_mask & BODY_BITS[event.body]
         or event.at_utc < _utc(subscription.effective_at)
     ):
@@ -346,44 +394,52 @@ def record_ingress_notification(
         if (event.ayanamsha, event.node_type) != (defaults.ayanamsha, defaults.node_type):
             return None
     else:
-        try:
-            references = _current_references(db, subscription.snapshot_id, owner_id, settings)
-        except AlertConflictError:
-            _clear_inbox(db, subscription.id)
-            subscription.enabled = False
-            _audit_subscription(db, subscription, "alert:evidence_unavailable")
+        references = _references_or_disable(
+            db, subscription, owner_id, subscription.snapshot_id, settings
+        )
+        if references is None:
             return None
         try:
-            lagna, moon = ingress_overlays(event, references)
+            lagna, moon = event_overlays(event, references)
         except TransitSettingsConflictError:
             return None
         lagna_house, moon_house = _established_house(lagna), _established_house(moon)
         if lagna_house is None and moon_house is None:
             return None
 
-    upper_sign = (
-        event.to_sign_index if event.direction == IngressDirection.DIRECT else event.from_sign_index
-    )
-    if event.boundary_longitude != upper_sign * 30 or event.event_id != ingress_event_id(
-        event.body,
-        event.ayanamsha,
-        event.node_type,
-        event.boundary_longitude,
-        event.direction,
-        event.at_utc,
-    ):
-        raise ValueError("Invalid ingress identity")
+    if isinstance(event, IngressEvent):
+        from_sign, to_sign = event.from_sign_index, event.to_sign_index
+        upper_sign = to_sign if event.direction == IngressDirection.DIRECT else from_sign
+        if event.boundary_longitude != upper_sign * 30 or event.event_id != ingress_event_id(
+            event.body,
+            event.ayanamsha,
+            event.node_type,
+            event.boundary_longitude,
+            event.direction,
+            event.at_utc,
+        ):
+            raise ValueError("Invalid ingress identity")
+    else:
+        from_sign = to_sign = event.sign_index
+        if event.event_id != station_event_id(
+            event.body,
+            event.ayanamsha,
+            event.node_type,
+            event.direction,
+            event.at_utc,
+        ):
+            raise ValueError("Invalid station identity")
 
     insert = pg_insert if db.get_bind().dialect.name == "postgresql" else sqlite_insert
     db.execute(
         insert(TransitEvent)
         .values(
             id=event.event_id,
-            event_type="ingress",
+            event_type=event.event_type,
             body=event.body,
             at_utc=_utc(event.at_utc),
-            from_sign_index=event.from_sign_index,
-            to_sign_index=event.to_sign_index,
+            from_sign_index=from_sign,
+            to_sign_index=to_sign,
             direction=event.direction,
             ayanamsha=event.ayanamsha,
             node_type=event.node_type,

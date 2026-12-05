@@ -1,7 +1,6 @@
 """Opted-in transit subscriptions, global crossings, and private inbox entries."""
 
 from datetime import datetime
-from typing import Literal
 from uuid import UUID, uuid4
 
 from sqlalchemy import (
@@ -19,10 +18,10 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.calc.ayanamsha import AyanamshaMode
 from app.calc.ephemeris import BodyEphemerisSource, CelestialBody, NodeType
-from app.calc.transits import IngressDirection
+from app.calc.transits import IngressDirection, TransitEventType
 from app.db.base import Base
 
-type AlertEventType = Literal["ingress"]
+ALERT_EVENT_TYPES = "event_type IN ('ingress', 'station_retro', 'station_direct')"
 
 # Persisted bit assignments. Keep these stable if the supported list expands.
 BODY_BITS = {
@@ -42,10 +41,11 @@ class AlertSubscription(Base):
     __tablename__ = "alert_subscriptions"
     __table_args__ = (
         CheckConstraint("body_mask BETWEEN 1 AND 511", name="ck_alert_subscription_bodies"),
-        CheckConstraint("event_type = 'ingress'", name="ck_alert_subscription_event_type"),
+        CheckConstraint(ALERT_EVENT_TYPES, name="ck_alert_subscription_event_type"),
         Index(
             "uq_alert_subscription_general",
             "owner_id",
+            "event_type",
             unique=True,
             postgresql_where=text("snapshot_id IS NULL"),
             sqlite_where=text("snapshot_id IS NULL"),
@@ -54,6 +54,7 @@ class AlertSubscription(Base):
             "uq_alert_subscription_snapshot",
             "owner_id",
             "snapshot_id",
+            "event_type",
             unique=True,
             postgresql_where=text("snapshot_id IS NOT NULL"),
             sqlite_where=text("snapshot_id IS NOT NULL"),
@@ -62,7 +63,6 @@ class AlertSubscription(Base):
         Index("ix_alert_subscription_owner", "owner_id", "id"),
         Index(
             "ix_alert_subscription_enabled",
-            "event_type",
             "id",
             postgresql_where=text("enabled"),
             sqlite_where=text("enabled"),
@@ -74,7 +74,7 @@ class AlertSubscription(Base):
     snapshot_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("chart_snapshots.id", ondelete="CASCADE")
     )
-    event_type: Mapped[AlertEventType] = mapped_column(String(16))
+    event_type: Mapped[TransitEventType] = mapped_column(String(16))
     body_mask: Mapped[int] = mapped_column(SmallInteger)
     enabled: Mapped[bool] = mapped_column(Boolean)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
@@ -84,7 +84,7 @@ class AlertSubscription(Base):
 class TransitEvent(Base):
     __tablename__ = "transit_events"
     __table_args__ = (
-        CheckConstraint("event_type = 'ingress'", name="ck_transit_event_type"),
+        CheckConstraint(ALERT_EVENT_TYPES, name="ck_transit_event_type"),
         CheckConstraint(
             "body IN ('sun','moon','mars','mercury','jupiter','venus','saturn','rahu','ketu')",
             name="ck_transit_event_body",
@@ -96,8 +96,12 @@ class TransitEvent(Base):
         ),
         CheckConstraint(
             "from_sign_index BETWEEN 0 AND 11 AND to_sign_index BETWEEN 0 AND 11 AND "
+            "((event_type = 'ingress' AND "
             "((direction = 'direct' AND to_sign_index = (from_sign_index + 1) % 12) OR "
-            "(direction = 'retrograde' AND from_sign_index = (to_sign_index + 1) % 12))",
+            "(direction = 'retrograde' AND from_sign_index = (to_sign_index + 1) % 12))) OR "
+            "(from_sign_index = to_sign_index AND "
+            "((event_type = 'station_direct' AND direction = 'direct') OR "
+            "(event_type = 'station_retro' AND direction = 'retrograde'))))",
             name="ck_transit_event_crossing",
         ),
         UniqueConstraint(
@@ -113,7 +117,7 @@ class TransitEvent(Base):
     )
 
     id: Mapped[str] = mapped_column(String(120), primary_key=True)
-    event_type: Mapped[AlertEventType] = mapped_column(String(16))
+    event_type: Mapped[TransitEventType] = mapped_column(String(16))
     body: Mapped[CelestialBody] = mapped_column(String(8))
     at_utc: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     from_sign_index: Mapped[int] = mapped_column(SmallInteger)
@@ -142,3 +146,20 @@ class AlertNotification(Base):
     moon_house: Mapped[int | None] = mapped_column(SmallInteger)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class TransitSchedulerProgress(Base):
+    __tablename__ = "transit_scheduler_progress"
+    __table_args__ = (
+        CheckConstraint("id = 1", name="ck_transit_scheduler_singleton"),
+        CheckConstraint(
+            "(window_end IS NULL AND after_subscription_id IS NULL) OR "
+            "(window_start IS NOT NULL AND window_end IS NOT NULL AND window_end > window_start)",
+            name="ck_transit_scheduler_window",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(SmallInteger, primary_key=True, autoincrement=False)
+    window_start: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    window_end: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    after_subscription_id: Mapped[UUID | None]

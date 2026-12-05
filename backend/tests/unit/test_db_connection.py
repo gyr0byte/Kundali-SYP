@@ -162,13 +162,14 @@ def test_checker_reports_known_statuses(checker: ModuleType) -> None:
 @pytest.mark.parametrize(
     ("revision", "review_tables_ok", "reported", "exit_code"),
     [
-        ("0010_transit_alerts", True, "0010_transit_alerts", 0),
+        ("0011_transit_scheduler", True, "0011_transit_scheduler", 0),
         (
-            "0010_transit_alerts",
+            "0011_transit_scheduler",
             False,
-            "0010_transit_alerts (incomplete tables)",
+            "0011_transit_scheduler (incomplete tables)",
             1,
         ),
+        ("0010_transit_alerts", None, "0010_transit_alerts", 1),
         ("0009_knowledge_publication", None, "0009_knowledge_publication", 1),
         ("0008_astrologer_reviews", None, "0008_astrologer_reviews", 1),
         ("0007_knowledge_embeddings", None, "0007_knowledge_embeddings", 1),

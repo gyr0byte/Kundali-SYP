@@ -19,9 +19,9 @@ from app.db.models import (
     ChartSnapshot,
     TransitEvent,
 )
-from app.services.alert_service import record_ingress_notification
+from app.services.alert_service import record_transit_notification
 from app.services.chart_service import get_chart_snapshot
-from app.services.transit_service import ingress_overlays, natal_transit_references
+from app.services.transit_service import event_overlays, natal_transit_references
 from tests.integration.test_charts_api import _auth_headers
 from tests.integration.test_transits_api import _assert_no_store, _snapshot
 
@@ -71,7 +71,7 @@ def _saved_snapshot(client, headers, **fields):
 
 
 def _record(db, owner_id, sub_id, event, clock, settings):
-    notification = record_ingress_notification(
+    notification = record_transit_notification(
         db,
         owner_id=owner_id,
         subscription_id=sub_id,
@@ -95,7 +95,7 @@ def test_consent_validation_and_owner_visibility(client, owner, user_factory):
         CONSENT | {"bodies": ["moon", "moon"]},
         CONSENT | {"bodies": []},
         CONSENT | {"bodies": ["private-submitted-value"]},
-        CONSENT | {"event_type": "station_direct"},
+        CONSENT | {"event_type": "station_unknown"},
         CONSENT | {"natal_facts": "private-submitted-value"},
     ):
         denied = client.post(ALERTS + "/subscribe", headers=headers, json=body)
@@ -221,7 +221,7 @@ def test_saved_reference_matching_uses_destination_and_preserves_uncertainty(
     refs = natal_transit_references(snapshot)
     at = test_clock.now() + timedelta(days=1)
     event = sample_ingress(at, ayanamsha=refs.settings.ayanamsha, node_type=refs.settings.node_type)
-    lagna, moon = ingress_overlays(event, refs)
+    lagna, moon = event_overlays(event, refs)
     assert lagna.status == expected_lagna
     assert len(moon.possibilities) == expected_moons
     assert [p.reference_sign_index for p in moon.possibilities] == list(refs.moon_signs)
