@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useDocumentLanguage } from "@/lib/i18n/useDocumentLanguage";
 import { useOptionalAuthSession } from "@/components/auth/AuthSessionProvider";
 import { calculateChart, getChartIssue, matchesChartProfile, type ChartIssue } from "@/lib/api/charts";
@@ -73,6 +73,9 @@ import { KundaliChartPlaceholder, KundaliSvgChart } from "./KundaliSvgChart";
 import { PlanetaryTable, PlanetaryTableSkeleton } from "./PlanetaryTable";
 import { GroundedChat, type ChatMessages } from "./GroundedChat";
 import { UserReviewsPanel, type UserReviewMessages } from "./UserReviewsPanel";
+import { TransitWorkspace } from "./TransitWorkspace";
+import { TransitInbox } from "./TransitAlerts";
+import { TransitHeading, transitMessages } from "./TransitCommon";
 import type { ReviewCommonMessages } from "../reviews/ReviewEvidenceView";
 import enDefault from "@/i18n/en.json";
 import neDefault from "@/i18n/ne.json";
@@ -330,6 +333,8 @@ export function UserChartWorkspace({
   const pathname = usePathname();
   const assistantPage = pathname === "/user/assistant";
   const reviewsPage = pathname === "/user/reviews";
+  const transitPage = pathname === "/user/transits";
+  const inboxPage = pathname === "/user/notifications";
   const session = useOptionalAuthSession();
   const hasExplicitTokenProp = getAccessToken !== undefined;
   const effectiveGetAccessToken = hasExplicitTokenProp
@@ -337,6 +342,10 @@ export function UserChartWorkspace({
     : session?.getAccessToken;
   const effectiveOnUnauthorizedRefresh =
     onUnauthorizedRefresh ?? (hasExplicitTokenProp ? undefined : session?.onUnauthorizedRefresh);
+  const transitConfig = useMemo(() => ({
+    getAccessToken: effectiveGetAccessToken, onUnauthorizedRefresh: effectiveOnUnauthorizedRefresh,
+    baseUrl: apiBaseUrl,
+  }), [effectiveGetAccessToken, effectiveOnUnauthorizedRefresh, apiBaseUrl]);
 
   const [locale, setLocale] = useState<Locale>("en");
   useDocumentLanguage(locale);
@@ -372,7 +381,7 @@ export function UserChartWorkspace({
   const [showDashaNotice, setShowDashaNotice] = useState(false);
   const [chartStyle, setChartStyle] = useState<ChartStyle>("north");
   const [workspacePage, setPage] = useState<WorkspacePage>("chart");
-  const page = assistantPage ? "assistant" : reviewsPage ? "reviews" : workspacePage;
+  const page = assistantPage ? "assistant" : reviewsPage ? "reviews" : transitPage ? "transits" : inboxPage ? "notifications" : workspacePage;
   const [navigationOpen, setNavigationOpen] = useState(false);
   const accountMenuRef = useRef<HTMLDetailsElement>(null);
   const logoutCancelRef = useRef<HTMLButtonElement>(null);
@@ -385,6 +394,7 @@ export function UserChartWorkspace({
 
   const t = messagesByLocale[locale];
   const chat = chatMessagesByLocale[locale];
+  const transit = transitMessages[locale];
   const reviewMessages = (reviewMessagesByLocale ?? {
     en: enDefault.userReviews,
     ne: neDefault.userReviews,
@@ -399,6 +409,8 @@ export function UserChartWorkspace({
     settings: { title: t.navPrivacy, description: t.preferencesIntro },
     assistant: { title: chat.title, description: chat.intro },
     reviews: { title: reviewMessages.title, description: reviewMessages.intro },
+    transits: { title: transit.title, description: transit.description },
+    notifications: { title: transit.inbox, description: transit.inboxIntro },
   };
   const isAuthenticated = authStatus === "authenticated";
   const displayedProfileState =
@@ -678,7 +690,7 @@ export function UserChartWorkspace({
     setNavigationOpen(false);
     setSettingsOpen(false);
     setConfirmDeleteId(null);
-    if (assistantPage || reviewsPage) router.push("/user");
+    if (assistantPage || reviewsPage || transitPage || inboxPage) router.push("/user");
     workspaceMainRef.current?.focus();
   }
 
@@ -1187,6 +1199,14 @@ export function UserChartWorkspace({
                   {pageLabels[section].title}
                 </button>
               ))}
+              {([{ href: "/user/transits", active: transitPage, label: transit.title },
+                { href: "/user/notifications", active: inboxPage, label: transit.inbox }] as const).map(item => (
+                <Link key={item.href} href={item.href} aria-current={item.active ? "page" : undefined}
+                  onClick={() => { setNavigationOpen(false); workspaceMainRef.current?.focus(); }}
+                  className={`flex min-h-11 items-center rounded border px-3 py-2 text-sm font-semibold ${item.active ? "border-[var(--kundali-border)] bg-white text-[var(--kundali-navy)]" : "border-transparent hover:bg-[var(--kundali-cream)]"}`}>
+                  {item.label}
+                </Link>
+              ))}
               <Link href="/user/assistant" aria-current={assistantPage ? "page" : undefined}
                 onClick={() => { setNavigationOpen(false); workspaceMainRef.current?.focus(); }}
                 className={`flex min-h-11 items-center rounded border px-3 py-2 text-sm font-semibold ${assistantPage ? "border-[var(--kundali-border)] bg-white text-[var(--kundali-navy)]" : "border-transparent hover:bg-[var(--kundali-cream)]"}`}>
@@ -1201,19 +1221,23 @@ export function UserChartWorkspace({
             <div className="mt-7 border-t border-[var(--kundali-border)] px-3 pt-5 text-sm text-[var(--kundali-muted)]">
               <p className="font-semibold text-[var(--kundali-navy)]">{t.plannedHeading}</p>
               <ul className="mt-2 space-y-2 leading-relaxed">
-                {[t.plannedTransits, t.plannedCompatibility].map((label) => <li key={label}>{label}</li>)}
+                <li>{t.plannedCompatibility}</li>
               </ul>
             </div>
           </div>
         </aside>
 
         <main ref={workspaceMainRef} id="workspace-main" tabIndex={-1} className="min-w-0 px-4 pt-6 pb-10 sm:px-6 sm:pt-8 xl:px-8">
-          <div className="mb-5 border-b border-[var(--kundali-border)] pb-4 sm:mb-6">
+          {transitPage || inboxPage ? (
+            <div className="mx-auto mb-5 max-w-[76rem]">
+              <TransitHeading title={pageLabels[page].title}>{pageLabels[page].description}</TransitHeading>
+            </div>
+          ) : <div className="mb-5 border-b border-[var(--kundali-border)] pb-4 sm:mb-6">
             <h1 className={`text-3xl leading-tight font-normal text-[var(--kundali-navy)] sm:text-[2.65rem] ${locale === "en" ? "font-serif tracking-tight" : "leading-[1.25]"}`}>
               {pageLabels[page].title}
             </h1>
             <p className="mt-1.5 text-sm leading-relaxed text-[var(--kundali-muted)]">{pageLabels[page].description}</p>
-          </div>
+          </div>}
           {sessionFeedback ? (
             <div
               role={sessionFeedback.tone === "crimson" ? "alert" : "status"}
@@ -1280,7 +1304,7 @@ export function UserChartWorkspace({
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <Link
-                  href={assistantPage ? "/login?redirect=/user/assistant" : reviewsPage ? "/login?redirect=/user/reviews" : "/login"}
+                  href={assistantPage || reviewsPage || transitPage || inboxPage ? `/login?redirect=${pathname}` : "/login"}
                   className="inline-flex min-h-[36px] items-center rounded bg-[var(--kundali-navy)] px-3 py-1.5 text-xs font-semibold text-[var(--kundali-cream)] hover:bg-[var(--kundali-navy-hover)]"
                 >
                   {t.signInNavButton}
@@ -1412,6 +1436,13 @@ export function UserChartWorkspace({
                 common={reviewCommon}
                 apiBaseUrl={apiBaseUrl}
               />
+            ) : null
+          ) : page === "transits" || page === "notifications" ? (
+            isAuthenticated && session?.user && !isSigningOut && !isSigningOutAll ? (
+              page === "transits" ? <TransitWorkspace key={`${session.user.id}:${snapshotId ?? ""}`} locale={locale} t={transit}
+                config={transitConfig} chart={result && snapshotId && chartProfile
+                  ? { id: snapshotId, label: chartProfile.label, certainty: result.time_certainty } : null} /> :
+                <TransitInbox key={session.user.id} config={transitConfig} locale={locale} t={transit} />
             ) : null
           ) : page === "profiles" ? (
             <div className="space-y-4">

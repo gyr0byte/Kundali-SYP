@@ -28,6 +28,7 @@ export class ApiClientError extends Error {
   readonly status: number | null;
   readonly validationMessages: readonly string[];
   readonly responseCode: string | null;
+  readonly retryAfterSeconds: number | null;
 
   constructor(params: {
     code: ApiErrorCode;
@@ -35,6 +36,7 @@ export class ApiClientError extends Error {
     message: string;
     validationMessages?: readonly string[];
     responseCode?: string;
+    retryAfterSeconds?: number;
   }) {
     super(params.message);
     this.name = "ApiClientError";
@@ -42,6 +44,7 @@ export class ApiClientError extends Error {
     this.status = params.status;
     this.validationMessages = params.validationMessages ?? [];
     this.responseCode = params.responseCode ?? null;
+    this.retryAfterSeconds = params.retryAfterSeconds ?? null;
   }
 }
 
@@ -191,8 +194,14 @@ async function sendAuthorizedFetch(
   return { response, parsedBody };
 }
 
-function buildApiErrorFromResponse(status: number, parsedBody: unknown): ApiClientError {
+function buildApiErrorFromResponse(response: Response, parsedBody: unknown): ApiClientError {
+  const { status } = response;
   const responseCode = extractResponseCode(parsedBody);
+  const retryHeader = response.headers?.get("Retry-After")?.trim();
+  const delay = retryHeader && /^\d+$/.test(retryHeader)
+    ? Number(retryHeader)
+    : retryHeader ? Math.ceil((Date.parse(retryHeader) - Date.now()) / 1000) : NaN;
+  const retryAfterSeconds = Number.isSafeInteger(delay) ? Math.max(0, delay) : undefined;
   if (status === 401) {
     return new ApiClientError({
       code: "UNAUTHORIZED",
@@ -230,12 +239,14 @@ function buildApiErrorFromResponse(status: number, parsedBody: unknown): ApiClie
       code: "BACKEND_UNAVAILABLE",
       status,
       message: "Backend service is temporarily unavailable.",
+      retryAfterSeconds,
     });
   }
   return new ApiClientError({
     code: "HTTP_ERROR",
     status,
     responseCode,
+    retryAfterSeconds,
     message: extractDetailMessage(parsedBody) ?? `Request failed with status ${status}.`,
   });
 }
@@ -286,7 +297,7 @@ export async function apiRequest<T>(
 
   signal?.throwIfAborted();
   if (!result.response.ok) {
-    throw buildApiErrorFromResponse(result.response.status, result.parsedBody);
+    throw buildApiErrorFromResponse(result.response, result.parsedBody);
   }
 
   options.onHeaders?.(result.response.headers);
