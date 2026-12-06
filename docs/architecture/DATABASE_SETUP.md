@@ -321,7 +321,7 @@ The operator verified hosted development migration `0011_transit_scheduler`, the
 
 ## Account erasure migration `0012_account_erasure`
 
-The operator confirmed that hosted development was upgraded to `0012_account_erasure`. Verification covered the migrator identity and TLS, reopening and validating the original baseline at `D:\DevCache\Kundali\17-2\0011-original.json`, the secure erasure trigger and effective privileges, unchanged application counts, the exact corpus digest and active approval binding, the unchanged scheduler checkpoint and backend health `ok`. The scheduler remains disabled. The baseline is an operator artifact outside Git. Live hosted export and account deletion are separate verification in 17.4.
+The operator confirmed that hosted development was upgraded to `0012_account_erasure`. Verification covered the migrator identity and TLS, reopening and validating the original baseline at `D:\DevCache\Kundali\17-2\0011-original.json`, the secure erasure trigger and effective privileges, unchanged application counts, the exact corpus digest and active approval binding, the unchanged scheduler checkpoint and backend health `ok`. The scheduler remains disabled. The baseline is an operator artifact outside Git. Commit 17.4 subsequently verified export and account erasure using three fresh synthetic accounts through the development application, independent runtime-role observations, and a separate original baseline. [Hosted privacy verification](privacy-live-verification-17.4.md)
 
 Use the following steps for a separately authorised future rollout to another target at `0011_transit_scheduler`.
 
