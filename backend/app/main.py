@@ -112,6 +112,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         path = request.url.path
         if (
             path.rstrip("/") in {CHAT_PATH, EXPORT_PATH}
+            or (request.method == "DELETE" and path.rstrip("/") == "/api/v1/me")
             or path == TRANSITS_PATH
             or path.startswith(TRANSITS_PATH + "/")
             or path == ALERTS_PATH

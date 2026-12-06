@@ -16,7 +16,7 @@ from app.db.connection import (  # noqa: E402
     postgres_url,
 )
 
-HEAD = "0011_transit_scheduler"
+HEAD = "0012_account_erasure"
 
 
 def inspect_database(engine: Engine) -> tuple[str, str]:
@@ -43,6 +43,7 @@ def inspect_database(engine: Engine) -> tuple[str, str]:
                 "0008_astrologer_reviews",
                 "0009_knowledge_publication",
                 "0010_transit_alerts",
+                "0011_transit_scheduler",
                 HEAD,
             }
             detected = revisions.all()
@@ -60,6 +61,15 @@ def inspect_database(engine: Engine) -> tuple[str, str]:
             )
         ):
             revision = f"{HEAD} (incomplete tables)"
+        if revision == HEAD and not connection.scalar(
+            text("""
+            SELECT EXISTS(SELECT FROM pg_catalog.pg_trigger
+                WHERE tgrelid = 'public.users'::regclass AND tgname = 'minimise_deleted_account'
+                  AND tgtype = 11 AND tgenabled IN ('O', 'A')
+                  AND tgfoid = to_regprocedure('public.minimise_deleted_account()'))
+        """)
+        ):
+            revision = f"{HEAD} (missing erasure trigger)"
 
         installed = connection.scalar(
             text("SELECT EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'vector')")

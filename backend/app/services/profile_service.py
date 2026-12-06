@@ -31,6 +31,7 @@ from app.core.security import (
 )
 from app.db.models import AlertSubscription, ChartSnapshot
 from app.db.models.profile import BirthProfile, InputCalendar, TimeCertainty
+from app.services.account_locks import lock_user
 from app.services.audit_service import log_profile_action
 from app.services.review_cleanup import purge_profile_review_evidence
 
@@ -41,6 +42,10 @@ class ProfileValidationError(ValueError):
 
 class ProfileStorageError(RuntimeError):
     """Raised when encrypted birth profile fields cannot be protected or decoded."""
+
+
+class ProfileOwnerUnavailable(RuntimeError):
+    """The account cannot create another profile."""
 
 
 @dataclass(frozen=True)
@@ -155,6 +160,9 @@ def create_profile(
 ) -> BirthProfileResponse:
     """Encrypt and persist a new birth profile owned by the caller."""
     validated = payload.validated()
+    account = lock_user(db, owner_id)
+    if account is None or not account.is_active or account.deleted_at is not None:
+        raise ProfileOwnerUnavailable
 
     now = clock.now()
     key = settings.ENCRYPTION_KEY

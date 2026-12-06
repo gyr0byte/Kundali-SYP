@@ -26,7 +26,9 @@ from app.core.dependencies import (
 )
 from app.core.permissions import Permission, require_permission
 from app.db.models import BirthProfile, User
+from app.services.account_locks import lock_user
 from app.services.profile_service import (
+    ProfileOwnerUnavailable,
     ProfileStorageError,
     ProfileValidationError,
     create_profile,
@@ -49,6 +51,9 @@ def _client_ip(request: Request) -> str | None:
 
 
 def _lock_owned_profile(db: Session, profile_id: uuid.UUID, owner_id: uuid.UUID) -> BirthProfile:
+    account = lock_user(db, owner_id)
+    if account is None or not account.is_active or account.deleted_at is not None:
+        raise HTTPException(401, "Account is unavailable", headers={"WWW-Authenticate": "Bearer"})
     profile = db.scalar(
         select(BirthProfile)
         .where(BirthProfile.id == profile_id, BirthProfile.owner_id == owner_id)
@@ -83,6 +88,10 @@ def create_birth_profile(
             settings=settings,
             ip=_client_ip(request),
         )
+    except ProfileOwnerUnavailable:
+        raise HTTPException(
+            401, "Account is unavailable", headers={"WWW-Authenticate": "Bearer"}
+        ) from None
     except ProfileStorageError:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,

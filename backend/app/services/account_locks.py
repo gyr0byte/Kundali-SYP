@@ -12,8 +12,8 @@ Monotonic lock hierarchy (acquire strictly from lower to higher level):
 - L7: ``ReviewItem`` (``FOR UPDATE``, ordered by ``id ASC``) -> ``ReviewDecision``
 - L8: ``AlertSubscription`` -> ``TransitEvent`` (upsert) -> ``AlertNotification``.
       Alert operations lock the owner and, when personalised, the parent profile first.
-      Profile changes already hold the profile lock and cascade to alert rows without
-      taking a user row lock. A worker must commit between alert candidates.
+      Profile HTTP writes lock the account before locking the profile and cascading
+      to alert rows. A worker must commit between alert candidates.
 The transit worker takes a session advisory lock (namespace, key 3) before
 starting a batch. API and profile operations never request that lock.
 """

@@ -67,7 +67,7 @@ Only run live commands when explicitly authorized. Verify branch and database in
 
 Exit codes are `0` for ready, `1` for reachable with incomplete schema or extension, `2` for invalid configuration, and `3` for connectivity or inspection failure. The checker needs no JWT or Fernet key.
 
-Readiness requires revision `0011_transit_scheduler`, installed pgvector, and the review, knowledge display approval, transit alert, and scheduler checkpoint tables.
+Readiness requires revision `0012_account_erasure`, installed pgvector, the review, knowledge display approval, transit alert and scheduler checkpoint tables, and the enabled account-erasure trigger.
 The checker reports recognized earlier revisions by name. For example,
 `0010_transit_alerts`, `0009_knowledge_publication`, `0008_astrologer_reviews`, `0007_knowledge_embeddings`, `0006_knowledge_corpus`, and
 `0005_resolved_bs_profiles` are recognized and return exit code `1`.
@@ -318,6 +318,17 @@ The operator verified hosted development migration `0011_transit_scheduler`, the
 
 1. For an authorised hosted rollout, stop the development backend and any transit worker. Confirm the existing direct development target and `0010_transit_alerts` with the approved migration role and TLS settings. Set the independently confirmed `KUNDALI_DB_MIGRATION_TARGET` and run `python -B -m alembic upgrade 0011_transit_scheduler` from the backend virtual environment.
 2. As the table owner, apply the committed grant file in one transaction. Verify a singleton checkpoint with `id = 1` and three `NULL` progress columns. Confirm runtime `SELECT` and column-scoped `UPDATE`, editorial isolation, and preservation of the alert records and publication counts. Run `scripts/check_db.py` using normal restricted runtime credentials before starting the updated backend. [Scheduler grants](../../scripts/grant-transit-scheduler.sql)
+
+## Account erasure migration `0012_account_erasure`
+
+Hosted development remains at `0011_transit_scheduler` pending separate operator authorization. Do not test account deletion on the hosted development target as part of this rollout.
+
+1. Stop the backend and confirm the scheduler is disabled. Independently confirm the direct development target, migration identity, verified TLS and exact existing revision `0011_transit_scheduler` using the existing migration preflight. Persist a private, readable, schema-validated pre-mutation baseline on D: with application counts, exact corpus digests and scheduler checkpoint state. Record the baseline location and verifier.
+2. Using `kundali_dev_migrator` and the existing migration-target restrictions, run `python -B -m alembic upgrade 0012_account_erasure` from the backend virtual environment. The revision adds a trigger and a table-owner function without modifying data. It grants no runtime or editorial table privileges.
+3. Apply [erasure grants and assertions](../../scripts/grant-account-erasure.sql) as the table and function owner with `psql -X --single-transaction -v ON_ERROR_STOP=1 -f scripts/grant-account-erasure.sql` from the repository root. Load the connection privately through the existing verified TLS mechanism. The file revokes direct execution and checks owner, search path, trigger enablement and effective role isolation. Stop on failure and report the sanitized phase. Do not automatically downgrade.
+4. With the same verifier, confirm unchanged application counts, corpus digests and checkpoint. Run `scripts/check_db.py` with the normal restricted runtime connection and verify head `0012_account_erasure`, the trigger and pgvector. Restart only the backend using runtime credentials.
+
+Downgrading to `0011_transit_scheduler` removes the erasure trigger and disables `DELETE /me`. Previously erased live rows, redacted notes and anonymized audit fields cannot be recovered by migration downgrade. See the [privacy architecture](privacy.md) for restore and residual attribution limitations.
 3. With separate authorisation to activate the worker, use a dedicated PowerShell process and the usual runtime loader. Confirm the direct development endpoint, then run the commands below from the repository root. API startup leaves worker scheduling disabled. Stop the worker with Ctrl+C.
 
    ```powershell
