@@ -487,7 +487,7 @@ async function fetchBackendJson(
   runtime: ResolvedBffRuntime,
   endpoint: string,
   init: {
-    method: "GET" | "POST";
+    method: "GET" | "POST" | "DELETE";
     body?: unknown;
     bearerToken?: string;
   }
@@ -893,6 +893,68 @@ export async function handleLogout(request: Request, config: BffConfig = {}): Pr
     },
     { status: 200, setCookieHeader: clearCookieHeader }
   );
+}
+
+export const ERASURE_RECEIPT_COOKIE = "kundali_erasure_receipt";
+
+export async function handleAccountErasure(request: Request, config: BffConfig = {}): Promise<Response> {
+  const prelude = handleSetupOrSecurityPrelude(request, config, { requireJsonContentType: true });
+  if (prelude.errorResponse) return prelude.errorResponse;
+  const { runtime } = prelude;
+  const bearerToken = /^Bearer\s+(\S+)$/i.exec(request.headers.get("authorization")?.trim() ?? "")?.[1];
+  if (!bearerToken) return errorJsonResponse({ status: 401, code: "AUTH_REQUIRED", message: "Sign in first." });
+
+  const invalid = () => errorJsonResponse({ status: 422, code: "INVALID_CONFIRMATION", message: "Provide a password and explicit confirmation." });
+  const reader = request.body?.getReader();
+  if (!reader) return invalid();
+  const bytes = new Uint8Array(2048);
+  let length = 0;
+  let password: string;
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      if (length + value.byteLength > bytes.byteLength) {
+        await reader.cancel().catch(() => {});
+        return errorJsonResponse({ status: 413, code: "INVALID_CONFIRMATION", message: "Request is too large." });
+      }
+      bytes.set(value, length);
+      length += value.byteLength;
+    }
+    const payload = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes.subarray(0, length)));
+    if (typeof payload?.password !== "string" || !payload.password || [...payload.password].length > 128 ||
+        payload.confirm !== true || Object.keys(payload).length !== 2) return invalid();
+    password = payload.password;
+  } catch {
+    return invalid();
+  } finally {
+    bytes.fill(0);
+    reader.releaseLock();
+  }
+
+  const upstream = await fetchBackendJson(runtime, "/me", { method: "DELETE", bearerToken, body: { password, confirm: true } });
+  if (upstream?.response.status === 204) {
+    const headers = new Headers({ "Cache-Control": "no-store, private", Pragma: "no-cache", Vary: "Cookie" });
+    headers.append("Set-Cookie", buildClearRefreshCookieHeader({ isProduction: runtime.isProduction }));
+    headers.append("Set-Cookie", `${ERASURE_RECEIPT_COOKIE}=1; Path=/account-deleted; Max-Age=60; HttpOnly; SameSite=Lax${runtime.isProduction ? "; Secure" : ""}`);
+    return new Response(null, { status: 204, headers });
+  }
+
+  const status = upstream?.response.status;
+  const detail = sanitizeBackendDetailString(upstream?.body, "");
+  if (status === 401 || status === 403) {
+    const code = detail === "Account or password could not be verified" ? "VERIFICATION_FAILED" : "AUTH_REQUIRED";
+    return errorJsonResponse({ status, code, message: "Account verification failed." });
+  }
+  if (status === 409 && detail === "Cannot delete the last active administrator") {
+    return errorJsonResponse({ status, code: "LAST_ADMIN", message: "The last active administrator cannot be deleted." });
+  }
+  if (status === 413 || status === 422) return invalid();
+  const retryAfter = upstream?.response.headers.get("Retry-After");
+  if (status === 429 || (status === 503 && ["Account deletion is busy", "Account deletion is unavailable"].includes(detail))) {
+    return errorJsonResponse({ status, code: status === 429 ? "RATE_LIMITED" : "ERASURE_UNAVAILABLE", message: "Try again later.", retryAfter });
+  }
+  return errorJsonResponse({ status: 502, code: "ERASURE_UNCONFIRMED", message: "The deletion outcome could not be confirmed." });
 }
 
 export async function handleLogoutAll(request: Request, config: BffConfig = {}): Promise<Response> {

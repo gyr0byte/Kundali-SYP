@@ -321,7 +321,9 @@ The operator verified hosted development migration `0011_transit_scheduler`, the
 
 ## Account erasure migration `0012_account_erasure`
 
-Hosted development remains at `0011_transit_scheduler` pending separate operator authorization. Do not test account deletion on the hosted development target as part of this rollout.
+The operator confirmed that hosted development was upgraded to `0012_account_erasure`. Verification covered the migrator identity and TLS, reopening and validating the original baseline at `D:\DevCache\Kundali\17-2\0011-original.json`, the secure erasure trigger and effective privileges, unchanged application counts, the exact corpus digest and active approval binding, the unchanged scheduler checkpoint and backend health `ok`. The scheduler remains disabled. The baseline is an operator artifact outside Git. Live hosted export and account deletion are separate verification in 17.4.
+
+Use the following steps for a separately authorised future rollout to another target at `0011_transit_scheduler`.
 
 1. Stop the backend and confirm the scheduler is disabled. Independently confirm the direct development target, migration identity, verified TLS and exact existing revision `0011_transit_scheduler` using the existing migration preflight. Persist a private, readable, schema-validated pre-mutation baseline on D: with application counts, exact corpus digests and scheduler checkpoint state. Record the baseline location and verifier.
 2. Using `kundali_dev_migrator` and the existing migration-target restrictions, run `python -B -m alembic upgrade 0012_account_erasure` from the backend virtual environment. The revision adds a trigger and a table-owner function without modifying data. It grants no runtime or editorial table privileges.

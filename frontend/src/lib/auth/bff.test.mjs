@@ -74,6 +74,7 @@ const {
   buildClearRefreshCookieHeader,
   buildSetRefreshCookieHeader,
   extractAccessTokenExpiresAtMs,
+  handleAccountErasure,
   handleLogin,
   handleLogout,
   handleLogoutAll,
@@ -126,6 +127,75 @@ function assertNoStoreHeaders(res) {
   assert.equal(res.headers.get("vary"), "Cookie");
   assert.equal(res.headers.get("access-control-allow-origin"), null);
 }
+
+describe("account erasure BFF", () => {
+  const request = (options = {}) => makeBffRequest("http://localhost:3000/api/auth/account", {
+    method: "DELETE",
+    headers: { authorization: "Bearer fixture-token" },
+    body: JSON.stringify({ password: "fixture-password", confirm: true }),
+    ...options,
+  });
+  const config = fetchImpl => ({ isProduction: false, frontendOrigin: "http://localhost:3000", fetchImpl });
+
+  it("rejects forged origin, missing CSRF, missing bearer, false confirmation and oversized input before forwarding", async () => {
+    const cases = [
+      [request({ origin: "http://untrusted.test" }), 403], [request({ includeCsrf: false }), 403],
+      [request({ headers: {} }), 401], [request({ body: '{"password":"fixture-password","confirm":false}' }), 422],
+      [request({ body: " ".repeat(2049) }), 413],
+    ];
+    for (const [input, status] of cases) {
+      let sent = false;
+      const response = await handleAccountErasure(input, config(() => { sent = true; }));
+      assert.equal(sent, false);
+      assert.equal(response.status, status);
+      assertNoStoreHeaders(response);
+      assert.equal(response.headers.has("Set-Cookie"), false);
+    }
+  });
+
+  it("forwards one authorised request and expires the session cookie only after an upstream 204", async () => {
+    let calls = 0;
+    const response = await handleAccountErasure(request(), config(async (url, init) => {
+      calls += 1;
+      assert.match(url, /\/api\/v1\/me$/);
+      assert.equal(init.method, "DELETE");
+      assert.equal(init.redirect, "error");
+      assert.equal(init.cache, "no-store");
+      assert.equal(init.headers.Authorization, "Bearer fixture-token");
+      assert.deepEqual(JSON.parse(init.body), { password: "fixture-password", confirm: true });
+      return new Response(null, { status: 204 });
+    }));
+    assert.equal(calls, 1);
+    assert.equal(response.status, 204);
+    assertNoStoreHeaders(response);
+    const [refresh, receipt] = response.headers.getSetCookie();
+    assert.match(refresh, /^kundali_refresh_token=; Path=\/api\/auth; Max-Age=0;/);
+    assert.match(receipt, /^kundali_erasure_receipt=1; Path=\/account-deleted; Max-Age=60; HttpOnly;/);
+  });
+
+  it("sanitises upstream failures and uncertain outcomes without clearing the session or retrying", async () => {
+    let calls = 0;
+    for (const [upstream, status, code] of [
+      [Response.json({ detail: "Account or password could not be verified" }, { status: 401 }), 401, "VERIFICATION_FAILED"],
+      [Response.json({ detail: "private fixture detail" }, { status: 429, headers: { "Retry-After": "5" } }), 429, "RATE_LIMITED"],
+      [Response.json({ detail: "private fixture detail" }, { status: 503 }), 502, "ERASURE_UNCONFIRMED"],
+      [null, 502, "ERASURE_UNCONFIRMED"],
+    ]) {
+      const response = await handleAccountErasure(request(), config(async () => {
+        calls += 1;
+        if (!upstream) throw new Error("Fixture disconnected");
+        return upstream;
+      }));
+      assert.equal(response.status, status);
+      assert.equal(response.headers.has("Set-Cookie"), false);
+      assert.equal(response.headers.get("Retry-After"), status === 429 ? "5" : null);
+      const body = await response.json();
+      assert.equal(body.error.code, code);
+      assert.doesNotMatch(JSON.stringify(body), /private fixture detail|fixture-password/);
+    }
+    assert.equal(calls, 4);
+  });
+});
 
 const SAMPLE_USER = {
   id: "11111111-1111-1111-1111-111111111111",

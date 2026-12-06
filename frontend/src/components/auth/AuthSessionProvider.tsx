@@ -28,6 +28,7 @@ export interface AuthSessionContextValue extends AuthSessionSnapshot {
   login: (email: string, password: string) => Promise<AuthMutationResult>;
   logout: () => Promise<LogoutResult>;
   logoutAll: () => Promise<LogoutAllResult>;
+  deleteAccount: (accountId: string, password: string) => Promise<AuthMutationResult>;
 }
 
 const SERVER_SNAPSHOT: AuthSessionSnapshot = {
@@ -36,6 +37,7 @@ const SERVER_SNAPSHOT: AuthSessionSnapshot = {
   isAuthenticated: false,
   error: null,
   hasRecoverableSession: false,
+  erasureRevision: 0,
 };
 
 let browserSharedManager: AuthSessionManager | null = null;
@@ -77,6 +79,11 @@ export function AuthSessionProvider({ children, manager }: AuthSessionProviderPr
 
   useEffect(() => {
     void activeManager.bootstrap();
+    const recheckRestoredDocument = (event: PageTransitionEvent) => {
+      if (event.persisted) window.location.reload();
+    };
+    window.addEventListener("pageshow", recheckRestoredDocument);
+    return () => window.removeEventListener("pageshow", recheckRestoredDocument);
   }, [activeManager]);
 
   const contextValue = useMemo<AuthSessionContextValue>(
@@ -91,13 +98,14 @@ export function AuthSessionProvider({ children, manager }: AuthSessionProviderPr
       login: (email, password) => activeManager.login(email, password),
       logout: () => activeManager.logout(),
       logoutAll: () => activeManager.logoutAll(),
+      deleteAccount: (accountId, password) => activeManager.deleteAccount(accountId, password),
     }),
     [activeManager, snapshot]
   );
 
   return (
     <AuthSessionContext.Provider value={contextValue}>
-      {children}
+      <React.Fragment key={snapshot.erasureRevision}>{children}</React.Fragment>
     </AuthSessionContext.Provider>
   );
 }

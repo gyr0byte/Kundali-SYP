@@ -34,6 +34,7 @@ export function formatReviewTimestamp(
   value: string | null,
   locale: Locale,
   fallback: string,
+  showSeconds = false,
 ): string {
   if (!value) return fallback;
   const ms = Date.parse(value);
@@ -41,7 +42,7 @@ export function formatReviewTimestamp(
   if (locale === "en") {
     return new Intl.DateTimeFormat("en", {
       dateStyle: "medium",
-      timeStyle: "short",
+      timeStyle: showSeconds ? "medium" : "short",
     }).format(ms);
   }
   const date = new Date(ms);
@@ -50,5 +51,6 @@ export function formatReviewTimestamp(
   const day = toDevanagariDigits(String(date.getDate()));
   const hours = toDevanagariDigits(String(date.getHours()).padStart(2, "0"));
   const minutes = toDevanagariDigits(String(date.getMinutes()).padStart(2, "0"));
-  return `${year} ${month} ${day}, ${hours}:${minutes}`;
+  const seconds = showSeconds ? `:${toDevanagariDigits(String(date.getSeconds()).padStart(2, "0"))}` : "";
+  return `${year} ${month} ${day}, ${hours}:${minutes}${seconds}`;
 }

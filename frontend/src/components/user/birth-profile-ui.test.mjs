@@ -65,6 +65,9 @@ registerHooks({
           "import React from 'react'; export default function Link({href, children, ...rest}){ return React.createElement('a', {href: typeof href === 'string' ? href : String(href), ...rest}, children); }",
       };
     }
+    if (url.startsWith("file:") && url.endsWith(".json")) {
+      return nextLoad(url, { ...context, importAttributes: { ...context.importAttributes, type: "json" } });
+    }
     if (url.startsWith("file:") && (url.endsWith(".tsx") || url.endsWith(".ts"))) {
       const source = readFileSync(fileURLToPath(url), "utf8");
       const transpiled = ts.transpileModule(source, {

@@ -150,7 +150,8 @@ async function sendAuthorizedFetch(
   serializedBody: string | undefined,
   token: string,
   fetchFn: typeof fetch,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  responseMode: "json" | "raw" = "json"
 ): Promise<{ response: Response; parsedBody: unknown }> {
   const headers: Record<string, string> = {
     Accept: "application/json",
@@ -168,6 +169,7 @@ async function sendAuthorizedFetch(
       body: serializedBody,
       credentials: "omit",
       cache: "no-store",
+      redirect: responseMode === "raw" ? "error" : undefined,
       signal,
     });
   } catch {
@@ -180,7 +182,7 @@ async function sendAuthorizedFetch(
   }
 
   let parsedBody: unknown = null;
-  if (response.status !== 204) {
+  if (response.status !== 204 && !(responseMode === "raw" && response.ok)) {
     const contentType = response.headers?.get("content-type") ?? "";
     if (contentType.includes("application/json")) {
       try {
@@ -259,6 +261,7 @@ export async function apiRequest<T>(
     config?: ApiClientConfig;
     signal?: AbortSignal;
     onHeaders?: (headers: Headers) => void;
+    readSuccess?: (response: Response) => Promise<T>;
   } = {}
 ): Promise<T> {
   const { method = "GET", body, config = {}, signal } = options;
@@ -279,7 +282,8 @@ export async function apiRequest<T>(
   const url = `${resolveApiBaseUrl(config.baseUrl)}${normalizedPath}`;
   const serializedBody = body !== undefined ? JSON.stringify(body) : undefined;
 
-  let result = await sendAuthorizedFetch(url, method, serializedBody, token, fetchFn, signal);
+  const responseMode = options.readSuccess ? "raw" : "json";
+  let result = await sendAuthorizedFetch(url, method, serializedBody, token, fetchFn, signal, responseMode);
   signal?.throwIfAborted();
   if (result.response.status === 401 && config.onUnauthorizedRefresh) {
     let refreshedRaw: string | null = null;
@@ -291,7 +295,7 @@ export async function apiRequest<T>(
     signal?.throwIfAborted();
     const refreshedToken = typeof refreshedRaw === "string" ? refreshedRaw.trim() : "";
     if (refreshedToken) {
-      result = await sendAuthorizedFetch(url, method, serializedBody, refreshedToken, fetchFn, signal);
+      result = await sendAuthorizedFetch(url, method, serializedBody, refreshedToken, fetchFn, signal, responseMode);
     }
   }
 
@@ -301,5 +305,6 @@ export async function apiRequest<T>(
   }
 
   options.onHeaders?.(result.response.headers);
+  if (options.readSuccess) return options.readSuccess(result.response);
   return result.parsedBody as T;
 }

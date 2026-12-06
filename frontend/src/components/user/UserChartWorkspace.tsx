@@ -1162,6 +1162,8 @@ export function UserChartWorkspace({
                       <p className="text-[var(--kundali-muted)]">{t.signedInRolePrefix} {session.user.role}</p>
                     </div>
                   ) : null}
+                  <Link href={`/privacy?lang=${locale}`} onClick={() => { if (accountMenuRef.current) accountMenuRef.current.open = false; }}
+                    className="flex min-h-11 items-center rounded px-2 text-sm font-semibold hover:bg-[var(--kundali-strip)]">{t.privacyHeading}</Link>
                   <button type="button" disabled={isSigningOut || isSigningOutAll}
                     onClick={() => void handleSignOut()}
                     className="min-h-11 w-full rounded px-2 text-start text-sm font-semibold hover:bg-[var(--kundali-strip)] disabled:opacity-60">
@@ -1586,6 +1588,7 @@ export function UserChartWorkspace({
               <section className="rounded border border-[var(--kundali-border)] bg-white p-4 sm:p-5">
                 <h2 className="mb-2 text-lg font-semibold text-[var(--kundali-navy)]">{t.privacyHeading}</h2>
                 <p className="text-sm leading-relaxed text-[var(--kundali-muted)]">{t.privacyBody}</p>
+                <Link href={`/privacy?lang=${locale}`} className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-[var(--kundali-navy)] underline underline-offset-4">{t.privacyHeading}</Link>
               </section>
             </div>
           ) : activeProfile ? (

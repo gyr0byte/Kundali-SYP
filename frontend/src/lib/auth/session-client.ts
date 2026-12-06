@@ -34,6 +34,7 @@ export interface AuthSessionSnapshot {
   isAuthenticated: boolean;
   error: AuthSessionError | null;
   hasRecoverableSession: boolean;
+  erasureRevision: number;
 }
 
 export interface AuthMutationResult {
@@ -104,6 +105,7 @@ export interface AuthSessionManager {
   login(email: string, password: string): Promise<AuthMutationResult>;
   logout(): Promise<LogoutResult>;
   logoutAll(): Promise<LogoutAllResult>;
+  deleteAccount(accountId: string, password: string): Promise<AuthMutationResult>;
   dispose(): void;
 }
 
@@ -118,6 +120,12 @@ interface ValidatedSessionBroadcast {
 interface ValidatedLogoutBroadcast {
   type: "LOGOUT";
   senderId: string;
+}
+
+interface ValidatedErasureBroadcast {
+  type: "ACCOUNT_ERASED";
+  senderId: string;
+  accountId: string;
 }
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
@@ -260,7 +268,7 @@ function extractRetryAfter(
 function parseSessionBroadcast(
   raw: unknown,
   currentNowMs: number
-): ValidatedSessionBroadcast | ValidatedLogoutBroadcast | null {
+): ValidatedSessionBroadcast | ValidatedLogoutBroadcast | ValidatedErasureBroadcast | null {
   if (!isPlainRecord(raw) || containsForbiddenTokenKey(raw)) {
     return null;
   }
@@ -271,6 +279,9 @@ function parseSessionBroadcast(
 
   if (raw.type === "LOGOUT") {
     return { type: "LOGOUT", senderId };
+  }
+  if (raw.type === "ACCOUNT_ERASED" && typeof raw.accountId === "string" && raw.accountId) {
+    return { type: "ACCOUNT_ERASED", senderId, accountId: raw.accountId };
   }
 
   if (raw.type === "SESSION_UPDATED") {
@@ -373,6 +384,8 @@ export function createAuthSessionManager(
   let inTabQueueTail: Promise<void> = Promise.resolve();
   let sessionEpoch = 0;
   let pendingLogoutCount = 0;
+  let erasureRevision = 0;
+  const erasedAccounts = new Set<string>();
 
   const listeners = new Set<(snapshot: AuthSessionSnapshot) => void>();
   let snapshotCache: AuthSessionSnapshot = {
@@ -381,6 +394,7 @@ export function createAuthSessionManager(
     isAuthenticated: false,
     error,
     hasRecoverableSession,
+    erasureRevision,
   };
 
   function getFetchFn(): typeof fetch | null {
@@ -407,6 +421,7 @@ export function createAuthSessionManager(
       isAuthenticated: status === "authenticated" && accessToken !== null && user !== null,
       error,
       hasRecoverableSession,
+      erasureRevision,
     };
     return snapshotCache;
   }
@@ -463,6 +478,16 @@ export function createAuthSessionManager(
     }
   }
 
+  function forgetErasedAccount(accountId: string): void {
+    if (erasedAccounts.has(accountId)) return;
+    erasedAccounts.add(accountId);
+    if (user && user.id !== accountId) return;
+    sessionEpoch += 1;
+    erasureRevision += 1;
+    clearMemorySession("unauthenticated", null);
+    emit();
+  }
+
   const handleChannelMessage = (event: { data: unknown }): void => {
     const parsed = parseSessionBroadcast(event?.data, now());
     if (!parsed || parsed.senderId === getInstanceId()) {
@@ -474,7 +499,11 @@ export function createAuthSessionManager(
       emit();
       return;
     }
-    if (pendingLogoutCount > 0) {
+    if (parsed.type === "ACCOUNT_ERASED") {
+      forgetErasedAccount(parsed.accountId);
+      return;
+    }
+    if (pendingLogoutCount > 0 || erasedAccounts.has(parsed.user.id)) {
       return;
     }
     installAuthenticatedSession(parsed.accessToken, parsed.user, parsed.expiresAtMs);
@@ -538,7 +567,7 @@ export function createAuthSessionManager(
 
   async function callBff(
     endpoint: string,
-    init: { method: "POST"; body?: unknown; bearerToken?: string }
+    init: { method: "POST" | "DELETE"; body?: unknown; bearerToken?: string }
   ): Promise<{ response: Response; body: Record<string, unknown> | null } | null> {
     const fetchFn = getFetchFn();
     if (!fetchFn) {
@@ -562,6 +591,8 @@ export function createAuthSessionManager(
         headers,
         body: serializedBody,
         credentials: "same-origin",
+        redirect: "error",
+        cache: "no-store",
       });
       const body = await safeParseJson(response);
       return { response, body };
@@ -687,6 +718,7 @@ export function createAuthSessionManager(
     if (response.ok && body?.authenticated === true) {
       const nextToken = typeof body.access_token === "string" ? body.access_token.trim() : "";
       const nextUser = parseValidAuthSessionUser(body.user);
+      if (nextUser && erasedAccounts.has(nextUser.id)) return null;
       if (nextToken && nextUser) {
         const rawExp =
           typeof body.expires_at_ms === "number"
@@ -797,6 +829,7 @@ export function createAuthSessionManager(
   }
 
   async function refreshOnUnauthorized(failedToken?: string): Promise<string | null> {
+    if (status === "unauthenticated" && !hasRecoverableSession) return null;
     const trimmedFailed = typeof failedToken === "string" ? failedToken.trim() : "";
     if (
       trimmedFailed &&
@@ -894,6 +927,9 @@ export function createAuthSessionManager(
       if (response.ok && body?.authenticated === true) {
         const nextToken = typeof body.access_token === "string" ? body.access_token.trim() : "";
         const nextUser = parseValidAuthSessionUser(body.user);
+        if (nextUser && erasedAccounts.has(nextUser.id)) {
+          return { ok: false, status: 401, code: "AUTH_REQUIRED", sessionEstablished: false };
+        }
         if (nextToken && nextUser) {
           const rawExp =
             typeof body.expires_at_ms === "number"
@@ -955,6 +991,35 @@ export function createAuthSessionManager(
         sessionEstablished: false,
         retryAfter,
         retryAfterSeconds,
+      };
+    });
+  }
+
+  async function deleteAccount(accountId: string, password: string): Promise<AuthMutationResult> {
+    const requestEpoch = sessionEpoch;
+    const token = await getAccessToken();
+    return runWithSessionOperationLock(async () => {
+      if (!token || !accessToken || user?.id !== accountId || pendingLogoutCount || requestEpoch !== sessionEpoch) {
+        return { ok: false, status: 401, code: "AUTH_REQUIRED" };
+      }
+      // Refresh, login and cookie mutations use the same lock. Send this mutation once.
+      const upstream = await callBff("/account", { method: "DELETE", body: { password, confirm: true }, bearerToken: accessToken });
+      if (upstream?.response.status === 204) {
+        forgetErasedAccount(accountId);
+        try {
+          channel?.postMessage({ type: "ACCOUNT_ERASED", senderId: getInstanceId(), accountId });
+        } catch {
+          // The committed erasure also invalidates server-side sessions in other tabs.
+        }
+        return { ok: true, status: 204 };
+      }
+      if (!upstream) return { ok: false, status: null, code: "ERASURE_UNCONFIRMED" };
+      const { response, body } = upstream;
+      return {
+        ok: false,
+        status: response.status,
+        code: readStringField(isPlainRecord(body?.error) ? body.error : null, "code", "ERASURE_UNCONFIRMED"),
+        ...extractRetryAfter(response, now()),
       };
     });
   }
@@ -1181,6 +1246,7 @@ export function createAuthSessionManager(
     login,
     logout,
     logoutAll,
+    deleteAccount,
     dispose() {
       listeners.clear();
       if (channel) {

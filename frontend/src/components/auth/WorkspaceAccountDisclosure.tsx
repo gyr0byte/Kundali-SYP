@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { useEffect, useRef, useState } from "react";
 import { useAuthSession } from "./AuthSessionProvider";
 import commonEn from "@/i18n/en.json";
@@ -73,6 +75,7 @@ export function WorkspaceAccountDisclosure({ locale, label, onFeedback }: {
           </div>
         ) : (
           <div className="grid">
+            <Link href={`/privacy?lang=${locale}`} onClick={close} className="flex min-h-11 items-center rounded px-2 text-sm hover:bg-[var(--kundali-strip)]">{labels.privacyHeading}</Link>
             <button type="button" disabled={busy} onClick={() => void logout(false)} className="min-h-11 rounded px-2 text-start text-sm hover:bg-[var(--kundali-strip)]">{busy ? labels.signingOutButton : labels.signOutButton}</button>
             <button type="button" disabled={busy} onClick={() => setConfirm(true)} className="min-h-11 rounded px-2 text-start text-sm text-[var(--kundali-crimson)] hover:bg-[var(--kundali-crimson-bg)]">{labels.signOutAllButton}</button>
           </div>
