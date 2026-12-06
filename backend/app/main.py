@@ -21,6 +21,8 @@ from app.api.v1.birthplaces import router as birthplaces_router
 from app.api.v1.charts import router as charts_router
 from app.api.v1.chat import CHAT_PATH
 from app.api.v1.chat import router as chat_router
+from app.api.v1.privacy import EXPORT_PATH
+from app.api.v1.privacy import router as privacy_router
 from app.api.v1.profiles import router as profiles_router
 from app.api.v1.reviews import router as reviews_router
 from app.api.v1.transits import TRANSITS_PATH
@@ -93,6 +95,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api_v1.include_router(alerts_router)
     api_v1.include_router(astrologer_router)
     api_v1.include_router(birthplaces_router)
+    api_v1.include_router(privacy_router)
     api_v1.include_router(profiles_router)
     api_v1.include_router(charts_router)
     api_v1.include_router(chat_router)
@@ -108,7 +111,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         response = await call_next(request)
         path = request.url.path
         if (
-            path.rstrip("/") == CHAT_PATH
+            path.rstrip("/") in {CHAT_PATH, EXPORT_PATH}
             or path == TRANSITS_PATH
             or path.startswith(TRANSITS_PATH + "/")
             or path == ALERTS_PATH

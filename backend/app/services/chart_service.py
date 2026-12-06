@@ -394,6 +394,13 @@ def get_chart_snapshot(
         return None
 
     snapshot, current_revision = row
+    return serialize_chart_snapshot(snapshot, current_revision, app_settings=app_settings)
+
+
+def serialize_chart_snapshot(
+    snapshot: ChartSnapshot, current_revision: int, *, app_settings: Settings
+) -> SnapshotResponse:
+    """Decrypt and verify an already owner-scoped snapshot."""
     key = app_settings.ENCRYPTION_KEY
     model: type[_StoredSnapshotV1] | type[_StoredSnapshotV2]
     if snapshot.schema_version == SNAPSHOT_SCHEMA_VERSION:

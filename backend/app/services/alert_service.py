@@ -113,7 +113,7 @@ def _owned_subscription(db: Session, subscription_id: UUID, owner_id: UUID) -> A
     return subscription
 
 
-def _subscription_response(subscription: AlertSubscription) -> AlertSubscriptionResponse:
+def serialize_subscription(subscription: AlertSubscription) -> AlertSubscriptionResponse:
     return AlertSubscriptionResponse(
         id=subscription.id,
         snapshot_id=subscription.snapshot_id,
@@ -157,7 +157,7 @@ def create_subscription(
     )
     db.add(subscription)
     _audit_subscription(db, subscription, "alert:subscribe")
-    result = _subscription_response(subscription)
+    result = serialize_subscription(subscription)
     db.commit()
     return result
 
@@ -176,7 +176,7 @@ def list_subscriptions(
         .offset(query.offset)
     )
     return AlertPage[AlertSubscriptionResponse](
-        items=[_subscription_response(row) for row in rows],
+        items=[serialize_subscription(row) for row in rows],
         total=total,
         limit=query.limit,
         offset=query.offset,
@@ -227,7 +227,7 @@ def update_subscription(
         subscription.enabled = enabled
         subscription.effective_at = _utc(now)
         _audit_subscription(db, subscription, "alert:preferences")
-    result = _subscription_response(subscription)
+    result = serialize_subscription(subscription)
     db.commit()
     return result
 
@@ -249,7 +249,7 @@ def _inbox_query(owner_id: UUID) -> Select[AlertNotification, TransitEvent, UUID
     )
 
 
-def _notification_response(
+def serialize_notification(
     notification: AlertNotification, event: TransitEvent
 ) -> AlertNotificationResponse:
     return AlertNotificationResponse(
@@ -289,7 +289,7 @@ def list_notifications(
         .offset(query.offset)
     )
     return AlertPage[AlertNotificationResponse](
-        items=[_notification_response(notification, event) for notification, event, _ in rows],
+        items=[serialize_notification(notification, event) for notification, event, _ in rows],
         total=total,
         limit=query.limit,
         offset=query.offset,
@@ -312,7 +312,7 @@ def set_notification_read(
         notification.read_at = _utc(now)
     elif not read:
         notification.read_at = None
-    result = _notification_response(notification, event)
+    result = serialize_notification(notification, event)
     db.commit()
     return result
 
