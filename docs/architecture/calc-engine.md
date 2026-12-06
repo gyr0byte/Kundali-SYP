@@ -673,10 +673,76 @@ remain unmeasured.
 Initial verification passed 864 offline tests and skipped 30 opt-in
 PostgreSQL tests. After the authorization, rate-limit and admission changes,
 25 focused tests passed. The focused run includes cases from the initial
-suite along with new regression coverage. Live PostgreSQL revocation
-visibility with independent sessions and disconnect behavior on the deployed
-HTTP stack are deferred to 16.6. Independent astronomical validation of the
-ingress results remains outstanding.
+suite along with new regression coverage.
+
+#### 16.6 integration verification
+
+Four focused cases passed against an isolated PostgreSQL 18 instance and
+loopback Uvicorn using restricted database permissions. Closing a real HTTP
+connection during an admitted Swiss Ephemeris search left the permit occupied.
+Another request returned `503` with `Retry-After: 1`. After native work
+finished, the endpoint returned `200` with nine positions. On a separate
+PostgreSQL connection, committing a profile deletion before the final query
+produced `404`. Committing account deactivation produced `401`. Both excluded
+snapshot data. A foreign snapshot and a nonexistent snapshot returned the
+same `404`. The test covers changes committed before the final query begins.
+Revocations after that query can still race with response delivery.
+
+With a controlled clock, the scheduler computed a Mercury retrograde station
+and a Moon ingress. It delivered general and established personalised alerts,
+excluded conditional evidence and pre-opt-in events, and waited until after
+the station instant. After a simulated interruption during the second ingress
+write, a fresh scheduler process resumed the stored checkpoint. Replaying the
+pending window produced no duplicate notifications. The API verified pagination
+and read-state changes. Profile revision, subscription withdrawal and profile
+deletion cleared affected notifications. Deactivation made the inbox return
+`401` and removed the account's remaining notification. The populated inbox
+also passed real Chromium checks on English desktop and Nepali mobile,
+including read-state persistence across reloads. These checks used generated
+accounts, the actual frontend and API, and a disposable database.
+
+Hosted verification used the restricted runtime role on the direct Neon
+development endpoint with verified TLS and revision `0011_transit_scheduler`.
+Authenticated requests returned nine positions, a bounded ingress calendar,
+and owned exact, approximate and Moon-only overlays. The saved overlay became
+historical after profile revision. Foreign and missing snapshots returned the
+same `404`. The API accepted general and personalised ingress subscriptions,
+both station directions, and changes to bodies and enabled state. English
+desktop browser checks exercised positions, the ingress search and preferences.
+Nepali mobile browser checks exercised the empty hosted inbox.
+
+The bounded worker observed zero unrelated enabled subscriptions, acquired the
+advisory lock and advanced the initially empty checkpoint over multiple jobs.
+After shutdown, the completed checkpoint at `2026-12-06 05:40:53.045241 UTC`
+remained unchanged for 35 seconds with no advisory lock. The worker process
+was absent before and after that observation. No eligible notification was
+observed during the hosted run. Delivery and restart recovery were verified
+using the controlled clock on the disposable database described above.
+
+A subsequent hosted profile revision retired the personalised subscription.
+The remaining subscriptions were withdrawn, all three synthetic profiles were
+deleted, and all four associated snapshot URLs returned `404`. The operator
+verified both exact synthetic accounts were inactive, with deactivation audit
+records and no remaining synthetic profiles, snapshots, subscriptions or
+notifications. The checkpoint still matched the shutdown observation and no
+lock was held. The operator reported two published sources, nine passages and
+nine active display approvals before testing. The 16.6 pre-test digest artifact
+could not be recovered, so exact before-and-after preservation could not be
+established. The operator's read-only integrity check passed all eight phases
+with the restricted runtime role, verified TLS and revision
+`0011_transit_scheduler`. Both published source releases matched their reviewed
+manifest, artifact and content digests. All nine exact passages, their hashes
+and all nine active display approval bindings matched the reviewed 15.4C
+publication manifests. The check found no current corpus integrity discrepancy.
+
+Future hosted verification must persist the pre-test baseline in the private
+verification location on D: and confirm that the comparison tool can read the
+saved artifact before any hosted mutation begins.
+
+Independent astronomical validation remains outstanding. Closely spaced
+true-node reversals can escape the finite scan. API admission and rate limits
+remain process-local. Scheduler catch-up uses a bounded lookback. Email and
+external push delivery, production deployment and monitoring remain pending.
 
 ---
 
