@@ -41,6 +41,7 @@ const TAB_STATUSES: Record<QueueTab, readonly ReviewStatus[]> = {
 };
 
 const LIMIT = 20;
+export const initialReviewQueueQuery = { statuses: TAB_STATUSES.available, limit: LIMIT, offset: 0 };
 const sheet = "min-w-0 rounded border border-[var(--kundali-border)] bg-white";
 const btn = "inline-flex min-h-11 items-center justify-center rounded border border-[var(--kundali-border)] bg-white px-3 py-2 text-sm font-semibold text-[var(--kundali-navy)] hover:bg-[var(--kundali-strip)] disabled:opacity-60";
 const primary = "inline-flex min-h-11 items-center justify-center rounded bg-[var(--kundali-navy)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--kundali-navy-hover)] disabled:opacity-60";
@@ -107,6 +108,7 @@ export function AstrologerReviewPanel({
   t,
   common,
   onAccessLost,
+  initialPage,
 }: {
   userId: string;
   userRole: "astrologer" | "admin";
@@ -114,6 +116,7 @@ export function AstrologerReviewPanel({
   t: AstrologerMessages;
   common: ReviewCommonMessages;
   onAccessLost: (kind: "auth" | "forbidden") => void;
+  initialPage: ReviewerQueueListResponse | null;
 }) {
   const session = useAuthSession();
   const isPractitioner = userRole === "astrologer";
@@ -121,7 +124,8 @@ export function AstrologerReviewPanel({
   const [tab, setTab] = useState<QueueTab>("available");
   const [offset, setOffset] = useState(0);
   const [revision, setRevision] = useState(0);
-  const [queuePage, setQueuePage] = useState<ReviewerQueueListResponse | null>(null);
+  const [hasInitialPage] = useState(initialPage !== null);
+  const [queuePage, setQueuePage] = useState(initialPage);
   const [detail, setDetail] = useState<ReviewerReviewDetailView | null>(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [mutating, setMutating] = useState(false);
@@ -179,6 +183,7 @@ export function AstrologerReviewPanel({
   });
 
   useEffect(() => {
+    if (hasInitialPage && revision === 0 && tab === "available" && offset === 0) return;
     const ctrl = new AbortController();
     queueCtrl.current = ctrl;
     void runQueue(ctrl.signal)
@@ -197,7 +202,7 @@ export function AstrologerReviewPanel({
       ctrl.abort();
       if (queueCtrl.current === ctrl) queueCtrl.current = null;
     };
-  }, [userId, tab, offset, revision]);
+  }, [userId, tab, offset, revision, hasInitialPage]);
 
   useEffect(
     () => () => {
@@ -495,6 +500,15 @@ export function AstrologerReviewPanel({
             </div>
           </div>
 
+          {canDecideLoaded && !loadingDetail ? (
+            <div className="flex flex-wrap items-center justify-between gap-x-3">
+              <p className="min-w-0 text-xs text-[var(--kundali-muted)]">{t.reviewReference} <span className="font-mono wrap-anywhere">{detail.review_id}</span></p>
+              <a href="#practitioner-decision" className="inline-flex min-h-11 items-center rounded text-sm font-semibold text-[var(--kundali-navy)] underline underline-offset-4 xl:hidden">
+                {t.decisionHeading}
+              </a>
+            </div>
+          ) : null}
+
           {loadingDetail ? (
             <p role="status" className={`${sheet} p-5 text-sm text-[var(--kundali-muted)]`}>
               {t.loadingDetail}
@@ -507,16 +521,24 @@ export function AstrologerReviewPanel({
                   : "space-y-4"
               }
             >
-              <ReviewEvidenceView detail={detail} locale={locale} t={common} />
+              <div id="practitioner-evidence" tabIndex={-1} className="min-w-0 scroll-mt-4">
+                <ReviewEvidenceView detail={detail} locale={locale} t={common} />
+              </div>
 
               {canDecideLoaded ? (
                 <section
-                  className={`${sheet} p-4 sm:p-5 xl:sticky xl:top-6`}
-                  aria-label={t.decisionHeading}
+                  className={`${sheet} p-4 sm:p-5`}
+                  aria-labelledby="practitioner-decision"
                 >
-                  <h2 className="border-b border-[var(--kundali-border-subtle)] pb-2 text-base font-semibold text-[var(--kundali-navy)]">
+                  <h3 id="practitioner-decision" tabIndex={-1} className="scroll-mt-4 border-b border-[var(--kundali-border-subtle)] pb-2 text-base font-semibold text-[var(--kundali-navy)]">
                     {t.decisionHeading}
-                  </h2>
+                  </h3>
+                  <p className="mt-2 text-xs leading-relaxed text-[var(--kundali-muted)]">
+                    {t.reviewReference} <span className="font-mono wrap-anywhere">{detail.review_id}</span>
+                  </p>
+                  <a href="#practitioner-evidence" className="inline-flex min-h-11 items-center py-1 text-sm font-semibold text-[var(--kundali-navy)] underline underline-offset-4 xl:hidden">
+                    {common.evidence.claimHeading}
+                  </a>
                   <p className="mt-2 text-xs leading-relaxed text-[var(--kundali-muted)]">
                     {common.honestFraming}
                   </p>
@@ -703,11 +725,13 @@ export function AstrologerReviewPanel({
                   type="button"
                   aria-pressed={tab === key}
                   onClick={() => {
+                    if (key === tab) return;
                     queueCtrl.current?.abort();
                     setQueuePage(null);
                     setIssue(null);
                     setTab(key);
                     setOffset(0);
+                    setRevision((n) => n + 1);
                     setNotice(null);
                   }}
                   className={`min-h-11 rounded border px-3 py-2 text-sm font-semibold ${

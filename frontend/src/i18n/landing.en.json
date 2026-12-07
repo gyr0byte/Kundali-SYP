@@ -39,8 +39,9 @@
     { "title": "Ephemeris source", "detail": "Results identify Swiss Ephemeris, Moshier fallback, or a mix of both." },
     { "title": "Conventions", "detail": "Lahiri and mean nodes are the defaults. You can change those settings. Houses use Whole Sign." }
   ],
-  "planned": "Planned features include Dasha timelines, transit tracking, and source-cited interpretation.",
+  "workspaceFeatures": "With a saved chart, you can explore Dasha periods and compare transits. The assistant can cite approved passages where sources cover your question.",
   "finalTitle": "Start with your birth chart.",
   "disclaimer": "Planetary positions are calculated astronomically. Traditional interpretations are offered for cultural exploration and reflection. Research has yet to establish that they can predict events.",
-  "backToTop": "Back to top"
+  "backToTop": "Back to top",
+  "privacy": "Account privacy"
 }

@@ -201,7 +201,7 @@ function Observatory({ locale }: { locale: Locale }) {
                 <div key={title}><dt>{title}</dt><dd>{detail}</dd></div>
               ))}
             </dl>
-            <p className="observatory-planned">{t.planned}</p>
+            <p className="observatory-workspace-features">{t.workspaceFeatures}</p>
           </div>
         </section>
         <section className="observatory-section observatory-end">
@@ -215,7 +215,10 @@ function Observatory({ locale }: { locale: Locale }) {
         <div className="observatory-wrap observatory-footer-inner">
           <Brand />
           <p>{t.disclaimer}</p>
-          <a href="#top">{t.backToTop} <span aria-hidden="true">↑</span></a>
+          <div className="observatory-footer-links">
+            <Link href={locale === "ne" ? "/privacy?lang=ne" : "/privacy"}>{t.privacy}</Link>
+            <a href="#top">{t.backToTop} <span aria-hidden="true">↑</span></a>
+          </div>
         </div>
       </footer>
     </div>

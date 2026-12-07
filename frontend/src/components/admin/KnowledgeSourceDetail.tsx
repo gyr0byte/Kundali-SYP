@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState } from "react";
 import { useAuthSession } from "@/components/auth/AuthSessionProvider";
 import {
   clearSourceRights,
@@ -221,6 +221,8 @@ export function KnowledgeSourceDetailView({
   const [detail, setDetail] = useState<KnowledgeSourceDetail | null>(null);
   const [chunks, setChunks] = useState<KnowledgeChunkListResponse | null>(null);
   const [selectedChunk, setSelectedChunk] = useState<KnowledgeChunkDetail | null>(null);
+  const passageInspection = useRef<HTMLDivElement>(null);
+  const focusSelectedPassage = useRef(false);
   const [approvals, setApprovals] = useState<DisplayApprovalListResponse | null>(null);
 
   const [chunkStatusFilter, setChunkStatusFilter] = useState<EditorialStatus | "">("");
@@ -372,6 +374,12 @@ export function KnowledgeSourceDetailView({
   }, [tab, actorId, sourceId, version, approvalStatusFilter, approvalOffset, approvalRevision]);
 
   useEffect(() => () => mutCtrl.current?.abort(), []);
+  useLayoutEffect(() => {
+    if (focusSelectedPassage.current && selectedChunk) {
+      focusSelectedPassage.current = false;
+      passageInspection.current?.focus();
+    }
+  }, [selectedChunk]);
 
   async function selectPassage(chunkKey: string) {
     chunkCtrl.current?.abort();
@@ -386,7 +394,10 @@ export function KnowledgeSourceDetailView({
         chunkKey,
         ctrl.signal,
       );
-      if (!ctrl.signal.aborted) setSelectedChunk(next);
+      if (!ctrl.signal.aborted) {
+        focusSelectedPassage.current = true;
+        setSelectedChunk(next);
+      }
     } catch (err) {
       if (!ctrl.signal.aborted) handleError(err);
     }
@@ -949,7 +960,7 @@ export function KnowledgeSourceDetailView({
               </section>
 
               <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,32fr)_minmax(0,68fr)]">
-                <section className={`${adminSheet} overflow-hidden`}>
+                <section id="knowledge-passage-list" tabIndex={-1} aria-label={kt.tabPassages} className={`${adminSheet} scroll-mt-4 overflow-hidden`}>
                   {!chunks ? (
                     <p role="status" className="p-4 text-sm text-[var(--kundali-muted)]">
                       {kt.loadingChunks}
@@ -967,6 +978,7 @@ export function KnowledgeSourceDetailView({
                             <li key={item.citation_id}>
                               <button
                                 type="button"
+                                aria-current={selected || undefined}
                                 onClick={() => void selectPassage(item.chunk_key)}
                                 className={`block w-full p-3.5 text-start hover:bg-[var(--kundali-cream)] ${
                                   selected ? "bg-[var(--kundali-strip)]" : "bg-white"
@@ -1033,8 +1045,12 @@ export function KnowledgeSourceDetailView({
                   )}
                 </section>
 
-                <div>
+                <div ref={passageInspection} tabIndex={-1} role="region" aria-label={kt.passageHeading} className="min-w-0 scroll-mt-4">
                   {selectedChunk ? (
+                    <>
+                    <a href="#knowledge-passage-list" className="mb-2 inline-flex min-h-11 items-center text-sm font-semibold text-[var(--kundali-navy)] underline underline-offset-4 lg:hidden">
+                      {kt.tabPassages}
+                    </a>
                     <KnowledgePassageInspector
                       key={`${selectedChunk.citation_id}:${selectedChunk.content_sha256}`}
                       actorId={actorId}
@@ -1047,6 +1063,7 @@ export function KnowledgeSourceDetailView({
                       onUpdated={refreshAllAfterPassageMutation}
                       onError={(errIssue) => setIssue(errIssue)}
                     />
+                    </>
                   ) : (
                     <p className={`${adminSheet} p-4 text-sm text-[var(--kundali-muted)]`}>
                       {kt.selectPassagePrompt}

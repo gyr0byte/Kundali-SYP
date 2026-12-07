@@ -86,6 +86,7 @@
   "adminReadOnlyNotice": "Administrator accounts can inspect the review queue here, while practitioner claim and decision actions require an approved astrologer account. Use the Admin console for oversight and assignment release.",
   "openAdminReviews": "Open Admin console",
   "decisionHeading": "Record verification decision",
+  "reviewReference": "Review ID",
   "decisionTypeLabel": "Decision outcome",
   "selectDecision": "Select an outcome…",
   "reasonCodeLabel": "Reason category",

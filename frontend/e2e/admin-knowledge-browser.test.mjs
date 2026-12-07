@@ -518,7 +518,8 @@ try {
   await passages.press("Enter");
   assert.equal(await passages.getAttribute("aria-pressed"), "true");
   await page.getByRole("button", { name: /moon-fifth/i }).click();
-  await page.getByText("Fictional synthetic verse regarding Chandra in the fifth bhava for reflection.").waitFor();
+  await page.getByRole("region", { name: "Passage assessment", exact: true }).and(page.locator(":focus")).waitFor();
+  await page.locator("blockquote").filter({ hasText: "Fictional synthetic verse regarding Chandra in the fifth bhava for reflection." }).waitFor();
 
   // Bulk approve must NOT exist anywhere
   assert.equal(await page.getByRole("button", { name: /approve all|bulk/i }).count(), 0);

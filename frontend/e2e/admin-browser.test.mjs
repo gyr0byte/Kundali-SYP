@@ -83,7 +83,9 @@ try {
   }
 
   const users = [admin, ...Array.from({ length: 21 }, (_, index) => ({
-    ...admin, id: uid(index + 2), email: `member-${String(index + 1).padStart(2, "0")}@example.test`,
+    ...admin, id: uid(index + 2), email: index === 3
+      ? "syntheticobservatorymembershipoperations@internationalresearchworkspace.example.test"
+      : `member-${String(index + 1).padStart(2, "0")}@example.test`,
     role: index === 1 ? "admin" : "user",
   }))];
   const astrologers = [{ ...candidate }];
@@ -146,6 +148,9 @@ try {
     staleOnRead = true;
     await button(page, "Confirm action").click();
     await text(page, "The record changed or moved. Review the refreshed list before acting.");
+    const staleNotice = page.getByRole("alert").filter({ hasText: "The record changed or moved." });
+    if (process.env.KUNDALI_QUEUE_BASELINE !== "1") await staleNotice.and(page.locator(":focus")).waitFor();
+    console.log(`Admin stale-result focus: ${await staleNotice.evaluate(element => element === document.activeElement)}`);
     assert.ok(!calls.some(({ method }) => method === "POST"));
     const confirmRowAction = async (row, action) => {
       await row.getByRole("button", { name: action, exact: true }).click();
@@ -154,6 +159,9 @@ try {
         element.click();
       });
       await text(page, "The change was saved.");
+      if (process.env.KUNDALI_QUEUE_BASELINE !== "1") {
+        await page.getByRole("status").filter({ hasText: "The change was saved." }).and(page.locator(":focus")).waitFor();
+      }
     };
     await confirmRowAction(member, "Reactivate");
     await confirmRowAction(member, "Deactivate");

@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { chromium } from "playwright";
 
 // Run against a local production build started with next start.
 const origin = process.env.KUNDALI_LANDING_ORIGIN ?? "http://127.0.0.1:3102";
 const screenshots = process.env.KUNDALI_LANDING_SCREENSHOTS;
+const axePath = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
 const viewports = [
   { width: 1440, height: 900 },
   { width: 768, height: 1024 },
@@ -92,6 +94,11 @@ try {
         await devtools.detach();
       }
 
+      if (viewport.width === 320) {
+        await page.addScriptTag({ path: axePath });
+        const violations = await page.evaluate(async () => (await window.axe.run({ runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] })).violations.map(rule => rule.id));
+        assert.deepEqual(violations, [], `Landing ${locale} axe violations`);
+      }
       if (screenshots) {
         const name = `observatory-${locale}-${viewport.width}`;
         await page.screenshot({ path: path.join(screenshots, `${name}.png`), fullPage: true });
@@ -105,6 +112,7 @@ try {
     const signIn = navigation.getByRole("link", { name: labels.signIn });
     const register = navigation.getByRole("link", { name: labels.register });
     const languageQuery = locale === "ne" ? "?lang=ne" : "";
+    assert.equal(await page.locator("#top:visible footer a[href^='/privacy']").getAttribute("href"), `/privacy${languageQuery}`);
     assert.equal(await signIn.getAttribute("href"), `/login${languageQuery}`);
     assert.equal(await register.getAttribute("href"), `/register${languageQuery}`);
     await page.keyboard.press("Tab");

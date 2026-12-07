@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
-import { mkdir } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { test } from "node:test";
 import { chromium } from "playwright";
@@ -7,6 +9,7 @@ import { chromium } from "playwright";
 const origin = process.env.KUNDALI_REVIEWS_ORIGIN ?? "http://127.0.0.1:3102";
 const screenshotDir = process.env.KUNDALI_REVIEWS_SCREENSHOTS ?? "D:\\DevCache\\kundali-review-e2e-shots";
 await mkdir(screenshotDir, { recursive: true });
+const axePath = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
 
 const UID_OWNER = "11111111-1111-4111-8111-111111111101";
 const UID_OWNER_B = "11111111-1111-4111-8111-111111111102";
@@ -45,6 +48,11 @@ async function checkResponsiveAndLocale(page, name, headingByLocale) {
       await page.evaluate(() => document.fonts.ready);
       const noOverflow = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
       assert.ok(noOverflow, `${name} (${locale}) overflowed horizontally at ${width}px`);
+      if (width === 320 && name !== "user-reviews") {
+        if (!await page.evaluate(() => Boolean(window.axe))) await page.addScriptTag({ path: axePath });
+        const violations = await page.evaluate(async () => (await window.axe.run({ runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] })).violations.map(rule => rule.id));
+        assert.deepEqual(violations, [], `${name} ${locale} axe violations`);
+      }
       if ([1440, 375].includes(width)) {
         await page.screenshot({
           path: path.join(screenshotDir, `${name}-${locale}-${width}.png`),
@@ -360,10 +368,13 @@ test("user chat submission, my-reviews cancellation, and consent withdrawal", { 
 });
 
 test("astrologer claim, evidence view, conflicts, decisions, and suspension 403 clearance", { timeout: 90_000 }, async () => {
-  const browser = await chromium.launch();
+  const profile = await mkdtemp(path.join(tmpdir(), "kundali-review-"));
+  let context;
   try {
-    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+    context = await chromium.launchPersistentContext(profile, { channel: "chromium", viewport: null, reducedMotion: "reduce",
+      args: ["--window-size=660,900", "--force-device-scale-factor=1"] });
     const page = await context.newPage();
+    await page.setViewportSize({ width: 1440, height: 900 });
     const errors = attachErrorGuards(page);
 
     const astro = { id: UID_ASTRO, email: "astro@example.com", role: "astrologer", is_active: true, language: "en", created_at: NOW };
@@ -506,6 +517,41 @@ test("astrologer claim, evidence view, conflicts, decisions, and suspension 403 
     await page.getByText("Technical details & audit metadata").click();
     await checkResponsiveAndLocale(page, "astrologer-evidence", { en: "Review queue", ne: "समीक्षा सूची" });
 
+    const chrome = await context.newPage();
+    await chrome.goto("chrome://settings/appearance");
+    await chrome.waitForFunction(() => window.chrome?.settingsPrivate);
+    const setZoom = (scale) => chrome.evaluate(value => new Promise(resolve => window.chrome.settingsPrivate.setDefaultZoom(value, resolve)), scale);
+    const savedDigest = currentDigest;
+    const zoomPage = await context.newPage();
+    const cdp = await context.newCDPSession(zoomPage);
+    try {
+      const { windowId } = await cdp.send("Browser.getWindowForTarget");
+      await cdp.send("Browser.setWindowBounds", { windowId, bounds: { width: 660, height: 900 } });
+      await setZoom(2);
+      await zoomPage.goto(`${origin}/astrologer`);
+      await zoomPage.waitForFunction(() => devicePixelRatio === 2 && innerWidth < 400);
+      await zoomPage.getByRole("button", { name: "Assigned to me", exact: true }).click();
+      await zoomPage.getByRole("button", { name: "Inspect", exact: true }).click();
+      const decisionLink = zoomPage.getByRole("link", { name: "Record verification decision", exact: true });
+      await decisionLink.press("Enter");
+      const decisionHeading = zoomPage.locator("#practitioner-decision");
+      assert.equal(await decisionHeading.evaluate(node => node === document.activeElement), true);
+      await zoomPage.getByRole("region", { name: "Record verification decision" }).getByText(REV_1, { exact: true }).waitFor();
+      assert.equal(await zoomPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+      const shot = await cdp.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
+      await writeFile(path.join(screenshotDir, "astrologer-decision-en-200.png"), Buffer.from(shot.data, "base64"));
+      await zoomPage.getByRole("link", { name: "Submitted claim & server answer" }).press("Enter");
+      assert.equal(await zoomPage.locator("#practitioner-evidence").evaluate(node => node === document.activeElement), true);
+      assert.equal(await zoomPage.getByText("SENSITIVE_EVIDENCE_PASSAGE_MARKER", { exact: true }).count(), 1);
+    } finally {
+      currentDigest = savedDigest;
+      await setZoom(1);
+      await cdp.detach();
+      await zoomPage.close();
+      await chrome.close();
+      await page.setViewportSize({ width: 1440, height: 900 });
+    }
+
     // Confirm Nepali certainty label and localized Nepali date render in Nepali mode.
     await page.getByRole("button", { name: "नेपाली", exact: true }).click();
     await page.getByText("सटीक जन्म समय").waitFor();
@@ -577,7 +623,8 @@ test("astrologer claim, evidence view, conflicts, decisions, and suspension 403 
 
     assert.deepEqual(errors, []);
   } finally {
-    await browser.close();
+    await context?.close();
+    await rm(profile, { recursive: true, force: true });
   }
 });
 

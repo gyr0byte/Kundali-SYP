@@ -117,9 +117,17 @@ try {
   });
 
   for (const role of ["astrologer", "admin"]) {
-    await scenario({ role, queue: [200, { items: [], total: 0, limit: 1, offset: 0 }] }, async (page) => {
+    await scenario({ role, queue: [200, { items: [], total: 0, limit: 1, offset: 0 }] }, async (page, calls) => {
       await visible(page, "Review access verified");
       await visible(page, "No review items match this view.");
+      const startupCount = calls.filter(path => path === "/api/v1/review/queue").length;
+      console.log(`${role} startup queue GETs: ${startupCount}`);
+      assert.equal(startupCount, process.env.KUNDALI_QUEUE_BASELINE === "1" ? 2 : 1);
+      if (process.env.KUNDALI_QUEUE_BASELINE !== "1") {
+        await page.getByRole("button", { pressed: true, name: "Available queue" }).press("Enter");
+        await visible(page, "No review items match this view.");
+        assert.equal(calls.filter(path => path === "/api/v1/review/queue").length, 1);
+      }
       if (role === "astrologer") {
         assert.equal(await page.getByRole("button", { name: /approve|reject|edit/i }).count(), 0);
         await localizedScreens(page, "verified", { en: "Review queue", ne: "समीक्षा सूची" });
@@ -139,6 +147,16 @@ try {
       }
     });
   }
+
+  const submitted = { review_id: "11111111-1111-4111-8111-111111111119", submission_reason: "user_requested",
+    status: "submitted", language: "en", evidence_scope: "chart", evidence_schema_version: 1,
+    evidence_sha256: "a".repeat(64), is_assigned_to_viewer: false, assigned_at: null,
+    completed_at: null, created_at: "2026-01-01T00:00:00Z" };
+  await scenario({ role: "admin", queue: [200, { items: [submitted], total: 1 }] }, async (page) => {
+    await page.getByRole("button", { name: "Inspect", exact: true }).waitFor();
+    assert.equal(await page.getByRole("button", { name: "Claim", exact: true }).count(), 0);
+    assert.equal(await page.getByRole("button", { name: "Release assignment", exact: true }).count(), 0);
+  });
 
   await scenario({ role: "astrologer", queue: [403, forbidden] }, async (page) => {
     await visible(page, "We could not confirm your approval or account standing. If your review access was suspended, contact an administrator.");

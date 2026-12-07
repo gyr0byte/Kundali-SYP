@@ -63,12 +63,15 @@ function AdminTable({ caption, columns, rows }: {
       <tbody role="rowgroup" className="block sm:table-row-group">
         {rows.map(({ id, cells }) => (
           <tr role="row" key={id} className="block border-b border-[var(--kundali-border-subtle)] p-3 last:border-b-0 sm:table-row sm:p-0">
-            {cells.map((content, index) => (
-              <td role="cell" key={columns[index]} className="grid min-w-0 grid-cols-[minmax(5rem,.8fr)_minmax(0,1.2fr)] items-start gap-2 py-1.5 [overflow-wrap:anywhere] sm:table-cell sm:px-3 sm:py-2.5 sm:align-top">
+            {cells.map((content, index) => {
+              const Cell = index === 0 ? "th" : "td";
+              return <Cell role={index === 0 ? "rowheader" : "cell"} id={index === 0 ? `admin-record-${id}` : undefined}
+                scope={index === 0 ? "row" : undefined} key={columns[index]}
+                className="grid min-w-0 grid-cols-[minmax(5rem,.8fr)_minmax(0,1.2fr)] items-start gap-2 py-1.5 text-start font-normal [overflow-wrap:anywhere] sm:table-cell sm:px-3 sm:py-2.5 sm:align-top">
                 <span aria-hidden="true" className="font-semibold text-[var(--kundali-muted)] sm:hidden">{columns[index]}</span>
                 <div className="min-w-0">{content}</div>
-              </td>
-            ))}
+              </Cell>;
+            })}
           </tr>
         ))}
       </tbody>
@@ -123,6 +126,7 @@ export function AdminDataView({ section, t, locale, actorId, onDenied }: {
   const [feedback, setFeedback] = useState<"done" | "protected" | "stale" | "mutationError" | null>(null);
   const readRequest = useRef<AbortController | null>(null);
   const mutation = useRef<AbortController | null>(null);
+  const feedbackRef = useRef<HTMLParagraphElement>(null);
   const query: AdminQuery = section === "users"
     ? { section, role: role || undefined, active: activity ? activity === "active" : undefined }
     : section === "astrologers" ? { section, status: status || undefined } : { section: "audit" };
@@ -153,6 +157,9 @@ export function AdminDataView({ section, t, locale, actorId, onDenied }: {
   }, [section, role, activity, status, offset, revision, onDenied]);
 
   useEffect(() => () => mutation.current?.abort(), []);
+  useEffect(() => {
+    if (feedback) feedbackRef.current?.focus();
+  }, [feedback]);
 
   function refresh(nextOffset = offset) {
     readRequest.current?.abort();
@@ -209,7 +216,8 @@ export function AdminDataView({ section, t, locale, actorId, onDenied }: {
       ? <time dateTime={value} className="tabular-nums">{date.format(milliseconds)}</time> : t.none;
   }
   const actionButton = (action: Action) => (
-    <button type="button" className={adminButton} onClick={() => { setFeedback(null); setTarget(action); }}>{t[action.action]}</button>
+    <button type="button" aria-describedby={`admin-record-${action.id}`} className={adminButton}
+      onClick={() => { setFeedback(null); setTarget(action); }}>{t[action.action]}</button>
   );
 
   let table: ReactNode;
@@ -258,7 +266,7 @@ export function AdminDataView({ section, t, locale, actorId, onDenied }: {
   const ready = Boolean(totals || records);
   return (
     <div className="space-y-4">
-      {feedback ? <p role={feedback === "done" ? "status" : "alert"} className={`${adminSheet} p-3 text-sm`}>{t[feedback]}</p> : null}
+      {feedback ? <p ref={feedbackRef} tabIndex={-1} role={feedback === "done" ? "status" : "alert"} className={`${adminSheet} p-3 text-sm`}>{t[feedback]}</p> : null}
       <section className={adminSheet} aria-label={section === "overview" ? t.totals : t[section]}>
         <div className="flex flex-wrap items-end gap-3 border-b border-[var(--kundali-border)] p-3 sm:px-5">
           {section === "overview" ? <h2 className="text-lg font-semibold">{t.totals}</h2> : null}

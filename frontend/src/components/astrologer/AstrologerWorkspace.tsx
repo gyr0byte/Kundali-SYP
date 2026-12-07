@@ -13,7 +13,8 @@ import {
   type AstrologerApplication,
 } from "@/lib/api/astrologer";
 import { WorkspaceAccountDisclosure } from "@/components/auth/WorkspaceAccountDisclosure";
-import { AstrologerReviewPanel } from "./AstrologerReviewPanel";
+import { AstrologerReviewPanel, initialReviewQueueQuery } from "./AstrologerReviewPanel";
+import { createScopedAuthConfig, listReviewQueue, type ReviewerQueueListResponse } from "@/lib/api/reviews";
 import type { LogoutOutcomeBanner } from "@/lib/auth/ui-helpers";
 import type { AuthSessionUser } from "@/lib/auth/session-client";
 import type { Locale } from "@/lib/kundali/types";
@@ -54,9 +55,10 @@ function PlannedReview({ t }: { t: typeof en }) {
   );
 }
 
-function AuthenticatedWorkspace({ user, section, locale, openSection }: {
+function AuthenticatedWorkspace({ user, section, visit, locale, openSection }: {
   user: AuthSessionUser;
   section: Section;
+  visit: number;
   locale: Locale;
   openSection: (section: Section) => void;
 }) {
@@ -65,16 +67,27 @@ function AuthenticatedWorkspace({ user, section, locale, openSection }: {
   const labels = common[locale];
   const [attempt, setAttempt] = useState(0);
   const [queue, setQueue] = useState<QueueState>("loading");
+  const [initialPage, setInitialPage] = useState<{ visit: number; page: ReviewerQueueListResponse } | null>(null);
   const [application, setApplication] = useState<ApplicationState>({ status: "idle" });
   const [draft, setDraft] = useState<AstrologerApplication>(blankApplication);
   const [errors, setErrors] = useState({ display_name: false, credentials: false, tradition: false });
   const submission = useRef<AbortController | null>(null);
-  const checkAccess = useEffectEvent((signal: AbortSignal) => verifyReviewAccess(auth, signal));
+  const checkAccess = useEffectEvent(async (signal: AbortSignal) => {
+    const config = createScopedAuthConfig(auth, user.id, signal);
+    if (section === "review" && user.role !== "user") {
+      const page = await listReviewQueue(config, initialReviewQueueQuery, signal);
+      return { visit, page };
+    }
+    await verifyReviewAccess(config, signal);
+    return null;
+  });
 
   useEffect(() => {
     const request = new AbortController();
-    void checkAccess(request.signal).then(() => {
-      if (!request.signal.aborted) setQueue("verified");
+    void checkAccess(request.signal).then((page) => {
+      if (request.signal.aborted) return;
+      setInitialPage(page);
+      setQueue("verified");
     }).catch((error: unknown) => {
       if (request.signal.aborted) return;
       const issue = astrologerIssue(error);
@@ -86,6 +99,7 @@ function AuthenticatedWorkspace({ user, section, locale, openSection }: {
   useEffect(() => () => submission.current?.abort(), []);
 
   function retry() {
+    setInitialPage(null);
     setQueue("loading");
     setAttempt((count) => count + 1);
   }
@@ -155,7 +169,8 @@ function AuthenticatedWorkspace({ user, section, locale, openSection }: {
               locale={locale}
               t={t}
               common={reviewCommon[locale]}
-              onAccessLost={(kind) => setQueue(kind)}
+              initialPage={initialPage?.visit === visit ? initialPage.page : null}
+              onAccessLost={(kind) => { setInitialPage(null); setQueue(kind); }}
             />
           ) : (
             <div>
@@ -251,7 +266,7 @@ export function AstrologerWorkspace() {
   const auth = useAuthSession();
   const [locale, setLocale] = useState<Locale>("en");
   useDocumentLanguage(locale);
-  const [section, setSection] = useState<Section>("review");
+  const [{ section, visit }, setNavigation] = useState<{ section: Section; visit: number }>({ section: "review", visit: 0 });
   const [menuOpen, setMenuOpen] = useState(false);
   const [feedback, setFeedback] = useState<LogoutOutcomeBanner | null>(null);
   const main = useRef<HTMLElement>(null);
@@ -260,7 +275,7 @@ export function AstrologerWorkspace() {
   const titles = { review: t.review, profile: t.profile, planned: t.planned };
 
   function openSection(next: Section) {
-    setSection(next);
+    setNavigation((current) => current.section === next ? current : { section: next, visit: current.visit + 1 });
     setMenuOpen(false);
     main.current?.focus();
   }
@@ -314,7 +329,7 @@ export function AstrologerWorkspace() {
           </div>
           {feedback ? <p role="status" className={`${sheet} mb-4 text-sm ${feedback.tone === "crimson" ? "text-[var(--kundali-crimson)]" : ""}`}>{feedback.message}</p> : null}
           {auth.status === "authenticated" && auth.user ? (
-            <AuthenticatedWorkspace key={`${auth.user.id}:${auth.user.role}`} user={auth.user} section={section} locale={locale} openSection={openSection} />
+            <AuthenticatedWorkspace key={`${auth.user.id}:${auth.user.role}`} user={auth.user} section={section} visit={visit} locale={locale} openSection={openSection} />
           ) : auth.status === "checking" ? (
             <p className={sheet} role="status">{t.checking}</p>
           ) : auth.status === "unavailable" ? (
