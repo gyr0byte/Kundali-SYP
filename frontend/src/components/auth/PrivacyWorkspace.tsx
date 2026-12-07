@@ -125,7 +125,7 @@ function DeleteDialog({ locale, feedback, blocked, close, submit }: {
           <label htmlFor="privacy-password" className="block text-sm font-semibold">{t.password}</label>
           <input id="privacy-password" name="password" type="password" autoComplete="current-password" required
             value={password} onChange={(event) => setPassword(event.target.value)}
-            className="min-h-11 w-full rounded border border-[var(--kundali-border)] bg-white px-3 py-2 text-base" />
+            className="kundali-field min-h-11 w-full rounded border bg-white px-3 py-2 text-base" />
         </div>
       </fieldset>}
       <div className="flex flex-wrap gap-2">
@@ -258,16 +258,16 @@ export function PrivacyWorkspace() {
   useDocumentLanguage(locale);
   const account = auth.status === "authenticated" ? auth.user : null;
   const workspace = account?.role === "admin" ? "/admin" : account?.role === "astrologer" ? "/astrologer" : "/user";
-  const signIn = `/login?redirect=${encodeURIComponent(`/privacy?lang=${locale}`)}`;
+  const signIn = `/login?redirect=${encodeURIComponent(`/privacy?lang=${locale}`)}${locale === "ne" ? "&lang=ne" : ""}`;
 
   return <div lang={locale} className="min-h-screen bg-[var(--kundali-cream)] text-[var(--kundali-ink)]">
     <a href="#privacy-main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50 focus:bg-white focus:px-3 focus:py-2">{t.skip}</a>
     <header className="bg-[var(--kundali-navy)] px-4 text-white sm:px-6">
-      <div className="mx-auto flex min-h-16 max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
-        <Link href="/" className="inline-flex min-h-11 items-center font-serif text-xl font-semibold">{t.brand}</Link>
+      <div className="mx-auto flex min-h-16 max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2 max-[420px]:grid max-[420px]:grid-cols-1">
+        <Link href={locale === "ne" ? "/?lang=ne" : "/"} className="inline-flex min-h-11 items-center font-serif text-xl font-semibold">{t.brand}</Link>
         <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-4">
           {account ? <Link href={workspace} className="inline-flex min-h-11 items-center rounded px-1 text-sm underline underline-offset-4 hover:text-white/80">{t.workspace}</Link> : null}
-          <div role="group" aria-label={t.language} className="flex rounded border border-white/35">
+          <div role="group" aria-label={t.language} className="kundali-segments ml-auto flex rounded border border-white/35">
             {(["en", "ne"] as const).map((language) => <button key={language} type="button" lang={language} aria-pressed={locale === language}
               onClick={() => setChoice(language)} className={`min-h-11 px-2.5 text-xs font-semibold ${locale === language ? "bg-[var(--kundali-cream)] text-[var(--kundali-navy)]" : "hover:bg-white/10"}`}>
               {language === "en" ? "EN" : "नेपाली"}

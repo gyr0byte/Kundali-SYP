@@ -104,8 +104,9 @@ try {
     const navigation = page.locator("#top:visible header");
     const signIn = navigation.getByRole("link", { name: labels.signIn });
     const register = navigation.getByRole("link", { name: labels.register });
-    assert.equal(await signIn.getAttribute("href"), "/login");
-    assert.equal(await register.getAttribute("href"), "/register");
+    const languageQuery = locale === "ne" ? "?lang=ne" : "";
+    assert.equal(await signIn.getAttribute("href"), `/login${languageQuery}`);
+    assert.equal(await register.getAttribute("href"), `/register${languageQuery}`);
     await page.keyboard.press("Tab");
     assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("href")), "#main");
     await page.keyboard.press("Enter");
@@ -122,10 +123,12 @@ try {
   await page.getByRole("link", { name: "नेपाली", exact: true }).click();
   await page.locator('#top[lang="ne"]:visible').waitFor();
   await page.getByRole("link", { name: landing.ne.signIn }).click();
-  await page.waitForURL("**/login");
+  await page.waitForURL(url => url.pathname === "/login" && url.searchParams.get("lang") === "ne");
+  await page.waitForFunction(() => document.documentElement.lang === "ne" && document.querySelector("#auth-panel-heading")?.closest("[lang]")?.lang === "ne");
   await page.goBack();
   await page.getByRole("link", { name: landing.ne.register, exact: false }).first().click();
-  await page.waitForURL("**/register");
+  await page.waitForURL(url => url.pathname === "/register" && url.searchParams.get("lang") === "ne");
+  await page.waitForFunction(() => document.documentElement.lang === "ne" && document.querySelector("#auth-panel-heading")?.closest("[lang]")?.lang === "ne");
   assert.deepEqual(failures, []);
   console.log("Observatory landing passed in English and Nepali at 1440, 768, 375 and 320px.");
 } finally {

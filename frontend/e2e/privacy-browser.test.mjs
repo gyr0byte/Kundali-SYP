@@ -158,7 +158,7 @@ test("authenticated account privacy navigation for each role and signed-out gate
   }
   await withPage(async page => {
     await privacy(page, "ne");
-    assert.equal(await page.getByRole("link", { name: "साइन इन गर्नुहोस्" }).getAttribute("href"), "/login?redirect=%2Fprivacy%3Flang%3Dne");
+    assert.equal(await page.getByRole("link", { name: "साइन इन गर्नुहोस्" }).getAttribute("href"), "/login?redirect=%2Fprivacy%3Flang%3Dne&lang=ne");
     assert.equal(await page.locator("#data-export").count(), 0);
     await page.goto(`${origin}/account-deleted`);
     await page.getByRole("heading", { name: "Account deletion confirmation" }).waitFor();

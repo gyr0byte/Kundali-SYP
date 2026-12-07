@@ -514,7 +514,9 @@ try {
   await page.getByText("Cleared by human review").first().waitFor();
 
   // 4. Passage inspection -> editorial approval -> exact-text display approval
-  await page.getByRole("tab", { name: "Passages" }).click();
+  const passages = button(page, "Passages");
+  await passages.press("Enter");
+  assert.equal(await passages.getAttribute("aria-pressed"), "true");
   await page.getByRole("button", { name: /moon-fifth/i }).click();
   await page.getByText("Fictional synthetic verse regarding Chandra in the fifth bhava for reflection.").waitFor();
 
@@ -569,7 +571,7 @@ try {
   });
 
   // 5. Publish with readiness count + supersession warning visible
-  await page.getByRole("tab", { name: "Publish & withdraw" }).click();
+  await button(page, "Publish & withdraw").click();
   await page.getByText(/1 passage\(s\) will be genuinely retrieval-eligible/i).waitFor();
   await page.getByText(/will atomically disable active release v1/i).waitFor();
   await page.getByLabel("Publication sign-off note").fill("PUB-SIGNOFF-V2");
@@ -586,7 +588,7 @@ try {
   });
 
   // 6. Revoke display approval -> release remains Enabled · 0 usable passages
-  await page.getByRole("tab", { name: "Passages" }).click();
+  await passages.click();
   await page.getByRole("button", { name: /moon-fifth/i }).click();
   await button(page, "Revoke display approval").click();
   await page.getByLabel("Reason").fill("Needs fresh verification");
@@ -599,11 +601,11 @@ try {
   await page.getByLabel("Display approval reference").fill("DISP-SIGN-2026-02");
   await button(page, "Approve exact text for display").click();
 
-  await page.getByRole("tab", { name: "Approval history" }).click();
+  await button(page, "Approval history").click();
   await page.getByText("DISP-SIGN-2026-02").waitFor();
   await page.getByText("Needs fresh verification").waitFor();
 
-  await page.getByRole("tab", { name: "Publish & withdraw" }).click();
+  await button(page, "Publish & withdraw").click();
   await page.getByLabel("Withdrawal reason").fill("Editorial revision needed");
   await button(page, "Withdraw release").click();
   await button(page, "Confirm").click();
@@ -618,14 +620,14 @@ try {
   await page.getByRole("heading", { name: "Escalate to permanent rights withdrawal" }).waitFor();
 
   // Verify Provenance & rights and Passages also lock editorial-withdrawn version accurately
-  await page.getByRole("tab", { name: "Provenance & rights" }).click();
+  await button(page, "Provenance & rights").click();
   await page.getByText(/Rights clearance cannot be modified on a withdrawn version/i).waitFor();
   assert.equal(await page.getByRole("button", { name: /Record human rights clearance/i }).count(), 0);
-  await page.getByRole("tab", { name: "Passages" }).click();
+  await passages.click();
   await page.getByRole("button", { name: /moon-fifth/i }).click();
   await page.getByText(/Editorial and display approval actions are closed for this version/i).waitFor();
   assert.equal(await page.getByRole("button", { name: /Approve exact text for display/i }).count(), 0);
-  await page.getByRole("tab", { name: "Publish & withdraw" }).click();
+  await button(page, "Publish & withdraw").click();
 
   await checkResponsiveAndCapture(page, "knowledge-editorial-withdrawn", {
     en: "Editorially withdrawn release",
@@ -657,7 +659,7 @@ try {
   // 9. Superseded release (v1): no publish controls or supersession warning; rights-withdrawal only
   await button(page, "← Back to knowledge library").click();
   await page.getByRole("button", { name: "Inspect release" }).nth(1).click();
-  await page.getByRole("tab", { name: "Publish & withdraw" }).click();
+  await button(page, "Publish & withdraw").click();
   await page.getByRole("heading", { name: "Superseded release" }).waitFor();
   assert.equal(await page.getByRole("button", { name: /Publish release/i }).count(), 0);
   assert.equal(await page.getByRole("radio", { name: /Editorial withdrawal/i }).count(), 0);

@@ -9,7 +9,9 @@ import { SAMPLE_NORTH_LONDON_CHART_FACTS } from "../src/lib/kundali/sample-north
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const FRONTEND_DIR = path.resolve(__dirname, "..");
 const TEST_PORT = 3101;
-const TEST_ORIGIN = `http://127.0.0.1:${TEST_PORT}`;
+const workspaceOnly = process.argv.includes("--workspace-only");
+const workspaceOrigin = workspaceOnly ? process.env.KUNDALI_CHART_ORIGIN : undefined;
+const TEST_ORIGIN = workspaceOrigin ?? `http://127.0.0.1:${TEST_PORT}`;
 
 const MOCK_USER = {
   id: "u-browser-1",
@@ -138,14 +140,14 @@ async function verifyChartWorkspace(browser) {
     created_at: revision, updated_at: revision,
   };
   const second = { ...first, id: "96b360da-58c2-4f1d-80ad-cd23dc99bee8", label: "परीक्षण".repeat(20) };
-  const blocked = [
+  const limitedProfiles = [
     { ...first, id: "091a2cc0-92f1-4915-882e-aa2335b93823", label: "BS pending",
       input_calendar: "BS", date_ad: null, bs_conversion_status: "awaiting_bs_conversion" },
     { ...first, id: "091a2cc0-92f1-4915-882e-aa2335b93824", label: "Unknown time",
       time_certainty: "unknown", time_local: null },
     { ...first, id: "091a2cc0-92f1-4915-882e-aa2335b93825", label: "Incomplete", date_ad: null },
   ];
-  let profiles = [first, second, ...blocked];
+  let profiles = [first, second, ...limitedProfiles];
   let sessionMode = "active";
   let refreshes = 0;
   const requests = [];
@@ -344,8 +346,9 @@ async function verifyChartWorkspace(browser) {
       assert.ok(natalPanel.x + natalPanel.width <= placementsPanel.x);
     }
     assert.match(await sun.innerText(), /Taurus/);
-    await sun.focus();
+    await sun.getByRole("button").focus();
     await page.keyboard.press("Enter");
+    assert.equal(await sun.getByRole("button").getAttribute("aria-pressed"), "true");
     assert.match(await chart.locator('[aria-pressed="true"]').getAttribute("aria-label"), /House 10.*Sun/);
     await screenshot("chart-north-en.png");
     await page.getByRole("button", { name: en.southLabel }).click();
@@ -361,6 +364,7 @@ async function verifyChartWorkspace(browser) {
       await status(messages.chartCalculated);
       assert.equal(await page.locator("div[lang]").first().getAttribute("lang"), locale);
       await assertResponsiveNoOverflow(page, `/user chart (${locale})`, viewports);
+      assert.equal(await sun.count(), 0, "The compact placements replace the desktop table in the accessibility tree");
       const trigger = page.getByRole("button", { name: messages.settingsButton });
       await trigger.click();
       const popover = page.getByRole("dialog", { name: messages.settingsTitle });
@@ -412,19 +416,29 @@ async function verifyChartWorkspace(browser) {
     await calc().click();
     await status(en.chartCalculated);
     await openWorkspace(en.navProfiles);
-    await page.getByRole("button", { name: en.deleteProfileButton }).click();
+    const deleteTrigger = page.getByRole("button", { name: en.deleteProfileButton });
+    await deleteTrigger.click();
+    const deleteConfirmation = page.getByRole("alertdialog", { name: en.deleteProfileButton });
+    await deleteConfirmation.getByRole("button", { name: en.deleteCancelButton }).and(page.locator(":focus")).waitFor();
+    await page.keyboard.press("Escape");
+    await deleteConfirmation.waitFor({ state: "hidden" });
+    await deleteTrigger.and(page.locator(":focus")).waitFor();
+    await deleteTrigger.click();
     await page.getByRole("button", { name: en.deleteConfirmButton, exact: true }).click();
     await status(en.profileDeletedNotice);
     await openWorkspace(en.navWorkspace);
     await noChart();
 
-    const beforeBlocked = requests.length;
-    for (const [index, issue] of ["bsPending", "unknownTime", "incomplete"].entries()) {
-      await profileSelect.selectOption(blocked[index].id);
+    const beforeLimited = requests.length;
+    for (const [profile, issue] of [[limitedProfiles[0], "bsPending"], [limitedProfiles[2], "incomplete"]]) {
+      await profileSelect.selectOption(profile.id);
       await status(en.chartIssues[issue]);
       assert.equal(await calc().count(), 0);
     }
-    assert.equal(requests.length, beforeBlocked);
+    await profileSelect.selectOption(limitedProfiles[1].id);
+    await page.getByRole("button", { name: en.moonWindow.calculate, exact: true }).waitFor();
+    assert.equal(await calc().count(), 0);
+    assert.equal(requests.length, beforeLimited);
     await profileSelect.selectOption(first.id);
     respondToChart = (route) => route.abort("failed");
     await calc().click();
@@ -478,21 +492,23 @@ async function runTests() {
   let browser = null;
 
   try {
-    const nextBin = path.join(FRONTEND_DIR, "node_modules/next/dist/bin/next");
-    serverProc = spawn(process.execPath, [nextBin, "dev", "-H", "127.0.0.1", "-p", String(TEST_PORT)], {
-      cwd: FRONTEND_DIR,
-      env: {
-        ...process.env,
-        KUNDALI_FRONTEND_ORIGIN: TEST_ORIGIN,
-        KUNDALI_API_BASE_URL: "https://api.kundali.local/api/v1",
-      },
-      stdio: ["ignore", "pipe", "pipe"],
-    });
+    if (!workspaceOrigin) {
+      const nextBin = path.join(FRONTEND_DIR, "node_modules/next/dist/bin/next");
+      serverProc = spawn(process.execPath, [nextBin, "dev", "-H", "127.0.0.1", "-p", String(TEST_PORT)], {
+        cwd: FRONTEND_DIR,
+        env: {
+          ...process.env,
+          KUNDALI_FRONTEND_ORIGIN: TEST_ORIGIN,
+          KUNDALI_API_BASE_URL: "https://api.kundali.local/api/v1",
+        },
+        stdio: ["ignore", "pipe", "pipe"],
+      });
+    }
 
     await waitForServerReady(TEST_ORIGIN);
 
     browser = await chromium.launch({ headless: true });
-    if (process.argv.includes("--workspace-only")) {
+    if (workspaceOnly) {
       await verifyChartWorkspace(browser);
       return;
     }

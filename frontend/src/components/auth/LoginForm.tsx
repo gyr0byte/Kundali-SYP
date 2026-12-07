@@ -199,7 +199,7 @@ export function LoginForm({
               placeholder={t.loginEmailPlaceholder}
               aria-invalid={validationFieldError === "emailInvalid" ? "true" : undefined}
               aria-describedby={displayedErrors.length > 0 ? "login-form-error" : undefined}
-              className="mt-1.5 min-h-[44px] w-full rounded border border-[var(--kundali-border)] bg-[var(--kundali-surface)] px-3 py-2 text-sm text-[var(--kundali-ink)] disabled:cursor-not-allowed disabled:bg-[var(--kundali-strip)]"
+              className="kundali-field mt-1.5 min-h-[44px] w-full rounded border bg-[var(--kundali-surface)] px-3 py-2 text-sm text-[var(--kundali-ink)] disabled:cursor-not-allowed disabled:bg-[var(--kundali-strip)]"
             />
           </div>
 
@@ -222,7 +222,7 @@ export function LoginForm({
               placeholder={t.loginPasswordPlaceholder}
               aria-invalid={validationFieldError === "passwordRequired" ? "true" : undefined}
               aria-describedby={displayedErrors.length > 0 ? "login-form-error" : undefined}
-              className="mt-1.5 min-h-[44px] w-full rounded border border-[var(--kundali-border)] bg-[var(--kundali-surface)] px-3 py-2 text-sm text-[var(--kundali-ink)] disabled:cursor-not-allowed disabled:bg-[var(--kundali-strip)]"
+              className="kundali-field mt-1.5 min-h-[44px] w-full rounded border bg-[var(--kundali-surface)] px-3 py-2 text-sm text-[var(--kundali-ink)] disabled:cursor-not-allowed disabled:bg-[var(--kundali-strip)]"
             />
           </div>
 
@@ -237,7 +237,7 @@ export function LoginForm({
           <p className="border-t border-[var(--kundali-border-subtle)] pt-4 text-center text-xs text-[var(--kundali-muted)]">
             {t.noAccountPrompt}{" "}
             <Link
-              href="/register"
+              href={locale === "ne" ? "/register?lang=ne" : "/register"}
               className="font-semibold text-[var(--kundali-navy)] underline decoration-[var(--kundali-border)] underline-offset-2 hover:text-[var(--kundali-emerald)]"
             >
               {t.createAccountLink}

@@ -385,6 +385,8 @@ export function UserChartWorkspace({
   const [navigationOpen, setNavigationOpen] = useState(false);
   const accountMenuRef = useRef<HTMLDetailsElement>(null);
   const logoutCancelRef = useRef<HTMLButtonElement>(null);
+  const deleteProfileTriggerRef = useRef<HTMLButtonElement>(null);
+  const deleteProfileCancelRef = useRef<HTMLButtonElement>(null);
   const workspaceMainRef = useRef<HTMLElement>(null);
   const [highlightedFactId, setHighlightedFactId] = useState<string | null>(null);
 
@@ -683,6 +685,15 @@ export function UserChartWorkspace({
   function closeLogoutConfirmation() {
     setShowLogoutAllConfirm(false);
     accountMenuRef.current?.querySelector("summary")?.focus();
+  }
+
+  useEffect(() => {
+    if (confirmDeleteId) deleteProfileCancelRef.current?.focus();
+  }, [confirmDeleteId]);
+
+  function closeProfileDeletionConfirmation() {
+    setConfirmDeleteId(null);
+    deleteProfileTriggerRef.current?.focus();
   }
 
   function openPage(section: WorkspacePage) {
@@ -1126,7 +1137,7 @@ export function UserChartWorkspace({
         {t.skipToWorkspace}
       </a>
       <header className="relative z-30 bg-[var(--kundali-navy)] px-3 text-white sm:px-6">
-        <div className="mx-auto flex min-h-16 max-w-[1600px] items-center justify-between gap-2">
+        <div className="mx-auto flex min-h-16 max-w-[1600px] flex-wrap items-center justify-between gap-2 py-1">
           <Link href="/" className="inline-flex min-h-11 items-center gap-2">
             <svg width="27" height="27" viewBox="0 0 36 36" fill="none" stroke="currentColor" aria-hidden="true">
               <circle cx="18" cy="18" r="15" />
@@ -1136,7 +1147,7 @@ export function UserChartWorkspace({
             <span className="font-serif text-xl font-semibold">{t.brandName}</span>
             <span lang="ne" className="hidden text-xs text-white/85 sm:inline">{t.brandNative}</span>
           </Link>
-          <div className="flex min-w-0 items-center gap-2 sm:gap-4">
+          <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 sm:gap-4">
             <div role="group" aria-label={t.localeLabel} className="flex rounded border border-white/35">
               {(["en", "ne"] as const).map((language) => (
                 <button key={language} type="button" lang={language} aria-pressed={locale === language}
@@ -1259,6 +1270,7 @@ export function UserChartWorkspace({
             <div
               role="alertdialog"
               aria-label={t.logoutConfirmTitle}
+              aria-describedby="logout-confirm-description"
               onKeyDown={(event) => {
                 if (event.key === "Escape") {
                   event.stopPropagation();
@@ -1268,7 +1280,7 @@ export function UserChartWorkspace({
               className="mb-4 rounded border border-[var(--kundali-crimson-border)] bg-[var(--kundali-crimson-bg)] px-4 py-3 text-xs"
             >
               <p className="font-semibold text-[var(--kundali-crimson)]">{t.logoutConfirmTitle}</p>
-              <p className="mt-1 leading-relaxed text-[var(--kundali-ink)]">{t.logoutConfirmBody}</p>
+              <p id="logout-confirm-description" className="mt-1 leading-relaxed text-[var(--kundali-ink)]">{t.logoutConfirmBody}</p>
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <button
                   type="button"
@@ -1381,9 +1393,16 @@ export function UserChartWorkspace({
             <div
               role="alertdialog"
               aria-label={t.deleteProfileButton}
+              aria-describedby="profile-delete-description"
+              onKeyDown={(event) => {
+                if (event.key === "Escape") {
+                  event.stopPropagation();
+                  if (!isDeletingProfile) closeProfileDeletionConfirmation();
+                }
+              }}
               className="mb-4 rounded border border-[var(--kundali-crimson-border)] bg-[var(--kundali-crimson-bg)] px-4 py-3 text-xs"
             >
-              <p className="font-semibold text-[var(--kundali-crimson)] [overflow-wrap:anywhere]">
+              <p id="profile-delete-description" className="font-semibold text-[var(--kundali-crimson)] [overflow-wrap:anywhere]">
                 {activeProfile.label} — {t.deleteConfirmPrompt}
               </p>
               <div className="mt-2.5 flex flex-wrap items-center gap-2">
@@ -1397,8 +1416,9 @@ export function UserChartWorkspace({
                 </button>
                 <button
                   type="button"
+                  ref={deleteProfileCancelRef}
                   disabled={isDeletingProfile}
-                  onClick={() => setConfirmDeleteId(null)}
+                  onClick={closeProfileDeletionConfirmation}
                   className="rounded border border-[var(--kundali-border)] bg-[var(--kundali-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--kundali-ink)]"
                 >
                   {t.deleteCancelButton}
@@ -1473,6 +1493,7 @@ export function UserChartWorkspace({
                         </button>
                         <button
                           type="button"
+                          ref={deleteProfileTriggerRef}
                           disabled={!isAuthenticated || isDeletingProfile}
                           onClick={() => setConfirmDeleteId(activeProfile.id)}
                           className="rounded border border-[var(--kundali-crimson-border)] bg-[var(--kundali-crimson-bg)] min-h-11 px-3 py-2 text-sm font-semibold text-[var(--kundali-crimson)] hover:bg-[var(--kundali-crimson-bg)]/80 disabled:cursor-not-allowed disabled:opacity-50"
@@ -1555,7 +1576,7 @@ export function UserChartWorkspace({
                 <h2 className="mb-3 text-lg font-semibold text-[var(--kundali-navy)]">{t.settingsTitle}</h2>
                 <div className="mb-4 flex flex-wrap items-center gap-3">{settingsButton}{conventions}</div>
                   <div
-                    className="inline-flex items-center overflow-hidden rounded border border-[var(--kundali-border)] bg-[var(--kundali-surface)] text-[11px]"
+                    className="kundali-segments inline-flex max-w-full items-center rounded border border-[var(--kundali-border)] bg-[var(--kundali-surface)] text-[11px]"
                     role="group"
                     aria-label={t.displayCalendarLabel}
                   >
@@ -1574,7 +1595,7 @@ export function UserChartWorkspace({
                         type="button"
                         aria-pressed={displayCalendar === opt.id}
                         onClick={() => setDisplayCalendar(opt.id)}
-                        className={`min-h-11 px-2 font-semibold ${
+                        className={`min-h-11 px-2 font-semibold last:rounded-e-sm ${
                           displayCalendar === opt.id
                             ? "bg-[var(--kundali-navy)] text-[var(--kundali-cream)]"
                             : "text-[var(--kundali-ink)] hover:bg-[var(--kundali-strip)]"
@@ -1718,7 +1739,7 @@ export function UserChartWorkspace({
                       {t.chartSectionTitle}
                     </h2>
                     <div
-                      className="inline-flex overflow-hidden rounded border border-[var(--kundali-border)] text-[11px]"
+                      className="kundali-segments inline-flex max-w-full rounded border border-[var(--kundali-border)] text-[11px]"
                       role="group"
                       aria-label={t.chartSectionTitle}
                     >
@@ -1728,7 +1749,7 @@ export function UserChartWorkspace({
                           type="button"
                           aria-pressed={chartStyle === style}
                           onClick={() => setChartStyle(style)}
-                          className={`min-h-11 px-2.5 py-1 font-semibold ${
+                          className={`min-h-11 px-2.5 py-1 font-semibold first:rounded-s-sm last:rounded-e-sm ${
                             chartStyle === style
                               ? "bg-[var(--kundali-navy)] text-[var(--kundali-cream)]"
                               : "bg-[var(--kundali-surface)] text-[var(--kundali-muted)] hover:bg-[var(--kundali-strip)]"

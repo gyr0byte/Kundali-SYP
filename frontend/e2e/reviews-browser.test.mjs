@@ -557,7 +557,7 @@ test("astrologer claim, evidence view, conflicts, decisions, and suspension 403 
     assert.equal(await page.getByText("SENSITIVE_EVIDENCE_PASSAGE_MARKER").count(), 0);
     assert.equal(await page.getByText("f_moon").count(), 0);
 
-    // Restore access, claim & decide cleanly, then verify My completed reviews tab
+    // Restore access, claim and decide, then verify the completed queue view.
     decideMode = "normal";
     queue[0].status = "submitted";
     queue[0].is_assigned_to_viewer = false;
@@ -569,9 +569,11 @@ test("astrologer claim, evidence view, conflicts, decisions, and suspension 403 
     await page.getByText("Verification decision recorded without altering the public knowledge corpus.").waitFor();
 
     await page.getByRole("button", { name: "Back to queue", exact: true }).click();
-    await page.getByRole("tab", { name: "My completed reviews", exact: true }).click();
+    const completed = page.getByRole("button", { name: "My completed reviews", exact: true });
+    await completed.press("Space");
     await page.getByRole("button", { name: "Inspect", exact: true }).first().waitFor();
     assert.equal(await page.getByRole("button", { name: "Inspect", exact: true }).count(), 2);
+    assert.equal(await completed.getAttribute("aria-pressed"), "true");
 
     assert.deepEqual(errors, []);
   } finally {

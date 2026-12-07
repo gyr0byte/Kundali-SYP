@@ -6,6 +6,7 @@ import sage from "../../public/image/vedic-sage.webp";
 import en from "@/i18n/landing.en.json";
 import ne from "@/i18n/landing.ne.json";
 import { getPlacementFacts } from "@/lib/kundali/chart-helpers";
+import { DocumentLanguage } from "@/lib/i18n/useDocumentLanguage";
 import { PLANET_LABELS, ZODIAC_SIGNS } from "@/lib/kundali/constants";
 import { SAMPLE_NORTH_LONDON_CHART_FACTS as sample } from "@/lib/kundali/sample-north-london";
 import type { Locale } from "@/lib/kundali/types";
@@ -32,7 +33,7 @@ const houseLabels = [
 
 function Brand() {
   return (
-    <a className="observatory-brand" href="#top" aria-label="Kundali">
+    <a className="observatory-brand" href="#top">
       <svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true">
         <g fill="none" stroke="currentColor">
           <circle cx="18" cy="18" r="15" />
@@ -40,14 +41,14 @@ function Brand() {
           <circle cx="18" cy="18" r="4" />
         </g>
       </svg>
-      <span>Kundali <small lang="ne">कुण्डली</small></span>
+      <span><span lang="en">Kundali</span> <small lang="ne">कुण्डली</small></span>
     </a>
   );
 }
 
-function RegisterLink({ children }: { children: string }) {
+function RegisterLink({ children, locale }: { children: string; locale: Locale }) {
   return (
-    <Link href="/register" className="observatory-button">
+    <Link href={locale === "ne" ? "/register?lang=ne" : "/register"} className="observatory-button">
       {children}<span aria-hidden="true">↗</span>
     </Link>
   );
@@ -136,6 +137,7 @@ function Observatory({ locale }: { locale: Locale }) {
 
   return (
     <div id="top" lang={locale} className="observatory-landing">
+      <DocumentLanguage locale={locale} />
       <a href="#main" className="observatory-skip">{t.skip}</a>
       <header className="observatory-header">
         <div className="observatory-wrap observatory-shell">
@@ -150,8 +152,8 @@ function Observatory({ locale }: { locale: Locale }) {
               <Link href="/" lang="en" hrefLang="en" aria-current={locale === "en" ? "page" : undefined}>EN</Link>
               <Link href="/?lang=ne" lang="ne" hrefLang="ne" aria-current={locale === "ne" ? "page" : undefined}>नेपाली</Link>
             </nav>
-            <Link href="/login">{t.signIn}</Link>
-            <RegisterLink>{t.register}</RegisterLink>
+            <Link href={locale === "ne" ? "/login?lang=ne" : "/login"}>{t.signIn}</Link>
+            <RegisterLink locale={locale}>{t.register}</RegisterLink>
           </div>
         </div>
       </header>
@@ -162,7 +164,7 @@ function Observatory({ locale }: { locale: Locale }) {
               <h1 id="observatory-title">{t.headline}<br /><em>{t.headlineAccent}</em></h1>
               <p>{t.intro}</p>
               <div className="observatory-actions">
-                <RegisterLink>{t.createChart}</RegisterLink>
+                <RegisterLink locale={locale}>{t.createChart}</RegisterLink>
                 <a href="#chart" className="observatory-text-link">{t.explore} <span aria-hidden="true">↓</span></a>
               </div>
             </div>
@@ -205,7 +207,7 @@ function Observatory({ locale }: { locale: Locale }) {
         <section className="observatory-section observatory-end">
           <div className="observatory-wrap observatory-end-inner">
             <h2>{t.finalTitle}</h2>
-            <RegisterLink>{t.createChart}</RegisterLink>
+            <RegisterLink locale={locale}>{t.createChart}</RegisterLink>
           </div>
         </section>
       </main>

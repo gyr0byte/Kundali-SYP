@@ -13,6 +13,7 @@ interface RouteViewProps {
 export function LoginRouteView({ messagesByLocale }: RouteViewProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const locale = searchParams.get("lang") === "ne" ? "ne" : "en";
   const redirectParam = searchParams.get("redirect") ?? searchParams.get("next");
   const registeredParam = searchParams.get("registered");
 
@@ -25,6 +26,8 @@ export function LoginRouteView({ messagesByLocale }: RouteViewProps) {
 
   return (
     <LoginForm
+      key={locale}
+      initialLocale={locale}
       messagesByLocale={messagesByLocale}
       redirectParam={redirectParam}
       registeredParam={registeredParam}
@@ -35,6 +38,7 @@ export function LoginRouteView({ messagesByLocale }: RouteViewProps) {
 
 export function RegisterRouteView({ messagesByLocale }: RouteViewProps) {
   const router = useRouter();
+  const locale = useSearchParams().get("lang") === "ne" ? "ne" : "en";
   const handleNavigate = useCallback(
     (href: string) => {
       router.replace(href);
@@ -42,5 +46,5 @@ export function RegisterRouteView({ messagesByLocale }: RouteViewProps) {
     [router]
   );
 
-  return <RegisterForm messagesByLocale={messagesByLocale} onNavigate={handleNavigate} />;
+  return <RegisterForm key={locale} initialLocale={locale} messagesByLocale={messagesByLocale} onNavigate={handleNavigate} />;
 }

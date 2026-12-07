@@ -595,7 +595,7 @@ export function KnowledgeSourceDetailView({
           </section>
 
           <div
-            role="tablist"
+            role="group"
             aria-label={kt.inspectRelease}
             className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap"
           >
@@ -610,8 +610,7 @@ export function KnowledgeSourceDetailView({
               <button
                 key={key}
                 type="button"
-                role="tab"
-                aria-selected={tab === key}
+                aria-pressed={tab === key}
                 onClick={() => {
                   setTab(key);
                   setIssue(null);

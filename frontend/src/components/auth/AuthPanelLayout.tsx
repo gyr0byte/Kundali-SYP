@@ -40,7 +40,7 @@ export function AuthPanelLayout({
           <div className="flex flex-wrap items-center gap-4">
             <Link href="/user" className="flex items-baseline gap-2.5 hover:opacity-90">
               <span className="text-base font-bold tracking-tight">{messages.brandName}</span>
-              <span className="text-sm font-semibold text-[#D8E2EC]">{messages.brandNative}</span>
+              <span lang="ne" className="text-sm font-semibold text-[#D8E2EC]">{messages.brandNative}</span>
             </Link>
             <Link
               href="/user"
@@ -51,7 +51,7 @@ export function AuthPanelLayout({
           </div>
 
           <div
-            className="inline-flex overflow-hidden rounded border border-[#486581]"
+            className="kundali-segments inline-flex rounded border border-[#486581]"
             role="group"
             aria-label={messages.localeLabel}
           >
@@ -59,9 +59,10 @@ export function AuthPanelLayout({
               <button
                 key={loc}
                 type="button"
+                lang={loc}
                 aria-pressed={locale === loc}
                 onClick={() => onLocaleChange(loc)}
-                className={`min-h-[36px] px-3 py-1 text-xs font-semibold ${
+                className={`min-h-11 px-3 py-1 text-xs font-semibold first:rounded-s-sm last:rounded-e-sm ${
                   locale === loc
                     ? "bg-[#F7F6F1] text-[#13293D]"
                     : "text-[#D8E2EC] hover:bg-[#1D3B56]"
@@ -77,6 +78,7 @@ export function AuthPanelLayout({
       <main className="mx-auto flex w-full max-w-[1440px] flex-1 items-start justify-center px-4 py-8 sm:px-6 sm:py-12">
         <section
           id="auth-form-panel"
+          tabIndex={-1}
           aria-labelledby="auth-panel-heading"
           className="w-full max-w-md rounded border border-[var(--kundali-border)] bg-[var(--kundali-surface)]"
         >

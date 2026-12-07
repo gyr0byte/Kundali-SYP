@@ -1,5 +1,14 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "Kundali Noto Sans Devanagari";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/noto-sans-devanagari-devanagari.woff2") format("woff2");
+  unicode-range: U+0900-097F, U+1CD0-1CF4, U+1CF7-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF, U+11B00-11B0A;
+}
+
 :root {
   --background: #f7f6f1;
   --foreground: #18222d;
@@ -12,24 +21,27 @@
   --kundali-muted: #4b5966;
   --kundali-border: #d8d5cc;
   --kundali-border-subtle: #e6e3da;
+  --kundali-control-border: #7d827d;
   --kundali-emerald: #1b6b4a;
   --kundali-emerald-bg: #e6f4ee;
   --kundali-emerald-border: #a7d7c2;
-  --kundali-amber: #b85d0a;
+  --kundali-amber: #a34e08;
   --kundali-amber-bg: #fef3e2;
   --kundali-amber-border: #f3c68f;
+  --kundali-focus: #b85d0a;
   --kundali-crimson: #b42318;
   --kundali-crimson-bg: #fef2f2;
   --kundali-crimson-border: #fca5a5;
   --kundali-slate-bg: #e2e8f0;
   --kundali-slate-border: #cbd5e1;
+  --kundali-devanagari: "Kundali Noto Sans Devanagari", "Nirmala UI", "Kohinoor Devanagari";
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-instrument-sans), "Noto Sans Devanagari", "Nirmala UI", "Kohinoor Devanagari", sans-serif;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: var(--font-instrument-sans), var(--kundali-devanagari), sans-serif;
+  --font-mono: var(--font-jetbrains-mono), var(--kundali-devanagari), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 ::selection {
@@ -49,8 +61,26 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--kundali-amber);
+  outline: 2px solid var(--kundali-focus);
   outline-offset: 2px;
+}
+
+:is(input, textarea)::placeholder {
+  color: var(--kundali-muted);
+  opacity: 1;
+}
+
+:is(input, select, textarea).kundali-field {
+  border-color: var(--kundali-control-border);
+}
+
+.kundali-field[aria-invalid="true"] {
+  border-color: var(--kundali-crimson);
+}
+
+.kundali-segments > :is(button, a):focus-visible {
+  position: relative;
+  z-index: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -82,7 +112,7 @@ body {
 .kt-metadata > span + span { border-inline-start: 1px solid var(--kundali-border); padding-inline-start: .65rem; }
 .kt-controls { display: flex; align-items: flex-end; flex-wrap: wrap; gap: .65rem; margin-block: .85rem; }
 .kt-field { display: grid; gap: .25rem; color: var(--kundali-navy); font-size: .875rem; font-weight: 600; min-width: 0; max-width: 100%; }
-.kt-field input, .kt-field select { background: white; color: var(--kundali-ink); border: 1px solid var(--kundali-border); border-radius: 4px; padding: .5rem .6rem; min-height: 2.75rem; max-width: 100%; min-width: 0; }
+.kt-field input, .kt-field select { background: white; color: var(--kundali-ink); border: 1px solid var(--kundali-control-border); border-radius: 4px; padding: .5rem .6rem; min-height: 2.75rem; max-width: 100%; min-width: 0; }
 .kt-number { width: 7rem; }
 .kt-fieldset { min-inline-size: 0; margin-block: .75rem; padding: .65rem; border: 1px solid var(--kundali-border); border-radius: 4px; }
 .kt-fieldset legend { padding-inline: .35rem; color: var(--kundali-navy); font-size: .875rem; font-weight: 600; }
@@ -95,7 +125,6 @@ body {
 .kt-primary:hover { background: var(--kundali-navy-hover); }
 .kt-danger { color: var(--kundali-crimson); border-color: var(--kundali-crimson-border); }
 .kt-danger:hover { background: var(--kundali-crimson-bg); }
-.kt-workspace :is(button, input, select, a):focus-visible { outline: 2px solid var(--kundali-amber); outline-offset: 2px; }
 .kt-workspace button:disabled { cursor: not-allowed; opacity: .6; }
 .kt-error { padding: .6rem .75rem; margin-block: .6rem; border: 1px solid var(--kundali-crimson-border); border-radius: 4px; background: var(--kundali-crimson-bg); color: var(--kundali-crimson); }
 .kt-error button { margin-block-start: .45rem; }

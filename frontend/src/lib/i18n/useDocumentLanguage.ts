@@ -12,3 +12,8 @@ export function useDocumentLanguage(locale: "en" | "ne") {
     };
   }, [locale]);
 }
+
+export function DocumentLanguage({ locale }: { locale: "en" | "ne" }) {
+  useDocumentLanguage(locale);
+  return null;
+}

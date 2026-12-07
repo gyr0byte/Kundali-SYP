@@ -32,18 +32,20 @@ All frontend surfaces must build on the existing tokens in [frontend/src/app/glo
 | Secondary Neutral | `--kundali-strip` | `#EFECE3` | Profile/conventions strip, tab rail background, disabled control fills |
 | Primary / Muted Ink | `--kundali-ink` / `--kundali-muted` | `#18222D` / `#4B5966` | Body copy, table values, secondary metadata and captions |
 | Borders & Rules | `--kundali-border` / `--kundali-border-subtle` | `#D8D5CC` / `#E6E3DA` | Full 4-sided 1px sheet borders and horizontal row dividers |
+| Field Boundary | `--kundali-control-border` | `#7D827D` | Outlines for fields where the boundary identifies the control |
 | Verified / Positive | `--kundali-emerald` (`-bg`, `-border`) | `#1B6B4A` (`#E6F4EE`, `#A7D7C2`) | `swieph` provenance, `exact` birth time, selected chart/table rows, confirmed notices |
-| Warning / Fallback | `--kundali-amber` (`-bg`, `-border`) | `#B85D0A` (`#FEF3E2`, `#F3C68F`) | `moshier` / `mixed` provenance notices, `f_lagna_sensitivity`, `approximate` time, retrograde pills, `:focus-visible` ring |
+| Warning / Fallback | `--kundali-amber` (`-bg`, `-border`) | `#A34E08` (`#FEF3E2`, `#F3C68F`) | `moshier` / `mixed` provenance notices, `f_lagna_sensitivity`, `approximate` time, retrograde pills |
+| Keyboard Focus | `--kundali-focus` | `#B85D0A` | Focus outlines on ivory, white and navy surfaces |
 | Error / Destructive | `--kundali-crimson` (`-bg`, `-border`) | `#B42318` (`#FEF2F2`, `#FCA5A5`) | Validation/API/session errors, destructive delete & `Sign out all devices` confirmations |
 | Unknown / Stub | `--kundali-slate-bg` (`-border`) | `#E2E8F0` (`#CBD5E1`) | `unknown` provenance, `unknown` birth time, `Backend Stub` / pending indicators |
 
-### Typography & Devanagari Font Reality
+### Typography & Devanagari
 
 - **Stacks in `globals.css` & `layout.tsx`:**
-  - `--font-sans`: `Instrument Sans` (`next/font/local`) followed by `"Noto Sans Devanagari", "Nirmala UI", "Kohinoor Devanagari", sans-serif`.
-  - `--font-mono`: `JetBrains Mono` (`next/font/local`) for fact IDs (`f_lagna`, `f_moon`), longitudes/degrees, `chart_id`, timestamps, and IANA timezones.
+  - `--font-sans`: `Instrument Sans` (`next/font/local`) followed by the bundled Noto Sans Devanagari subset and platform fallbacks (`Nirmala UI`, `Kohinoor Devanagari`).
+  - `--font-mono`: `JetBrains Mono` (`next/font/local`) for fact IDs (`f_lagna`, `f_moon`), longitudes/degrees, `chart_id`, timestamps, and IANA timezones. Mixed-script data shares the Devanagari fallback.
 - **Numeric Discipline:** Apply `.tabular-data` (`font-variant-numeric: tabular-nums`) to every degree, house number, date, count, coordinate, and table column so aligned numbers never jitter.
-- **Current Font Asset Caveat:** `frontend/public/fonts/` currently bundles `instrument-sans-latin*.woff2`, `jetbrains-mono-latin*.woff2`, and only `latin` / `latin-ext` subsets of `noto-sans-devanagari` (which lack `U+0900–U+097F` Devanagari glyphs). Devanagari rendering currently depends on OS fallback (`Nirmala UI` / `Kohinoor Devanagari`) until a genuine Devanagari-subset `.woff2` is added later.
+- **Devanagari asset:** [Noto Sans Devanagari WOFF2](public/fonts/noto-sans-devanagari-devanagari.woff2) is the Google Fonts script subset, weights 100–900, served locally with a Unicode range covering Devanagari and its companion characters. It covers the full `U+0900–U+097F` block and is distributed with its [SIL Open Font License 1.1 notice](public/fonts/noto-sans-devanagari-OFL.txt).
 
 ### Shape, Elevation & Surface Rules
 
@@ -99,9 +101,9 @@ English (`en`) and Nepali (`ne`) are co-equal primary interfaces:
 ## 6. Accessibility & Responsive Design (WCAG 2.1 AA)
 
 - **Semantic Structure:** Use `<header>`, `<nav>`, `<main>`, `<section>`, `<aside>`, and semantic `<table>` (`<caption>`, `<th scope="col">`) elements; preserve sequential `<h1>`–`<h6>` hierarchy and include a keyboard skip link on every panel shell.
-- **Keyboard & Focus:** Every interactive element must be reachable via keyboard (`Tab`, `Enter`/`Space`, `Escape` to dismiss popovers/selections) with visible `:focus-visible` outlines (`2px solid var(--kundali-amber)`, `2px` offset) unobstructed by sticky bars.
+- **Keyboard & Focus:** Every interactive element must be reachable via keyboard (`Tab`, `Enter`/`Space`, `Escape` to dismiss popovers/selections) with visible `:focus-visible` outlines (`2px solid var(--kundali-focus)`, `2px` offset). Keep the outline unobstructed by sticky bars and segmented controls. Skip links target programmatically focusable content.
 - **Forms & Live Regions:** Every form control requires an explicit `<label htmlFor>` (or `aria-label` where visually implied), `id`/`name`, appropriate `type`/`inputMode`/`autoComplete`, inline accessible error announcements (`role="alert"`), and `aria-live="polite"` status updates.
-- **Chart Accessibility:** Every North/South Indian SVG chart (`role="img"`, interactive house/sign `role="button"` groups with `aria-label` and `aria-pressed`) must ship alongside a synchronized textual/tabular equivalent (`PlanetaryTable`, mobile stacked placement cards under `<640px`).
+- **Chart Accessibility:** Every North/South Indian SVG chart (`role="img"`, interactive house/sign `role="button"` groups with `aria-label` and `aria-pressed`) must ship alongside a synchronized textual equivalent. `PlanetaryTable` exposes native buttons in the desktop table and stacked placement buttons below `640px`. Only the active presentation is reachable by keyboard and assistive technology.
 - **Responsive Viewports & Reduced Motion:** Support desktop (`1440px` / `1280px`), tablet (`768px` / `820px`), and mobile (`390px` / `320px`) without horizontal overflow or overlapping controls. Preserve `@media (prefers-reduced-motion: reduce)` from `globals.css`.
 - **Contrast:** Maintain ≥4.5:1 contrast for body/label/placeholder text and ≥3:1 for large text and UI state borders.
 

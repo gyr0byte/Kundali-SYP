@@ -13,7 +13,7 @@ export function AccountDeletionReceipt({ locale, confirmed }: { locale: Locale; 
     <div className="space-y-4 rounded border border-[var(--kundali-border)] bg-white p-5 sm:p-8">
       <h1 className="text-2xl font-semibold text-[var(--kundali-navy)]">{confirmed ? t.deletedTitle : t.noReceiptTitle}</h1>
       <p className="text-sm leading-relaxed text-[var(--kundali-muted)]">{confirmed ? t.deletedBody : t.noReceiptBody}</p>
-      <Link href="/" className="inline-flex min-h-11 items-center rounded border border-[var(--kundali-navy)] bg-[var(--kundali-navy)] px-3 py-2 text-sm font-semibold text-white hover:bg-[var(--kundali-navy-hover)]">{t.home}</Link>
+      <Link href={locale === "ne" ? "/?lang=ne" : "/"} className="inline-flex min-h-11 items-center rounded border border-[var(--kundali-navy)] bg-[var(--kundali-navy)] px-3 py-2 text-sm font-semibold text-white hover:bg-[var(--kundali-navy-hover)]">{t.home}</Link>
     </div>
   </main>;
 }

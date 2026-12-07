@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { chromium } from "playwright";
 
 const origin = process.env.KUNDALI_TRANSIT_TEST_ORIGIN ?? "http://127.0.0.1:3165";
-const backend = "http://127.0.0.1:8995";
+const backend = process.env.KUNDALI_TRANSIT_TEST_BACKEND ?? "http://127.0.0.1:8995";
 const at = "2026-01-01T00:00:00Z";
 const snapshotId = "2b97cfa1-a291-45b4-a72d-2f8076067440";
 const user = { id: "transit-fixture", email: "transit@example.com", role: "user", language: "en", is_active: true, created_at: at };

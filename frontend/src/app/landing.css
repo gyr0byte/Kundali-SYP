@@ -6,7 +6,7 @@
   --panel: #fffdf7;
   --accent: #85571c;
   --display: Georgia, "Nirmala UI", serif;
-  --devanagari: "Noto Sans Devanagari", "Nirmala UI", "Kohinoor Devanagari", sans-serif;
+  --devanagari: var(--kundali-devanagari), sans-serif;
   display: flow-root;
   background: var(--paper);
   color: var(--ink);

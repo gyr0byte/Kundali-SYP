@@ -154,8 +154,8 @@ export function PlanetaryTable({
         })}
       </div>
 
-      {/* Full semantic table (always available to screen readers; visible >= 640px) */}
-      <div className="sr-only sm:not-sr-only sm:overflow-x-auto">
+      {/* At narrow widths the placement buttons above are the textual alternative. */}
+      <div className="hidden sm:block sm:overflow-x-auto">
       <table className="w-full border-collapse text-left text-xs tabular-data">
         <caption className="sr-only">{labels.caption}</caption>
         <thead>
@@ -186,28 +186,20 @@ export function PlanetaryTable({
         <tbody>
           {lagna ? (
             <tr
-              tabIndex={0}
-              aria-selected={highlightedFactId === lagna.id}
               onClick={() =>
                 onSelectFact(highlightedFactId === lagna.id ? null : lagna.id)
               }
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  onSelectFact(highlightedFactId === lagna.id ? null : lagna.id);
-                } else if (e.key === "Escape") {
-                  onSelectFact(null);
-                }
-              }}
               className={`cursor-pointer border-b border-[var(--kundali-border-subtle)] transition-colors ${
                 highlightedFactId === lagna.id
                   ? "bg-[var(--kundali-emerald-bg)] text-[var(--kundali-ink)]"
                   : "hover:bg-[var(--kundali-strip)]/55"
               }`}
             >
-              <td className="px-2 py-2 font-semibold text-[var(--kundali-navy)]">
-                {labels.lagnaName}
-              </td>
+              <th scope="row" className="px-2 py-1 text-start text-[var(--kundali-navy)]">
+                <button type="button" aria-pressed={highlightedFactId === lagna.id} className="min-h-8 cursor-pointer rounded font-semibold">
+                  {labels.lagnaName}
+                </button>
+              </th>
               <td className="px-2 py-2">
                 {locale === "ne"
                   ? ZODIAC_SIGNS[lagna.sign_index]?.ne ?? lagna.sign
@@ -239,26 +231,18 @@ export function PlanetaryTable({
             return (
               <tr
                 key={p.id}
-                tabIndex={0}
-                aria-selected={isSelected}
                 onClick={() => onSelectFact(isSelected ? null : p.id)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    onSelectFact(isSelected ? null : p.id);
-                  } else if (e.key === "Escape") {
-                    onSelectFact(null);
-                  }
-                }}
                 className={`cursor-pointer border-b border-[var(--kundali-border-subtle)] transition-colors ${
                   isSelected
                     ? "bg-[var(--kundali-emerald-bg)] text-[var(--kundali-ink)]"
                     : "hover:bg-[var(--kundali-strip)]/55"
                 }`}
               >
-                <td className="px-2 py-2 font-medium text-[var(--kundali-ink)]">
-                  {pMeta ? (locale === "ne" ? pMeta.ne : pMeta.en) : p.planet}
-                </td>
+                <th scope="row" className="px-2 py-1 text-start text-[var(--kundali-ink)]">
+                  <button type="button" aria-pressed={isSelected} className="min-h-8 cursor-pointer rounded font-medium">
+                    {pMeta ? (locale === "ne" ? pMeta.ne : pMeta.en) : p.planet}
+                  </button>
+                </th>
                 <td className="px-2 py-2">
                   {locale === "ne"
                     ? signMeta?.ne ?? p.sign

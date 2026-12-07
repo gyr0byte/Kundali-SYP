@@ -690,7 +690,7 @@ export function AstrologerReviewPanel({
       ) : (
         <section className={sheet} aria-label={t.reviewQueue}>
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--kundali-border)] p-3 sm:px-5">
-            <div role="tablist" aria-label={t.reviewQueue} className="flex flex-wrap gap-1.5">
+            <div role="group" aria-label={t.reviewQueue} className="flex flex-wrap gap-1.5">
               {(
                 [
                   ["available", t.tabAvailable],
@@ -700,9 +700,8 @@ export function AstrologerReviewPanel({
               ).map(([key, label]) => (
                 <button
                   key={key}
-                  role="tab"
                   type="button"
-                  aria-selected={tab === key}
+                  aria-pressed={tab === key}
                   onClick={() => {
                     queueCtrl.current?.abort();
                     setQueuePage(null);

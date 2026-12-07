@@ -88,7 +88,7 @@ export function RegisterForm({
         setPassword("");
         setConfirmPassword("");
         setRegistrationComplete(true);
-        onNavigate?.("/login?registered=1");
+        onNavigate?.(locale === "ne" ? "/login?registered=1&lang=ne" : "/login?registered=1");
         return;
       }
       setErrorMessages(resolveLocalizedAuthErrors(result, t));
@@ -205,7 +205,7 @@ export function RegisterForm({
               placeholder={t.registerEmailPlaceholder}
               aria-invalid={validationFieldError === "emailInvalid" ? "true" : undefined}
               aria-describedby={displayedErrors.length > 0 ? "register-form-error" : undefined}
-              className="mt-1.5 min-h-[44px] w-full rounded border border-[var(--kundali-border)] bg-[var(--kundali-surface)] px-3 py-2 text-sm text-[var(--kundali-ink)] disabled:cursor-not-allowed disabled:bg-[var(--kundali-strip)]"
+              className="kundali-field mt-1.5 min-h-[44px] w-full rounded border bg-[var(--kundali-surface)] px-3 py-2 text-sm text-[var(--kundali-ink)] disabled:cursor-not-allowed disabled:bg-[var(--kundali-strip)]"
             />
           </div>
 
@@ -239,7 +239,7 @@ export function RegisterForm({
                   ? "register-password-rules register-form-error"
                   : "register-password-rules"
               }
-              className="mt-1.5 min-h-[44px] w-full rounded border border-[var(--kundali-border)] bg-[var(--kundali-surface)] px-3 py-2 text-sm text-[var(--kundali-ink)] disabled:cursor-not-allowed disabled:bg-[var(--kundali-strip)]"
+              className="kundali-field mt-1.5 min-h-[44px] w-full rounded border bg-[var(--kundali-surface)] px-3 py-2 text-sm text-[var(--kundali-ink)] disabled:cursor-not-allowed disabled:bg-[var(--kundali-strip)]"
             />
             <p
               id="register-password-rules"
@@ -270,7 +270,7 @@ export function RegisterForm({
               placeholder={t.registerConfirmPasswordPlaceholder}
               aria-invalid={validationFieldError === "passwordMismatch" ? "true" : undefined}
               aria-describedby={displayedErrors.length > 0 ? "register-form-error" : undefined}
-              className="mt-1.5 min-h-[44px] w-full rounded border border-[var(--kundali-border)] bg-[var(--kundali-surface)] px-3 py-2 text-sm text-[var(--kundali-ink)] disabled:cursor-not-allowed disabled:bg-[var(--kundali-strip)]"
+              className="kundali-field mt-1.5 min-h-[44px] w-full rounded border bg-[var(--kundali-surface)] px-3 py-2 text-sm text-[var(--kundali-ink)] disabled:cursor-not-allowed disabled:bg-[var(--kundali-strip)]"
             />
           </div>
 
@@ -285,7 +285,7 @@ export function RegisterForm({
           <p className="border-t border-[var(--kundali-border-subtle)] pt-4 text-center text-xs text-[var(--kundali-muted)]">
             {t.alreadyHaveAccountPrompt}{" "}
             <Link
-              href="/login"
+              href={locale === "ne" ? "/login?lang=ne" : "/login"}
               className="font-semibold text-[var(--kundali-navy)] underline decoration-[var(--kundali-border)] underline-offset-2 hover:text-[var(--kundali-emerald)]"
             >
               {t.signInLink}
