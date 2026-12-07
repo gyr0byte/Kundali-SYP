@@ -246,9 +246,9 @@ export function UserReviewsPanel({
         </div>
       ) : null}
 
-      <section className={sheet} aria-label={t.title}>
+      <section className={sheet} aria-labelledby="user-review-requests">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--kundali-border)] px-4 py-3 sm:px-5">
-          <h2 className="text-base font-semibold text-[var(--kundali-navy)]">{t.title}</h2>
+          <h2 id="user-review-requests" className="text-base font-semibold text-[var(--kundali-navy)]">{t.requestsHeading}</h2>
           <div className="flex flex-wrap items-center gap-2">
             <Link href="/user/assistant" className={btn}>
               {t.openAssistant}
@@ -269,9 +269,6 @@ export function UserReviewsPanel({
             <p className="max-w-xl text-sm leading-relaxed text-[var(--kundali-muted)]">
               {t.emptyBody}
             </p>
-            <Link href="/user/assistant" className={btn}>
-              {t.openAssistant}
-            </Link>
           </div>
         ) : page ? (
           <>

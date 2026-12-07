@@ -1,4 +1,6 @@
 {
+  "evaluationFormat": "Enter a Gregorian (AD) date and UTC time. The browser determines the field order. Leave blank to use the current time.",
+  "startFormat": "Enter a Gregorian (AD) date in the order shown by your browser. The search starts at 00:00 UTC on that date. Leave blank to start from the current time.",
   "title": "Transits", "inbox": "Notifications", "positions": "Planetary positions", "upcoming": "Upcoming ingresses",
   "overlay": "Chart overlay", "alerts": "Alert preferences", "description": "Inspect sidereal positions and changes of sign, or compare transits with a saved chart.",
   "inboxIntro": "Computed events that have already occurred.",

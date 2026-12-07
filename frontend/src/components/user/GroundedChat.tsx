@@ -18,6 +18,7 @@ import type { ReviewCommonMessages } from "../reviews/ReviewEvidenceView";
 import type { UserReviewMessages } from "./UserReviewsPanel";
 
 export interface ChatMessages {
+  nextSteps: Record<"snapshot_required" | "unsupported_request" | "insufficient_knowledge", string>;
   title: string;
   intro: string;
   addChart: string;
@@ -308,6 +309,9 @@ export function GroundedChat({
                   <p className="mt-1 max-w-[70ch] whitespace-pre-wrap wrap-anywhere leading-relaxed">
                     {response.approved_passage ? response.claims[0].text : response.answer}
                   </p>
+                  {(response.outcome === "snapshot_required" || response.outcome === "unsupported_request" || response.outcome === "insufficient_knowledge") && (
+                    <p lang={locale} className="mt-2 max-w-[70ch] text-sm leading-relaxed text-[var(--kundali-muted)]">{t.nextSteps[response.outcome]}</p>
+                  )}
                   {response.approved_passage && response.citations.map(({ citation_id, language }) => (
                     <div key={citation_id} className="mt-3 max-w-[70ch]">
                       <p className="text-xs font-medium text-[var(--kundali-muted)]">

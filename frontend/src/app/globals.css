@@ -146,13 +146,14 @@ body {
 .kt-row .kt-controls { margin-block: .35rem 0; }
 .kt-confirm { grid-column: 1 / -1; padding: .65rem; border: 1px solid var(--kundali-amber-border); border-radius: 4px; background: var(--kundali-amber-bg); }
 .kt-pagination { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; margin-block-start: 1rem; font-size: .875rem; }
-.kt-mobile-source { display: none; }
 .kt-workspace a { color: var(--kundali-navy); font-weight: 625; text-decoration: underline; text-underline-offset: .2em; }
 @media (max-width: 639px) {
-  .kt-source-column { display: none; }
-  .kt-mobile-source { display: block; margin-top: .15rem; font-size: .75rem; color: var(--kundali-muted); font-weight: 400; }
   .kt-table { font-size: .8125rem; }
   .kt-table :is(th, td) { padding-inline: .28rem; }
+  .kt-positions-table, .kt-positions-table tbody { display: block; }
+  .kt-positions-table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) max-content; gap: .25rem .75rem; padding-block: .65rem; border-block-end: 1px solid var(--kundali-border-subtle); }
+  .kt-positions-table tbody :is(th, td) { padding: 0; border: 0; }
+  .kt-positions-table tbody td:is(:nth-child(2), :nth-child(4)) { text-align: end; }
   .kt-row { grid-template-columns: minmax(0, 1fr); gap: .4rem; }
   .kt-bodies { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .kt-field:has(input[type="datetime-local"]) { width: 100%; }

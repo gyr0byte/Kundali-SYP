@@ -1,5 +1,10 @@
 {
   "groundedChat": {
+    "nextSteps": {
+      "snapshot_required": "For a chart-specific question, calculate the intended profile in My Kundali and return here.",
+      "unsupported_request": "Try one question about a planet, sign or house, or use a suggested question for the selected chart.",
+      "insufficient_knowledge": "Approved sources may not cover this topic. You can ask about a placement in your chart or try a different topic."
+    },
     "title": "Grounded Assistant",
     "intro": "Ask about your saved chart or explore a general concept.",
     "addChart": "Calculate a chart",
@@ -502,6 +507,7 @@
     }
   },
   "userReviews": {
+    "requestsHeading": "Review requests",
     "title": "My Reviews",
     "intro": "Track astrologer verification requests, inspect feedback, cancel open items, or withdraw consent.",
     "openAssistant": "Open Grounded Assistant",

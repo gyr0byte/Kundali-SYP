@@ -421,6 +421,7 @@ export function UserChartWorkspace({
   const activeProfile = resolveActiveProfile(displayedProfileState);
   const profileChoices = page === "profiles" ? displayedProfileState.savedProfiles : visibleProfiles;
   const summaryProfile = page === "profiles" && activeProfile?.is_synthetic_sample ? null : activeProfile;
+  const awaitingChartProfiles = page === "chart" && !activeProfile && (authStatus === "checking" || isLoadingProfiles);
   const chartProfile = isAuthenticated && activeProfile && !activeProfile.is_synthetic_sample &&
     (hasExplicitTokenProp || activeProfile.owner_id === session?.user?.id)
     ? activeProfile
@@ -1029,6 +1030,10 @@ export function UserChartWorkspace({
             ))}
           </select>
           {summaryProfile ? (
+            <>
+            <p dir="auto" className="basis-full min-w-0 wrap-anywhere text-sm font-semibold leading-relaxed text-[var(--kundali-navy)]">
+              {summaryProfile.label}
+            </p>
             <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--kundali-ink)]">
               <span className="rounded border border-[var(--kundali-border)] bg-[var(--kundali-surface)] px-2 py-0.5 font-mono tabular-data">
                 {t.enteredInPrefix} {summaryProfile.input_calendar}:{" "}
@@ -1068,6 +1073,7 @@ export function UserChartWorkspace({
                 </span>
               ) : null}
             </div>
+            </>
           ) : null}
         </div>
       ) : null}
@@ -1356,7 +1362,7 @@ export function UserChartWorkspace({
             </div>
           ) : null}
 
-          {isLoadingProfiles ? (
+          {isLoadingProfiles && !awaitingChartProfiles ? (
             <div role="status" className="mb-4 rounded border border-[var(--kundali-border)] bg-[var(--kundali-surface)] px-4 py-3 text-sm font-medium text-[var(--kundali-muted)]">
               {t.loadingProfilesNotice}
             </div>
@@ -1438,7 +1444,7 @@ export function UserChartWorkspace({
               {t.dashaOnlyNotice}
             </div>
           ) : null}
-          {authStatus === "checking" ? <p role="status" className="py-4 text-sm">{t.sessionCheckingHeaderLabel}</p> : null}
+          {authStatus === "checking" && !awaitingChartProfiles ? <p role="status" className="py-4 text-sm">{t.sessionCheckingHeaderLabel}</p> : null}
           {page === "assistant" ? (
             isAuthenticated && session?.user && !isSigningOut && !isSigningOutAll ? (
               <GroundedChat key={session.user.id} owner={session.user.id} locale={locale}
@@ -1902,12 +1908,15 @@ export function UserChartWorkspace({
                 </button>
               )}
             </div>
-          ) : authStatus !== "checking" && !isLoadingProfiles ? (
+          ) : (
             <section className="grid items-center gap-5 rounded border border-[var(--kundali-border)] bg-white px-5 py-7 sm:grid-cols-[minmax(0,1fr)_minmax(8rem,13rem)] sm:px-8 sm:py-8">
               <div>
                 <h2 className={`text-2xl leading-tight text-[var(--kundali-navy)] sm:text-3xl ${locale === "en" ? "font-serif" : "font-medium"}`}>{t.emptyWorkspace}</h2>
-                <p className="mt-2 max-w-lg text-sm leading-relaxed text-[var(--kundali-muted)]">{t.selectProfileForChart}</p>
-                <div className="mt-5 flex flex-wrap items-center gap-3">
+                <p role={awaitingChartProfiles ? "status" : undefined} className="mt-2 max-w-lg text-sm leading-relaxed text-[var(--kundali-muted)]">
+                  {awaitingChartProfiles ? (authStatus === "checking" ? t.sessionCheckingHeaderLabel : t.loadingProfilesNotice) : t.selectProfileForChart}
+                </p>
+                {awaitingChartProfiles ? <div aria-hidden="true" className="mt-5 h-11 w-36 rounded bg-[var(--kundali-strip)]" /> : (
+                  <div className="mt-5 flex flex-wrap items-center gap-3">
                   {isAuthenticated ? (
                     <button type="button" onClick={() => { openPage("profiles"); handleOpenCreateForm(); }}
                       className="min-h-11 rounded bg-[var(--kundali-navy)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--kundali-navy-hover)]">
@@ -1918,13 +1927,14 @@ export function UserChartWorkspace({
                     className="min-h-11 rounded border border-[var(--kundali-border)] bg-[var(--kundali-cream)] px-4 py-2 text-sm font-semibold text-[var(--kundali-navy)] hover:bg-[var(--kundali-strip)]">
                     {t.syntheticPreviewButton}
                   </button>
-                </div>
+                  </div>
+                )}
               </div>
               <div className="mx-auto w-28 sm:w-full">
                 <KundaliChartPlaceholder />
               </div>
             </section>
-          ) : null}
+          )}
         </main>
       </div>
       {/* Unobstructed Persistent Honest-Framing Footer */}

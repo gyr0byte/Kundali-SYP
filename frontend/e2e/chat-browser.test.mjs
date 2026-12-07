@@ -131,6 +131,7 @@ for (const locale of ["en", "ne"]) {
       assert.ok((await composer.inputValue()).includes("\n"));
       await composer.press("Enter");
       await page.getByText(logged[locale], { exact: true }).waitFor();
+      await page.getByText(chat.nextSteps.insufficient_knowledge, { exact: true }).waitFor();
       assert.deepEqual(requests[0], { question: chat.generalQuestions[0], language: locale });
       await page.getByRole("link", { name: chat.addChart, exact: true }).click();
       await openAssistantFromChart(page, workspace, chat);

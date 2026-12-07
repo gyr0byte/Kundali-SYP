@@ -26,16 +26,18 @@ function PositionTable({ data, t, locale }: { data: TransitPositions; t: Transit
   return <div className={css.results}>
     <p className={css.note}>{t.observed} <TransitTime at={data.at_utc} locale={locale} /></p>
     <Conventions value={data.settings} locale={locale} source={data.ephemeris_source} engine={data.engine_version} t={t} />
-    <table className={`${css.table} tabular-data`}>
+    <table role="table" className={`${css.table} kt-positions-table tabular-data`}>
       <caption className="sr-only">{t.positions}</caption>
-      <thead><tr><th scope="col">{t.body}</th><th scope="col">{t.longitude}</th><th scope="col">{t.sign}</th>
-        <th scope="col">{t.motion}</th><th scope="col" className={css.sourceColumn}>{t.source}</th></tr></thead>
-      <tbody>{data.positions.map(position => <tr key={position.body}>
-        <th scope="row">{bodyLabel(position.body, locale)}<small className={css.mobileSource}>{t.sources[position.ephemeris_source]}</small></th>
-        <td>{new Intl.NumberFormat(locale === "ne" ? "ne-u-nu-deva" : "en", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(position.longitude)}°</td>
-        <td>{signLabel(position.sign_index, locale)}</td>
-        <td><span className={`${css.pill} ${css[position.motion] ?? ""}`}>{t.motions[position.motion]}</span></td>
-        <td className={css.sourceColumn}>{t.sources[position.ephemeris_source]}</td>
+      <thead role="rowgroup" className="sr-only sm:not-sr-only sm:table-header-group">
+        <tr role="row"><th scope="col" role="columnheader">{t.body}</th><th scope="col" role="columnheader">{t.longitude}</th><th scope="col" role="columnheader">{t.sign}</th>
+          <th scope="col" role="columnheader">{t.motion}</th><th scope="col" role="columnheader">{t.source}</th></tr>
+      </thead>
+      <tbody role="rowgroup">{data.positions.map(position => <tr role="row" key={position.body}>
+        <th scope="row" role="rowheader">{bodyLabel(position.body, locale)}</th>
+        <td role="cell" className="whitespace-nowrap">{new Intl.NumberFormat(locale === "ne" ? "ne-u-nu-deva" : "en", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(position.longitude)}°</td>
+        <td role="cell">{signLabel(position.sign_index, locale)}</td>
+        <td role="cell"><span className={`${css.pill} whitespace-nowrap ${css[position.motion] ?? ""}`}>{t.motions[position.motion]}</span></td>
+        <td role="cell" className="max-sm:col-span-2 max-sm:text-xs max-sm:text-[var(--kundali-muted)]">{t.sources[position.ephemeris_source]}</td>
       </tr>)}</tbody>
     </table>
   </div>;
@@ -142,8 +144,12 @@ export function TransitWorkspace({ locale, t, config, chart }: Props) {
     if (ingresses.state.status !== "idle") ingresses.clear();
   }
 
-  function search(event: FormEvent) {
+  function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const startField = event.currentTarget.elements.namedItem("start");
+    if (startField instanceof HTMLInputElement && startField.validity.badInput) {
+      setValidation("invalidRange"); return;
+    }
     if (!bodies.length) { setValidation("anyBody"); return; }
     const length = Number(days);
     const start = startDate ? new Date(`${startDate}T00:00:00Z`) : new Date();
@@ -170,12 +176,13 @@ export function TransitWorkspace({ locale, t, config, chart }: Props) {
     {view === "positions" && <section className={`${css.sheet} ${css.section}`} aria-label={t.positions}>
       <h2>{t.positions}</h2>
       <form className={css.controls} onSubmit={event => evaluate(event, "positions")}>
-        <label className={css.field}>{t.evaluation}<input name="evaluated-at" type="datetime-local" value={evaluation}
+        <label className={css.field}>{t.evaluation}<input name="evaluated-at" type="datetime-local" value={evaluation} aria-describedby="positions-date-format"
           onChange={event => evaluationChanged(event.target.value)} /></label>
         <button className={css.primary} disabled={positions.busy}>{t.evaluate}</button>
         <button className={css.action} type="button" disabled={positions.busy}
           onClick={() => { setEvaluation(""); setValidation(null); void loadCurrent(); }}>{t.now}</button>
       </form>
+      <p id="positions-date-format" className={css.note}>{t.evaluationFormat}</p>
       {validation && <p role="alert" className={css.error}>{t[validation]}</p>}
       <RequestFeedback state={positions.state} t={t} blocked={positions.blocked}
         retry={() => void positions.run(signal => readTransitPositions(config, positionTime.current, signal))} />
@@ -186,11 +193,12 @@ export function TransitWorkspace({ locale, t, config, chart }: Props) {
       <form onSubmit={search} noValidate>
         <BodyPicker selected={bodies} change={value => { setBodies(value); ingressChanged(); }} locale={locale} t={t} />
         <div className={css.controls}>
-          <label className={css.field}>{t.start}<input type="date" name="start" value={startDate} onChange={event => { setStartDate(event.target.value); ingressChanged(); }} /></label>
+          <label className={css.field}>{t.start}<input type="date" name="start" value={startDate} aria-describedby="ingress-date-format" onChange={event => { setStartDate(event.target.value); ingressChanged(); }} /></label>
           <label className={css.field}>{t.days}<input className={css.number} type="number" name="days" min={1} max={maxDays} value={days}
             onChange={event => { setDays(event.target.value); ingressChanged(); }} aria-describedby="ingress-limit" /></label>
           <button className={css.primary} disabled={ingresses.busy}>{t.search}</button>
         </div>
+        <p id="ingress-date-format" className={css.note}>{t.startFormat}</p>
         <p id="ingress-limit" className={css.note}>{t.maximum} <span className="tabular-data">{formatReviewNumber(maxDays, locale)}</span></p>
       </form>
       {validation && <p role="alert" className={css.error}>{t[validation]}</p>}
@@ -210,10 +218,11 @@ export function TransitWorkspace({ locale, t, config, chart }: Props) {
             onChange={event => { overlays.clear(); setSelectedChart(event.target.value); }}>
             <option value="">{t.none}</option><option value={chart.id}>{chart.label}</option>
           </select></div>
-          <label className={css.field}>{t.evaluation}<input name="overlay-at" type="datetime-local" value={evaluation}
+          <label className={css.field}>{t.evaluation}<input name="overlay-at" type="datetime-local" value={evaluation} aria-describedby="overlay-date-format"
             onChange={event => evaluationChanged(event.target.value)} /></label>
           <button className={css.primary} disabled={overlays.busy || !selectedChart}>{t.loadOverlay}</button>
         </form>
+        <p id="overlay-date-format" className={css.note}>{t.evaluationFormat}</p>
       </> : <p className={css.note}>{t.noChart} <Link href="/user">{t.chartWorkspace}</Link></p>}
       {validation && <p role="alert" className={css.error}>{t[validation]}</p>}
       <RequestFeedback state={overlays.state} t={t} blocked={overlays.blocked} retry={selectedChart ? () =>

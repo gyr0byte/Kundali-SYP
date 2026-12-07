@@ -33,6 +33,4 @@ export const transitStyles = {
   rowTitle: "kt-row-title",
   confirm: "kt-confirm",
   pagination: "kt-pagination",
-  mobileSource: "kt-mobile-source",
-  sourceColumn: "kt-source-column",
 } as const;
