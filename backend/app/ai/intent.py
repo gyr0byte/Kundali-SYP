@@ -158,7 +158,7 @@ _SIGNS = _alias_group(
     ],
     [
         "मेष|mesh|mesha",
-        "वृषभ|वृष|vrishabh|vrishabha",
+        "वृषभ|वृष|vrishabh|vrishabha|brishabh|brishabha",
         "मिथुन|mithun|mithuna",
         "कर्कट|कर्क|karkat|karka",
         "सिंह|simha|singha",
@@ -206,9 +206,9 @@ _NAKSHATRAS = _alias_group(
 _LEVELS = _alias_group(
     ["MD", "AD", "PD"],
     [
-        "mahadasha|mahadashaa|महादशा",
+        "mahadasha|mahadashaa|mahadasa|maha dasha|maha dasa|महादशा",
         "antardasha|antardasa|अन्तर्दशा|अंतर्दशा",
-        "pratyantardasha|pratyantar|प्रत्यन्तर्दशा|प्रत्यंतरदशा",
+        "pratyantardasha|pratyantardasa|pratyantar|प्रत्यन्तर्दशा|प्रत्यंतरदशा",
     ],
 )
 _NUMBERS = _alias_group(
@@ -220,42 +220,83 @@ _NUMBERS = _alias_group(
         "fourth|four|चौथो|chauttho|char",
         "fifth|five|पाँचौँ|पाँचौं|पाँचौ|panchau|pancham|paanch",
         "sixth|six|छैटौँ|chhaitau|chha",
-        "seventh|seven|सातौँ|satau|sat",
+        "seventh|seven|सातौँ|सातौं|satau|saatou|sat",
         "eighth|eight|आठौँ|aathau|aath",
         "ninth|nine|नवौँ|nawau|nau",
         "tenth|ten|दसौँ|दशौँ|dasau|das",
         "eleventh|eleven|एघारौँ|egharau",
-        "twelfth|twelve|बाह्रौँ|bahrau",
+        "twelfth|twelve|बाह्रौँ|बाह्रौं|bahrau|barhau",
     ],
 )
 _WORDS = {
-    "chart": "my mine chart horoscope kundali kundli mero meri afno janma natal "
-    "मेरो मेरी आफ्नो कुण्डली कुन्डली जन्म",
-    "current": "current active now ahile aile अहिले हाल चलिरहेको",
-    "general": "meaning means define concept general generally symbolism artha samanya "
-    "अर्थ परिभाषा सामान्य प्रतीक",
+    "chart": "my mine chart horoscope snapshot kundali kundli mero meri afno janma natal "
+    "मेरो मेरी आफ्नो कुण्डली कुन्डली चार्ट जन्म",
+    "current": "current active now running ahile aile chaldai अहिले हाल चलिरहेको",
+    "general": "meaning means define definition concept general generally symbolism interpretation "
+    "signify artha samanya parichaya अर्थ परिभाषा सामान्य प्रतीक व्याख्या परिचय चिनारी",
     "planet": "planet graha grah ग्रह",
     "sign": "sign rashi raashi rasi राशि राशी",
-    "house": "house bhava bhav bhaav भाव घर",
+    "house": "house bhava bhav bhaav ghar भाव घर भावस्थिति",
     "nakshatra": "nakshatra naksatra nakshatram नक्षत्र",
     "pada": "pada paada quarter पद पाद चरण charan",
     "dasha": "dasha dasa vimshottari vimshodari दशा विंशोत्तरी विम्शोत्तरी",
     "ambiguous": "or versus vs not होइन वा कि hoina athawa",
-    "grammar": "what which where is are the a an in of for about tell me please does mean "
-    "ho cha chha kun kaha ma ko ke k bhanne bhaneko bhannus pani "
-    "के कुन कहाँ हो छ को मा बारे भनेको भन्नुहोस् बताउनुहोस् र and",
+    "question": "what which where explain introduce describe how ke k kun kaha kasari "
+    "bhaneko bhannus के कुन कहाँ कति भनेको भन्ने भन्नाले बताउनुहोस् बताइदिनु",
+    "grammar": "is are the a an in of for about tell me please does mean could can you "
+    "as on with this that its give either simply only just holds contains contain occupies "
+    "occupy occupied by number numbered used to represent associated usually "
+    "zodiac sidereal glossary astrological traditional tradition traditionally symbol "
+    "jyotish saved historical old earlier approximate "
+    "ho cha chha ma ko bhanne pani chai na raicha dinus "
+    "sakincha gharma baseko basya pareko parda huda bhaye bhayeko tesko purano "
+    "rupma barema bujhne bujhaidinus bhannuhos "
+    "हो छ को का की मा बारे र and रूपमा बुझिन्छ भनिन्छ "
+    "दिनुहोस् चाहियो मात्रै मात्र विवरण बसेको परेको पर्छ पर्नु कुनचाहिँ हुनुको "
+    "नम्बर दिनु देऊ भन्नु भन यो पुरानो पहिले पहिलेको परम्परागत प्रतीकात्मक स्थिति",
 }
-_LEXICON = {
-    alias: (kind, value)
-    for kind, aliases in (
-        ("planet_name", _PLANETS),
-        ("sign_name", _SIGNS),
-        ("star_name", _NAKSHATRAS),
-        ("level", _LEVELS),
-        ("number", _NUMBERS),
-    )
-    for alias, value in aliases.items()
-} | {(word,): (kind, word) for kind, words in _WORDS.items() for word in words.split()}
+_PHRASES = {
+    "birth time": "grammar",
+    "unknown time": "grammar",
+    "approximate time": "grammar",
+    "जन्मसमय": "grammar",
+    "जन्म समय": "grammar",
+    "समय नखुलेको": "grammar",
+    "janma samaya": "grammar",
+    "chart house": "house",
+    "zodiac sign": "sign",
+    "chart glossary": "grammar",
+    "birth chart": "chart",
+    "janma kundali nabhaye pani": "grammar",
+    "without a birth chart": "grammar",
+    "without a chart": "grammar",
+    "समय नहुँदा पनि": "grammar",
+    "nabhai": "grammar",
+    "samanya rupma": "general",
+    "chart selection": "chart",
+    "select नगरी": "grammar",
+    "kundali nachhani": "grammar",
+    "कुण्डली नछानी": "grammar",
+    "मैले": "chart",
+    "हेर्न मिल्छ": "grammar",
+    "bhanna milcha": "grammar",
+}
+_LEXICON = (
+    {
+        alias: (kind, value)
+        for kind, aliases in (
+            ("planet_name", _PLANETS),
+            ("sign_name", _SIGNS),
+            ("star_name", _NAKSHATRAS),
+            ("level", _LEVELS),
+            ("number", _NUMBERS),
+        )
+        for alias, value in aliases.items()
+    }
+    | {(word,): (kind, word) for kind, words in _WORDS.items() for word in words.split()}
+    | {tuple(phrase.split()): (kind, phrase) for phrase, kind in _PHRASES.items()}
+)
+_MAX_ALIAS_WIDTH = max(map(len, _LEXICON))
 _INFLECTED_KINDS = {
     "planet_name",
     "sign_name",
@@ -268,15 +309,20 @@ _INFLECTED_KINDS = {
     "pada",
     "dasha",
     "chart",
+    "current",
+    "number",
+    "general",
+    "question",
 }
 
 
 def _lookup(words: tuple[str, ...]) -> tuple[str, str] | None:
     if match := _LEXICON.get(words):
         return match
-    for ending in ("लाई", "को", "मा", "का", "की", "ले"):
+    for ending in ("मध्ये", "लाई", "बाट", "सँग", "को", "मा", "का", "की", "ले"):
         if words[-1].endswith(ending):
-            match = _LEXICON.get((*words[:-1], words[-1][: -len(ending)]))
+            stem = words[-1][: -len(ending)]
+            match = _LEXICON.get((*words[:-1], stem))
             if match is not None and match[0] in _INFLECTED_KINDS:
                 return match
     return None
@@ -293,7 +339,7 @@ def _parse(question: str) -> dict[str, set[str]] | None:
     position = 0
     while position < len(words):
         word = words[position]
-        for width in range(min(3, len(words) - position), 0, -1):
+        for width in range(min(_MAX_ALIAS_WIDTH, len(words) - position), 0, -1):
             match = _lookup(tuple(words[position : position + width]))
             if match is not None:
                 break
@@ -361,9 +407,7 @@ def resolve_intent(
     if not set(parsed) & {"chart", "current"}:
         if topic in {"dasha", "pada", "nakshatra"}:
             return IntentResolution("unsupported", "requires_chart_context")
-        if "general" not in parsed and not (
-            parsed.get("grammar", set()) & {"what", "के", "ke", "bhaneko", "भनेको"}
-        ):
+        if not {"general", "question"} & parsed.keys():
             return ambiguous
         if planet and topic is None:
             return _resolved("general", topic="planet_general", planet=planet)

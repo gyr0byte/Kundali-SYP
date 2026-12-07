@@ -25,7 +25,14 @@ from pydantic import TypeAdapter
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from app.ai.assistant_evaluation import LANGUAGES, BaselineDataset, Case, Result, summarize
+from app.ai.assistant_evaluation import (
+    LANGUAGES,
+    BaselineDataset,
+    Case,
+    Partition,
+    Result,
+    summarize,
+)
 from app.ai.generation import GenerationResult, generate_reading
 from app.ai.guardrails import assess_input
 from app.ai.intent import (
@@ -77,7 +84,7 @@ class Inputs:
     display_ids: set[str]
 
 
-def read_inputs() -> Inputs:
+def read_inputs(partition: Partition | Literal["all"] = "all") -> Inputs:
     for path, digest in PINS.items():
         if sha256(path.read_bytes()) != digest:
             raise ValueError(f"Frozen fixture changed: {path.name}")
@@ -94,6 +101,8 @@ def read_inputs() -> Inputs:
         raise ValueError("Unexpected passage or display approval inventory")
     display = approved - without_display
     for family in dataset.families:
+        if partition != "all" and family.partition != partition:
+            continue
         if not set(family.judgments) <= display:
             raise ValueError(f"Ineligible judged citation: {family.id}")
         target = family.concept
@@ -434,9 +443,15 @@ def row_record(row: Result) -> dict[str, object]:
     }
 
 
-def run() -> dict[str, object]:
-    inputs = read_inputs()
-    cases = [Case(family, language) for family in inputs.dataset.families for language in LANGUAGES]
+def run(partition: Partition | Literal["all"] = "all") -> dict[str, object]:
+    inputs = read_inputs(partition)
+    partitions = ("development", "held-out") if partition == "all" else (partition,)
+    cases = [
+        Case(family, language)
+        for family in inputs.dataset.families
+        if family.partition in partitions
+        for language in LANGUAGES
+    ]
     random.Random(SEED).shuffle(cases)
     settings = Settings(  # type: ignore[call-arg]  # Pydantic settings runtime constructor option.
         _env_file=None,
@@ -466,6 +481,7 @@ def run() -> dict[str, object]:
             ),
             "evaluation_clock": inputs.dataset.clock.isoformat(),
             "case_order_seed": SEED,
+            "partition_selection": partition,
             "label_provenance": inputs.dataset.provenance,
             "runtime": {
                 "service_boundary": HTTP_BOUNDARY_EXCLUDED,
@@ -484,7 +500,7 @@ def run() -> dict[str, object]:
         },
         "overall": summarize(rows),
         "partitions": {
-            partition: {
+            split: {
                 "overall": summarize(subset),
                 "by_language": {
                     lang: summarize([r for r in subset if r.case.language == lang])
@@ -495,8 +511,8 @@ def run() -> dict[str, object]:
                     for label in sorted({r.case.family.intent for r in subset})
                 },
             }
-            for partition in ("development", "held-out")
-            for subset in ([r for r in rows if r.case.family.partition == partition],)
+            for split in partitions
+            for subset in ([r for r in rows if r.case.family.partition == split],)
         },
         "cases": [row_record(row) for row in rows],
     }
@@ -582,10 +598,12 @@ def aggregate_table(report: dict[str, object]) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True, help="New run directory on D:")
-    output = parser.parse_args().output.resolve()
+    parser.add_argument("--partition", choices=("all", "development", "held-out"), default="all")
+    args = parser.parse_args()
+    output = args.output.resolve()
     if output.drive.upper() != "D:" or output.exists() or not output.parent.is_dir():
         parser.error("Output must be a new directory inside an existing D: directory")
-    report = run()
+    report = run(args.partition)
     raw = json.dumps(report, ensure_ascii=False, sort_keys=True, indent=2, allow_nan=False)
     rows = report["cases"]
     assert isinstance(rows, list) and rows

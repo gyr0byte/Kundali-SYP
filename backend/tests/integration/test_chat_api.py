@@ -231,6 +231,28 @@ def test_unknown_time_and_missing_snapshot_have_distinct_safe_outcomes(client, h
         assert data["snapshot"]["time_certainty"] == "unknown"
 
 
+def test_conversational_mixed_intent_still_requires_owned_evidence(client, headers, user_factory):
+    _, path, calculated = _chart(client, headers)
+    snapshot = path.rsplit("/", 1)[1]
+    question = "मेरो Moon बसेको house कुन हो?"
+    assert _ask(client, headers, question).json()["outcome"] == "snapshot_required"
+    answer = _ask(client, headers, question, snapshot_id=snapshot, language="ne")
+    assert answer.json()["claims"][0]["target"]["house"] == _moon_house(calculated)
+    wrong = _moon_house(calculated) % 12 + 1
+    conflict = _ask(
+        client,
+        headers,
+        f"मेरो Moon को house {wrong} को व्याख्या?",
+        snapshot_id=snapshot,
+        language="ne",
+    )
+    assert conflict.json()["outcome"] == "unsupported_request"
+    assert conflict.json()["claims"] == []
+    user_factory(email="other-intent-regression@example.com")
+    other = _auth_headers(client, "other-intent-regression@example.com")
+    assert _ask(client, other, question, snapshot_id=snapshot, language="ne").status_code == 404
+
+
 def test_foreign_and_absent_snapshots_match_and_never_decrypt(
     client,
     headers,

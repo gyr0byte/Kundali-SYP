@@ -188,9 +188,12 @@ def no_network() -> Iterator[None]:
 
 
 def test_offline_run_reproducible_and_display_gate(no_network: None) -> None:
-    first, second = run(), run()
+    first, second = run("development"), run("development")
     assert without_timing(first) == without_timing(second)
     json.dumps(first, allow_nan=False)
+    assert set(first["partitions"]) == {"development"}
+    assert len(first["cases"]) == 132
+    assert {row["partition"] for row in first["cases"]} == {"development"}
     assert first["overall"]["evaluation_failure"]["count"] == 0
     assert first["overall"]["citation_validity"]["n"] > 0
     assert first["overall"]["unsupported_claim_acceptance"]["n"] > 0

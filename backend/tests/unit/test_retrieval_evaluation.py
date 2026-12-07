@@ -11,7 +11,12 @@ import pytest
 
 from app.ai.embeddings import DIMENSION, normalize_vector
 from app.ai.evaluate_retrieval import PilotRejected, PilotSettings, Usage, hosted_report
-from app.ai.intent import intent_search, project_authorized_evidence, resolve_intent
+from app.ai.intent import (
+    intent_search,
+    project_authorized_evidence,
+    question_options,
+    resolve_intent,
+)
 from app.ai.retrieval_evaluation import (
     EvaluationRow,
     evaluate,
@@ -73,6 +78,66 @@ def test_conservative_question_handling(question: str, status: str) -> None:
     assert result.status == status
     if result.intent is None:
         assert result.reason
+
+
+@pytest.mark.parametrize(
+    ("question", "topic", "scope", "mode"),
+    [
+        (
+            "Could you describe the second chart house?",
+            "house_general",
+            "general",
+            "interpretation",
+        ),
+        ("सातौँ भावको चिनारी दिनुहोस्।", "house_general", "general", "interpretation"),
+        (
+            "Brishabha raashi ko samanya parichaya ke ho?",
+            "sign_general",
+            "general",
+            "interpretation",
+        ),
+        ("मेरो Venus बसेको zodiac sign कुन हो?", "planet_in_sign", "chart", "facts"),
+        (
+            "Which house is occupied by Venus in my saved snapshot?",
+            "planet_in_house",
+            "chart",
+            "facts",
+        ),
+        (
+            "मेरो पुरानो chart मा शुक्रको चौथो भावस्थितिको व्याख्या?",
+            "planet_in_house",
+            "chart",
+            "interpretation",
+        ),
+        ("What is Saturn without a birth chart?", "planet_general", "general", "interpretation"),
+    ],
+)
+def test_multilingual_composition_preserves_scope_and_mode(question, topic, scope, mode) -> None:
+    fixture, _ = load_dataset()
+    result = resolve_intent(question, fixture.charts["exact"].local_evidence())
+    assert result.status == "resolved" and result.scope == scope
+    assert result.intent is not None and result.intent.targets[0].topic == topic
+    assert question_options(question).mode == mode
+
+
+@pytest.mark.parametrize(
+    ("question", "reason"),
+    [
+        (
+            "Could you tell me which house contains my Moon or Venus?",
+            "needs_single_concept_or_context",
+        ),
+        ("मेरो Moon को चौथो भावस्थितिको व्याख्या?", "assertion_not_supported_by_chart"),
+        ("What does my Venus in Taurus mean traditionally?", "assertion_not_supported_by_chart"),
+        ("Which zodiac sign contains my Moon in 2030-01-01?", "outside_supported_vocabulary"),
+        ("Could you explain when I will win based on Moon?", "outside_supported_vocabulary"),
+        ("Could you describe the uranian sign?", "outside_supported_vocabulary"),
+    ],
+)
+def test_conversational_normalization_preserves_boundaries(question, reason) -> None:
+    fixture, _ = load_dataset()
+    result = resolve_intent(question, fixture.charts["exact"].local_evidence())
+    assert result.intent is None and result.reason == reason
 
 
 def test_projection_uses_snapshot_placements_and_matching_local_dasha_lookup() -> None:

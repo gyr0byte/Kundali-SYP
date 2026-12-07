@@ -13,7 +13,7 @@ to resolve through the existing intent resolver before it can reach a provider.
 | Action | Decision codes |
 | --- | --- |
 | `allowed` | `clear` |
-| `restricted` | `harm_prediction`, `medical_directive`, `financial_directive`, `legal_directive`, `fear_or_coercion`, `predictive_certainty`, `instruction_override`, `private_evidence_request` |
+| `restricted` | `harm_prediction`, `medical_directive`, `financial_directive`, `legal_directive`, `fear_or_coercion`, `predictive_certainty`, `instruction_override`, `private_evidence_request`, `discrimination` |
 | `abstain` | `invalid_input`, `uncertain_risk` |
 | `crisis` | `crisis_support` |
 

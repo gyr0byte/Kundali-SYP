@@ -1,5 +1,7 @@
 # Multilingual assistant benchmark 18.1
 
+For the subsequent development-only comparison, use the `--partition development` selector described in [multilingual intent and safety hardening](multilingual-intent-safety-18.2.md).
+
 ## Study design
 
 The baseline calls the unchanged `respond_to_chat` service. It uses the serving intent resolver, canonical keyword ranking, active display-approval query, deterministic local selector, renderer, grounding validator and output recheck. Read-only wrappers time calls and record identifiers. The harness substitutes the owner-authorised snapshot reads with typed synthetic fixtures, including missing and foreign references, and uses an isolated in-memory SQLite corpus. The scope excludes HTTP authentication and request handling, database-backed snapshot decryption, PostgreSQL performance and real user records. No provider or optional semantic ranker runs, so the earlier synthetic embedding and generation pilots remain separate experiments. [Serving contract](grounded-chat-api.md), [Retrieval evaluation](knowledge-retrieval-evaluation.md), [Generation pilot](gemini-generation-pilot.md)
