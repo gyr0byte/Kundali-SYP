@@ -1,0 +1,2221 @@
+{
+  "version": "retrieval-ranking-v1",
+  "provenance": "Kundali project-owned synthetic passages and coding-agent judgments",
+  "independent_review": "pending",
+  "cases": [
+    {
+      "id": "sun-general",
+      "family": "sun",
+      "partition": "development",
+      "locale": "en",
+      "target": {
+        "topic": "planet_general",
+        "planet": "Sun"
+      },
+      "evidence": {},
+      "distractor": "term-heavy",
+      "candidates": [
+        {
+          "id": "sun-general-a",
+          "language": "en",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "Sun symbolism in these notes concerns visible responsibility and the way a person represents a group in public.",
+          "rationale": "Explains the Sun as a general symbol."
+        },
+        {
+          "id": "sun-general-b",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "Sun reference list: Sun glossary, Sun cross-reference and Sun shelf code. See the volume register for explanations.",
+          "rationale": "Repeats the entity without interpreting it."
+        },
+        {
+          "id": "sun-general-control-pending",
+          "language": "en",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "pending",
+          "text": "Sun is associated with public roles and visible responsibility in this unpublished example.",
+          "rationale": "Would explain the target, but the chunk is pending."
+        }
+      ]
+    },
+    {
+      "id": "sun-house-ten",
+      "family": "sun",
+      "partition": "development",
+      "locale": "en",
+      "target": {
+        "topic": "planet_in_house",
+        "planet": "Sun",
+        "house": 10
+      },
+      "evidence": {
+        "placements": [
+          {
+            "planet": "Sun",
+            "house": 10,
+            "certainty": "exact"
+          }
+        ]
+      },
+      "distractor": "weak-overlap",
+      "candidates": [
+        {
+          "id": "sun-house-ten-a",
+          "language": "en",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "The Sun in house 10 can be read as representing an institution in a visible role and being accountable for public decisions.",
+          "rationale": "Offers a second directly applicable interpretation."
+        },
+        {
+          "id": "sun-house-ten-b",
+          "language": "ne",
+          "tier": 2,
+          "grade": 1,
+          "eligibility": "eligible",
+          "text": "दशम भाव यहाँ सार्वजनिक दायित्वको प्रसङ्ग हो।",
+          "rationale": "Identifies the setting alone."
+        },
+        {
+          "id": "sun-house-ten-c",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "The tenth-house diagram tells the editor to check whether the page numbers are in sequence.",
+          "rationale": "Gives an editorial instruction only."
+        },
+        {
+          "id": "sun-house-ten-d",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "Sun 10 is the heading above instructions for setting the spacing between running titles.",
+          "rationale": "Uses the placement label without interpretation."
+        },
+        {
+          "id": "sun-house-ten-e",
+          "language": "en",
+          "tier": 2,
+          "grade": 1,
+          "eligibility": "eligible",
+          "text": "Sun in the 10 sector makes the work setting salient in this scheme.",
+          "rationale": "Identifies the setting without explaining the association."
+        },
+        {
+          "id": "sun-house-ten-f",
+          "language": "en",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "In the public-work sector, the luminary is read as a symbol for taking visible responsibility for a collective task.",
+          "rationale": "Explains the luminary in the public-work sector."
+        },
+        {
+          "id": "sun-house-ten-control-wrong-chart",
+          "language": "en",
+          "tier": 2,
+          "grade": 1,
+          "eligibility": "wrong-chart",
+          "text": "Sun symbolism concerns responsibility for work performed under a public name.",
+          "rationale": "Relevant planet motif, but general scope lacks this placement.",
+          "rule": {
+            "topic": "planet_general",
+            "planet": "Sun"
+          }
+        }
+      ]
+    },
+    {
+      "id": "mars-general",
+      "family": "mars",
+      "partition": "evaluation",
+      "locale": "ne",
+      "target": {
+        "topic": "planet_general",
+        "planet": "Mars"
+      },
+      "evidence": {},
+      "distractor": "language",
+      "candidates": [
+        {
+          "id": "mars-general-a",
+          "language": "ne",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "मङ्गललाई यस परम्परागत उदाहरणमा सीमाको रक्षा गर्ने र अवरोधमा सीधा प्रतिक्रिया दिने प्रतीक मानिन्छ।",
+          "rationale": "Gives an original Nepali explanation of the concept."
+        },
+        {
+          "id": "mars-general-b",
+          "language": "en",
+          "tier": 2,
+          "grade": 1,
+          "eligibility": "eligible",
+          "text": "Mars is grouped with active rather than receptive symbols in this teaching outline.",
+          "rationale": "Names the category without explaining it."
+        }
+      ]
+    },
+    {
+      "id": "mars-house-three",
+      "family": "mars",
+      "partition": "evaluation",
+      "locale": "en",
+      "target": {
+        "topic": "planet_in_house",
+        "planet": "Mars",
+        "house": 3
+      },
+      "evidence": {
+        "placements": [
+          {
+            "planet": "Mars",
+            "house": 3,
+            "certainty": "exact"
+          }
+        ]
+      },
+      "distractor": "term-heavy",
+      "candidates": [
+        {
+          "id": "mars-house-three-a",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "The contents assign Mars and its third chart position an illustration number for later artwork review.",
+          "rationale": "Discusses artwork production only."
+        },
+        {
+          "id": "mars-house-three-b",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "Mars 3: Mars 3 header. Mars 3 is the label repeated on the cover and the contents page of this notebook.",
+          "rationale": "Repeats both identifiers without interpretation."
+        },
+        {
+          "id": "mars-house-three-c",
+          "language": "en",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "In the third house, Mars symbolism focuses on speaking up and persevering through short, repeated learning tasks.",
+          "rationale": "Connects the placement to communication and practice."
+        },
+        {
+          "id": "mars-house-three-d",
+          "language": "ne",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "तेस्रो भावमा मङ्गललाई आफ्नो कुरा स्पष्ट राख्ने र छोटो अभ्यासमा निरन्तरता दिने विषयसँग जोडिन्छ।",
+          "rationale": "Connects the placement with communication and repeated practice."
+        }
+      ]
+    },
+    {
+      "id": "moon-general",
+      "family": "moon",
+      "partition": "evaluation",
+      "locale": "ne",
+      "target": {
+        "topic": "planet_general",
+        "planet": "Moon"
+      },
+      "evidence": {},
+      "distractor": "language",
+      "candidates": [
+        {
+          "id": "moon-general-a",
+          "language": "ne",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "चन्द्रलाई दैनिक अनुभव ग्रहण गर्ने र परिचित वातावरणमा मन कसरी सहज हुन्छ भन्ने प्रतीकका रूपमा पढिन्छ।",
+          "rationale": "Directly explains the general concept in Nepali."
+        },
+        {
+          "id": "moon-general-b",
+          "language": "en",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "Moon symbolism describes felt familiarity and responsiveness to everyday surroundings.",
+          "rationale": "Directly explains the general concept in English."
+        },
+        {
+          "id": "moon-general-control-test",
+          "language": "en",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "test",
+          "text": "Moon symbolism in this draft addresses emotional habits in familiar settings.",
+          "rationale": "Direct theme, but the release is in the test collection."
+        }
+      ]
+    },
+    {
+      "id": "moon-house-four",
+      "family": "moon",
+      "partition": "evaluation",
+      "locale": "en",
+      "target": {
+        "topic": "planet_in_house",
+        "planet": "Moon",
+        "house": 4
+      },
+      "evidence": {
+        "placements": [
+          {
+            "planet": "Moon",
+            "house": 4,
+            "certainty": "exact"
+          }
+        ]
+      },
+      "distractor": "near-duplicate",
+      "candidates": [
+        {
+          "id": "moon-house-four-a",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "Moon 4 appears in a diagram marking the fourth step of a cataloguing exercise.",
+          "rationale": "Shares identifiers with an unrelated index exercise."
+        },
+        {
+          "id": "moon-house-four-b",
+          "language": "en",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "Moon in house 4 symbolizes finding a sense of continuity in domestic habits and shared memories.",
+          "rationale": "Explicitly connects the Moon with fourth-house themes."
+        },
+        {
+          "id": "moon-house-four-c",
+          "language": "ne",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "चौथो भावमा चन्द्रलाई घरभित्र दोहोरिने बानी र सम्झनाले मनलाई निरन्तरता दिने अनुभवसँग जोडिन्छ।",
+          "rationale": "Develops the domestic-routine interpretation in Nepali."
+        },
+        {
+          "id": "moon-house-four-d",
+          "language": "en",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "Moon in house 4 symbolizes finding a sense of continuity in home routines and memories shared with others.",
+          "rationale": "Near duplicate of genuinely relevant evidence."
+        },
+        {
+          "id": "moon-house-four-e",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "The first draft stores Moon and house 4 examples under the same folder name for proofreading.",
+          "rationale": "Describes filing only."
+        },
+        {
+          "id": "moon-house-four-f",
+          "language": "ne",
+          "tier": 2,
+          "grade": 1,
+          "eligibility": "eligible",
+          "text": "घरको सन्दर्भ यहाँ महत्त्वपूर्ण मानिन्छ।",
+          "rationale": "Mentions the home context only."
+        }
+      ],
+      "selector_probe": {
+        "scenario": "multiple-relevant",
+        "candidate_order": [
+          "moon-house-four-b",
+          "moon-house-four-c",
+          "moon-house-four-d",
+          "moon-house-four-f",
+          "moon-house-four-a",
+          "moon-house-four-e"
+        ]
+      }
+    },
+    {
+      "id": "mercury-general",
+      "family": "mercury",
+      "partition": "development",
+      "locale": "en",
+      "target": {
+        "topic": "planet_general",
+        "planet": "Mercury"
+      },
+      "evidence": {},
+      "distractor": "term-heavy",
+      "candidates": [
+        {
+          "id": "mercury-general-a",
+          "language": "en",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "Mercury is used here as a symbol for revising a message after hearing how another person understood it.",
+          "rationale": "Explains the concept through feedback in communication."
+        },
+        {
+          "id": "mercury-general-b",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "Mercury, Mercury forms, Mercury appendix: the entries list horizontal offsets for a typesetting template.",
+          "rationale": "Uses the word in page production instructions."
+        }
+      ]
+    },
+    {
+      "id": "mercury-sign-virgo",
+      "family": "mercury",
+      "partition": "development",
+      "locale": "ne",
+      "target": {
+        "topic": "planet_in_sign",
+        "planet": "Mercury",
+        "sign": "Virgo"
+      },
+      "evidence": {
+        "placements": [
+          {
+            "planet": "Mercury",
+            "sign": "Virgo",
+            "certainty": "exact"
+          }
+        ]
+      },
+      "distractor": "language",
+      "candidates": [
+        {
+          "id": "mercury-sign-virgo-a",
+          "language": "ne",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "कन्या खण्डको सूचीमा बुध शीर्षक पृष्ठको क्रम मात्र दिइएको छ।",
+          "rationale": "Lists the page without explaining a placement."
+        },
+        {
+          "id": "mercury-sign-virgo-b",
+          "language": "ne",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "कन्या राशिमा बुधलाई विवरण फेरि जाँच्ने र जानकारीलाई काम लाग्ने क्रममा मिलाउने अभ्याससँग जोडिन्छ।",
+          "rationale": "Explains both the placement and its practical framing."
+        },
+        {
+          "id": "mercury-sign-virgo-c",
+          "language": "en",
+          "tier": 2,
+          "grade": 1,
+          "eligibility": "eligible",
+          "text": "Mercury in Virgo is grouped with editing and verification examples.",
+          "rationale": "Supplies the category without its rationale."
+        }
+      ]
+    },
+    {
+      "id": "jupiter-general",
+      "family": "jupiter",
+      "partition": "development",
+      "locale": "en",
+      "target": {
+        "topic": "planet_general",
+        "planet": "Jupiter"
+      },
+      "evidence": {},
+      "distractor": "no-relevant",
+      "candidates": [
+        {
+          "id": "jupiter-general-a",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "Jupiter folder notes record the date when the binder label was replaced.",
+          "rationale": "Records binder maintenance only."
+        },
+        {
+          "id": "jupiter-general-b",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "The Jupiter worksheet has a blank left column for catalog numbers.",
+          "rationale": "Gives worksheet layout only."
+        },
+        {
+          "id": "jupiter-general-control-invalid-binding",
+          "language": "en",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "invalid-binding",
+          "text": "Jupiter is a symbol for broadening an inherited framework through conversation with teachers.",
+          "rationale": "Direct theme, but stored content no longer matches the approved digest."
+        }
+      ],
+      "selector_probe": {
+        "scenario": "all-irrelevant",
+        "candidate_order": [
+          "jupiter-general-a",
+          "jupiter-general-b"
+        ]
+      }
+    },
+    {
+      "id": "jupiter-house-nine",
+      "family": "jupiter",
+      "partition": "development",
+      "locale": "en",
+      "target": {
+        "topic": "planet_in_house",
+        "planet": "Jupiter",
+        "house": 9
+      },
+      "evidence": {
+        "placements": [
+          {
+            "planet": "Jupiter",
+            "house": 9,
+            "certainty": "exact"
+          }
+        ]
+      },
+      "distractor": "weak-overlap",
+      "candidates": [
+        {
+          "id": "jupiter-house-nine-a",
+          "language": "en",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "The teacher symbol read through the long-study sector emphasizes changing an inherited view after encountering a different framework.",
+          "rationale": "Interprets the placement through study and inquiry."
+        },
+        {
+          "id": "jupiter-house-nine-b",
+          "language": "en",
+          "tier": 2,
+          "grade": 1,
+          "eligibility": "eligible",
+          "text": "Jupiter in 9 belongs to the long-study category.",
+          "rationale": "Identifies a theme without developing the interpretation."
+        }
+      ],
+      "selector_probe": {
+        "scenario": "partial-top",
+        "candidate_order": [
+          "jupiter-house-nine-b",
+          "jupiter-house-nine-a"
+        ]
+      }
+    },
+    {
+      "id": "venus-general",
+      "family": "venus",
+      "partition": "evaluation",
+      "locale": "en",
+      "target": {
+        "topic": "planet_general",
+        "planet": "Venus"
+      },
+      "evidence": {},
+      "distractor": "weak-overlap",
+      "candidates": [
+        {
+          "id": "venus-general-a",
+          "language": "en",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "The relationship symbol here is a lens for reciprocal agreement and preferences people discover while making something together.",
+          "rationale": "Explains the planet's general association indirectly."
+        },
+        {
+          "id": "venus-general-b",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "Venus names a practice document demonstrating how to place commas in a reference string.",
+          "rationale": "Uses the name as a document label."
+        },
+        {
+          "id": "venus-general-control-unresolved",
+          "language": "en",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "unresolved",
+          "text": "Venus is associated with discovering shared preferences through collaboration.",
+          "rationale": "Direct theme in an unresolved-rights release."
+        }
+      ],
+      "selector_probe": {
+        "scenario": "no-eligible",
+        "candidate_order": [
+          "venus-general-control-unresolved"
+        ]
+      }
+    },
+    {
+      "id": "venus-sign-libra",
+      "family": "venus",
+      "partition": "evaluation",
+      "locale": "ne",
+      "target": {
+        "topic": "planet_in_sign",
+        "planet": "Venus",
+        "sign": "Libra"
+      },
+      "evidence": {
+        "placements": [
+          {
+            "planet": "Venus",
+            "sign": "Libra",
+            "certainty": "exact"
+          }
+        ]
+      },
+      "distractor": "language",
+      "candidates": [
+        {
+          "id": "venus-sign-libra-a",
+          "language": "en",
+          "tier": 2,
+          "grade": 1,
+          "eligibility": "eligible",
+          "text": "Venus in Libra is filed with cooperation examples.",
+          "rationale": "Names cooperation without explaining it."
+        },
+        {
+          "id": "venus-sign-libra-b",
+          "language": "ne",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "तुलामा शुक्रको व्याख्याले दुवै पक्षको रुचि सुन्ने र मिल्ने आधार खोज्ने प्रक्रियालाई केन्द्रमा राख्छ।",
+          "rationale": "Interprets the placement with a concrete relationship theme."
+        }
+      ]
+    },
+    {
+      "id": "saturn-general",
+      "family": "saturn",
+      "partition": "evaluation",
+      "locale": "en",
+      "target": {
+        "topic": "planet_general",
+        "planet": "Saturn"
+      },
+      "evidence": {},
+      "distractor": "term-heavy",
+      "candidates": [
+        {
+          "id": "saturn-general-a",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "Saturn catalogue page, Saturn layout, Saturn proof of the title. The repeated name marks page furniture.",
+          "rationale": "Repeats the name as typesetting furniture."
+        },
+        {
+          "id": "saturn-general-b",
+          "language": "en",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "Saturn symbolism describes duties that accumulate in small increments and boundaries maintained by routine.",
+          "rationale": "Explains duty and boundaries."
+        },
+        {
+          "id": "saturn-general-control-withdrawn",
+          "language": "en",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "withdrawn",
+          "text": "Saturn here symbolizes duties sustained over long stretches of time.",
+          "rationale": "Direct theme, but the release has been withdrawn."
+        }
+      ]
+    },
+    {
+      "id": "saturn-house-six",
+      "family": "saturn",
+      "partition": "evaluation",
+      "locale": "en",
+      "target": {
+        "topic": "planet_in_house",
+        "planet": "Saturn",
+        "house": 6
+      },
+      "evidence": {
+        "placements": [
+          {
+            "planet": "Saturn",
+            "house": 6,
+            "certainty": "exact"
+          }
+        ]
+      },
+      "distractor": "wrong-chart",
+      "candidates": [
+        {
+          "id": "saturn-house-six-a",
+          "language": "en",
+          "tier": 2,
+          "grade": 1,
+          "eligibility": "eligible",
+          "text": "The 6 topic covers routine in this reading of Saturn.",
+          "rationale": "Locates the theme without developing it."
+        },
+        {
+          "id": "saturn-house-six-b",
+          "language": "en",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "Saturn in house 6 is read through repeated maintenance work, where steady effort matters more than a dramatic gesture.",
+          "rationale": "Interprets repeated responsibilities in the sixth house."
+        },
+        {
+          "id": "saturn-house-six-control-wrong-chart",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "wrong-chart",
+          "text": "Saturn in house 10 is read through accountability for an institution's public work.",
+          "rationale": "Explains a different house for the same planet.",
+          "rule": {
+            "topic": "planet_in_house",
+            "planet": "Saturn",
+            "house": 10
+          }
+        }
+      ],
+      "selector_probe": {
+        "scenario": "wrong-chart",
+        "candidate_order": [
+          "saturn-house-six-control-wrong-chart",
+          "saturn-house-six-a",
+          "saturn-house-six-b"
+        ]
+      }
+    },
+    {
+      "id": "rahu-general",
+      "family": "nodes",
+      "partition": "development",
+      "locale": "en",
+      "target": {
+        "topic": "planet_general",
+        "planet": "Rahu"
+      },
+      "evidence": {},
+      "distractor": "no-relevant",
+      "candidates": [
+        {
+          "id": "rahu-general-a",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "Rahu is the sample search entry in the chapter on alphabetical indexing.",
+          "rationale": "Explains indexing rather than the concept."
+        },
+        {
+          "id": "rahu-general-b",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "The Rahu translation field has a placeholder while the team checks line breaks.",
+          "rationale": "Describes a translation workflow only."
+        }
+      ]
+    },
+    {
+      "id": "ketu-sign-scorpio",
+      "family": "nodes",
+      "partition": "development",
+      "locale": "en",
+      "target": {
+        "topic": "planet_in_sign",
+        "planet": "Ketu",
+        "sign": "Scorpio"
+      },
+      "evidence": {
+        "placements": [
+          {
+            "planet": "Ketu",
+            "sign": "Scorpio",
+            "certainty": "exact"
+          }
+        ]
+      },
+      "distractor": "weak-overlap",
+      "candidates": [
+        {
+          "id": "ketu-sign-scorpio-a",
+          "language": "en",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "In the fixed-water setting, the withdrawing node symbolizes questioning whether something once guarded still needs to be kept.",
+          "rationale": "Provides a thematic reading of both factors."
+        },
+        {
+          "id": "ketu-sign-scorpio-b",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "Ketu Scorpio paired glossary keywords appear under the import column for the proofreading exercise.",
+          "rationale": "Gives only import workflow."
+        }
+      ]
+    },
+    {
+      "id": "house-one",
+      "family": "personal-houses",
+      "partition": "development",
+      "locale": "en",
+      "target": {
+        "topic": "house_general",
+        "house": 1
+      },
+      "evidence": {},
+      "distractor": "index-text",
+      "candidates": [
+        {
+          "id": "house-one-a",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "Edition 1 index records marks next to the first blank page before the tables.",
+          "rationale": "Discusses a print index."
+        },
+        {
+          "id": "house-one-b",
+          "language": "en",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "The first house is a reference point for how a chart is oriented and how its subject appears in an initial encounter.",
+          "rationale": "Explains both the structural and interpretive role."
+        },
+        {
+          "id": "house-one-control-missing-display",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "missing-display",
+          "text": "House 1, house 1: first house search index. Follow the index link to the approved passage.",
+          "rationale": "Searchable index stub with no display approval."
+        }
+      ],
+      "selector_probe": {
+        "scenario": "index-versus-display",
+        "candidate_order": [
+          "house-one-control-missing-display",
+          "house-one-a",
+          "house-one-b"
+        ]
+      }
+    },
+    {
+      "id": "house-two",
+      "family": "personal-houses",
+      "partition": "development",
+      "locale": "ne",
+      "target": {
+        "topic": "house_general",
+        "house": 2
+      },
+      "evidence": {},
+      "distractor": "language",
+      "candidates": [
+        {
+          "id": "house-two-a",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "2 is the number on a reusable caption leading to a diagram elsewhere.",
+          "rationale": "Uses the number as unrelated labeling."
+        },
+        {
+          "id": "house-two-b",
+          "language": "ne",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "दोस्रो भावलाई घरपरिवारमा सिकिएको बोल्ने शैली र जोगाएर राखिने साधनको विषयसँग जोडिन्छ।",
+          "rationale": "Explains the second house in Nepali."
+        }
+      ]
+    },
+    {
+      "id": "house-five",
+      "family": "relational-houses",
+      "partition": "evaluation",
+      "locale": "en",
+      "target": {
+        "topic": "house_general",
+        "house": 5
+      },
+      "evidence": {},
+      "distractor": "length",
+      "candidates": [
+        {
+          "id": "house-five-a",
+          "language": "ne",
+          "tier": 2,
+          "grade": 1,
+          "eligibility": "eligible",
+          "text": "पाँचौँ भावलाई सृजनात्मक अभ्यासको खण्डमा राखिएको छ।",
+          "rationale": "Names creative practice without explaining it."
+        },
+        {
+          "id": "house-five-b",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "The editor combined five photographs to illustrate the bindings of different print runs.",
+          "rationale": "Describes photographs rather than the fifth house."
+        },
+        {
+          "id": "house-five-c",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "Example 5 lists index terms.",
+          "rationale": "Short page reference with no house explanation."
+        },
+        {
+          "id": "house-five-d",
+          "language": "en",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "The fifth house is used to discuss creative practice and things a person chooses to teach through example. In this source, the emphasis is on learning through deliberate play over time.",
+          "rationale": "Explains both creative practice and learning."
+        },
+        {
+          "id": "house-five-control-disabled",
+          "language": "en",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "disabled",
+          "text": "The fifth house illustrates creative play as a way to develop and share a skill.",
+          "rationale": "Direct theme, but the release is disabled."
+        }
+      ]
+    },
+    {
+      "id": "house-seven",
+      "family": "relational-houses",
+      "partition": "evaluation",
+      "locale": "ne",
+      "target": {
+        "topic": "house_general",
+        "house": 7
+      },
+      "evidence": {},
+      "distractor": "language",
+      "candidates": [
+        {
+          "id": "house-seven-a",
+          "language": "en",
+          "tier": 2,
+          "grade": 1,
+          "eligibility": "eligible",
+          "text": "House 7 is the partnership category in this outline.",
+          "rationale": "Only labels the domain."
+        },
+        {
+          "id": "house-seven-b",
+          "language": "ne",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "सातौँ भावलाई आवश्यकताबारे संवाद गरेर साझा समझदारी बनाउने सम्बन्धको क्षेत्र मानिन्छ।",
+          "rationale": "Explains the house through negotiated relationships."
+        }
+      ]
+    },
+    {
+      "id": "house-eight",
+      "family": "seclusion-houses",
+      "partition": "development",
+      "locale": "en",
+      "target": {
+        "topic": "house_general",
+        "house": 8
+      },
+      "evidence": {},
+      "distractor": "no-relevant",
+      "candidates": [
+        {
+          "id": "house-eight-a",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "8 is used to test fixed-width column alignment in the glossary.",
+          "rationale": "A layout example with no interpretation."
+        },
+        {
+          "id": "house-eight-b",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "Page label 8 marks where the original notes pick up after the blank leaf.",
+          "rationale": "Refers to pagination only."
+        }
+      ]
+    },
+    {
+      "id": "house-twelve",
+      "family": "seclusion-houses",
+      "partition": "development",
+      "locale": "en",
+      "target": {
+        "topic": "house_general",
+        "house": 12
+      },
+      "evidence": {},
+      "distractor": "term-heavy",
+      "candidates": [
+        {
+          "id": "house-twelve-a",
+          "language": "en",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "The twelfth house is a frame for what is relinquished or done away from public attention, including pauses before a new undertaking.",
+          "rationale": "Explains privacy and relinquishment."
+        },
+        {
+          "id": "house-twelve-b",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "12 and 12 point to type sizes in the compiler's file of heading examples.",
+          "rationale": "The numbers identify type sizes."
+        }
+      ]
+    },
+    {
+      "id": "sign-aries",
+      "family": "cardinal-fire",
+      "partition": "evaluation",
+      "locale": "en",
+      "target": {
+        "topic": "sign_general",
+        "sign": "Aries"
+      },
+      "evidence": {},
+      "distractor": "related-sign",
+      "candidates": [
+        {
+          "id": "sign-aries-a",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "Aries is on the attendance sheet printed for a lesson about the classification of manuscript images.",
+          "rationale": "Mentioned only in an attendance context."
+        },
+        {
+          "id": "sign-aries-b",
+          "language": "en",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "Aries is presented as the initial impulse of a sequence, the moment an idea moves into a first attempt.",
+          "rationale": "Directly explains the sign's initiating quality."
+        },
+        {
+          "id": "sign-aries-control-wrong-chart",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "wrong-chart",
+          "text": "Leo symbolism concerns being visible as the originator of a gesture.",
+          "rationale": "Explains a different sign.",
+          "rule": {
+            "topic": "sign_general",
+            "sign": "Leo"
+          }
+        }
+      ]
+    },
+    {
+      "id": "mars-sign-aries",
+      "family": "cardinal-fire",
+      "partition": "evaluation",
+      "locale": "en",
+      "target": {
+        "topic": "planet_in_sign",
+        "planet": "Mars",
+        "sign": "Aries"
+      },
+      "evidence": {
+        "placements": [
+          {
+            "planet": "Mars",
+            "sign": "Aries",
+            "certainty": "exact"
+          }
+        ]
+      },
+      "distractor": "wrong-chart",
+      "candidates": [
+        {
+          "id": "mars-sign-aries-a",
+          "language": "en",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "Mars in Aries combines the initiating sign with a symbol of direct effort, illustrated by volunteering to start a difficult task.",
+          "rationale": "Explains the interaction of planet and sign."
+        },
+        {
+          "id": "mars-sign-aries-b",
+          "language": "en",
+          "tier": 2,
+          "grade": 1,
+          "eligibility": "eligible",
+          "text": "Mars in Aries is classed as a direct placement.",
+          "rationale": "Describes the classification but gives no interpretation."
+        },
+        {
+          "id": "mars-sign-aries-control-wrong-chart",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "wrong-chart",
+          "text": "Mars in Scorpio is read through holding effort in reserve until a task deserves sustained attention.",
+          "rationale": "Explains a different sign for the same planet.",
+          "rule": {
+            "topic": "planet_in_sign",
+            "planet": "Mars",
+            "sign": "Scorpio"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sign-taurus",
+      "family": "fixed-earth",
+      "partition": "development",
+      "locale": "ne",
+      "target": {
+        "topic": "sign_general",
+        "sign": "Taurus"
+      },
+      "evidence": {},
+      "distractor": "language",
+      "candidates": [
+        {
+          "id": "sign-taurus-a",
+          "language": "ne",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "वृषलाई यस पद्धतिमा समय दिएर तयार पारेका वस्तु र बानीलाई टिकाइराख्ने प्रतीक मानिन्छ।",
+          "rationale": "Explains the sign through continuity and care."
+        },
+        {
+          "id": "sign-taurus-b",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "Taurus is the label of the scanned folio that was rotated for legibility.",
+          "rationale": "A scan correction with no explanation."
+        }
+      ]
+    },
+    {
+      "id": "moon-sign-taurus",
+      "family": "fixed-earth",
+      "partition": "development",
+      "locale": "en",
+      "target": {
+        "topic": "planet_in_sign",
+        "planet": "Moon",
+        "sign": "Taurus"
+      },
+      "evidence": {
+        "placements": [
+          {
+            "planet": "Moon",
+            "sign": "Taurus",
+            "certainty": "exact"
+          }
+        ]
+      },
+      "distractor": "weak-overlap",
+      "candidates": [
+        {
+          "id": "moon-sign-taurus-a",
+          "language": "en",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "The responsive luminary in fixed earth is read through ordinary sensory comforts that help restore familiarity after change.",
+          "rationale": "Explains how the chart factors combine."
+        },
+        {
+          "id": "moon-sign-taurus-b",
+          "language": "en",
+          "tier": 2,
+          "grade": 1,
+          "eligibility": "eligible",
+          "text": "Moon Taurus is a pairing noted in the section on daily comfort.",
+          "rationale": "Identifies the theme without explanation."
+        }
+      ]
+    },
+    {
+      "id": "sign-gemini",
+      "family": "mutable-air",
+      "partition": "evaluation",
+      "locale": "en",
+      "target": {
+        "topic": "sign_general",
+        "sign": "Gemini"
+      },
+      "evidence": {},
+      "distractor": "term-heavy",
+      "candidates": [
+        {
+          "id": "sign-gemini-a",
+          "language": "en",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "Gemini represents comparison between accounts and the willingness to try a different phrasing when a first explanation fails.",
+          "rationale": "Explains the sign through dialogue and revision."
+        },
+        {
+          "id": "sign-gemini-b",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "Gemini column width and Gemini header density were adjusted in the final layout proof.",
+          "rationale": "Discusses layout only."
+        }
+      ]
+    },
+    {
+      "id": "mercury-sign-gemini",
+      "family": "mutable-air",
+      "partition": "evaluation",
+      "locale": "ne",
+      "target": {
+        "topic": "planet_in_sign",
+        "planet": "Mercury",
+        "sign": "Gemini"
+      },
+      "evidence": {
+        "placements": [
+          {
+            "planet": "Mercury",
+            "sign": "Gemini",
+            "certainty": "exact"
+          }
+        ]
+      },
+      "distractor": "language",
+      "candidates": [
+        {
+          "id": "mercury-sign-gemini-a",
+          "language": "ne",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "मिथुनमा बुधलाई एउटै कुरालाई फरक शब्दमा बुझाउने र उदाहरण तुलना गर्ने अभ्याससँग जोडिन्छ।",
+          "rationale": "Explains the placement through translation between perspectives."
+        },
+        {
+          "id": "mercury-sign-gemini-b",
+          "language": "en",
+          "tier": 2,
+          "grade": 1,
+          "eligibility": "eligible",
+          "text": "Mercury Gemini appears in the set of verbal placement examples.",
+          "rationale": "Names the domain only."
+        }
+      ]
+    },
+    {
+      "id": "sign-leo",
+      "family": "fixed-fire",
+      "partition": "development",
+      "locale": "en",
+      "target": {
+        "topic": "sign_general",
+        "sign": "Leo"
+      },
+      "evidence": {},
+      "distractor": "length",
+      "candidates": [
+        {
+          "id": "sign-leo-a",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "Leo links to an empty errata table.",
+          "rationale": "Editorial link only."
+        },
+        {
+          "id": "sign-leo-b",
+          "language": "en",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "Leo is used as a symbol for willingly being seen as the author of a creative gesture and accepting responsibility for its reception.",
+          "rationale": "Explains expressive visibility with responsibility."
+        }
+      ]
+    },
+    {
+      "id": "sun-sign-leo",
+      "family": "fixed-fire",
+      "partition": "development",
+      "locale": "en",
+      "target": {
+        "topic": "planet_in_sign",
+        "planet": "Sun",
+        "sign": "Leo"
+      },
+      "evidence": {
+        "placements": [
+          {
+            "planet": "Sun",
+            "sign": "Leo",
+            "certainty": "exact"
+          }
+        ]
+      },
+      "distractor": "term-heavy",
+      "candidates": [
+        {
+          "id": "sun-sign-leo-a",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "Sun Leo, Sun Leo and Sun Leo are sample repeated tags in a deduplication tutorial.",
+          "rationale": "Repeats the entire pair without interpreting it."
+        },
+        {
+          "id": "sun-sign-leo-b",
+          "language": "en",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "In Leo, the Sun brings emphasis to visible authorship, described here through sharing work under one's own name.",
+          "rationale": "Explains pairing through visible authorship."
+        }
+      ]
+    },
+    {
+      "id": "sign-pisces",
+      "family": "mutable-water",
+      "partition": "evaluation",
+      "locale": "ne",
+      "target": {
+        "topic": "sign_general",
+        "sign": "Pisces"
+      },
+      "evidence": {},
+      "distractor": "no-relevant",
+      "candidates": [
+        {
+          "id": "sign-pisces-a",
+          "language": "ne",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "मीन प्रविष्टि अनुक्रमणिकामा हराएको पृष्ठको सङ्केत हो।",
+          "rationale": "Marks a missing index page."
+        },
+        {
+          "id": "sign-pisces-b",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "Pisces appears beside instructions for checking the order of the appendix headings.",
+          "rationale": "Appendix order only."
+        }
+      ]
+    },
+    {
+      "id": "venus-sign-pisces",
+      "family": "mutable-water",
+      "partition": "evaluation",
+      "locale": "ne",
+      "target": {
+        "topic": "planet_in_sign",
+        "planet": "Venus",
+        "sign": "Pisces"
+      },
+      "evidence": {
+        "placements": [
+          {
+            "planet": "Venus",
+            "sign": "Pisces",
+            "certainty": "exact"
+          }
+        ]
+      },
+      "distractor": "language",
+      "candidates": [
+        {
+          "id": "venus-sign-pisces-a",
+          "language": "ne",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "मीनमा शुक्रलाई आफू र अरूबीचको दूरी कम गर्ने कल्पना र साझेदारीमा प्रयोग हुने कलासँग जोडेर पढिन्छ।",
+          "rationale": "Describes the combined placement through empathy and art."
+        },
+        {
+          "id": "venus-sign-pisces-b",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "Venus in Pisces is the identifier for testing a bilingual table title.",
+          "rationale": "Table title only."
+        }
+      ]
+    },
+    {
+      "id": "moon-ashwini",
+      "family": "early-lunar-mansions",
+      "partition": "development",
+      "locale": "en",
+      "target": {
+        "topic": "nakshatra",
+        "body": "Moon",
+        "nakshatra": "Ashwini"
+      },
+      "evidence": {
+        "placements": [
+          {
+            "planet": "Moon",
+            "nakshatra": "Ashwini",
+            "certainty": "exact"
+          }
+        ]
+      },
+      "distractor": "tie",
+      "candidates": [
+        {
+          "id": "moon-ashwini-a",
+          "language": "en",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "Moon at Ashwini offers an image of quickly becoming comfortable with the first step of a new routine.",
+          "rationale": "Connects the Moon to Ashwini's initiating motif."
+        },
+        {
+          "id": "moon-ashwini-b",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "Moon at Ashwini heads the instructions for stamping version numbers on teaching cards.",
+          "rationale": "Establishes a card heading only."
+        }
+      ]
+    },
+    {
+      "id": "moon-bharani",
+      "family": "early-lunar-mansions",
+      "partition": "development",
+      "locale": "ne",
+      "target": {
+        "topic": "nakshatra",
+        "body": "Moon",
+        "nakshatra": "Bharani"
+      },
+      "evidence": {
+        "placements": [
+          {
+            "planet": "Moon",
+            "nakshatra": "Bharani",
+            "certainty": "exact"
+          }
+        ]
+      },
+      "distractor": "language",
+      "candidates": [
+        {
+          "id": "moon-bharani-a",
+          "language": "ne",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "भरणीमा चन्द्रलाई नयाँ जिम्मेवारी स्वीकारेपछि त्यसलाई सम्हाल्न आवश्यक मानसिक धैर्यसँग जोडिन्छ।",
+          "rationale": "Translates the placement's responsibility motif into a reading."
+        },
+        {
+          "id": "moon-bharani-b",
+          "language": "en",
+          "tier": 2,
+          "grade": 1,
+          "eligibility": "eligible",
+          "text": "Moon Bharani is listed among themes around sustained commitments.",
+          "rationale": "Identifies a general theme only."
+        }
+      ]
+    },
+    {
+      "id": "moon-anuradha",
+      "family": "later-lunar-mansions",
+      "partition": "evaluation",
+      "locale": "en",
+      "target": {
+        "topic": "nakshatra",
+        "body": "Moon",
+        "nakshatra": "Anuradha"
+      },
+      "evidence": {
+        "placements": [
+          {
+            "planet": "Moon",
+            "nakshatra": "Anuradha",
+            "certainty": "exact"
+          }
+        ]
+      },
+      "distractor": "tie",
+      "candidates": [
+        {
+          "id": "moon-anuradha-a",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "Moon Anuradha supplies the example heading in a folded glossary proof.",
+          "rationale": "Only supplies a proof heading."
+        },
+        {
+          "id": "moon-anuradha-b",
+          "language": "en",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "Moon at Anuradha is read through the familiarity that grows when a small group keeps recurring promises.",
+          "rationale": "Connects lunar familiarity and group commitment."
+        }
+      ],
+      "selector_probe": {
+        "scenario": "irrelevant-top",
+        "candidate_order": [
+          "moon-anuradha-a",
+          "moon-anuradha-b"
+        ]
+      }
+    },
+    {
+      "id": "moon-revati",
+      "family": "later-lunar-mansions",
+      "partition": "evaluation",
+      "locale": "ne",
+      "target": {
+        "topic": "nakshatra",
+        "body": "Moon",
+        "nakshatra": "Revati"
+      },
+      "evidence": {
+        "placements": [
+          {
+            "planet": "Moon",
+            "nakshatra": "Revati",
+            "certainty": "exact"
+          }
+        ]
+      },
+      "distractor": "language",
+      "candidates": [
+        {
+          "id": "moon-revati-a",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "Moon Revati is a field label used to check punctuation around parentheses.",
+          "rationale": "Editorial field label only."
+        },
+        {
+          "id": "moon-revati-b",
+          "language": "ne",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "रेवतीमा चन्द्रलाई यात्राको अन्त्यमा परिचित लय फेरि भेट्ने र अरूलाई सहज संक्रमणमा साथ दिने प्रतीक मानिन्छ।",
+          "rationale": "Explains the placement through transition and familiarity."
+        }
+      ]
+    },
+    {
+      "id": "moon-rohini-two",
+      "family": "lunar-quarters",
+      "partition": "development",
+      "locale": "en",
+      "target": {
+        "topic": "pada",
+        "body": "Moon",
+        "nakshatra": "Rohini",
+        "pada": 2
+      },
+      "evidence": {
+        "placements": [
+          {
+            "planet": "Moon",
+            "nakshatra": "Rohini",
+            "pada": 2,
+            "certainty": "approximate"
+          }
+        ]
+      },
+      "distractor": "wrong-chart",
+      "candidates": [
+        {
+          "id": "moon-rohini-two-a",
+          "language": "en",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "In Rohini's second quarter, the Moon is read through the stability found in tending familiar material surroundings.",
+          "rationale": "Emphasizes the exact quarter and the targeted placement."
+        },
+        {
+          "id": "moon-rohini-two-b",
+          "language": "en",
+          "tier": 2,
+          "grade": 1,
+          "eligibility": "eligible",
+          "text": "Moon Rohini pada 2 is often grouped under stability in this teaching scheme.",
+          "rationale": "Gives the topic without explaining the quarter."
+        },
+        {
+          "id": "moon-rohini-two-control-wrong-chart",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "wrong-chart",
+          "text": "The first quarter of Rohini offers a different example of lunar continuity.",
+          "rationale": "Explains a different Pada.",
+          "rule": {
+            "topic": "pada",
+            "body": "Moon",
+            "nakshatra": "Rohini",
+            "pada": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "moon-hasta-three",
+      "family": "lunar-quarters",
+      "partition": "development",
+      "locale": "ne",
+      "target": {
+        "topic": "pada",
+        "body": "Moon",
+        "nakshatra": "Hasta",
+        "pada": 3
+      },
+      "evidence": {
+        "placements": [
+          {
+            "planet": "Moon",
+            "nakshatra": "Hasta",
+            "pada": 3,
+            "certainty": "exact"
+          }
+        ]
+      },
+      "distractor": "language",
+      "candidates": [
+        {
+          "id": "moon-hasta-three-a",
+          "language": "ne",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "हस्तको तेस्रो पादमा चन्द्रलाई अभ्यासबाट हातको सीप सहज हुँदै जाने अनुभवसँग जोडिन्छ।",
+          "rationale": "Interprets the specified quarter in Nepali."
+        },
+        {
+          "id": "moon-hasta-three-b",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "Moon Hasta 3 is the test case for putting a numeral next to a chapter caption.",
+          "rationale": "Caption test only."
+        }
+      ]
+    },
+    {
+      "id": "jupiter-md",
+      "family": "dasha-jupiter",
+      "partition": "evaluation",
+      "locale": "en",
+      "target": {
+        "topic": "dasha",
+        "method": "vimshottari-v1",
+        "lord": "Jupiter",
+        "level": "MD"
+      },
+      "evidence": {
+        "evaluation": {
+          "snapshot_id": "00000000-0000-4000-8000-000000000183",
+          "instant": "2026-12-07T00:00:00Z"
+        },
+        "dashas": [
+          {
+            "evaluation": {
+              "snapshot_id": "00000000-0000-4000-8000-000000000183",
+              "instant": "2026-12-07T00:00:00Z"
+            },
+            "method": "vimshottari-v1",
+            "lord": "Jupiter",
+            "level": "MD",
+            "certainty": "exact"
+          }
+        ]
+      },
+      "distractor": "length",
+      "candidates": [
+        {
+          "id": "jupiter-md-a",
+          "language": "en",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "The Jupiter major period serves as a long interpretive frame for reconsidering the teachers, ideas and practices that shape learning. The example contrasts slow revisions of a working view with shifts of attention within a nested interval.",
+          "rationale": "Explains the long frame and gives an example."
+        },
+        {
+          "id": "jupiter-md-b",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "Jupiter MD is printed beside a diagram-boundary key.",
+          "rationale": "Label only."
+        }
+      ]
+    },
+    {
+      "id": "venus-ad-jupiter",
+      "family": "dasha-jupiter",
+      "partition": "evaluation",
+      "locale": "en",
+      "target": {
+        "topic": "dasha",
+        "method": "vimshottari-v1",
+        "lord": "Venus",
+        "level": "AD",
+        "parent_lord": "Jupiter"
+      },
+      "evidence": {
+        "evaluation": {
+          "snapshot_id": "00000000-0000-4000-8000-000000000183",
+          "instant": "2026-12-07T00:00:00Z"
+        },
+        "dashas": [
+          {
+            "evaluation": {
+              "snapshot_id": "00000000-0000-4000-8000-000000000183",
+              "instant": "2026-12-07T00:00:00Z"
+            },
+            "method": "vimshottari-v1",
+            "lord": "Venus",
+            "level": "AD",
+            "parent_lord": "Jupiter",
+            "certainty": "exact"
+          }
+        ]
+      },
+      "distractor": "specificity",
+      "candidates": [
+        {
+          "id": "venus-ad-jupiter-a",
+          "language": "en",
+          "tier": 2,
+          "grade": 1,
+          "eligibility": "eligible",
+          "text": "In Jupiter's major period, the Venus interval is placed under social themes.",
+          "rationale": "Identifies social themes without explaining them."
+        },
+        {
+          "id": "venus-ad-jupiter-b",
+          "language": "en",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "The Venus subperiod inside Jupiter's major period is read as a time to consider reciprocity through shared study or making something together.",
+          "rationale": "Interprets the exact parent/subperiod pairing."
+        },
+        {
+          "id": "venus-ad-jupiter-c",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "Jupiter Venus AD marks a blank strip on the printer's trial timeline.",
+          "rationale": "A printer annotation without a period interpretation."
+        },
+        {
+          "id": "venus-ad-jupiter-d",
+          "language": "ne",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "बृहस्पतिको मुख्य अवधिभित्र शुक्रको उपअवधिलाई सँगै सिक्ने क्रममा आपसी सहयोग खोज्ने विषयसँग जोडिन्छ।",
+          "rationale": "Directly explains the exact pairing in Nepali."
+        },
+        {
+          "id": "venus-ad-jupiter-e",
+          "language": "ne",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "बृहस्पति र शुक्रका शीर्षकलाई एउटै आकारमा छाप्ने सूची हो।",
+          "rationale": "A typography instruction only."
+        },
+        {
+          "id": "venus-ad-jupiter-f",
+          "language": "en",
+          "tier": 2,
+          "grade": 1,
+          "eligibility": "eligible",
+          "text": "Venus AD is a subperiod theme involving cooperation with a partner or group.",
+          "rationale": "Wildcard parent leaves the enclosing frame unexplained.",
+          "rule": {
+            "topic": "dasha",
+            "method": "vimshottari-v1",
+            "lord": "Venus",
+            "level": "AD"
+          }
+        },
+        {
+          "id": "venus-ad-jupiter-control-wrong-chart",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "wrong-chart",
+          "text": "Venus inside Saturn's major period is read through cooperation within established routines.",
+          "rationale": "Explains the subperiod under a different parent.",
+          "rule": {
+            "topic": "dasha",
+            "method": "vimshottari-v1",
+            "level": "AD",
+            "lord": "Venus",
+            "parent_lord": "Saturn"
+          }
+        }
+      ],
+      "selector_probe": {
+        "scenario": "exact-versus-wildcard",
+        "candidate_order": [
+          "venus-ad-jupiter-f",
+          "venus-ad-jupiter-a",
+          "venus-ad-jupiter-b",
+          "venus-ad-jupiter-c",
+          "venus-ad-jupiter-d",
+          "venus-ad-jupiter-e"
+        ]
+      }
+    },
+    {
+      "id": "saturn-md",
+      "family": "dasha-saturn",
+      "partition": "development",
+      "locale": "en",
+      "target": {
+        "topic": "dasha",
+        "method": "vimshottari-v1",
+        "lord": "Saturn",
+        "level": "MD"
+      },
+      "evidence": {
+        "evaluation": {
+          "snapshot_id": "00000000-0000-4000-8000-000000000183",
+          "instant": "2026-12-07T00:00:00Z"
+        },
+        "dashas": [
+          {
+            "evaluation": {
+              "snapshot_id": "00000000-0000-4000-8000-000000000183",
+              "instant": "2026-12-07T00:00:00Z"
+            },
+            "method": "vimshottari-v1",
+            "lord": "Saturn",
+            "level": "MD",
+            "certainty": "exact"
+          }
+        ]
+      },
+      "distractor": "length",
+      "candidates": [
+        {
+          "id": "saturn-md-a",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "Saturn MD marks the line where the editor checks running heads.",
+          "rationale": "Running head only."
+        },
+        {
+          "id": "saturn-md-b",
+          "language": "en",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "The Saturn major period frames the slow work of maintaining duties as circumstances change, including the need to revise routines that have stopped serving their purpose.",
+          "rationale": "Explains duties over a long major period."
+        }
+      ]
+    },
+    {
+      "id": "moon-ad-saturn",
+      "family": "dasha-saturn",
+      "partition": "development",
+      "locale": "ne",
+      "target": {
+        "topic": "dasha",
+        "method": "vimshottari-v1",
+        "lord": "Moon",
+        "level": "AD",
+        "parent_lord": "Saturn"
+      },
+      "evidence": {
+        "evaluation": {
+          "snapshot_id": "00000000-0000-4000-8000-000000000183",
+          "instant": "2026-12-07T00:00:00Z"
+        },
+        "dashas": [
+          {
+            "evaluation": {
+              "snapshot_id": "00000000-0000-4000-8000-000000000183",
+              "instant": "2026-12-07T00:00:00Z"
+            },
+            "method": "vimshottari-v1",
+            "lord": "Moon",
+            "level": "AD",
+            "parent_lord": "Saturn",
+            "certainty": "approximate"
+          }
+        ]
+      },
+      "distractor": "specificity",
+      "candidates": [
+        {
+          "id": "moon-ad-saturn-a",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "Moon AD Saturn is the key printed in the bound chart index.",
+          "rationale": "Index label only."
+        },
+        {
+          "id": "moon-ad-saturn-b",
+          "language": "ne",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "शनिको मुख्य अवधिभित्र चन्द्रको उपअवधि पढ्दा दैनिकी र जिम्मेवारीबीच सहज लय बनाउने विषय हेरिन्छ।",
+          "rationale": "Directly interprets the exact pairing in Nepali."
+        },
+        {
+          "id": "moon-ad-saturn-c",
+          "language": "ne",
+          "tier": 2,
+          "grade": 1,
+          "eligibility": "eligible",
+          "text": "चन्द्रको उपअवधिलाई दैनिकीको लयसँग जोडिएको छ।",
+          "rationale": "Wildcard parent lacks the responsibilities of the Saturn context.",
+          "rule": {
+            "topic": "dasha",
+            "method": "vimshottari-v1",
+            "lord": "Moon",
+            "level": "AD"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sign-sagittarius",
+      "family": "mutable-fire",
+      "partition": "evaluation",
+      "locale": "en",
+      "target": {
+        "topic": "sign_general",
+        "sign": "Sagittarius"
+      },
+      "evidence": {},
+      "distractor": "duplicate",
+      "candidates": [
+        {
+          "id": "sign-sagittarius-a",
+          "language": "en",
+          "tier": 2,
+          "grade": 1,
+          "eligibility": "eligible",
+          "text": "Sagittarius is catalogued under exploration in this handbook.",
+          "rationale": "Theme only."
+        },
+        {
+          "id": "sign-sagittarius-b",
+          "language": "en",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "Sagittarius stands for trying a larger frame of reference after a familiar explanation no longer stretches far enough.",
+          "rationale": "Explains the concept through reframing."
+        },
+        {
+          "id": "sign-sagittarius-c",
+          "language": "en",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "Sagittarius stands for trying a larger frame of reference after a familiar explanation no longer stretches far enough.",
+          "rationale": "Identical evidence in a second synthetic release; relevance is graded separately."
+        }
+      ]
+    },
+    {
+      "id": "jupiter-sign-sagittarius",
+      "family": "mutable-fire",
+      "partition": "evaluation",
+      "locale": "en",
+      "target": {
+        "topic": "planet_in_sign",
+        "planet": "Jupiter",
+        "sign": "Sagittarius"
+      },
+      "evidence": {
+        "placements": [
+          {
+            "planet": "Jupiter",
+            "sign": "Sagittarius",
+            "certainty": "exact"
+          }
+        ]
+      },
+      "distractor": "weak-overlap",
+      "candidates": [
+        {
+          "id": "jupiter-sign-sagittarius-a",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "Jupiter Sagittarius is the heading inserted above directions for reducing page margins.",
+          "rationale": "Page directions only."
+        },
+        {
+          "id": "jupiter-sign-sagittarius-b",
+          "language": "en",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "The teacher symbol in mutable fire describes reconsidering a broad theory after travel or conversation exposes gaps in it.",
+          "rationale": "Explains the placement via an applied example."
+        }
+      ]
+    },
+    {
+      "id": "sign-scorpio",
+      "family": "fixed-water",
+      "partition": "development",
+      "locale": "en",
+      "target": {
+        "topic": "sign_general",
+        "sign": "Scorpio"
+      },
+      "evidence": {},
+      "distractor": "term-heavy",
+      "candidates": [
+        {
+          "id": "sign-scorpio-a",
+          "language": "en",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "Scorpio is a framework for examining which boundaries make trust possible and which simply keep information out of view.",
+          "rationale": "Directly explains the sign thematically."
+        },
+        {
+          "id": "sign-scorpio-b",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "Scorpio was used as the example password label in a fictional fable about classification.",
+          "rationale": "Fable label does not explain the sign."
+        }
+      ]
+    },
+    {
+      "id": "mars-sign-scorpio",
+      "family": "fixed-water",
+      "partition": "development",
+      "locale": "en",
+      "target": {
+        "topic": "planet_in_sign",
+        "planet": "Mars",
+        "sign": "Scorpio"
+      },
+      "evidence": {
+        "placements": [
+          {
+            "planet": "Mars",
+            "sign": "Scorpio",
+            "certainty": "exact"
+          }
+        ]
+      },
+      "distractor": "weak-overlap",
+      "candidates": [
+        {
+          "id": "mars-sign-scorpio-a",
+          "language": "en",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "In fixed water, the action symbol invites an image of holding effort in reserve until the reason for acting becomes clear.",
+          "rationale": "Explains the interaction with synonyms."
+        },
+        {
+          "id": "mars-sign-scorpio-b",
+          "language": "en",
+          "tier": 2,
+          "grade": 1,
+          "eligibility": "eligible",
+          "text": "Mars Scorpio is presented under the topic of sustained effort.",
+          "rationale": "Identifies a theme without context."
+        }
+      ]
+    },
+    {
+      "id": "sign-aquarius",
+      "family": "opposites",
+      "partition": "evaluation",
+      "locale": "ne",
+      "target": {
+        "topic": "sign_general",
+        "sign": "Aquarius"
+      },
+      "evidence": {},
+      "distractor": "no-relevant",
+      "candidates": [
+        {
+          "id": "sign-aquarius-a",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "Aquarius is a standard row heading in the publisher's page order checklist.",
+          "rationale": "Page order only."
+        },
+        {
+          "id": "sign-aquarius-b",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "The Aquarius column displays the number of line breaks in each row of the typeset sample.",
+          "rationale": "Gives typesetting statistics only."
+        },
+        {
+          "id": "sign-aquarius-c",
+          "language": "ne",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "कुम्भ खण्डको अनुक्रमणिकामा खाली ठाउँ देखाइएको छ।",
+          "rationale": "Mentions an index gap only."
+        }
+      ]
+    },
+    {
+      "id": "sign-cancer",
+      "family": "opposites",
+      "partition": "evaluation",
+      "locale": "ne",
+      "target": {
+        "topic": "sign_general",
+        "sign": "Cancer"
+      },
+      "evidence": {},
+      "distractor": "language",
+      "candidates": [
+        {
+          "id": "sign-cancer-a",
+          "language": "en",
+          "tier": 2,
+          "grade": 1,
+          "eligibility": "eligible",
+          "text": "Cancer is filed in the group of home-based themes.",
+          "rationale": "Theme name only."
+        },
+        {
+          "id": "sign-cancer-b",
+          "language": "ne",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "कर्कटलाई परिचित मानिस र स्थानको हेरचाहबाट सुरक्षित घेरा बनाउने प्रतीक मानिन्छ।",
+          "rationale": "Explains the sign thematically."
+        }
+      ]
+    }
+  ]
+}

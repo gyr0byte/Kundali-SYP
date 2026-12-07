@@ -2,6 +2,8 @@
 
 The combined serving baseline for Commit 18.1 reuses this offline corpus and adds frozen family partitions, safety and grounding labels, and serving-level metrics. [Multilingual assistant benchmark](ai-evaluation-methodology.md)
 
+Commit 18.3 measures retrieval after intent resolution on a separate fixed-pool fixture and compares rank order with downstream selection. Dedicated evaluation supports retaining canonical keyword ranking. [Ranking and evidence quality results](retrieval-ranking-18.3.md)
+
 ## Intent and evidence boundary
 
 `app.ai.intent.resolve_intent` uses a bounded local vocabulary for English,

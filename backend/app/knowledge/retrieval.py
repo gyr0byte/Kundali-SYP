@@ -87,9 +87,22 @@ class Match(Citation):
 _RULE = TypeAdapter(Applicability)
 
 
-def _tokens(text: str) -> set[str]:
+def keyword_words(text: str) -> list[str]:
     folded = normalize("NFKC", text).casefold()
-    return set("".join(c if category(c)[0] in "LMN" else " " for c in folded).split())
+    return "".join(c if category(c)[0] in "LMN" else " " for c in folded).split()
+
+
+def _tokens(text: str) -> set[str]:
+    return set(keyword_words(text))
+
+
+def keyword_document(match: Match) -> str:
+    identifiers = " ".join(
+        str(value)
+        for key, value in match.applicability.model_dump(exclude_none=True).items()
+        if key != "topic"
+    )
+    return match.content + " " + identifiers
 
 
 def applicability_condition(rule: Applicability, search: Search) -> bool | None:
@@ -211,12 +224,7 @@ def rank_keyword(search: Search, candidates: Iterable[Match]) -> tuple[Match, ..
         return ()
     matches: list[tuple[int, int, str, Match]] = []
     for match in candidates:
-        identifiers = " ".join(
-            str(value)
-            for key, value in match.applicability.model_dump(exclude_none=True).items()
-            if key != "topic"
-        )
-        score = len(terms & _tokens(match.content + " " + identifiers))
+        score = len(terms & _tokens(keyword_document(match)))
         if score:
             matches.append((-score, match.tier, match.citation_id, match))
     matches.sort(key=lambda item: item[:3])
@@ -330,9 +338,7 @@ def verify_display_approval(
     )
 
 
-def _approved_base_statement() -> Select[
-    KnowledgeChunk, KnowledgeSource, KnowledgeDisplayApproval
-]:
+def _approved_base_statement() -> Select[KnowledgeChunk, KnowledgeSource, KnowledgeDisplayApproval]:
     return (
         select(KnowledgeChunk, KnowledgeSource, KnowledgeDisplayApproval)
         .join(
