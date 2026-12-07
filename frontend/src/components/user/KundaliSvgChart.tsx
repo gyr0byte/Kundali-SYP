@@ -167,7 +167,7 @@ export function KundaliSvgChart({
       <svg
         viewBox="0 0 360 360"
         className="h-auto w-full max-w-[360px] select-none"
-        role="img"
+        role="group"
         aria-label={`${labels.chartTitle} — ${labels.northLabel}`}
       >
         <rect
@@ -197,15 +197,14 @@ export function KundaliSvgChart({
           const isHighlighted =
             (pt.house === 1 && highlightedFactId === "f_lagna") ||
             housePlanets.some((p) => p.id === highlightedFactId);
-          const signNum = signIdx + 1;
+          const signText = `${signIdx + 1} · ${locale === "ne" ? sign.shortNe : sign.shortEn}`;
+          const lagnaText = pt.house === 1 ? `${labels.lagnaShort} ${Math.floor(lagna.degree)}°` : null;
           const planetTextList = housePlanets.map((p) => formatPlanetChip(p, locale));
-          const ariaText = `${labels.houseWord} ${pt.house}: ${
-            locale === "ne" ? sign.ne : `${sign.en} (${sign.rashiEn})`
-          }${
-            housePlanets.length > 0
-              ? ` — ${housePlanets.map((p) => p.planet).join(", ")}`
-              : ""
-          }`;
+          const morePlanets = planetTextList.length > 4 ? `+${planetTextList.length - 4}` : null;
+          const visibleLabel = [signText, lagnaText, ...planetTextList.slice(0, 4), morePlanets].filter(Boolean).join(" ");
+          const signName = locale === "ne" ? sign.ne : `${sign.en} (${sign.rashiEn})`;
+          const planetNames = housePlanets.map(({ planet }) => PLANET_LABELS[planet]?.[locale] ?? planet).join(", ");
+          const ariaText = `${visibleLabel} — ${labels.houseWord} ${pt.house}: ${signName}${planetNames ? `, ${planetNames}` : ""}`;
 
           return (
             <g
@@ -240,9 +239,9 @@ export function KundaliSvgChart({
                 fontWeight="600"
                 fill="#4B5966"
               >
-                {signNum} · {locale === "ne" ? sign.shortNe : sign.shortEn}
+                {`${signText} `}
               </text>
-              {pt.house === 1 ? (
+              {lagnaText ? (
                 <text
                   x={pt.x}
                   y={pt.y - 10}
@@ -252,7 +251,7 @@ export function KundaliSvgChart({
                   fontWeight="700"
                   fill="#13293D"
                 >
-                  {labels.lagnaShort} {Math.floor(lagna.degree)}°
+                  {`${lagnaText} `}
                 </text>
               ) : null}
               {planetTextList.slice(0, 4).map((line, idx) => (
@@ -266,10 +265,10 @@ export function KundaliSvgChart({
                   fontWeight="600"
                   fill={isHighlighted ? "#1B6B4A" : "#18222D"}
                 >
-                  {line}
+                  {`${line} `}
                 </text>
               ))}
-              {planetTextList.length > 4 ? (
+              {morePlanets ? (
                 <text
                   x={pt.x}
                   y={pt.y + 44}
@@ -277,7 +276,7 @@ export function KundaliSvgChart({
                   fontSize="10"
                   fill="#4B5966"
                 >
-                  +{planetTextList.length - 4}
+                  {morePlanets}
                 </text>
               ) : null}
             </g>
@@ -295,7 +294,7 @@ export function KundaliSvgChart({
     <svg
       viewBox="0 0 360 360"
       className="h-auto w-full max-w-[360px] select-none"
-      role="img"
+      role="group"
       aria-label={`${labels.chartTitle} — ${labels.southLabel}`}
     >
       <rect
@@ -340,13 +339,14 @@ export function KundaliSvgChart({
           (isLagnaSign && highlightedFactId === "f_lagna") ||
           cellPlanets.some((p) => p.id === highlightedFactId);
         const houseNum = ((signIndex - lagna.sign_index + 12) % 12) + 1;
-        const ariaText = `${locale === "ne" ? sign.ne : `${sign.en} (${sign.rashiEn})`} (${
-          labels.houseWord
-        } ${houseNum})${
-          isLagnaSign ? `, ${labels.lagnaShort}` : ""
-        }${
-          cellPlanets.length > 0 ? `: ${cellPlanets.map((p) => p.planet).join(", ")}` : ""
-        }`;
+        const signText = `${locale === "ne" ? sign.shortNe : sign.shortEn} · H${houseNum}`;
+        const planetTextList = cellPlanets.map((p) => formatPlanetChip(p, locale));
+        const morePlanets = planetTextList.length > 4 ? `+${planetTextList.length - 4}` : null;
+        const visibleLabel = [signText, isLagnaSign ? labels.lagnaShort : null, ...planetTextList.slice(0, 4), morePlanets]
+          .filter(Boolean).join(" ");
+        const signName = locale === "ne" ? sign.ne : `${sign.en} (${sign.rashiEn})`;
+        const planetNames = cellPlanets.map(({ planet }) => PLANET_LABELS[planet]?.[locale] ?? planet).join(", ");
+        const ariaText = `${visibleLabel} — ${signName} (${labels.houseWord} ${houseNum})${planetNames ? `, ${planetNames}` : ""}`;
 
         return (
           <g
@@ -384,7 +384,7 @@ export function KundaliSvgChart({
               />
             ) : null}
             <text x={x + 6} y={y + 14} fontSize="9.5" className="max-sm:text-[10.5px]" fontWeight="600" fill="#4B5966">
-              {locale === "ne" ? sign.shortNe : sign.shortEn} · H{houseNum}
+              {`${signText} `}
             </text>
             {isLagnaSign ? (
               <text
@@ -395,7 +395,7 @@ export function KundaliSvgChart({
                 fontWeight="700"
                 fill="#B85D0A"
               >
-                {labels.lagnaShort}
+                {`${labels.lagnaShort} `}
               </text>
             ) : null}
             {cellPlanets.slice(0, 4).map((p, idx) => (
@@ -408,12 +408,12 @@ export function KundaliSvgChart({
                 fontWeight="600"
                 fill={p.id === highlightedFactId ? "#1B6B4A" : "#18222D"}
               >
-                {formatPlanetChip(p, locale)}
+                {`${planetTextList[idx]} `}
               </text>
             ))}
-            {cellPlanets.length > 4 ? (
+            {morePlanets ? (
               <text x={x + 7} y={y + 80} fontSize="9.5" fill="#4B5966">
-                +{cellPlanets.length - 4}
+                {morePlanets}
               </text>
             ) : null}
           </g>

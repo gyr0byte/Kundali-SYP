@@ -8,73 +8,16 @@ The core idea is "Compute First, Interpret Second". Every planetary position and
 
 ## Project Status
 
-| Area | Component | Status |
-| :--- | :--- | :--- |
-| **Calculation Engine** | `app/calc/timeconv.py` (Local time to UTC, Julian Day, coordinate validation) | IMPLEMENTED |
-| | `app/calc/ayanamsha.py` (Sidereal ayanamsha modes under thread-safe lock) | IMPLEMENTED |
-| | `app/calc/ephemeris.py` (Sidereal longitudes, speed, retrograde, nodes) | IMPLEMENTED |
-| | `app/calc/houses.py` (Whole-sign houses, Lagna, boundary sensitivity) | IMPLEMENTED |
-| | `app/calc/nakshatra.py` (27 Nakshatras and 4 Padas mapping) | IMPLEMENTED |
-| | `app/calc/facts.py` (Immutable `ChartFacts` Pydantic v2 document, presets) | IMPLEMENTED |
-| | `app/calc/dasha.py` (Vimshottari Dasha timeline) | STUB |
-| | `app/calc/transits.py` (Planetary transits and ingress) | STUB |
-| | `app/calc/ashtakoota.py` (36-point compatibility scoring) | STUB |
-| | `app/calc/yogas.py` (Yoga combination evaluation) | STUB |
-| | `app/calc/bikram_sambat.py` (Bikram Sambat calendar conversion) | STUB |
-| | `app/calc/divisional.py` (Divisional charts D9, etc.) | STUB |
-| **Core & Security** | `app/core/*` (Config, Argon2id, JWT, RBAC, Rate Limiter, Mailer, Clock) | IMPLEMENTED |
-| **Auth Services** | `app/services/*` (Auth, User management, Astrologer credentials, Audit) | IMPLEMENTED |
-| **Database & Models** | `app/db/models/*` (User, AstrologerProfile, RefreshToken, ResetToken, AuditLog) | IMPLEMENTED |
-| | `migrations/versions/0001_initial_auth_tables.py` (Auth schema migration) | IMPLEMENTED (written, not run) |
-| **API Layer** | `app/main.py`, `app/api/v1/auth.py`, `admin.py`, `astrologer.py` (/review/queue) | IMPLEMENTED |
-| | `app/api/v1/charts.py`, `chat.py`, `milan.py`, `profiles.py`, `transits.py` | STUB |
-| **AI Layer** | `app/ai/*` (Embeddings, retrieval, prompts, guardrails, validator) | STUB |
-| **Background Jobs** | `app/jobs/*` (Scheduler, transit alert jobs) | STUB |
-| **Knowledge Base** | `app/knowledge/*` (Chunking, ingestion, provenance tracking) | STUB |
-| **Frontend** | `frontend/src/app/*` (Next.js App Router role page scaffolds) | STUB |
-| | `frontend/src/i18n/*` (Message dictionaries `en.json`, `ne.json`) | STUB |
-| **Developer Scripts** | `scripts/create_admin.py` (Create initial administrator account CLI) | IMPLEMENTED |
-| | `scripts/chart_cli.py` (Chart calculation command-line interface) | implemented, manual, not covered by tests |
-| | `scripts/download_ephemeris.py` (Swiss Ephemeris data file downloader) | implemented, manual, not covered by tests |
-| | `scripts/env.ps1` (PowerShell environment setup redirecting to D:) | implemented, manual, not covered by tests |
-| | `scripts/verify_env.ps1` (Environment diagnostics verification) | implemented, manual, not covered by tests |
-| | `scripts/check_db.py` (Database connectivity and pgvector check) | implemented, manual, not covered by tests; never run against a real database |
+| Area | Current capabilities |
+| --- | --- |
+| Calculation | Deterministic sidereal charts, Whole Sign houses, nakshatra/pada, AD and bounded BS conversion, three-level Vimshottari Dasha, and transit positions, ingresses and natal overlays. Exact, approximate and unknown birth times have distinct result modes. |
+| User workspace | Bilingual landing, registration and sign-in, encrypted birth profiles, North and South Indian SVG charts, a synchronized placement table, grounded assistant and citations, consent-based review, transit preferences, notifications, and account JSON export and erasure. |
+| Practitioner and administration | Application and approval, review assignment and decisions, account and audit management, review oversight, and separate administrator knowledge inspection and publication controls. |
+| Interpretation | Local structured selection and approved citations, with abstention on unsupported questions. Hosted inference experiments are separate from the application serving path. |
 
----
+The browser still needs password recovery and password change, saved-chart history navigation, and chart PDF/PNG export. The plan's enhanced compatibility, divisional chart, Yoga and Panchang features remain open. Practitioner knowledge authoring, the administration metrics dashboard, production email and push, and independent and deployment verification remain outstanding.
 
-## What Works Today
-
-* **Deterministic Sidereal Positions:** High-precision longitudes, speed, and retrograde flags for the Sun, Moon, Mars, Mercury, Jupiter, Venus, Saturn, Rahu, and Ketu (`Rahu + 180°`), supporting both Mean and True lunar nodes.
-* **Whole-Sign House Allocation & Lagna:** Computes the Ascendant (Lagna) and allocates houses 1 through 12 across 30° zodiac signs, emitting a sensitivity warning when Lagna is within 0.5° of a sign boundary.
-* **Nakshatra & Pada Mapping:** Maps 0–360° sidereal longitudes into 27 lunar mansions (13°20' each) and 4 quarters (Padas of 3°20' each).
-* **Immutable Chart Facts Document:** Generates a structured, validated Pydantic v2 document with stable fact IDs (`f_lagna`, `f_sun`..`f_ketu`, `f_lagna_sensitivity`), provenance reporting (`"swieph"` vs `"moshier"`), and byte-for-byte deterministic JSON serialization.
-* **Calculation Presets:** Documented `hamro_patro_compat` preset (`node_type = TRUE`, `ayanamsha = LAHIRI_1940`) alongside the default standard Lahiri and Mean Node conventions.
-* **Developer CLI:** `scripts/chart_cli.py` calculates birth charts and outputs Chart Facts JSON or formatted tables from the terminal.
-* **Authentication & Authorization Engine:**
-  * User registration and Argon2id credential authentication with account lockout protection (5 failed attempts/15 min).
-  * Stateless 15-minute HS256 JWT access tokens and rotating 7-day refresh tokens with token family reuse detection.
-  * Authenticated password change and forgot/reset password workflows with dev-only console email output.
-  * Role-Based Access Control (RBAC) covering 12 permissions across User, Astrologer, and Admin tiers.
-  * Admin user management (list, deactivate with self & last-admin protection, reactivate).
-  * Astrologer application submission, review queue access (`/review/queue`), admin approval, and credential suspension.
-  * Structured audit logging with sensitive credential sanitization.
-* **Automated Test Suite:** 161 passing tests (unit, regression, and integration) validating calculation accuracy, security edge cases, and RBAC matrix enforcement.
-
----
-
-## Not Built Yet
-
-* **Dasha Calculations:** Vimshottari dasha, antardasha, and pratyantardasha timeline computation.
-* **Transits & Ingress:** Gochara transit tracking and planetary ingress detection.
-* **Yogas & Compatibility:** Evaluation rules for classical planetary yogas and Ashtakoota compatibility scoring.
-* **Bikram Sambat Support:** Date conversion routines between Gregorian (AD) and Bikram Sambat (BS).
-* **AI Interpretation Layer:** Retrieval-augmented generation, prompt construction, LLM adapter, and guardrail validation.
-* **Non-Auth API Endpoints:** Endpoints for charts, chat, profiles, and transits.
-* **Background Jobs:** Asynchronous transit alerts and scheduled jobs.
-* **Knowledge Ingestion:** Ingestion pipelines and vector chunking for classical texts.
-* **Frontend User Interface:** Interactive chart rendering, panels, and forms. (The frontend root page is currently the unmodified starter page from `create-next-app`).
-
----
+See the [Milestone 19 frontend acceptance report](docs/architecture/frontend-acceptance-19.4.md), [system design](SYSTEM_DESIGN.md), and [project plan](docs/Kundali_Project_Plan.md).
 
 ## Quick Start
 
@@ -91,13 +34,13 @@ powershell -File .\scripts\verify_env.ps1
 cd backend
 uv sync --group dev
 
-# Run automated tests (40 tests: 33 unit, 7 regression)
+# Run automated tests
 uv run pytest
 
 # Run code style check
 uv run ruff check .
 
-# Run static type check (Note: strictly covers app/calc only)
+# Run the strict calculation-module type check
 uv run mypy --strict app/calc
 
 # Run architecture boundary check
@@ -126,7 +69,7 @@ cd frontend
 npm install
 npm run dev
 ```
-*(Note: `npm run lint` passes with 0 errors; `npm run build` was not run).*
+Run `npm run lint` and `npm run build` from `frontend` to check the frontend.
 
 ---
 
@@ -134,17 +77,17 @@ npm run dev
 
 ```
 kundali/
-├── backend/                  Python calculation engine, stubs, and tests
+├── backend/                  Python API, calculation engine, services, and tests
 │   ├── app/                  Source packages (calc, ai, db, api, core, jobs, knowledge)
 │   ├── tests/                Unit and regression test suites
 │   ├── pyproject.toml        Python project configuration and dependencies
 │   └── uv.lock               Locked dependency tree
 ├── frontend/                 Next.js App Router web application
-│   ├── src/                  App routes, placeholder panels, and i18n dictionaries
+│   ├── src/                  App routes, UI components, and i18n dictionaries
 │   ├── package.json          Node.js dependencies and scripts
 │   └── tsconfig.json         TypeScript compiler configuration
 ├── docs/                     Architecture specifications, ADRs, and guides
-│   ├── adr/                  Architecture Decision Records (0001 through 0007)
+│   ├── adr/                  Architecture Decision Records
 │   ├── architecture/         Calculation engine, database setup, and pipeline docs
 │   └── proposal/             SYP proposal notice
 ├── fixtures/                 Test fixtures for regression testing
@@ -156,7 +99,7 @@ kundali/
     ├── download_ephemeris.py Swiss Ephemeris data download utility
     ├── env.ps1               PowerShell cache redirection script
     ├── verify_env.ps1        Environment diagnostic check
-    └── check_db.py           Database connectivity check stub
+    └── check_db.py           Database readiness checker
 ```
 
 ---

@@ -88,16 +88,20 @@ function Confirmation({ target, busy, t, cancel, confirm }: {
     element?.showModal();
     return () => element?.close();
   }, []);
+  function dismiss() {
+    dialog.current?.close();
+    cancel();
+  }
   return (
     <dialog ref={dialog} aria-labelledby="admin-confirm-title" aria-describedby="admin-confirm-consequence"
-      onCancel={(event) => { event.preventDefault(); if (!busy) cancel(); }}
+      onCancel={(event) => { event.preventDefault(); if (!busy) dismiss(); }}
       className="m-auto w-[min(28rem,calc(100%-2rem))] rounded border border-[var(--kundali-border)] bg-white p-5 text-[var(--kundali-ink)] shadow-lg backdrop:bg-[var(--kundali-navy)]/55">
       <h2 id="admin-confirm-title" className="text-lg font-semibold">{t[target.action]}</h2>
       <p className="mt-2 font-semibold [overflow-wrap:anywhere]">{target.label}</p>
       <p className="mt-1 font-mono text-xs text-[var(--kundali-muted)] [overflow-wrap:anywhere]">{target.id}</p>
       <p id="admin-confirm-consequence" className="mt-3 text-sm leading-relaxed">{t[`${target.action}Body`]}</p>
       <div className="mt-5 flex flex-wrap justify-end gap-2">
-        <button type="button" className={adminButton} disabled={busy} onClick={cancel}>{t.cancel}</button>
+        <button type="button" className={adminButton} disabled={busy} onClick={dismiss}>{t.cancel}</button>
         <button type="button" className={primary} disabled={busy} onClick={confirm}>{busy ? t.submitting : t.confirm}</button>
       </div>
       <p role="status" className="sr-only">{busy ? t.submitting : ""}</p>
@@ -127,6 +131,7 @@ export function AdminDataView({ section, t, locale, actorId, onDenied }: {
   const readRequest = useRef<AbortController | null>(null);
   const mutation = useRef<AbortController | null>(null);
   const feedbackRef = useRef<HTMLParagraphElement>(null);
+  const actionTrigger = useRef<HTMLButtonElement>(null);
   const query: AdminQuery = section === "users"
     ? { section, role: role || undefined, active: activity ? activity === "active" : undefined }
     : section === "astrologers" ? { section, status: status || undefined } : { section: "audit" };
@@ -217,7 +222,11 @@ export function AdminDataView({ section, t, locale, actorId, onDenied }: {
   }
   const actionButton = (action: Action) => (
     <button type="button" aria-describedby={`admin-record-${action.id}`} className={adminButton}
-      onClick={() => { setFeedback(null); setTarget(action); }}>{t[action.action]}</button>
+      onClick={(event) => {
+        actionTrigger.current = event.currentTarget;
+        setFeedback(null);
+        setTarget(action);
+      }}>{t[action.action]}</button>
   );
 
   let table: ReactNode;
@@ -320,7 +329,10 @@ export function AdminDataView({ section, t, locale, actorId, onDenied }: {
           </div>
         ) : null}
       </section>
-      {target ? <Confirmation target={target} busy={busy} t={t} cancel={() => setTarget(null)} confirm={() => void confirmAction()} /> : null}
+      {target ? <Confirmation target={target} busy={busy} t={t} cancel={() => {
+        setTarget(null);
+        actionTrigger.current?.focus();
+      }} confirm={() => void confirmAction()} /> : null}
     </div>
   );
 }

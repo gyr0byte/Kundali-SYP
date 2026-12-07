@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { chromium } from "playwright";
+import { mockAcceptanceSignIn, signInWithAcceptanceFixture } from "./acceptance-fixtures.mjs";
 
 const origin = process.env.KUNDALI_ADMIN_ORIGIN ?? "http://127.0.0.1:3102";
 const screenshots = process.env.KUNDALI_ADMIN_KNOWLEDGE_SCREENSHOTS;
@@ -459,13 +460,7 @@ try {
   const state = makeState();
   state.setUnavailable(true);
 
-  await context.route("**/api/auth/refresh", (route) => {
-    const exp = Math.floor(Date.now() / 1000) + 600;
-    const token = `test.${Buffer.from(JSON.stringify({ sub: admin1.id, role: "admin", exp })).toString("base64url")}.signature`;
-    return route.fulfill({
-      json: { authenticated: true, access_token: token, expires_at: exp * 1000, user: admin1 },
-    });
-  });
+  await mockAcceptanceSignIn(context, admin1);
 
   await context.route("http://localhost:8000/api/v1/admin/**", async (route) => {
     const request = route.request();
@@ -473,14 +468,24 @@ try {
     if (url.pathname.startsWith("/api/v1/admin/knowledge")) {
       return state.handle(route, url, request);
     }
-    return route.fulfill({ json: { items: [], total: 0, limit: 20, offset: 0 } });
+    const items = url.pathname === "/api/v1/admin/users" ? [admin1] : url.pathname === "/api/v1/admin/astrologers" ? [{
+      user_id: uid(66), display_name: "Synthetic Practitioner Application", tradition: "Jyotish", status: "pending", approved_at: null,
+    }] : [];
+    return route.fulfill({ json: { items, total: items.length, limit: Number(url.searchParams.get("limit") ?? 20), offset: 0 } });
   });
 
   const page = await context.newPage();
   const pageErrors = [];
   page.on("pageerror", (err) => pageErrors.push(err.message));
 
-  await page.goto(`${origin}/admin`);
+  await signInWithAcceptanceFixture(page, origin, "/admin", admin1);
+  await button(page, "User management").click();
+  await page.getByRole("row").filter({ hasText: admin1.email }).waitFor();
+  await page.getByText("Your account", { exact: true }).waitFor();
+  await button(page, "Astrologer approvals").click();
+  await page.getByRole("row").filter({ hasText: "Synthetic Practitioner Application" }).getByRole("button", { name: "Approve", exact: true }).waitFor();
+  await button(page, "Review oversight").click();
+  await page.getByRole("heading", { name: "Review oversight", exact: true }).waitFor();
   await button(page, "Knowledge library").waitFor();
 
   // 1. Unavailable editorial 503 state

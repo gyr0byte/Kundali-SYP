@@ -6,7 +6,7 @@ Kundali is a bilingual Vedic astrology workbench for calculating, inspecting and
 
 > **Compute First, Interpret Second.** Deterministic astronomy supplies the chart facts. Traditional interpretation draws on those facts and approved sources.
 
-This reference includes bilingual account privacy and data governance through the hosted development verification in Commit 17.4. The project proposal in `docs/Kundali_Project_Plan.md` defines the intended scope. Source code, migrations and recorded verification establish the current state.
+This reference includes hosted development privacy verification through Commit 17.4 and consolidated frontend acceptance through Commit 19.4. The project plan in `docs/Kundali_Project_Plan.md` defines the intended scope. Source code, migrations and recorded verification establish the current state. [Frontend acceptance and proposal reconciliation](docs/architecture/frontend-acceptance-19.4.md)
 
 Milestone 18 evaluates the local Grounded Assistant on the same 284 synthetic multilingual cases as the 18.1 baseline. Held-out intent improved from 79/152 to 122/152, exact disposition from 86/152 to 125/152 and judged retrieval reach from 4/12 to 9/12. The serving path keeps canonical keyword ranking and skips reference-only passages for interpretation. Semantic adequacy of approved prose and independent annotation remain open. [Final comparative evaluation](docs/architecture/milestone-18-final-evaluation.md)
 
@@ -51,7 +51,7 @@ flowchart LR
 | Stakeholder | Current capability |
 | --- | --- |
 | Visitor and user | Public methodology and labelled sample, registration, private birth profiles, natal and Moon-only results, Dasha timeline, grounded questions. |
-| Astrologer | Submit an application and view available access state. Approved astrologers can reach a queue endpoint that currently returns an empty stub. |
+| Astrologer | Submit an application and view access status. Approved astrologers can claim eligible reviews, inspect consented evidence, release assignments and submit decisions. |
 | Administrator | Filter and page through accounts, astrologer applications and audit entries. Activate or deactivate eligible users and approve or suspend eligible astrologers. |
 | Maintainer and supervisor | Inspect calculation provenance, review corpus manifests and evaluations, and reproduce the supported test and migration checks. |
 
@@ -150,7 +150,7 @@ flowchart TB
 | `/user/reviews` | User review status list, decision inspection, pending cancellation, and post-decision consent withdrawal with evidence erasure notices. |
 | `/user/transits` | Sidereal positions, bounded ingress searches, Whole Sign overlays for the workspace’s saved chart, and opt-in alert preferences for ingresses and stations. |
 | `/user/notifications` | Paginated computed events with read and unread state, local timestamps, and established natal house context when available. |
-| `/astrologer`, `/admin` | Role-appropriate workspaces with server-authorised records and actions: `/astrologer` hosts the practitioner review queue, evidence inspection, and decision workflow (read-only for admins), while `/admin` includes user/application/audit management (with `review:*` event labels) and review assignment oversight/release. Planned areas are labelled. |
+| `/astrologer`, `/admin` | Role-appropriate workspaces with server-authorised records and actions. The practitioner queue, evidence and decisions are in `/astrologer`. The administrator can inspect that queue read-only and use `/admin` for users, applications, audits, review oversight and assignment release, and knowledge library controls. |
 | `/privacy` | Bilingual account data and retention information, owner JSON export and password-confirmed account erasure for users, astrologers and administrators. |
 | `/account-deleted` | Public confirmation gated by a short-lived receipt from a committed erasure. |
 | `/api/auth/{register,login,refresh,logout,logout-all}` | Next.js POST route handlers for browser authentication. Application resource calls use the FastAPI API client. |
@@ -158,7 +158,7 @@ flowchart TB
 
 The session provider keeps the access token in memory. It bootstraps from the BFF, coordinates refresh attempts and handles a single retry on an expired bearer token. The shared user layout preserves the current chart across navigation into the assistant. Profile revision and chart-setting checks prevent stale results from replacing the active view. Dasha uses the persisted chart’s conventions, with date input evaluated at midnight UTC.
 
-The [Observatory Timetable specification](frontend/DESIGN.md) governs the navy and ivory palette, typography, tables, mobile navigation and accessibility. [English](frontend/src/i18n/en.json) and [Nepali](frontend/src/i18n/ne.json) strings cover the workspaces. Devanagari appearance depends in part on available fallback fonts. Transcript and drafts are in component memory, with no conversation in browser storage. The assistant sends the current question and optional snapshot ID. Leaving the page or changing accounts clears the conversation, and context changes cancel pending submissions.
+The Observatory Timetable specification governs the navy and ivory palette, typography, tables, mobile navigation and accessibility. English and Nepali strings cover the workspaces, and the frontend serves a bundled Devanagari font subset. Transcript and drafts are in component memory, with no conversation in browser storage. The assistant sends the current question and optional snapshot ID. Leaving the page or changing accounts clears the conversation, and context changes cancel pending submissions. [Design specification](frontend/DESIGN.md) · [English messages](frontend/src/i18n/en.json) · [Nepali messages](frontend/src/i18n/ne.json)
 
 Transit and inbox views use the existing in-memory session and validate response contracts. The chart overlay displays historical revisions, distinguishes established and conditional references, and retains all returned Moon-sign possibilities. Personalised subscription controls require a current saved chart with an established reference. Search and mutation requests stay in component memory. FastAPI exposes `Retry-After` to the browser so the workspace can delay a manual retry without polling. [Transit API client](frontend/src/lib/api/transits.ts)
 
@@ -403,8 +403,9 @@ sequenceDiagram
 | --- | --- | --- | --- |
 | Own profile, snapshot, Dasha and assistant | Yes | Yes | Yes |
 | Apply as astrologer | Eligible accounts | Existing application and role checks apply | Admin identities are protected from demotion through application |
-| Read review queue stub | No | Approved status required | Yes |
-| Decide reviews, author managed entries, view metrics | No operational API | Review and authoring permissions are reserved for planned work | Permissions are reserved for planned work |
+| Read practitioner review queue | No | Approved status required | Read-only access |
+| Claim, release and decide practitioner assignments | No | Approved status and assignment checks apply | Administrator release through oversight only |
+| Author practitioner knowledge entries or view evaluation trends | Planned | Planned knowledge authoring | Planned evaluation dashboard |
 | Manage accounts and astrologer approvals, read audit | No | No | Yes |
 
 - **Identity and session.** Access is an HS256 JWT with a default 15-minute lifetime. FastAPI reads current account status and role. Seven-day refresh tokens and 30-minute one-time reset tokens are stored as hashes. One-device logout revokes that refresh family. Logout-all and password changes or resets revoke account refresh tokens. The mailer is development-oriented and a production delivery path remains open.
@@ -674,7 +675,8 @@ flowchart LR
     P --> R["Admin reads filtered applications"]
     R -->|"Approve an existing application"| A["Approved profile and astrologer role"]
     R -->|"Suspend an existing application"| S["Suspended credential state"]
-    A --> Q["Protected queue returns empty stub"]
+    A --> Q["Protected queue shows eligible reviews"]
+    Q --> V["Claim, inspect evidence and decide"]
     A -->|"Suspend approved profile"| S
     M["Admin account management"] --> I["Activate or deactivate under invariant checks"]
     A --> D["Audit commit"]
@@ -800,7 +802,7 @@ These links point to explicitly synthetic engine snapshots. A separate builder f
 
 ## 15 Known limitations and future architecture
 
-Several documents reflect their original milestone. The [README status table](README.md) still marks charts, Dasha, BS conversion and the frontend as stubs. The [ingestion milestone](docs/architecture/knowledge-ingestion.md) predates chat’s canonical retrieval integration. The [safety milestone](docs/architecture/safety-and-generation.md) predates the frontend assistant. The [auth design sequence](docs/architecture/auth-design.md) shows token revocation on astrologer approval. The [current service](backend/app/services/astrologer_service.py) revokes refresh tokens on suspension. The queue checks the current account role and approval status. The chat route uses local, grounded selection with no production hosted generation.
+Several architecture records describe their original milestone. The current service revokes practitioner refresh sessions on suspension, and the queue checks the current account role and approval status. The serving chat route uses local, grounded selection. Password recovery and password change have FastAPI endpoints and a development console mailer. Browser recovery and management screens, production mail, chart PDF/PNG export and a snapshot history picker remain open. [Auth service](backend/app/services/astrologer_service.py) · [Frontend acceptance](docs/architecture/frontend-acceptance-19.4.md)
 
 | Status | Capability and limit |
 | --- | --- |
@@ -815,7 +817,7 @@ Several documents reflect their original milestone. The [README status table](RE
 
 - **Astrologer verification.** Commits 15.1–15.3 implement the `review_items` / `review_decisions` schema (`0008_astrologer_reviews`), privacy-minimised `ReviewEvidenceV1` projection, consent/cancellation/erasure lifecycle, lock ordering, FastAPI review endpoints (`/api/v1/reviews*`, `/api/v1/review/*`, `/api/v1/admin/reviews*`), `ChatResponse.reviewable_claim` chat-to-review contract bridge, astrologer terminal-queue visibility filtering, uniform `404` responses on cancelled practitioner review actions, and bilingual frontend review workspaces (`/user/assistant`, `/user/reviews`, `/astrologer`, `/admin`). Mocked Playwright suites cover all roles; user and two-practitioner flows have been verified live against the development backend and Neon. Commit 15.5 verified saved-chart Sun in Aries and Moon in Taurus interpretations with exact approved passages and citations, conflicting-placement abstention, administrator assignment release and reassignment, practitioner correction, user-visible outcome, and persisted privacy cleanup. After restart, cancelled practitioner detail, claim, release, and decide matched nonexistent review HTTP `404` responses. See [astrologer review architecture](docs/architecture/astrologer-review.md).
 - **Knowledge operations.** Commit 15.4A implements transactional publication lifecycle services (`backend/app/services/knowledge_publication_service.py`) and persistent exact-text display approvals (`0009_knowledge_publication` / `knowledge_display_approvals`), verified against offline suites, all 6 native PostgreSQL tests across two disposable databases, and Neon development migration `0009_knowledge_publication` (preserving `31` users, `19` review items, `6` review decisions, `178` audit logs, `0` profiles/snapshots, and `0` corpus/approval rows). Commit 15.4B adds the separate optional `KUNDALI_EDITORIAL_DATABASE_URL` connection boundary (`scripts/load-dev-editorial-secrets.ps1` / `D:\DevSecrets\Kundali\editorial-db.dpapi`, fail-closed `503` without runtime/owner fallback), 15 authenticated `/api/v1/admin/knowledge/*` endpoints with unconditional atomic `require_display_approval=True` enforcement on `/publish` (no `allow_empty_display_approvals` HTTP bypass), forward-version locking after editorial withdrawal, mandatory rights-withdrawal cleanup, translated `knowledge:*` audit labels, and the bilingual `EN` / `नेपाली` lifecycle-aware **Knowledge library** workspace inside `/admin`. Commit 15.4B passed offline unit/integration/static checks, mocked Chromium (`1440`/`768`/`375`/`320`), live runtime-only (`503`) and editorial-enabled (`200`, `kundali_dev_app` + `kundali_dev_editorial` with verified TLS) Neon + Chrome verification (`0` rows across all 5 knowledge tables), and focused native PostgreSQL checks on `kundali_test_pub_guard` (`2 passed, 33 deselected in 176.58s`). Dropping the disposable test databases (`kundali_test_publication`, `kundali_test_publication_retry`, `kundali_test_pub_guard`) remains pending. See the 15.4C publication record for the initial nine approved passages. Tier 1 remains disabled (`tier IN (2, 3)`) until practitioner contribution-rights agreements and credential-bound approval workflows are implemented. See [knowledge ingestion](docs/architecture/knowledge-ingestion.md) and [database setup](docs/architecture/DATABASE_SETUP.md).
-- **Transit alerts.** The bilingual frontend and subscription API support ingress, direct stations and retrograde stations. The upcoming search lists sign crossings. Hosted migration `0011_transit_scheduler` and restricted grants are verified. The worker remains disabled until the 16.6 live verification. The project plan lists email delivery and future PWA push notifications. Both remain pending.
+- **Transit alerts.** The bilingual frontend and subscription API support ingress, direct stations and retrograde stations. The upcoming search lists sign crossings. The bounded 16.6 hosted run verified checkpoint progress and shutdown. Populated delivery and restart recovery used a controlled clock and disposable PostgreSQL. Routine production operation, email delivery and PWA push remain open. [Transit integration verification](docs/architecture/calc-engine.md#166-integration-verification)
 - **Privacy lifecycle.** Profile deletion removes its snapshots and purges associated review evidence. Commit 17.3 adds bilingual browser controls, a proposed retention plan and a recovery procedure. Commit 17.4 verified hosted development export and account erasure for three fresh synthetic accounts. All 498 pre-existing rows and the exact corpus and scheduler checkpoint matched. The only deltas were 18 audit events, two review traces and one redacted decision. Retention enforcement and verification of recoverable key backups remain open. [Hosted privacy verification](docs/architecture/privacy-live-verification-17.4.md)
 - **Production hardening.** Validate secrets and recoverability, deployment isolation, ingress and quotas, monitoring, failure recovery and representative concurrency before drawing production conclusions.
 

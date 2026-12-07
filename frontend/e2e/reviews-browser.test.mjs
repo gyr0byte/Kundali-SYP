@@ -5,6 +5,8 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { test } from "node:test";
 import { chromium } from "playwright";
+import { acceptanceDasha, acceptancePositions, mintSession, mockAcceptanceSignIn, signInWithAcceptanceFixture } from "./acceptance-fixtures.mjs";
+import { SAMPLE_NORTH_LONDON_CHART_FACTS } from "../src/lib/kundali/sample-north-london.ts";
 
 const origin = process.env.KUNDALI_REVIEWS_ORIGIN ?? "http://127.0.0.1:3102";
 const screenshotDir = process.env.KUNDALI_REVIEWS_SCREENSHOTS ?? "D:\\DevCache\\kundali-review-e2e-shots";
@@ -28,17 +30,6 @@ const NOW = "2026-12-01T10:00:00Z";
 
 const OWNER_PII = "private-owner-secret@example.com";
 
-function mintSession(account) {
-  const exp = Math.floor(Date.now() / 1000) + 1800;
-  const encode = (v) => Buffer.from(JSON.stringify(v)).toString("base64url");
-  return {
-    authenticated: true,
-    user: account,
-    expires_at: exp * 1000,
-    access_token: `${encode({ alg: "HS256" })}.${encode({ sub: account.id, role: account.role, exp })}.sig`,
-  };
-}
-
 async function checkResponsiveAndLocale(page, name, headingByLocale) {
   for (const [locale, langBtn] of [["en", "EN"], ["ne", "नेपाली"]]) {
     await page.getByRole("button", { name: langBtn, exact: true }).click();
@@ -53,7 +44,7 @@ async function checkResponsiveAndLocale(page, name, headingByLocale) {
         const violations = await page.evaluate(async () => (await window.axe.run({ runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] })).violations.map(rule => rule.id));
         assert.deepEqual(violations, [], `${name} ${locale} axe violations`);
       }
-      if ([1440, 375].includes(width)) {
+      if (process.env.KUNDALI_ACCEPTANCE_CONCISE !== "1" && [1440, 375].includes(width)) {
         await page.screenshot({
           path: path.join(screenshotDir, `${name}-${locale}-${width}.png`),
           fullPage: true,
@@ -137,7 +128,7 @@ function makeEvidence(passageText = "Synthetic offline test fixture text for hou
   };
 }
 
-test("user chat submission, my-reviews cancellation, and consent withdrawal", { timeout: 90_000 }, async () => {
+test("user acceptance from public sign-in through profile, chart, Dasha, review, transits and privacy", { timeout: 90_000 }, async () => {
   const browser = await chromium.launch();
   try {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
@@ -147,11 +138,12 @@ test("user chat submission, my-reviews cancellation, and consent withdrawal", { 
     const owner = { id: UID_OWNER, email: OWNER_PII, role: "user", is_active: true, language: "en", created_at: NOW };
     const profile = {
       id: PROFILE_ID, owner_id: UID_OWNER, label: "Synthetic Review Subject",
-      input_calendar: "AD", entered_date: "1999-05-10", date_ad: "1999-05-10",
-      time_certainty: "exact", time_local: "08:30:00", latitude: 27.7, longitude: 85.3,
-      place_name: "Kathmandu", timezone: "Asia/Kathmandu", created_at: NOW, updated_at: NOW,
+      input_calendar: "AD", entered_date: "2015-05-15", date_ad: "2015-05-15",
+      time_certainty: "exact", time_local: "14:30:00", latitude: 51.5074, longitude: -0.1278,
+      place_name: "London (synthetic fixture)", timezone: "Europe/London", created_at: NOW, updated_at: NOW,
     };
     const postedReviews = [];
+    let savedProfile = null;
     const ownerItems = [
       {
         review_id: REV_2,
@@ -180,15 +172,26 @@ test("user chat submission, my-reviews cancellation, and consent withdrawal", { 
       },
     ];
 
-    await context.route("**/api/auth/refresh", (route) => route.fulfill({ json: mintSession(owner) }));
+    await mockAcceptanceSignIn(context, owner);
     await context.route("http://localhost:8000/api/v1/**", async (route) => {
       const req = route.request();
       const url = new URL(req.url());
       if (url.pathname === "/api/v1/profiles") {
-        return route.fulfill({ json: { items: [profile], total: 1, limit: 50, offset: 0 } });
+        if (req.method() === "POST") {
+          assert.deepEqual(req.postDataJSON(), {
+            label: profile.label, input_calendar: "AD", entered_date: profile.entered_date, time_certainty: "exact",
+            time_local: "14:30", place_name: profile.place_name, latitude: profile.latitude, longitude: profile.longitude, timezone: profile.timezone,
+          });
+          savedProfile = profile;
+          return route.fulfill({ status: 201, json: savedProfile });
+        }
+        return route.fulfill({ json: { items: savedProfile ? [savedProfile] : [], total: Number(Boolean(savedProfile)), limit: 50, offset: 0 } });
       }
       if (url.pathname === `/api/v1/charts/${SNAP_ID}/dasha`) {
-        return route.fulfill({ json: {} });
+        return route.fulfill({ json: acceptanceDasha(SNAP_ID, "c_rev", url.searchParams.get("as_of")) });
+      }
+      if (url.pathname === "/api/v1/transits/positions") {
+        return route.fulfill({ json: acceptancePositions(NOW) });
       }
       if (url.pathname === `/api/v1/profiles/${PROFILE_ID}/chart`) {
         return route.fulfill({
@@ -196,9 +199,7 @@ test("user chat submission, my-reviews cancellation, and consent withdrawal", { 
           json: {
             profile_id: PROFILE_ID, profile_updated_at: NOW, input_calendar: "AD", time_certainty: "exact",
             chart: {
-              chart_id: "c_rev", engine_version: "0.2.0", facts: [],
-              settings: { ayanamsha: "lahiri", node_type: "mean", house_system: "whole_sign", year_days: 365.25, preset: null },
-              metadata: { datetime_utc_iso: "1999-05-10T02:45:00Z", ephemeris_source: "swieph" },
+              ...SAMPLE_NORTH_LONDON_CHART_FACTS, chart_id: "c_rev",
             },
           },
         });
@@ -224,13 +225,13 @@ test("user chat submission, my-reviews cancellation, and consent withdrawal", { 
           json: {
             language: body.language,
             outcome: "answered",
-            answer: "Your Moon is in house 5.",
-            claims: [{ kind: "chart_fact", target: { topic: "planet_in_house", planet: "Moon", house: 5 }, text: "Your Moon is in house 5.", conditional: false, citation_id: null }],
+            answer: "Your Moon is in house 8.",
+            claims: [{ kind: "chart_fact", target: { topic: "planet_in_house", planet: "Moon", house: 8 }, text: "Your Moon is in house 8.", conditional: false, citation_id: null }],
             citations: [],
             disclaimer: "Traditional framing.",
             snapshot: { snapshot_id: SNAP_ID, is_current_profile_revision: true, time_certainty: "exact" },
             evaluated_at: null,
-            reviewable_claim: { kind: "chart_fact", fact_id: "f_moon", target: { topic: "planet_in_house", planet: "Moon", house: 5 }, certainty: "exact" },
+            reviewable_claim: { kind: "chart_fact", fact_id: "f_moon", target: { topic: "planet_in_house", planet: "Moon", house: 8 }, certainty: "exact" },
           },
         });
       }
@@ -287,15 +288,26 @@ test("user chat submission, my-reviews cancellation, and consent withdrawal", { 
       throw new Error(`Unhandled user route ${req.method()} ${url.pathname}`);
     });
 
-    await page.goto(`${origin}/user`);
+    await signInWithAcceptanceFixture(page, origin, "/user", owner, true);
+    await page.getByRole("button", { name: "New Profile", exact: true }).click();
+    await page.getByRole("button", { name: "AD", exact: true }).click();
+    await page.getByRole("button", { name: "Enter location manually" }).click();
+    for (const [field, value] of Object.entries({ label: profile.label, date: profile.entered_date, time: "14:30",
+      place: profile.place_name, tz: profile.timezone, lat: String(profile.latitude), lon: String(profile.longitude) })) {
+      await page.locator(`#bp-${field}`).fill(value);
+    }
+    await page.getByRole("button", { name: "Save Profile", exact: true }).click();
+    await page.getByText("Saved new encrypted birth profile.", { exact: true }).waitFor();
+    await page.getByRole("button", { name: "My Kundali", exact: true }).click();
     await page.getByRole("button", { name: "Calculate Chart", exact: true }).click();
+    await page.getByRole("region", { name: "Vimshottari Dasha", exact: true }).getByRole("group", { name: /mahadasha/i }).waitFor();
     await page.locator("main").getByRole("link", { name: "Grounded Assistant", exact: true }).click();
     await page.waitForURL(`${origin}/user/assistant`);
 
     // 1. Answered claim has Request review; abstention has none.
     await page.getByLabel("Your question").fill("Which house is my Moon in?");
     await page.getByRole("button", { name: "Send question", exact: true }).click();
-    await page.getByText("Your Moon is in house 5.").waitFor();
+    await page.getByText("Your Moon is in house 8.").waitFor();
     assert.equal(await page.getByRole("button", { name: "Request review", exact: true }).count(), 1);
 
     await page.getByLabel("Your question").fill("Trigger abstention");
@@ -325,7 +337,7 @@ test("user chat submission, my-reviews cancellation, and consent withdrawal", { 
       submission_reason: "user_flagged",
       language: "en",
       snapshot_id: SNAP_ID,
-      claim: { kind: "chart_fact", fact_id: "f_moon", target: { topic: "planet_in_house", planet: "Moon", house: 5 }, certainty: "exact" },
+      claim: { kind: "chart_fact", fact_id: "f_moon", target: { topic: "planet_in_house", planet: "Moon", house: 8 }, certainty: "exact" },
     });
 
     // 3. Navigate to /user/reviews, inspect decided feedback, cancel open, withdraw consent.
@@ -357,9 +369,17 @@ test("user chat submission, my-reviews cancellation, and consent withdrawal", { 
     assert.equal(await page.getByText("SENTINEL_PROPOSED_TEXT").count(), 0);
     assert.ok(await page.getByText("Practitioner notes redacted after consent withdrawal").first().isVisible());
 
-    // Navigating back from /user/reviews via sidebar opens /user cleanly.
-    await page.getByRole("button", { name: "My Kundali", exact: true }).click();
-    await page.waitForURL(`${origin}/user`);
+    await page.locator('nav a[href="/user/transits"]').click();
+    await page.getByRole("table", { name: "Planetary positions" }).waitFor();
+    assert.equal(await page.locator('nav a[href="/user/transits"]').getAttribute("aria-current"), "page");
+    await page.locator("header summary").click();
+    await page.locator('header a[href^="/privacy"]').click();
+    await page.getByRole("button", { name: "Download JSON", exact: true }).waitFor();
+    const erase = page.getByRole("button", { name: "Delete account…" });
+    await erase.click();
+    await page.getByRole("dialog", { name: "Permanently delete your account?" }).waitFor();
+    await page.keyboard.press("Escape");
+    await erase.and(page.locator(":focus")).waitFor();
 
     assert.deepEqual(errors, []);
   } finally {
@@ -410,7 +430,7 @@ test("astrologer claim, evidence view, conflicts, decisions, and suspension 403 
     let triggerStaleOnce = true;
     let decideMode = "normal";
 
-    await context.route("**/api/auth/refresh", (route) => route.fulfill({ json: mintSession(astro) }));
+    await mockAcceptanceSignIn(context, astro);
     await context.route("http://localhost:8000/api/v1/**", async (route) => {
       const req = route.request();
       const url = new URL(req.url());
@@ -505,7 +525,7 @@ test("astrologer claim, evidence view, conflicts, decisions, and suspension 403 
       throw new Error(`Unhandled astro route ${req.method()} ${url.pathname}`);
     });
 
-    await page.goto(`${origin}/astrologer`);
+    await signInWithAcceptanceFixture(page, origin, "/astrologer", astro);
     await page.getByRole("button", { name: "Claim", exact: true }).click();
     await page.getByText("SENSITIVE_EVIDENCE_PASSAGE_MARKER").waitFor();
     await page.getByText("Lahiri (Chitrapaksha)").waitFor();
@@ -665,7 +685,7 @@ test("admin oversight inspection, release, audit review labels, and account swit
       created_at: NOW,
     }));
 
-    await context.route("**/api/auth/refresh", (route) => route.fulfill({ json: mintSession(admin) }));
+    await mockAcceptanceSignIn(context, admin);
     await context.route("http://localhost:8000/api/v1/admin/**", async (route) => {
       const req = route.request();
       const url = new URL(req.url());
@@ -705,7 +725,7 @@ test("admin oversight inspection, release, audit review labels, and account swit
       throw new Error(`Unhandled admin route ${req.method()} ${url.pathname}`);
     });
 
-    await page.goto(`${origin}/admin`);
+    await signInWithAcceptanceFixture(page, origin, "/admin", admin);
     await page.getByRole("button", { name: "Review oversight", exact: true }).click();
     await page.getByLabel("Status").selectOption("assigned");
     await page.getByRole("button", { name: "Inspect", exact: true }).click();
@@ -722,7 +742,9 @@ test("admin oversight inspection, release, audit review labels, and account swit
     await page.getByRole("button", { name: "Audit logs", exact: true }).click();
     await page.getByText("Review decision recorded").waitFor();
     assert.equal(await page.getByText("Other event").count(), 0);
-    await page.screenshot({ path: path.join(screenshotDir, "admin-audit-reviews-en-1440.png"), fullPage: true });
+    if (process.env.KUNDALI_ACCEPTANCE_CONCISE !== "1") {
+      await page.screenshot({ path: path.join(screenshotDir, "admin-audit-reviews-en-1440.png"), fullPage: true });
+    }
     await page.getByRole("button", { name: "नेपाली", exact: true }).click();
     await page.getByText("समीक्षा निर्णय अभिलेख भयो").waitFor();
     assert.equal(await page.getByText("अन्य घटना").count(), 0);
