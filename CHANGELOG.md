@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Evaluation
+
+- Completed the frozen 284-case Milestone 18 assistant comparison. Held-out exact disposition rose from 86/152 to 125/152. Canonical keyword ranking remains in service, and independent annotation is pending. [Final evaluation](docs/architecture/milestone-18-final-evaluation.md)
+
 ### Added
 * **Calculation Engine Core (`backend/app/calc`):**
   * Local time conversion to UTC and Julian Day (`timeconv.py`) with coordinate validation and DST gap/overlap disambiguation.
