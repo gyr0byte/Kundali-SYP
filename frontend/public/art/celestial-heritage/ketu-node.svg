@@ -1,0 +1,13 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="Ketu, symbolic descending lunar node">
+  <rect width="240" height="240" rx="16" fill="#111219"/>
+  <g fill="none" stroke="#bf9862">
+    <circle cx="120" cy="120" r="100" opacity=".48"/>
+    <circle cx="120" cy="120" r="94" opacity=".48" stroke-dasharray="1 5"/>
+    <path d="M23 120h194" stroke-width="1.5"/>
+    <ellipse cx="120" cy="120" rx="90" ry="43" transform="rotate(-24 120 120)" stroke-width="1.4"/>
+    <circle cx="190" cy="120" r="4" fill="#111219"/>
+    <circle cx="50" cy="120" r="12" stroke="#edbd7e"/>
+    <path d="m44 148-9 11m10-2-10 2-.6-10" stroke="#edbd7e" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"/>
+  </g>
+  <circle cx="50" cy="120" r="4.5" fill="#edbd7e"/>
+</svg>

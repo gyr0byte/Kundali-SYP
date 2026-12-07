@@ -1,0 +1,146 @@
+/* Celestial Heritage primitives and surface roles. Opt in with data-heritage-surface. */
+:root {
+  --heritage-celestial: #0b0c11;
+  --heritage-midnight: #111219;
+  --heritage-night-sheet: #17151d;
+  --heritage-ivory: #f8f3e9;
+  --heritage-paper: #fff9f0;
+  --heritage-sandstone: #e9d6bb;
+  --heritage-burgundy: #502625;
+  --heritage-terracotta: #873d2d;
+  --heritage-brass: #c09456;
+  --heritage-gold: #edbd7e;
+  --heritage-espresso: #2b1e1a;
+
+  --heritage-font-body: var(--font-instrument-sans), var(--kundali-devanagari), sans-serif;
+  --heritage-font-display: "Baskerville Old Face", Georgia, var(--kundali-devanagari), serif;
+  --heritage-font-data: var(--font-jetbrains-mono), var(--kundali-devanagari), ui-monospace, monospace;
+  --heritage-display-leading: 0.92;
+  --heritage-display-tracking: -0.045em;
+
+  --heritage-space-1: 0.25rem;
+  --heritage-space-2: 0.5rem;
+  --heritage-space-3: 0.75rem;
+  --heritage-space-4: 1rem;
+  --heritage-space-5: 1.5rem;
+  --heritage-space-6: 2rem;
+  --heritage-space-7: 3rem;
+  --heritage-space-8: 4.5rem;
+  --heritage-space-9: 6rem;
+  --heritage-gutter: clamp(1rem, 3.9vw, 3.5rem);
+  --heritage-content-max: 76.875rem;
+
+  --heritage-radius-detail: 0.1875rem;
+  --heritage-radius-control: 0.25rem;
+  --heritage-radius-feature: 1rem;
+  --heritage-radius-pill: 999px;
+  --heritage-border-width: 1px;
+
+  --heritage-atmosphere-sky: radial-gradient(
+    ellipse at 72% 48%, #211b22 0%, var(--heritage-celestial) 64%
+  );
+  --heritage-atmosphere-atlas: radial-gradient(
+    ellipse at 29% 46%, #613029 0%, #3b1a1c 61%, #2e1518 100%
+  );
+  --heritage-atmosphere-chart: radial-gradient(
+    ellipse at 34% 32%, #2b2027 0%, #17151d 50%, #15141b 70%
+  );
+  --heritage-atmosphere-evidence: radial-gradient(
+    ellipse at 82% 80%, #482421 0%, #32191c 46%, #25181d 100%
+  );
+
+  --heritage-duration-instant: 0ms;
+  --heritage-duration-feedback: 140ms;
+  --heritage-duration-interactive: 170ms;
+  --heritage-duration-disclosure: 220ms;
+  --heritage-duration-selection: 260ms;
+  --heritage-duration-section: 380ms;
+  --heritage-duration-entrance: 600ms;
+  --heritage-duration-orbit: 3800ms;
+  --heritage-duration-atmosphere: 4300ms;
+  --heritage-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:where([lang="ne"]) {
+  --heritage-font-display: var(--kundali-devanagari), var(--heritage-font-body);
+  --heritage-display-leading: 1.16;
+  --heritage-display-tracking: normal;
+}
+
+:where([data-heritage-surface="light"]) {
+  color-scheme: light;
+  --heritage-background: var(--heritage-ivory);
+  --heritage-surface: var(--heritage-paper);
+  --heritage-surface-subtle: #f5ead8;
+  --heritage-text: var(--heritage-espresso);
+  --heritage-text-muted: #625047;
+  --heritage-line: #c5a995;
+  --heritage-control-line: #896852;
+  --heritage-action: var(--heritage-terracotta);
+  --heritage-action-hover: #6d3025;
+  --heritage-action-text: #fff4e5;
+  --heritage-focus: #a34a32;
+  --heritage-selected: #eed9ba;
+  --heritage-selected-text: #682e23;
+  --heritage-success: #226346;
+  --heritage-success-bg: #e7f2e6;
+  --heritage-warning: #82400f;
+  --heritage-warning-bg: #fff0d9;
+  --heritage-error: #9e2927;
+  --heritage-error-bg: #fae5e2;
+  --heritage-neutral: #66514a;
+  --heritage-neutral-bg: #efe2d0;
+  --heritage-disabled: #6d5b51;
+  --heritage-disabled-bg: #eadcca;
+  --heritage-elevation: 0 0.625rem 1.625rem rgb(44 27 21 / 16%);
+}
+
+:where([data-heritage-surface="dark"]) {
+  color-scheme: dark;
+  --heritage-background: var(--heritage-celestial);
+  --heritage-surface: var(--heritage-night-sheet);
+  --heritage-surface-subtle: var(--heritage-midnight);
+  --heritage-text: #f6ead9;
+  --heritage-text-muted: #d2baa3;
+  --heritage-line: #695449;
+  --heritage-control-line: #ac8969;
+  --heritage-action: var(--heritage-gold);
+  --heritage-action-hover: #ffe0ae;
+  --heritage-action-text: #251913;
+  --heritage-focus: #ffd6a1;
+  --heritage-selected: #71392c;
+  --heritage-selected-text: #fff0da;
+  --heritage-success: #acf0cc;
+  --heritage-success-bg: #182d25;
+  --heritage-warning: #ffd49a;
+  --heritage-warning-bg: #382718;
+  --heritage-error: #ffc0b6;
+  --heritage-error-bg: #3c2023;
+  --heritage-neutral: #dbccbd;
+  --heritage-neutral-bg: #2c262c;
+  --heritage-disabled: #b7a495;
+  --heritage-disabled-bg: #302831;
+  --heritage-elevation: 0 0.75rem 1.75rem rgb(0 0 0 / 40%);
+}
+
+[data-heritage-surface] :focus-visible {
+  outline: 2px solid var(--heritage-focus);
+  outline-offset: var(--heritage-space-1);
+}
+
+[data-heritage-surface] :is(input, textarea)::placeholder {
+  color: var(--heritage-text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --heritage-duration-feedback: 0ms;
+    --heritage-duration-interactive: 0ms;
+    --heritage-duration-disclosure: 0ms;
+    --heritage-duration-selection: 0ms;
+    --heritage-duration-section: 0ms;
+    --heritage-duration-entrance: 0ms;
+    --heritage-duration-orbit: 0ms;
+    --heritage-duration-atmosphere: 0ms;
+  }
+}

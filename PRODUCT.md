@@ -70,7 +70,7 @@ Success means:
   - *"Transparent Vedic Astrology, Computed Then Interpreted"* / *"पारदर्शी वैदिक ज्योतिष, गणना पहिले, व्याख्या पछि"* (`frontend/src/i18n/en.json`, `ne.json`)
 - **Binding Honest-Framing Disclaimer:** Every chart/reading experience must carry a visible, permanent note stating that Kundali computes planetary positions with astronomical accuracy while traditional interpretive meanings are not scientifically proven to predict events, and are intended for reflection and cultural exploration.
 - **Voice & Terminology:** Calm, transparent, respectful, and non-alarmist. Keep classical Vedic terms (*Lagna*, *Rashi*, *Nakshatra*, *Pada*, *Dasha*, *Gochara*) inline in English UI paired with plain explanations rather than translating them away, and maintain natural, idiomatic Nepali (Devanagari) parity.
-- **Assets:** No final logo, brand mark, or custom illustration assets exist on hand (`frontend/public/` contains only default Next.js starter SVGs).
+- **Visual identity and assets:** Celestial Heritage is the approved design direction. Follow [the canonical frontend design specification](frontend/DESIGN.md) and [the asset inventory](frontend/BRAND-ASSETS.md) for brand, illustration, and provenance.
 
 ## Evidence on Hand
 

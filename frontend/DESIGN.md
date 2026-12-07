@@ -1,145 +1,112 @@
-# Kundali Frontend Design Specification
+# Kundali frontend design specification
 
-- **Brand:** `Kundali` / `कुण्डली` — *"Transparent Vedic Astrology, Computed Then Interpreted."*
-- **Core Principle:** *"Every number is computed. Every claim is cited. Every reading can be checked."*
-- **Visual Direction:** **Observatory Timetable** workbench (`seed:af9075ad1d56dc53`; see [.impeccable/surfaces/frontend-src-app-user-page-tsx.md](../.impeccable/surfaces/frontend-src-app-user-page-tsx.md)).
+**Celestial Heritage** is Kundali’s approved visual direction. The [project plan](../docs/Kundali_Project_Plan.md) and [product brief](../PRODUCT.md) govern product scope. This file governs visual implementation, including surface briefs. R.3 establishes the assets, opt-in tokens and motion presets. Production surface adoption starts with the public landing in R.4.
 
-> This document is the canonical frontend design specification under [AGENTS.md](../AGENTS.md). Future `/impeccable document` or `/learn-taste` updates targeting the frontend must update this file rather than creating a conflicting root `DESIGN.md`.
+Kundali computes Vedic chart facts deterministically, then offers culturally grounded traditional interpretation with inspectable evidence. Every chart and reading must carry a visible note that astronomical positions are computed and traditional meanings are for reflection and cultural exploration. Traditional meanings have not been scientifically established as predictions.
 
----
+## 1. Brand identity
 
-## 1. Product Identity & Surface Modes
+Write **Kundali** in English and **कुण्डली** in Nepali. The celestial symbol combines an instrument ring, a North Indian chart diamond, a tilted orbit, and a central point. The mark is decorative geometry. The approved hero pairs it with separate, accurate North Indian geometry from the synthetic fixture.
 
-Kundali separates deterministic Swiss Ephemeris computation (`Compute First`) from citation-enforced, human-reviewed interpretation (`Interpret Second`). The UI must communicate astronomical rigor, provenance transparency, cultural respect for Nepal and South Asia, and calm ethical restraint—never a dark cosmic horoscope site or a generic SaaS dashboard.
+Use a bilingual lockup with the interface language first. Choose the light, dark, or monochrome artwork from the [asset inventory](BRAND-ASSETS.md). Use the standalone mark in square spaces and the tuned favicon at 16–48 px. Aim for a bilingual lockup at least 146 CSS px wide, scaled proportionally, with clear space at least one-eighth of the symbol’s width. Switch to the standalone mark and a localized accessible name below that size. Keep the alternate script legible. When both logos appear near text that already identifies the site, provide one accessible name for the link. Place marks on stable-colour surfaces with adequate contrast.
 
-- **Public entry (`/`):** **Persuade** mode—clear explanation of the deterministic pipeline, honest framing, and verified product capabilities, directing users into `/user`, `/login`, or `/register`.
-- **Authenticated & role surfaces (`/user`, `/astrologer`, `/admin`, `/login`, `/register`):** **Operate** mode—scanability, fixed tabular hierarchy, predictable controls, and explicit system status outrank decoration.
-- **Permanent Honest Framing:** Every chart and interpretive reading surface must keep a visible, non-predictive disclaimer explaining that planetary positions are computed astronomically while traditional interpretive meanings are not scientifically proven to predict future events and are offered for reflection and cultural exploration.
+Editorial direction comes from the refined R.2 preview. An atmospheric ringed world is secondary to a brass-framed chart and readable editorial copy. Warm ivory provides a release after the opener, burgundy frames the Navagraha gallery and evidence, and sandstone supports methods and time. Product evidence stays in the foreground.
 
----
+## 2. Design tokens and typography
 
-## 2. Visual Identity & Preserved Tokens
+Use [Celestial Heritage CSS](src/app/celestial-heritage.css) for new surfaces. Set `data-heritage-surface="light"` or `"dark"` at a surface boundary, and consume its semantic roles. Set the actual text and background properties where the design calls for them. Existing surfaces continue to use their established tokens until migrated. Use the approved mode rather than coupling it to the browser’s colour-scheme preference.
 
-All frontend surfaces must build on the existing tokens in [frontend/src/app/globals.css](src/app/globals.css). Do not introduce an unrelated color palette, dark theme, or competing token system.
+| Primitive | Value | Role |
+| --- | --- | --- |
+| Celestial | `#0b0c11` | Public stage and dark canvas |
+| Midnight | `#111219` | Quiet chart backdrop |
+| Night sheet | `#17151d` | Raised dark content planes |
+| Ivory and paper | `#f8f3e9`, `#fff9f0` | Editorial ground and light sheets |
+| Sandstone | `#e9d6bb` | Procedure and timeline backdrop |
+| Burgundy | `#502625` | Cultural and evidence feature sections |
+| Terracotta | `#873d2d` | Light-surface action and annotation |
+| Brass and gold | `#c09456`, `#edbd7e` | Instrument details and dark-surface action |
+| Espresso | `#2b1e1a` | Primary ink on light paper |
 
-### Color System (`frontend/src/app/globals.css`)
+| Semantic role | Light | Dark |
+| --- | --- | --- |
+| Primary and muted text | `#2b1e1a` / `#625047` | `#f6ead9` / `#d2baa3` |
+| Decorative rule / control boundary | `#c5a995` / `#896852` | `#695449` / `#ac8969` |
+| Action / action text | `#873d2d` / `#fff4e5` | `#edbd7e` / `#251913` |
+| Focus | `#a34a32` | `#ffd6a1` |
+| Selected foreground / fill | `#682e23` / `#eed9ba` | `#fff0da` / `#71392c` |
+| Success foreground / fill | `#226346` / `#e7f2e6` | `#acf0cc` / `#182d25` |
+| Warning foreground / fill | `#82400f` / `#fff0d9` | `#ffd49a` / `#382718` |
+| Error foreground / fill | `#9e2927` / `#fae5e2` | `#ffc0b6` / `#3c2023` |
+| Neutral foreground / fill | `#66514a` / `#efe2d0` | `#dbccbd` / `#2c262c` |
+| Disabled foreground / fill | `#6d5b51` / `#eadcca` | `#b7a495` / `#302831` |
 
-| Role | CSS Token | Hex | Usage |
-| :--- | :--- | :--- | :--- |
-| Primary Structural | `--kundali-navy` / `--kundali-navy-hover` | `#13293D` / `#1D3B56` | Top shell rail, primary buttons, active segment toggles, table header rules |
-| Page Ground | `--kundali-cream` (`--background`) | `#F7F6F1` | Base canvas across all routes |
-| Elevated Sheet | `--kundali-surface` | `#FFFFFF` | Chart cards, tables, forms, active tab panels, popovers |
-| Secondary Neutral | `--kundali-strip` | `#EFECE3` | Profile/conventions strip, tab rail background, disabled control fills |
-| Primary / Muted Ink | `--kundali-ink` / `--kundali-muted` | `#18222D` / `#4B5966` | Body copy, table values, secondary metadata and captions |
-| Borders & Rules | `--kundali-border` / `--kundali-border-subtle` | `#D8D5CC` / `#E6E3DA` | Full 4-sided 1px sheet borders and horizontal row dividers |
-| Field Boundary | `--kundali-control-border` | `#7D827D` | Outlines for fields where the boundary identifies the control |
-| Verified / Positive | `--kundali-emerald` (`-bg`, `-border`) | `#1B6B4A` (`#E6F4EE`, `#A7D7C2`) | `swieph` provenance, `exact` birth time, selected chart/table rows, confirmed notices |
-| Warning / Fallback | `--kundali-amber` (`-bg`, `-border`) | `#A34E08` (`#FEF3E2`, `#F3C68F`) | `moshier` / `mixed` provenance notices, `f_lagna_sensitivity`, `approximate` time, retrograde pills |
-| Keyboard Focus | `--kundali-focus` | `#B85D0A` | Focus outlines on ivory, white and navy surfaces |
-| Error / Destructive | `--kundali-crimson` (`-bg`, `-border`) | `#B42318` (`#FEF2F2`, `#FCA5A5`) | Validation/API/session errors, destructive delete & `Sign out all devices` confirmations |
-| Unknown / Stub | `--kundali-slate-bg` (`-border`) | `#E2E8F0` (`#CBD5E1`) | `unknown` provenance, `unknown` birth time, `Backend Stub` / pending indicators |
+Use semantic tokens with a text label for success, uncertainty, unknown and destructive states. Exact and verified states may use success where meaningful. Fallback or mixed ephemeris, Lagna sensitivity, conditional results and approximate time may use warning. Preserve the existing meaning of retrograde. Use the control line for meaningful boundaries, the decorative line for separators. Bright instrument ticks and art do not convey the selected state by themselves. Controls and selection need a readable label, foreground, and distinguishable state even without colour.
 
-### Typography & Devanagari
+**English** display uses the approved Baskerville Old Face system face where present, followed by Georgia. This stack ships system fallbacks and no system font binaries. Confirm line breaks under both in R.4. Use bundled Instrument Sans for ordinary interface text and JetBrains Mono for scientific values, timestamps and fact IDs. Use `tabular-nums` on quantities. Body text starts at 1 rem with approximately 1.55–1.65 line-height. Use editorial display for the public page hierarchy and occasional meaningful workspace headings. Keep repeated workflow labels at body scale.
 
-- **Stacks in `globals.css` & `layout.tsx`:**
-  - `--font-sans`: `Instrument Sans` (`next/font/local`) followed by the bundled Noto Sans Devanagari subset and platform fallbacks (`Nirmala UI`, `Kohinoor Devanagari`).
-  - `--font-mono`: `JetBrains Mono` (`next/font/local`) for fact IDs (`f_lagna`, `f_moon`), longitudes/degrees, `chart_id`, timestamps, and IANA timezones. Mixed-script data shares the Devanagari fallback.
-- **Numeric Discipline:** Apply `.tabular-data` (`font-variant-numeric: tabular-nums`) to every degree, house number, date, count, coordinate, and table column so aligned numbers never jitter.
-- **Devanagari asset:** [Noto Sans Devanagari WOFF2](public/fonts/noto-sans-devanagari-devanagari.woff2) is the Google Fonts script subset, weights 100–900, served locally with a Unicode range covering Devanagari and its companion characters. It covers the full `U+0900–U+097F` block and is distributed with its [SIL Open Font License 1.1 notice](public/fonts/noto-sans-devanagari-OFL.txt).
+**Nepali** uses the bundled Noto Sans Devanagari for body, interface and display. Give Devanagari headings normal tracking, a taller line box and its own responsive font scale. Allocate roughly 25–35% room for longer strings. Avoid clipped matras, synthetic italics and forced capitalization. Keep Devanagari fallback in body and data stacks. Maintain `next-intl` parity between English and Nepali dictionaries, keep classical terms recognizable with explanations, and mark the document language and any embedded citation in its own language. Preserve the local font and its SIL OFL notice.
 
-### Shape, Elevation & Surface Rules
+## 3. Composition and imagery
 
-- **Flat by default:** Sheets separate from `--kundali-cream` via crisp 1px borders (`--kundali-border`) and `rounded` (`4px`) / `rounded-sm` (`2–3px`) corners. Reserve soft shadows strictly for floating overlays (`CalculationSettingsPopover`, dialogs).
-- **Four-sided borders:** Keep full borders around boxes or use subtle surface tints; avoid single-sided accent bars on rounded containers.
+Use spacing steps of 4, 8, 12, 16, 24, 32, 48, 72 and 96 px, with a maximum content width of 1230 px and fluid gutters. Sections align to consistent edges, with full-width atmospheric fields where appropriate. Keep native page flow. At desktop, set editorial copy and its focal image side by side. At mobile, order the hero as copy, actions, then chart proof. Show as much of the authentic chart as the first viewport allows, especially on mobile, while protecting the action and the legibility of the Devanagari copy. Set image dimensions or reserved aspect ratios and keep the hero art and proof from shifting the text.
 
----
+Use 3–4 px radii on compact data and controls, 16 px for occasional public feature panels, and pill shapes for prominent landing actions and a few selectors. Keep data surfaces calm and largely flat. Use rules to create alignment and grouping. Reserve elevation tokens for overlays, menus and dialogs. An atmospheric layer may place planet texture, soft tonal depth, or fine brass tracery behind the chart. Fade decorative detail out under text, focus indicators and chart labels. Use the public atmosphere, atlas, chart and evidence gradient tokens selectively. Maintain surface and text contrast through the entire gradient.
 
-## 3. Design Philosophy
+Use simple line icons at a consistent weight. Planetary illustrations share directional warm light, photographic textures, and a near-black surround. Rahu and Ketu use symbolic ascending and descending lunar nodes. Editorial astronomical instrument artwork may evoke Vedic heritage. Caption generated art as an artist’s impression. Decorative sky art, geometric traces and node symbols must stay distinguishable from plotted or calculated chart data. Preserve artwork provenance and licensing notices from the asset inventory. Use one responsive hero image per device, lazy-load below-fold illustrations, and choose images and geometry based on transfer, decoding and paint costs.
 
-**Avoid:**
-- Generic AI-generated SaaS dashboard grids, repetitive uniform cards, or excessive rounded containers.
-- Unnecessary gradients (especially gradient text), glowing halos, glassmorphism/backdrop-blur decoration, or dark zodiac/constellation backdrops.
-- Random decorative astronomy illustrations or fake cosmic metaphors.
-- Unnecessary animations, scroll-triggered reveals on workbenches, or heavy shadows.
-- Fabricated statistics, fake user counts, invented testimonials, or mock astrologer endorsements.
-- Fabricated astronomical numbers, guessed birth times, or invented planetary dignity/predictions.
+## 4. Surface rules and product boundaries
 
-**Prefer:**
-- Clear typographic and grid hierarchy (`1.22fr / 0.78fr` split and `@container` grids where appropriate).
-- Intentional whitespace, clean hairline rules, and calm information density.
-- Structured, inspectable data tables paired with crisp deterministic SVG visualizations.
-- Distinctive, purposeful page compositions tailored to each role rather than one cloned layout.
-- Subtle, fast (`150–250ms` `ease-out`) state-confirming interactions that stay out of frequent workflows.
+### Public landing
 
----
+Use an immersive hero with a dark copy field, a clear registration action, sign-in and sample exploration through the verified entry paths. Use the R.2 story order around the birth sky, Navagraha, authentic computed chart, computation and evidence, time and transits, assistant, heritage, review, privacy and FAQ, then a closing action. Keep sample content explicitly synthetic and isolated from saved profiles. Avoid fabricated claims, social proof, practitioner endorsements, or implied support for features marked pending. Explain local, validated serving behavior clearly and distinguish chart facts, approved passages and uncertainty. Prefer the 850 px poster on compact viewports. The chart and proof remain readable and interactive when the decorative images or animation are absent.
 
-## 4. Product-Specific UI Requirements
+### User workspace
 
-All application features must strictly remain within [docs/Kundali_Project_Plan.md](../docs/Kundali_Project_Plan.md). Never display stubbed backend features as functional.
+Default to chart first, with profile, time certainty, conventions and ephemeris provenance within reach. Display North and South Indian chart geometry without refashioning computed facts as decorations. Keep the SVG, planet table and cited fact selection synchronized. Provide a readable table and selection controls as alternatives. Use a proportional Vimshottari timeline with explicit period boundaries and a legible fallback selector. Keep timings and chart calculations linked to the correct snapshot. Distinguish astronomical transit events from decorative or traditional views. Keep Grounded Chat, transits, alert controls and the privacy route accessible through the established navigation.
 
-| Surface | Required Workflows & Visual Hierarchy | Stub / Pending Guardrails |
-| :--- | :--- | :--- |
-| **Public Landing (`/`)** | Product overview explaining *"Compute First, Interpret Second"*, verifiable astronomy vs traditional interpretation, honest non-predictive framing, bilingual EN/NE clarity, and clear entry actions to `/user`, `/login`, `/register`. | Zero fake stats, reviews, or unverified accuracy claims. Keep any demo/sample entry explicitly labeled as synthetic engine output. |
-| **User Panel (`/user`)** | Encrypted AD/BS birth profiles (explicit coordinates & IANA timezone, no silent Kathmandu prefill); `input_calendar` vs `display_calendar` separation; explicit `time_certainty` (`exact`, `approximate`, `unknown`); North/South Indian SVG charts synchronized with `PlanetaryTable`; `swieph`/`moshier`/`mixed`/`unknown` provenance badge; staged `CalculationSettingsPopover` (`whole_sign` fixed, `year_days` scoped cleanly); Dasha, Transits, Grounded Chat (with expandable `fact_ids`/`chunk_ids` chips and `traditional`/`tentative` badges), and a link to account privacy. | Keep `SAMPLE_NORTH_LONDON_PROFILE` strictly isolated from saved profiles. Show explicit `409` / `Backend Stub` / pending states for unsupported data and unimplemented features such as Milan and D9/Yogas. |
-| **Astrologer Panel (`/astrologer`)** | Role-gated workbench (`astrologer` approved or `admin`, plus application flow for `user`): review queue -> side-by-side inspection (**ChartFacts** \| **Retrieved Sources** \| **AI Reading**) -> **Approve / Edit / Reject with categorized reason** -> Tier-1 knowledge entry editor -> personal review statistics. | Enforce data-visibility isolation: astrologers inspect derived facts only, never raw user identity or birth date/time/coordinates. Clearly label unimplemented queue/decision/knowledge endpoints until backend APIs exist. |
-| **Admin Panel (`/admin`)** | Role-gated operational console: user activation/deactivation (with self and last-admin protections), astrologer application review (approve/suspend), audit log inspection (PII-sanitized), and planned calculation accuracy, grounding/validator metrics, KB source provenance/toggles, and moderation escalations. | Keep implemented admin APIs (`/admin/users`, `/admin/astrologers`, `/admin/audit`) cleanly separated from clearly badged stub/pending analytics, accuracy suite, and KB source management panels. |
-| **Account Privacy (`/privacy`)** | All signed-in roles can inspect account data, download the server-authored JSON export, read storage and retention information, and deliberately confirm erasure with a current password. Use a single sheet with aligned section headings and set the irreversible action apart with the existing destructive tokens. | Distinguish proposed retention from active behavior. Show a public receipt after confirmed deletion and explain uncertain outcomes without resending the request. |
+Preserve encrypted birth profiles, explicit location and IANA time zone, AD/BS source calendar separate from the display calendar, and the exact, approximate and unknown calculation modes. Avoid silent Kathmandu prefill. Preserve staged settings, Whole Sign as the fixed convention, and the scope of Dasha year-length changes. Distinguish Swiss Ephemeris, Moshier, mixed and unknown provenance. Only expose derived facts for allowable interpretation. Keep exact source excerpts, fact IDs, chunk IDs and confidence states intact. Keep the synthetic North London fixture isolated. Show unsupported, uncertain and pending conditions with their existing contracts.
 
----
+### Practitioner, administration and privacy
 
-## 5. Bilingual Design (English & Nepali / Devanagari)
+Keep astrologer and admin panels operational. Use restrained surfaces, stable placement queues, aligned rows and explicit status, authority and decision labels. Keep eligibility and reviewer approvals, role gates and the review queue contract. A practitioner may inspect the right derived facts, retrieved passages, reading and consent state. Preserve categorized approve/edit/reject and withdrawal behavior. Birth date, time, location and user identity stay outside the derived review view. Label pending capabilities accurately, including Tier 1 authoring where pending.
 
-English (`en`) and Nepali (`ne`) are co-equal primary interfaces:
+Preserve administrator activation and deactivation safeguards, suspensions, approvals, and sanitized audit inspection. Keep operational totals and pending analytics distinct. On the privacy surface, prioritize the permitted data export, account control disclosures, and deliberate erasure confirmation with the current password. Preserve receipt, reauthentication and uncertainty states. Distinguish planned retention from current behavior, and avoid silently replaying uncertain destructive actions.
 
-- **Dictionary Parity:** Maintain strict key parity between [frontend/src/i18n/en.json](src/i18n/en.json) and [frontend/src/i18n/ne.json](src/i18n/ne.json) within the existing `next-intl` architecture; prohibit hardcoded English-only interface strings.
-- **Expansion & Wrapping:** Allow ~25–35% horizontal/vertical breathing room for Nepali copy. Use `min-w-0`, content-driven button widths (`min-h`), and generous `line-height` so Devanagari *matras* and stacked conjuncts never clip.
-- **Domain Terminology & Numbers:** Keep classical Jyotish terms (*Lagna*, *Rashi*, *Nakshatra*, *Pada*, *Dasha*, *Gochara*) recognizable alongside plain explanations in English and idiomatic Devanagari in Nepali. Format astronomical degrees, timestamps, and numeric metrics clearly with `tabular-nums` and `JetBrains Mono`.
-- **Language Attributes:** Ensure `lang` reflects the active locale on localized shells/surfaces as internationalization routing is wired in.
+Authentication, authorization, same-origin BFF refresh cookies, CSRF/Origin checks, in-memory sessions and rotation, API allowlists, citation bindings, review consent and calculator contracts remain engineering boundaries. Keep endpoint behavior and the approved corpus intact.
 
----
+## 5. Motion
 
-## 6. Accessibility & Responsive Design (WCAG 2.1 AA)
+Use the installed Motion for React 15.0.1 for scripted motion, with [the shared presets](src/lib/design/heritage-motion.ts) and [the scoped provider](src/components/design/HeritageMotionProvider.tsx). Use CSS for immediate hover, state borders, and one-shot atmospheric layers. Load lightweight features by default. Opt in to layout features only for an interaction that uses `layout` or `layoutId`. Keep animation islands narrow so an editorial entrance does not affect navigation, static copy, or an unrelated operational workspace.
 
-- **Semantic Structure:** Use `<header>`, `<nav>`, `<main>`, `<section>`, `<aside>`, and semantic `<table>` (`<caption>`, `<th scope="col">`) elements; preserve sequential `<h1>`–`<h6>` hierarchy and include a keyboard skip link on every panel shell.
-- **Keyboard & Focus:** Every interactive element must be reachable via keyboard (`Tab`, `Enter`/`Space`, `Escape` to dismiss popovers/selections) with visible `:focus-visible` outlines (`2px solid var(--kundali-focus)`, `2px` offset). Keep the outline unobstructed by sticky bars and segmented controls. Skip links target programmatically focusable content.
-- **Forms & Live Regions:** Every form control requires an explicit `<label htmlFor>` (or `aria-label` where visually implied), `id`/`name`, appropriate `type`/`inputMode`/`autoComplete`, inline accessible error announcements (`role="alert"`), and `aria-live="polite"` status updates.
-- **Chart Accessibility:** Every North/South Indian SVG chart (`role="img"`, interactive house/sign `role="button"` groups with `aria-label` and `aria-pressed`) must ship alongside a synchronized textual equivalent. `PlanetaryTable` exposes native buttons in the desktop table and stacked placement buttons below `640px`. Only the active presentation is reachable by keyboard and assistive technology.
-- **Responsive Viewports & Reduced Motion:** Support desktop (`1440px` / `1280px`), tablet (`768px` / `820px`), and mobile (`390px` / `320px`) without horizontal overflow or overlapping controls. Preserve `@media (prefers-reduced-motion: reduce)` from `globals.css`.
-- **Contrast:** Maintain ≥4.5:1 contrast for body/label/placeholder text and ≥3:1 for large text and UI state borders.
+Inside the provider, use the named lightweight element exports from `motion/react-m`, such as `button as MotionButton`. Spread the result of `useHeritageMotion` into the element and keep the semantic state on the native control.
 
----
+| Interaction | Preset and treatment |
+| --- | --- |
+| Cinematic entrance | `cinematic`, 600 ms ease-out, 10 px settling motion, first paint readable. If staggering copy, step around 45–55 ms and keep the actions present. |
+| Section entrance | `section`, 380 ms for a one-time 6 px settle. Use selectively on the landing page. |
+| Expandable details | `disclosure`, 220 ms for up to 4 px. Keep native semantics and restore focus where a controlled disclosure removes content. |
+| Shared layout | `sharedLayout`, 260 ms position only where a transition explains continuity. Preserve the underlying selection and use the scoped layout-feature provider. |
+| Planetary selection | `planetarySelection`, 260 ms settling on decorative artwork. Swap the value and selected label immediately. |
+| Chart highlight | `chartHighlight`, 170 ms for decorative stroke or fill feedback. Keep the selected cell, row and keyboard state synchronized. |
+| Navigation indicator | `navigationIndicator`, 170 ms with a stable label and selected mark. |
+| Button feedback | `buttonFeedback`, 140 ms from 0.98 scale with no bounce. Focus feedback stays immediate. |
+| Timeline | `timeline`, 260 ms with a 4 px settle when switching layers, retaining accurate period width and dates. |
+| Evidence | `evidenceDisclosure`, 220 ms with a 4 px settle. Show citation text and focus targets immediately. |
 
-## 7. Skill Orchestration Hierarchy
+Use transform and opacity for moving layers. Do not animate layout height across workspaces when it interrupts a recurring task. The approved desktop hero can settle once over 4.3 s with the ring marker over 3.8 s. Keep the mobile scene still and avoid loops. Additional autoplay movement exceeding five seconds requires pause, stop, or hide controls alongside the content. Under reduced motion, render the stable state and use the CSS duration overrides or scoped hook. Never let animation delay navigation, hide content during hydration, interrupt keyboard focus or communicate the only state change. Keep video out of R.3.
 
-This file is the primary authority for Kundali's visual identity. Follow the [project plan](../docs/Kundali_Project_Plan.md), [PRODUCT.md](../PRODUCT.md), [root agent rules](../AGENTS.md), [frontend agent rules](AGENTS.md), and the relevant `.impeccable/surfaces/` brief. Use the installed Next.js documentation for framework behavior. These sources take precedence over generic skill guidance. Activate only the skills relevant to the task.
+## 6. Accessibility and verification
 
-| Skill | Assigned Role in Kundali | Boundary / Conflict Resolution |
-| :--- | :--- | :--- |
-| **`design-taste-frontend`** | High-level anti-slop visual critique, layout rhythm, equal edges, and content realism checks. | **Do not** run its `start.mjs` palette/font dealer, kit scaffold, `output: 'export'`, stock-photo replacement, or WebGL/shader effects; Kundali's tokens and Next.js server routes govern. |
-| **`impeccable`** | Design critique and refinement (`critique`, `audit`, `polish`, `harden`) and upkeep of surface briefs (`.impeccable/surfaces/*`). | Use `frontend/DESIGN.md` for design documentation. Honor `Operate` restraint on panels and `Persuade` clarity on `/`. |
-| **`emil-design-eng`** | Micro-interaction craft, CSS transitions (`150–250ms` `ease-out`), `:active` press feedback (`scale(0.97)`), origin-aware popovers, GPU-only `transform`/`opacity`. | Use restrained motion and honor reduced-motion preferences. **Do not** add `motion` / `framer-motion` without explicit requirement; never animate frequent keyboard actions. |
-| **`break-ui`** | Adversarial stress-testing against worst-case realistic data (long emails, Devanagari expansion, zero/one/many rows, `mixed` provenance, 320px/200% zoom). | Any "Demo data / Worst case" toggle must remain strictly dev/test-only, never leak into API requests, and never mutate deterministic `ChartFacts`. |
-| **`learn-taste`** | Capturing explicit user design corrections and recurring taste preferences into concrete rules or checks. | Propose rules first and stop for confirmation; target `frontend/DESIGN.md` (or project lint rules) when approved. |
-| **`landing-page-design`** | Public landing page (`/`) only. Apply Part A to page structure, value proposition, FAQ, and SEO/AEO. | Subordinate Part B rules to Kundali: **ignore** Geist/Manrope/Poppins replacement, hero text gradients, glassmorphic blur navbars, mandatory scroll-reveal words, and the "no-hyphens" ban where astronomical/technical terms require them. |
-| **`web-design-guidelines`** | Accessibility, focus-visible, form attributes, semantic HTML, contrast, and `file:line` interface audits. | Follow `references/command.md` checks; keep Kundali's sentence/title phrasing conventions and existing `useState`/Next Router state patterns unless URL state is genuinely needed. |
-| **`vercel-react-best-practices`** | React 19 / Next.js rendering performance (server vs client boundary, avoiding waterfalls, bundle discipline, stable callbacks/rerenders). | Subordinate to [frontend/AGENTS.md](AGENTS.md) and `node_modules/next/dist/docs/` for Next.js `16.4.6` (`cacheComponents` / `partialPrefetching`). Do not add `swr` or `React Query` unnecessarily. |
-| **`playwright-cli`** | Real-browser verification methodology (snapshots, console/network audit, responsive checks, keyboard & reduced-motion checks). | **Never** run `npm install -g @playwright/cli`. Reuse the local `playwright` (`1.65.1`) package and `D:\DevCache\ms-playwright` binaries via `scripts/env.ps1`. |
+- Follow WCAG 2.1 AA. Target at least 4.5:1 for ordinary text and placeholders, 3:1 for large text and essential control boundaries, and a visible two-pixel keyboard focus ring. Check contrast over artwork, gradients, status surfaces and in both modes.
+- Use landmarks, correctly ordered headings, and a keyboard skip link to programmatically focusable content. Keep explicit button and link semantics. Confirm Enter and Space where appropriate, Escape and focus restoration for overlays, and focus containment for dialogs. Keep focus clear of sticky bars and aim for 44 px touch controls.
+- Give form controls an explicit label, ID, name, and the appropriate type, input mode and autocomplete. Announce validation errors and changes to live status.
+- Provide a synchronized text or table equivalent for charts, with native buttons on the desktop table and stacked mobile view. Give interactive cells an accessible name that includes the visible abbreviation and the corresponding house or sign. Expose the pressed state programmatically. Make inactive presentations unreachable so keyboard users do not encounter duplicate actions.
+- Check 1440/1280 desktop, 820/768 tablet, and 390/320 mobile widths and test both languages. Use actual content including mixed scripts, long evidence, placeholder states and reflow at 200% zoom. Test local font loading, reduced motion, contrast, stable image dimensions, and no unexpected browser errors or network requests.
+- Keep real browser checks proportionate to the change. Load [the D: environment](../scripts/env.ps1) before running the existing local tooling. Run lint, TypeScript, and the production build. Use Playwright’s installed API for visual and interaction evidence. Run the acceptance smoke of the relevant user flows for R.4 and later adoption.
 
----
+Preserve the App Router, strict TypeScript, Cache Components and Partial Prefetching. Follow the [frontend agent instructions](AGENTS.md) for installed Next.js documentation and the [existing browser suite](e2e/auth-browser.test.mjs) for auth coverage. The same-origin auth BFF uses an HttpOnly refresh cookie, Origin validation and the `X-Kundali-CSRF` header. Keep the in-memory provider’s lock and broadcast behavior, the API client’s omitted credentials and single 401 retry, and the synthetic-data assertion on live paths.
 
-## 8. Technical Architecture & Verification Standard
+## 7. Skill and component orchestration
 
-### Existing Frontend Stack (Preserve)
-- **Framework:** Next.js `16.4.6` App Router (`cacheComponents: true`, `partialPrefetching: true` in [frontend/next.config.ts](next.config.ts)), React `19.3.0`, TypeScript `5` (`strict: true`), Tailwind CSS `4`, `next-intl`, Playwright `1.65.1`.
-- **Next.js 16.4.6 Rule:** Before writing or modifying routes, layouts, data fetching, or caching, read the relevant installed docs in `frontend/node_modules/next/dist/docs/`.
-- **Security & State Boundaries:** Preserve same-origin BFF `/api/auth/*` (`HttpOnly` refresh cookie + `Origin` + `X-Kundali-CSRF: 1`), in-memory `AuthSessionProvider` (`navigator.locks` + `BroadcastChannel`), `apiRequest` (`credentials: "omit"` + single 401 retry), and strict synthetic isolation (`assertNotSynthetic`). Do not add component libraries, state libraries, or animation packages without explicit necessity.
-
-### Browser & Quality Verification Workflow
-1. Always load `. .\scripts\env.ps1` so Node, npm, temp, and `PLAYWRIGHT_BROWSERS_PATH` (`D:\DevCache\ms-playwright`) stay on `D:`.
-2. On Windows, run `npm run lint` (`eslint`), `next build`, and Playwright Chromium checks outside the restricted sandbox (`BypassSandbox: true`); keep `node --test` and `tsc --noEmit` green after edits.
-3. Reuse and extend [frontend/e2e/auth-browser.test.mjs](e2e/auth-browser.test.mjs) (and add focused E2E specs for `/`, `/user`, `/astrologer`, `/admin`) using the installed `playwright` Node API (`chromium.launch()`) rather than deleting existing coverage.
-4. Every UI milestone must verify in a real headless browser:
-   - Desktop (`1440x900` / `1280x800`), tablet (`768x1024`), and mobile (`390x844` / `375x812`) with zero horizontal overflow or control overlaps.
-   - Zero uncaught `pageerror`, `console.error`, or unexpected failed network requests.
-   - Interactive flows in both `EN` and `नेपाली` (`AD`/`BS` inputs, chart/table cross-highlighting, form validation, role guards, stub notices).
-   - Keyboard navigation (`Tab`, `Enter`, `Space`, `Escape`), visible focus rings, and `prefers-reduced-motion` behavior, plus screenshot inspection for layout changes.
+Use this file as the single visual authority. The [component and skill review](BRAND-ASSETS.md#component-and-skill-review) records the local skill inventory, license decisions and component candidates. Creative direction uses Variant and Design Taste within the approved scope. Better Writing covers interface copy and Landing Page Design supports public storytelling. Better Motion and Emil Design Engineering guide motion. Impeccable refines hierarchy, Bklit guides data visualization, and Playwright, Break UI, Web Design Guidelines and Vercel React Best Practices support verification. Learn Taste records a preference only after explicit approval. Keep third-party skill installations local unless their license, provenance and executable contents have been reviewed for redistribution.

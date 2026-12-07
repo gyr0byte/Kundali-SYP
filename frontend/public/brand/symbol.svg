@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Kundali">
+<g fill="none" stroke="#873d2d" stroke-width="1.4">
+    <circle cx="24" cy="24" r="17"/>
+    <path d="M24 3v6m0 30v6M3 24h6m30 0h6M24 8 40 24 24 40 8 24Z"/>
+    <ellipse cx="24" cy="24" rx="20" ry="7.5" transform="rotate(-35 24 24)"/>
+  </g>
+  <circle cx="24" cy="24" r="4" fill="#873d2d"/>
+</svg>

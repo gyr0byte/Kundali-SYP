@@ -1,0 +1,10 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 490" aria-hidden="true" fill="none" stroke="#c09456">
+  <g opacity=".55">
+    <path d="M45 247h450M270 27v440M112 88l316 318m0-318L112 406"/>
+    <circle cx="270" cy="247" r="210"/>
+    <circle cx="270" cy="247" r="184"/>
+    <circle cx="270" cy="247" r="173" stroke-dasharray="1 5"/>
+    <ellipse cx="270" cy="247" rx="212" ry="86" transform="rotate(-29 270 247)"/>
+  </g>
+  <circle cx="270" cy="247" r="206" stroke-width="3" stroke-dasharray="1 17" opacity=".72"/>
+</svg>
