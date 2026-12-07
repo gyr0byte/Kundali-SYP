@@ -1,5 +1,7 @@
 # Multilingual intent and retrieval evaluation
 
+The combined serving baseline for Commit 18.1 reuses this offline corpus and adds frozen family partitions, safety and grounding labels, and serving-level metrics. [Multilingual assistant benchmark](ai-evaluation-methodology.md)
+
 ## Intent and evidence boundary
 
 `app.ai.intent.resolve_intent` uses a bounded local vocabulary for English,

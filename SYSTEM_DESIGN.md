@@ -8,6 +8,8 @@ Kundali is a bilingual Vedic astrology workbench for calculating, inspecting and
 
 This reference includes bilingual account privacy and data governance through the hosted development verification in Commit 17.4. The project proposal in `docs/Kundali_Project_Plan.md` defines the intended scope. Source code, migrations and recorded verification establish the current state.
 
+Commit 18.1 establishes a frozen offline benchmark for the current Grounded Assistant. It measures intent, retrieval, grounding, abstention and safety routing across 284 synthetic multilingual cases. The comparison uses the local serving pipeline and an isolated corpus. Independent label review is pending. [Evaluation methodology and baseline](docs/architecture/ai-evaluation-methodology.md)
+
 ## System at a glance
 
 | Architecture | API and storage | Access and language |

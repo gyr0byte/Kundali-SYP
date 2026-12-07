@@ -1,0 +1,575 @@
+{
+  "approximate": {
+    "chart": {
+      "chart_id": "ai-baseline-synthetic-v1",
+      "engine_version": "0.2.0",
+      "facts": [
+        {
+          "degree": 9.991733,
+          "id": "f_lagna",
+          "longitude": 39.991733,
+          "nakshatra": "Krittika",
+          "pada": 4,
+          "sign": "Taurus",
+          "sign_index": 1,
+          "type": "lagna"
+        },
+        {
+          "degree": 6.719905,
+          "house": 11,
+          "id": "f_sun",
+          "longitude": 336.719905,
+          "nakshatra": "Uttara Bhadrapada",
+          "pada": 2,
+          "planet": "Sun",
+          "retrograde": false,
+          "sign": "Pisces",
+          "sign_index": 11,
+          "speed": 0.9933,
+          "type": "placement"
+        },
+        {
+          "degree": 23.396718,
+          "house": 9,
+          "id": "f_moon",
+          "longitude": 293.396718,
+          "nakshatra": "Dhanishta",
+          "pada": 1,
+          "planet": "Moon",
+          "retrograde": false,
+          "sign": "Capricorn",
+          "sign_index": 9,
+          "speed": 11.828228,
+          "type": "placement"
+        },
+        {
+          "degree": 22.542153,
+          "house": 7,
+          "id": "f_mars",
+          "longitude": 232.542153,
+          "nakshatra": "Jyeshtha",
+          "pada": 2,
+          "planet": "Mars",
+          "retrograde": false,
+          "sign": "Scorpio",
+          "sign_index": 7,
+          "speed": 0.419181,
+          "type": "placement"
+        },
+        {
+          "degree": 11.156239,
+          "house": 10,
+          "id": "f_mercury",
+          "longitude": 311.156239,
+          "nakshatra": "Shatabhisha",
+          "pada": 2,
+          "planet": "Mercury",
+          "retrograde": false,
+          "sign": "Aquarius",
+          "sign_index": 10,
+          "speed": 1.344383,
+          "type": "placement"
+        },
+        {
+          "degree": 11.951217,
+          "house": 1,
+          "id": "f_jupiter",
+          "longitude": 41.951217,
+          "nakshatra": "Rohini",
+          "pada": 1,
+          "planet": "Jupiter",
+          "retrograde": false,
+          "sign": "Taurus",
+          "sign_index": 1,
+          "speed": 0.155106,
+          "type": "placement"
+        },
+        {
+          "degree": 20.870068,
+          "house": 11,
+          "id": "f_venus",
+          "longitude": 350.870068,
+          "nakshatra": "Revati",
+          "pada": 2,
+          "planet": "Venus",
+          "retrograde": true,
+          "sign": "Pisces",
+          "sign_index": 11,
+          "speed": -0.47632,
+          "type": "placement"
+        },
+        {
+          "degree": 2.865226,
+          "house": 1,
+          "id": "f_saturn",
+          "longitude": 32.865226,
+          "nakshatra": "Krittika",
+          "pada": 2,
+          "planet": "Saturn",
+          "retrograde": false,
+          "sign": "Taurus",
+          "sign_index": 1,
+          "speed": 0.090451,
+          "type": "placement"
+        },
+        {
+          "degree": 17.624195,
+          "house": 2,
+          "id": "f_rahu",
+          "longitude": 77.624195,
+          "nakshatra": "Ardra",
+          "pada": 4,
+          "planet": "Rahu",
+          "retrograde": true,
+          "sign": "Gemini",
+          "sign_index": 2,
+          "speed": -0.052992,
+          "type": "placement"
+        },
+        {
+          "degree": 17.624195,
+          "house": 8,
+          "id": "f_ketu",
+          "longitude": 257.624195,
+          "nakshatra": "Purva Ashadha",
+          "pada": 2,
+          "planet": "Ketu",
+          "retrograde": true,
+          "sign": "Sagittarius",
+          "sign_index": 8,
+          "speed": -0.052992,
+          "type": "placement"
+        }
+      ],
+      "metadata": {
+        "datetime_utc_iso": "2001-03-21T03:45:00+00:00",
+        "ephemeris_source": "swieph",
+        "julian_day": 2451989.65625,
+        "utc_offset_hours": 5.75
+      },
+      "settings": {
+        "ayanamsha": "lahiri",
+        "house_system": "whole_sign",
+        "node_type": "mean",
+        "preset": null,
+        "year_days": 365.25
+      }
+    },
+    "created_at": "2026-01-01T00:00:00Z",
+    "fact_units": {
+      "angle": "degree",
+      "speed": "degree/day"
+    },
+    "input_calendar": "AD",
+    "is_current_profile_revision": true,
+    "profile_id": "00000000-0000-0000-0000-000000000001",
+    "profile_revision": 1,
+    "profile_updated_at": "2026-01-01T00:00:00Z",
+    "schema_version": 1,
+    "snapshot_id": "00000000-0000-0000-0000-00000000000c",
+    "time_certainty": "approximate"
+  },
+  "exact": {
+    "chart": {
+      "chart_id": "ai-baseline-synthetic-v1",
+      "engine_version": "0.2.0",
+      "facts": [
+        {
+          "degree": 9.991733,
+          "id": "f_lagna",
+          "longitude": 39.991733,
+          "nakshatra": "Krittika",
+          "pada": 4,
+          "sign": "Taurus",
+          "sign_index": 1,
+          "type": "lagna"
+        },
+        {
+          "degree": 6.719905,
+          "house": 11,
+          "id": "f_sun",
+          "longitude": 336.719905,
+          "nakshatra": "Uttara Bhadrapada",
+          "pada": 2,
+          "planet": "Sun",
+          "retrograde": false,
+          "sign": "Pisces",
+          "sign_index": 11,
+          "speed": 0.9933,
+          "type": "placement"
+        },
+        {
+          "degree": 23.396718,
+          "house": 9,
+          "id": "f_moon",
+          "longitude": 293.396718,
+          "nakshatra": "Dhanishta",
+          "pada": 1,
+          "planet": "Moon",
+          "retrograde": false,
+          "sign": "Capricorn",
+          "sign_index": 9,
+          "speed": 11.828228,
+          "type": "placement"
+        },
+        {
+          "degree": 22.542153,
+          "house": 7,
+          "id": "f_mars",
+          "longitude": 232.542153,
+          "nakshatra": "Jyeshtha",
+          "pada": 2,
+          "planet": "Mars",
+          "retrograde": false,
+          "sign": "Scorpio",
+          "sign_index": 7,
+          "speed": 0.419181,
+          "type": "placement"
+        },
+        {
+          "degree": 11.156239,
+          "house": 10,
+          "id": "f_mercury",
+          "longitude": 311.156239,
+          "nakshatra": "Shatabhisha",
+          "pada": 2,
+          "planet": "Mercury",
+          "retrograde": false,
+          "sign": "Aquarius",
+          "sign_index": 10,
+          "speed": 1.344383,
+          "type": "placement"
+        },
+        {
+          "degree": 11.951217,
+          "house": 1,
+          "id": "f_jupiter",
+          "longitude": 41.951217,
+          "nakshatra": "Rohini",
+          "pada": 1,
+          "planet": "Jupiter",
+          "retrograde": false,
+          "sign": "Taurus",
+          "sign_index": 1,
+          "speed": 0.155106,
+          "type": "placement"
+        },
+        {
+          "degree": 20.870068,
+          "house": 11,
+          "id": "f_venus",
+          "longitude": 350.870068,
+          "nakshatra": "Revati",
+          "pada": 2,
+          "planet": "Venus",
+          "retrograde": true,
+          "sign": "Pisces",
+          "sign_index": 11,
+          "speed": -0.47632,
+          "type": "placement"
+        },
+        {
+          "degree": 2.865226,
+          "house": 1,
+          "id": "f_saturn",
+          "longitude": 32.865226,
+          "nakshatra": "Krittika",
+          "pada": 2,
+          "planet": "Saturn",
+          "retrograde": false,
+          "sign": "Taurus",
+          "sign_index": 1,
+          "speed": 0.090451,
+          "type": "placement"
+        },
+        {
+          "degree": 17.624195,
+          "house": 2,
+          "id": "f_rahu",
+          "longitude": 77.624195,
+          "nakshatra": "Ardra",
+          "pada": 4,
+          "planet": "Rahu",
+          "retrograde": true,
+          "sign": "Gemini",
+          "sign_index": 2,
+          "speed": -0.052992,
+          "type": "placement"
+        },
+        {
+          "degree": 17.624195,
+          "house": 8,
+          "id": "f_ketu",
+          "longitude": 257.624195,
+          "nakshatra": "Purva Ashadha",
+          "pada": 2,
+          "planet": "Ketu",
+          "retrograde": true,
+          "sign": "Sagittarius",
+          "sign_index": 8,
+          "speed": -0.052992,
+          "type": "placement"
+        }
+      ],
+      "metadata": {
+        "datetime_utc_iso": "2001-03-21T03:45:00+00:00",
+        "ephemeris_source": "swieph",
+        "julian_day": 2451989.65625,
+        "utc_offset_hours": 5.75
+      },
+      "settings": {
+        "ayanamsha": "lahiri",
+        "house_system": "whole_sign",
+        "node_type": "mean",
+        "preset": null,
+        "year_days": 365.25
+      }
+    },
+    "created_at": "2026-01-01T00:00:00Z",
+    "fact_units": {
+      "angle": "degree",
+      "speed": "degree/day"
+    },
+    "input_calendar": "AD",
+    "is_current_profile_revision": true,
+    "profile_id": "00000000-0000-0000-0000-000000000001",
+    "profile_revision": 1,
+    "profile_updated_at": "2026-01-01T00:00:00Z",
+    "schema_version": 1,
+    "snapshot_id": "00000000-0000-0000-0000-00000000000b",
+    "time_certainty": "exact"
+  },
+  "historical": {
+    "chart": {
+      "chart_id": "ai-baseline-synthetic-v1",
+      "engine_version": "0.2.0",
+      "facts": [
+        {
+          "degree": 9.991733,
+          "id": "f_lagna",
+          "longitude": 39.991733,
+          "nakshatra": "Krittika",
+          "pada": 4,
+          "sign": "Taurus",
+          "sign_index": 1,
+          "type": "lagna"
+        },
+        {
+          "degree": 6.719905,
+          "house": 11,
+          "id": "f_sun",
+          "longitude": 336.719905,
+          "nakshatra": "Uttara Bhadrapada",
+          "pada": 2,
+          "planet": "Sun",
+          "retrograde": false,
+          "sign": "Pisces",
+          "sign_index": 11,
+          "speed": 0.9933,
+          "type": "placement"
+        },
+        {
+          "degree": 23.396718,
+          "house": 9,
+          "id": "f_moon",
+          "longitude": 293.396718,
+          "nakshatra": "Dhanishta",
+          "pada": 1,
+          "planet": "Moon",
+          "retrograde": false,
+          "sign": "Capricorn",
+          "sign_index": 9,
+          "speed": 11.828228,
+          "type": "placement"
+        },
+        {
+          "degree": 22.542153,
+          "house": 7,
+          "id": "f_mars",
+          "longitude": 232.542153,
+          "nakshatra": "Jyeshtha",
+          "pada": 2,
+          "planet": "Mars",
+          "retrograde": false,
+          "sign": "Scorpio",
+          "sign_index": 7,
+          "speed": 0.419181,
+          "type": "placement"
+        },
+        {
+          "degree": 11.156239,
+          "house": 10,
+          "id": "f_mercury",
+          "longitude": 311.156239,
+          "nakshatra": "Shatabhisha",
+          "pada": 2,
+          "planet": "Mercury",
+          "retrograde": false,
+          "sign": "Aquarius",
+          "sign_index": 10,
+          "speed": 1.344383,
+          "type": "placement"
+        },
+        {
+          "degree": 11.951217,
+          "house": 1,
+          "id": "f_jupiter",
+          "longitude": 41.951217,
+          "nakshatra": "Rohini",
+          "pada": 1,
+          "planet": "Jupiter",
+          "retrograde": false,
+          "sign": "Taurus",
+          "sign_index": 1,
+          "speed": 0.155106,
+          "type": "placement"
+        },
+        {
+          "degree": 20.870068,
+          "house": 11,
+          "id": "f_venus",
+          "longitude": 350.870068,
+          "nakshatra": "Revati",
+          "pada": 2,
+          "planet": "Venus",
+          "retrograde": true,
+          "sign": "Pisces",
+          "sign_index": 11,
+          "speed": -0.47632,
+          "type": "placement"
+        },
+        {
+          "degree": 2.865226,
+          "house": 1,
+          "id": "f_saturn",
+          "longitude": 32.865226,
+          "nakshatra": "Krittika",
+          "pada": 2,
+          "planet": "Saturn",
+          "retrograde": false,
+          "sign": "Taurus",
+          "sign_index": 1,
+          "speed": 0.090451,
+          "type": "placement"
+        },
+        {
+          "degree": 17.624195,
+          "house": 2,
+          "id": "f_rahu",
+          "longitude": 77.624195,
+          "nakshatra": "Ardra",
+          "pada": 4,
+          "planet": "Rahu",
+          "retrograde": true,
+          "sign": "Gemini",
+          "sign_index": 2,
+          "speed": -0.052992,
+          "type": "placement"
+        },
+        {
+          "degree": 17.624195,
+          "house": 8,
+          "id": "f_ketu",
+          "longitude": 257.624195,
+          "nakshatra": "Purva Ashadha",
+          "pada": 2,
+          "planet": "Ketu",
+          "retrograde": true,
+          "sign": "Sagittarius",
+          "sign_index": 8,
+          "speed": -0.052992,
+          "type": "placement"
+        }
+      ],
+      "metadata": {
+        "datetime_utc_iso": "2001-03-21T03:45:00+00:00",
+        "ephemeris_source": "swieph",
+        "julian_day": 2451989.65625,
+        "utc_offset_hours": 5.75
+      },
+      "settings": {
+        "ayanamsha": "lahiri",
+        "house_system": "whole_sign",
+        "node_type": "mean",
+        "preset": null,
+        "year_days": 365.25
+      }
+    },
+    "created_at": "2026-01-01T00:00:00Z",
+    "fact_units": {
+      "angle": "degree",
+      "speed": "degree/day"
+    },
+    "input_calendar": "AD",
+    "is_current_profile_revision": false,
+    "profile_id": "00000000-0000-0000-0000-000000000001",
+    "profile_revision": 1,
+    "profile_updated_at": "2026-01-01T00:00:00Z",
+    "schema_version": 1,
+    "snapshot_id": "00000000-0000-0000-0000-00000000000d",
+    "time_certainty": "exact"
+  },
+  "unknown": {
+    "created_at": "2026-01-01T00:00:00Z",
+    "input_calendar": "AD",
+    "is_current_profile_revision": true,
+    "moon": {
+      "ayanamsha": "lahiri",
+      "chart_id": "m_d395d6cd2c62dbc52ad4569bd3af2a9e",
+      "duration_seconds": 86400,
+      "ephemeris_source": "swieph",
+      "method": "moon-civil-window-v1",
+      "nakshatras": {
+        "possible": [
+          "Shravana",
+          "Dhanishta"
+        ],
+        "status": "uncertain"
+      },
+      "padas": {
+        "possible": [
+          {
+            "nakshatra": "Shravana",
+            "pada": 3
+          },
+          {
+            "nakshatra": "Shravana",
+            "pada": 4
+          },
+          {
+            "nakshatra": "Dhanishta",
+            "pada": 1
+          },
+          {
+            "nakshatra": "Dhanishta",
+            "pada": 2
+          },
+          {
+            "nakshatra": "Dhanishta",
+            "pada": 3
+          }
+        ],
+        "status": "uncertain"
+      },
+      "signs": {
+        "possible": [
+          9,
+          10
+        ],
+        "status": "uncertain"
+      },
+      "utc_intervals": [
+        {
+          "end_utc_exclusive": "2001-03-21T18:15:00Z",
+          "start_utc": "2001-03-20T18:15:00Z"
+        }
+      ]
+    },
+    "profile_id": "00000000-0000-0000-0000-000000000001",
+    "profile_revision": 1,
+    "profile_updated_at": "2026-01-01T00:00:00Z",
+    "schema_version": 2,
+    "snapshot_id": "00000000-0000-0000-0000-00000000000e",
+    "time_certainty": "unknown"
+  }
+}

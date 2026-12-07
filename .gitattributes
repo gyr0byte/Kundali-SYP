@@ -16,6 +16,9 @@
 
 # The synthetic generation pilot verifies the fixture's raw SHA-256.
 backend/tests/fixtures/synthetic-generation-v1.json text eol=lf
+backend/tests/fixtures/multilingual-retrieval-v1.json text eol=lf
+backend/tests/fixtures/assistant-baseline-v1.json text eol=lf
+backend/tests/fixtures/assistant-baseline-charts-v1.json text eol=lf
 
 # Binary
 *.png binary

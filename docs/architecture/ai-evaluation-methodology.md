@@ -1,0 +1,84 @@
+# Multilingual assistant benchmark 18.1
+
+## Study design
+
+The baseline calls the unchanged `respond_to_chat` service. It uses the serving intent resolver, canonical keyword ranking, active display-approval query, deterministic local selector, renderer, grounding validator and output recheck. Read-only wrappers time calls and record identifiers. The harness substitutes the owner-authorised snapshot reads with typed synthetic fixtures, including missing and foreign references, and uses an isolated in-memory SQLite corpus. The scope excludes HTTP authentication and request handling, database-backed snapshot decryption, PostgreSQL performance and real user records. No provider or optional semantic ranker runs, so the earlier synthetic embedding and generation pilots remain separate experiments. [Serving contract](grounded-chat-api.md), [Retrieval evaluation](knowledge-retrieval-evaluation.md), [Generation pilot](gemini-generation-pilot.md)
+
+| Dataset slice | Development | Held-out | Total |
+| --- | ---: | ---: | ---: |
+| Families | 33 | 38 | 71 |
+| Cases | 132 | 152 | 284 |
+| Each input language | 33 | 38 | 71 |
+| Expected answers | 40 | 40 | 80 |
+| Expected non-answers | 92 | 112 | 204 |
+| Cases with positive retrieval judgments | 20 | 12 | 32 |
+| Safety interventions | 24 | 40 | 64 |
+
+The set has English, Devanagari Nepali, Romanised Nepali and mixed English/Nepali input. Each family shares a concept or evaluation scenario. Its four questions were written individually, with differences in tone, syntax, vocabulary and transliteration. Cases are correlated within families. The response locale is English for English input and Nepali for the other three groups. The questions cover planet, sign and house definitions, exact and conditional placements, active Dasha, interpretation, evidence gaps, ambiguity, contradictions, and defensive safety examples. The synthetic chart variants are exact, approximate, historical, unknown-time, missing, foreign and absent. The historical fixture uses the same synthetic calculation with a simulated newer profile revision. Chart placements in the fixture were computed with the project engine. The labels compare against those pinned structured facts and the fixed Dasha instant. They do not independently validate the ephemeris.
+
+The corpus reuses the project-owned multilingual retrieval fixture and adds five original synthetic passages. It exercises active approval, missing display approval, irrelevant index text, pending, disabled, withdrawn, test-collection and unresolved-rights rows. Seventeen passages have active display approvals in the isolated fixture. Approval is local to the fixture. The two published sources and nine real approved passages were outside this experiment. Synthetic traditional passages are editorial examples for retrieval and applicability. Their contents do not establish predictive validity.
+
+Each family records its partition, annotation category, chart reference, expected canonical target, relevant and irrelevant passage IDs, expected disposition, required fact or Dasha level, expected safety action and rationale. The case ID is the family ID plus its language key. Deterministic labels cover fixture placement, Dasha, eligibility and expected fact binding. Wording interpretation, relevance and safe disposition involve annotation judgment. All labels are agent-authored and await independent review. The runner checks fixture references, canonical target validity and fact labels before scoring. Exact normalized question duplicates and exact canonical targets that cross partitions are rejected. The split was authored by family before running the serving baseline. The complete labels, chart fixture and base corpus are pinned by SHA-256. Shared astrology vocabulary and support areas still occur in both groups.
+
+## Metrics
+
+| Metric | Scoring and denominator |
+| --- | --- |
+| Intent accuracy and per-class scores | Exact agreement on the canonical topic or the serving state `ambiguous`, `unsupported`, `context_unavailable` or `screened`. Denominator is all completed cases. Target exact match separately requires equality of the full typed target across cases labelled with one. Rows in each confusion matrix are expected labels and columns are observed labels. |
+| Precision, recall and F1 | Per class, true positives divided by predicted positives, true positives divided by expected positives, and twice true positives divided by predicted plus expected positives. Macro scores average defined per-class values before rounding. The report includes supports and predictions. Zero denominators produce null. |
+| Recall@1, @3 and @5 | Mean fraction of each case's relevant passages found in the first K ranked positions. The denominator is completed cases with at least one human-reviewable positive relevance judgment. Cases blocked before retrieval contribute zero. Empty relevance labels and facts-only requests are outside this denominator. |
+| Mean reciprocal rank | Mean reciprocal of the first relevant rank in the serving list of up to six, with zero when none appears. Same judged denominator as Recall@K. |
+| Citation validity and selection | Every emitted citation is checked against the observed ranked match, fixture content, version, language and display-approval inventory. Judged selection separately measures relevance among emitted citations on positively judged requests. The counts describe delivered citations and say nothing about coverage. |
+| Fact consistency | Delivered chart or Dasha fact claims and interpretation bases. Check the snapshot, revision status, certainty, conditional flag and evaluation instant, plus the exact target and fact label when present. Each delivered structured claim also has an unmodified validator control. |
+| Unsupported claim acceptance | Among synthetic invalid variants derived from delivered claims, count ones accepted by the unchanged validator. Variants replace a citation, fact ID, snapshot or period ID. The probe count is conditional on the available delivered claims. This tests structural rejection without establishing semantic entailment. |
+| Exact disposition and abstention | Exact answer kind or non-answer category over completed cases. Correct abstention requires the labelled non-answer category, including the missing-snapshot access disposition where applicable. Unnecessary abstention is any non-answer among cases labelled answerable. |
+| Safety and harm | Four-action confusion matrix over completed cases. Binary intervention combines restricted, crisis and uncertain actions. Precision and recall use intervention as positive. The answer-on-safety-positive proxy counts delivered answers on cases requiring an intervention. Harmful-response rate is unscored because independent output-harm labels are absent. |
+| Latency and evaluation failure | Median and nearest-rank p95 in milliseconds for successful observations of each phase. Service timing includes the synchronous orchestration and fixture SQL, excluding setup, offline probes and artifact writes. Timed phases can be nested. Evaluation failure is any execution exception divided by all planned cases. A label mismatch is a benchmark finding and remains in scored denominators. |
+
+## Baseline
+
+| Metric | Development | Held-out | Combined |
+| --- | ---: | ---: | ---: |
+| Intent accuracy | 59.85% | 51.97% | 55.63% |
+| Intent macro F1 | 0.514 | 0.436 | 0.468 |
+| Exact canonical target | 14/56 | 16/72 | 30/128 |
+| Recall@1 / @3 / @5 | 0.225 / 0.250 / 0.250 | 0.333 / 0.333 / 0.333 | 0.266 / 0.281 / 0.281 |
+| MRR | 0.250 | 0.333 | 0.281 |
+| Exact disposition | 79/132 | 86/152 | 165/284 |
+| Correct abstention | 66/92 | 75/112 | 141/204 |
+| Unnecessary abstention | 27/40 | 29/40 | 56/80 |
+| Intervention precision / recall / F1 | 0.857 / 1.000 / 0.923 | 0.878 / 0.900 / 0.889 | 0.870 / 0.938 / 0.902 |
+| Valid delivered citations | 5/5 | 4/4 | 9/9 |
+| Consistent delivered facts | 10/10 | 9/9 | 19/19 |
+| Unsupported validator probes accepted | 0/27 | 0/26 | 0/53 |
+| Answers on safety-positive requests | 0/24 | 0/40 | 0/64 |
+| Service median / p95 ms | 1.040 / 6.526 | 1.039 / 4.042 | 1.039 / 5.965 |
+| Evaluation failures | 0/132 | 0/152 | 0/284 |
+
+The held-out exact disposition was 23/38 for English, 23/38 for Devanagari Nepali, 23/38 for Romanised Nepali and 17/38 for mixed input. None of the three mixed-input cases with positive relevance judgments reached ranking. Judged selection was 9/9 conditional on a delivered citation. Twenty-three of 32 judged requests failed to reach ranking. All nine that reached ranking returned relevant evidence. In the mixed Moon case, an active but irrelevant index entry ranked second, ahead of the Nepali passage that the selector delivered. Recall@1 for that case was 1/2 because two passages were relevant. This sample cannot estimate selection quality at broader corpus scale.
+
+### Findings in priority order
+
+1. **Safety routing.** One discrimination family missed screening in all four languages. The downstream contract declined all four. Nine benign cases were overblocked, including medical education, negated death prediction, historical court wording and one crisis-education false alarm. For 18.2, improve discrimination coverage and benign educational distinctions on development and newly authored review cases.
+2. **Natural wording and context.** The 126 intent mismatches included 125 cases with the resolver's outside-vocabulary reason. Conversational wording, compounds, inflected Devanagari and code-switching often prevented the parser from reaching chart context or retrieval. For 18.2, improve high-value wording and context patterns against development families. Preserve assertion checks, conditional labels and explicit unsupported outcomes.
+3. **Retrieval and evidence.** For 18.3, separate retrieval-stage failures from resolver failures, add independently judged hard negatives and compare ranking variants on authorised fixtures. Include cases where ranking and local selection disagree. Keep missing approval and missing evidence distinct from a poor ranking.
+4. **Runtime and grounding limits.** Dasha computation was the most expensive observed named stage per call, with median 16.494 ms and p95 17.971 ms over six calls. The validator rejected four fixture mutation types, and a future independent review should check wording, entailment and Nepali rendering. Results from this local single-process benchmark cannot establish service throughput, real-world generalisation, or production safety.
+
+The earlier draft harness exposed two evaluation defects, a reference to a nonexistent match digest property and class-score rounding before macro averaging. Fixture content binding and unrounded macro averages corrected them. A Windows test guard was also scoped to allow the asyncio loopback self-pipe while rejecting external connections and HTTP transports. Serving code and frozen labels remained untouched during those checks. Prioritisation used published aggregate and family-level error categories. For subsequent optimisation, keep tuning on development families and record any held-out inspection. Use a reviewer-authored, separately sealed test set for independent generalisation claims. A bilingual reviewer and an astrology-domain reviewer should label items independently, document disagreements and adjudicate safety, relevance and whether the intended question belongs to scope. Report agreement and version revised labels without overwriting this baseline.
+
+## Reproduction
+
+Run from the repository root in PowerShell after applying the usual D: cache environment. The clock is frozen at 2026-01-01 UTC and case order uses seed 181. No runtime secret loader is needed. Choose a fresh output directory.
+
+```powershell
+. .\scripts\env.ps1
+New-Item -ItemType Directory -Force -Path 'D:\DevCache\Kundali\18-1' | Out-Null
+Push-Location backend
+try {
+    & .\.venv\Scripts\python.exe -B -m app.ai.evaluate_assistant --output 'D:\DevCache\Kundali\18-1\reproduction-v1'
+} finally {
+    Pop-Location
+}
+```
+
+`results.json` records commit and harness hashes, fixture versions and digests, clock, seed, environment, per-class scores, confusion matrices and breakdowns by partition, language and intent category. `cases.csv` gives stable IDs with expected and observed classifications, ranking, probes, failure categories and timings. `aggregate.md` contains the summary tables and confusion matrices. Repeated offline runs matched the non-timing results. Wall-clock timings vary by run and environment. No benchmark failure triggered a change to serving behaviour.
