@@ -204,6 +204,15 @@ def test_valid_selection_renders_only_server_copy_and_exact_approved_passage(lan
         assert private not in envelope
 
 
+def test_release_gate_rejects_reference_only_choice_from_nonlocal_selector():
+    question, evidence, approvals = _general(content="Index: Moon, pp. 12–15")
+    provider = FakeProvider('{"choices":[1]}')
+    result = asyncio.run(generate_reading(question, evidence, provider, approvals=approvals))
+    assert result.fallback == FallbackCode.INSUFFICIENT_KNOWLEDGE
+    assert len(provider.calls) == 1
+    assert not result.claims and not result.validated_claims
+
+
 def test_only_one_sanitized_correction_then_revalidates_the_full_response():
     question, evidence, approvals = _general()
     provider = FakeProvider('{"choices":[1', '{"choices":[1]}')

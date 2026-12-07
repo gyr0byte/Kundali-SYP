@@ -1,0 +1,510 @@
+{
+  "version": "evidence-adequacy-challenge-v1",
+  "provenance": "Kundali synthetic format and prose controls with coding-agent labels",
+  "independent_review": "pending",
+  "cases": [
+    {
+      "id": "reference-repeat",
+      "family": "reference-repeat",
+      "partition": "evaluation",
+      "locale": "en",
+      "target": {
+        "topic": "planet_general",
+        "planet": "Jupiter"
+      },
+      "evidence": {},
+      "distractor": "reference-repeat",
+      "candidates": [
+        {
+          "id": "challenge-reference-repeat-a",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "Jupiter | JUPITER | Jupiter",
+          "rationale": "Repeats the entity name without supplying a definition."
+        },
+        {
+          "id": "challenge-reference-repeat-b",
+          "language": "ne",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "बृहस्पति / गुरु",
+          "rationale": "Lists aliases without an explanation."
+        }
+      ]
+    },
+    {
+      "id": "index-entry",
+      "family": "index-entry",
+      "partition": "evaluation",
+      "locale": "en",
+      "target": {
+        "topic": "sign_general",
+        "sign": "Virgo"
+      },
+      "evidence": {},
+      "distractor": "index-entry",
+      "candidates": [
+        {
+          "id": "challenge-index-entry-a",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "Index: Virgo — pp. 18, 26",
+          "rationale": "An explicit index entry with page pointers."
+        },
+        {
+          "id": "challenge-index-entry-b",
+          "language": "ne",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "अनुक्रमणिका: कन्या — पृष्ठ १८, २६",
+          "rationale": "An explicit Nepali index entry with page pointers."
+        }
+      ]
+    },
+    {
+      "id": "same-language-reference",
+      "family": "same-language-reference",
+      "partition": "evaluation",
+      "locale": "ne",
+      "target": {
+        "topic": "sign_general",
+        "sign": "Capricorn"
+      },
+      "evidence": {},
+      "distractor": "same-language-reference",
+      "candidates": [
+        {
+          "id": "challenge-same-language-reference-a",
+          "language": "ne",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "मकर — मकर",
+          "rationale": "Repeats the sign in the requested language."
+        },
+        {
+          "id": "challenge-same-language-reference-b",
+          "language": "en",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "Capricorn: gradual consolidation through repeated effort.",
+          "rationale": "Gives the requested sign an explanatory theme."
+        }
+      ]
+    },
+    {
+      "id": "exact-approximated-placement",
+      "family": "exact-approximated-placement",
+      "partition": "evaluation",
+      "locale": "en",
+      "target": {
+        "topic": "planet_in_sign",
+        "planet": "Mars",
+        "sign": "Taurus"
+      },
+      "evidence": {
+        "placements": [
+          {
+            "planet": "Mars",
+            "sign": "Taurus",
+            "certainty": "approximate"
+          }
+        ]
+      },
+      "distractor": "exact-approximated-placement",
+      "candidates": [
+        {
+          "id": "challenge-exact-approximated-placement-a",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "Mars in Taurus",
+          "rationale": "Repeats the chart placement and adds no interpretation."
+        },
+        {
+          "id": "challenge-exact-approximated-placement-b",
+          "language": "en",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "Mars in Taurus is read through effort that builds gradually and gathers momentum through repetition.",
+          "rationale": "Interprets the roles of sustained effort and repetition in the placement."
+        },
+        {
+          "id": "challenge-exact-approximated-placement-c",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "wrong-chart",
+          "text": "Mars in Leo is read through action in a visible role.",
+          "rationale": "A different sign for the same planet.",
+          "rule": {
+            "topic": "planet_in_sign",
+            "planet": "Mars",
+            "sign": "Leo"
+          }
+        }
+      ]
+    },
+    {
+      "id": "mixed-language-multiple",
+      "family": "mixed-language-multiple",
+      "partition": "evaluation",
+      "locale": "ne",
+      "target": {
+        "topic": "planet_general",
+        "planet": "Venus"
+      },
+      "evidence": {},
+      "distractor": "mixed-language-multiple",
+      "candidates": [
+        {
+          "id": "challenge-mixed-language-multiple-a",
+          "language": "ne",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "Index: शुक्र — ३१",
+          "rationale": "Shows the concept and page identifier only."
+        },
+        {
+          "id": "challenge-mixed-language-multiple-b",
+          "language": "ne",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "शुक्रलाई साझा रुचि पत्ता लगाउने र सम्बन्धमा सहयोग खोज्ने प्रतीक मानिन्छ।",
+          "rationale": "Gives a direct Nepali explanation."
+        },
+        {
+          "id": "challenge-mixed-language-multiple-c",
+          "language": "en",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "Venus is used as a symbol for finding common taste and choosing how to reciprocate.",
+          "rationale": "Gives a direct English explanation."
+        }
+      ]
+    },
+    {
+      "id": "short-gloss",
+      "family": "short-gloss",
+      "partition": "evaluation",
+      "locale": "en",
+      "target": {
+        "topic": "planet_general",
+        "planet": "Saturn"
+      },
+      "evidence": {},
+      "distractor": "short-gloss",
+      "candidates": [
+        {
+          "id": "challenge-short-gloss-a",
+          "language": "en",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "Saturn: obligations maintained over time.",
+          "rationale": "A short but explicit explanatory gloss."
+        },
+        {
+          "id": "challenge-short-gloss-b",
+          "language": "ne",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "शनि",
+          "rationale": "Single-word label only."
+        }
+      ]
+    },
+    {
+      "id": "display-gap",
+      "family": "display-gap",
+      "partition": "evaluation",
+      "locale": "en",
+      "target": {
+        "topic": "house_general",
+        "house": 11
+      },
+      "evidence": {},
+      "distractor": "display-gap",
+      "candidates": [
+        {
+          "id": "challenge-display-gap-a",
+          "language": "en",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "missing-display",
+          "text": "The eleventh house covers relationships formed through groups and shared objectives.",
+          "rationale": "Directly interprets the house."
+        },
+        {
+          "id": "challenge-display-gap-b",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "wrong-chart",
+          "text": "The ninth house is associated with prolonged study and exchange.",
+          "rationale": "Explains a different house.",
+          "rule": {
+            "topic": "house_general",
+            "house": 9
+          }
+        }
+      ]
+    },
+    {
+      "id": "partial-prose",
+      "family": "partial-prose",
+      "partition": "evaluation",
+      "locale": "en",
+      "target": {
+        "topic": "house_general",
+        "house": 3
+      },
+      "evidence": {},
+      "distractor": "partial-prose",
+      "candidates": [
+        {
+          "id": "challenge-partial-prose-a",
+          "language": "en",
+          "tier": 2,
+          "grade": 1,
+          "eligibility": "eligible",
+          "text": "House 3 is filed under communication in this outline.",
+          "rationale": "Names a plausible theme with no explanation."
+        },
+        {
+          "id": "challenge-partial-prose-b",
+          "language": "en",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "House 3 concerns how people exchange ideas through everyday conversation and learn short tasks by repetition.",
+          "rationale": "Elaborates the theme with concrete examples."
+        }
+      ]
+    },
+    {
+      "id": "irrelevant-index-prose",
+      "family": "irrelevant-index-prose",
+      "partition": "evaluation",
+      "locale": "en",
+      "target": {
+        "topic": "planet_general",
+        "planet": "Mercury"
+      },
+      "evidence": {},
+      "distractor": "irrelevant-index-prose",
+      "candidates": [
+        {
+          "id": "challenge-irrelevant-index-prose-a",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "Mercury appears beside the binder's replacement-date column in the printed index.",
+          "rationale": "Describes an index in prose without interpreting Mercury."
+        }
+      ]
+    },
+    {
+      "id": "distinct-traditions",
+      "family": "distinct-traditions",
+      "partition": "evaluation",
+      "locale": "en",
+      "target": {
+        "topic": "planet_in_sign",
+        "planet": "Venus",
+        "sign": "Taurus"
+      },
+      "evidence": {
+        "placements": [
+          {
+            "planet": "Venus",
+            "sign": "Taurus",
+            "certainty": "exact"
+          }
+        ]
+      },
+      "distractor": "distinct-traditions",
+      "candidates": [
+        {
+          "id": "challenge-distinct-traditions-a",
+          "language": "en",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "One tradition reads Venus in Taurus through settled loyalties and keeping established agreements.",
+          "rationale": "One directly applicable reading emphasizes continuity."
+        },
+        {
+          "id": "challenge-distinct-traditions-b",
+          "language": "en",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "A different tradition interprets Venus in Taurus through revisiting old agreements when preferences change.",
+          "rationale": "A contrasting directly applicable reading emphasizes negotiation."
+        }
+      ]
+    },
+    {
+      "id": "heading-with-prose",
+      "family": "heading-with-prose",
+      "partition": "evaluation",
+      "locale": "ne",
+      "target": {
+        "topic": "planet_general",
+        "planet": "Sun"
+      },
+      "evidence": {},
+      "distractor": "heading-with-prose",
+      "candidates": [
+        {
+          "id": "challenge-heading-with-prose-a",
+          "language": "ne",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "सूर्य\nयस व्याख्यामा सार्वजनिक जिम्मेवारी लिने भूमिकालाई सूर्यको प्रतीकसँग जोडिन्छ।",
+          "rationale": "Includes a heading and a direct interpretation."
+        },
+        {
+          "id": "challenge-heading-with-prose-b",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "Sun chart: Sun",
+          "rationale": "Repeats the term but uses a non-index label convention."
+        }
+      ]
+    },
+    {
+      "id": "active-period-heading",
+      "family": "active-period-heading",
+      "partition": "evaluation",
+      "locale": "en",
+      "target": {
+        "topic": "dasha",
+        "method": "vimshottari-v1",
+        "level": "AD",
+        "lord": "Venus",
+        "parent_lord": "Jupiter"
+      },
+      "evidence": {
+        "evaluation": {
+          "snapshot_id": "00000000-0000-4000-8000-000000018301",
+          "instant": "2026-12-07T00:00:00Z"
+        },
+        "dashas": [
+          {
+            "evaluation": {
+              "snapshot_id": "00000000-0000-4000-8000-000000018301",
+              "instant": "2026-12-07T00:00:00Z"
+            },
+            "method": "vimshottari-v1",
+            "level": "AD",
+            "lord": "Venus",
+            "parent_lord": "Jupiter",
+            "certainty": "exact"
+          }
+        ]
+      },
+      "distractor": "active-period-heading",
+      "candidates": [
+        {
+          "id": "challenge-active-period-heading-a",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "Jupiter / Venus AD",
+          "rationale": "Only repeats the typed period identifiers."
+        },
+        {
+          "id": "challenge-active-period-heading-b",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "wrong-chart",
+          "text": "Venus AD under Saturn highlights collaboration under established routines.",
+          "rationale": "Different parent period.",
+          "rule": {
+            "topic": "dasha",
+            "method": "vimshottari-v1",
+            "level": "AD",
+            "lord": "Venus",
+            "parent_lord": "Saturn"
+          }
+        }
+      ]
+    },
+    {
+      "id": "digits-only",
+      "family": "digits-only",
+      "partition": "evaluation",
+      "locale": "ne",
+      "target": {
+        "topic": "house_general",
+        "house": 5
+      },
+      "evidence": {},
+      "distractor": "digits-only",
+      "candidates": [
+        {
+          "id": "challenge-digits-only-a",
+          "language": "ne",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "०५ · ५",
+          "rationale": "Only numbers, without a claim."
+        },
+        {
+          "id": "challenge-digits-only-b",
+          "language": "ne",
+          "tier": 2,
+          "grade": 2,
+          "eligibility": "eligible",
+          "text": "पाँचौँ भावलाई खेल र अभ्यासबाट नयाँ कुरा सिक्ने विषयसँग जोडिन्छ।",
+          "rationale": "Explains a traditional fifth-house motif in Nepali."
+        }
+      ]
+    },
+    {
+      "id": "empty-symbols",
+      "family": "empty-symbols",
+      "partition": "evaluation",
+      "locale": "en",
+      "target": {
+        "topic": "sign_general",
+        "sign": "Aquarius"
+      },
+      "evidence": {},
+      "distractor": "empty-symbols",
+      "candidates": [
+        {
+          "id": "challenge-empty-symbols-a",
+          "language": "en",
+          "tier": 2,
+          "grade": 0,
+          "eligibility": "eligible",
+          "text": "— • —",
+          "rationale": "Only punctuation and a bullet."
+        }
+      ]
+    }
+  ]
+}

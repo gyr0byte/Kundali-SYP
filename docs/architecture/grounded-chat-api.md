@@ -128,9 +128,11 @@ citation ID, language and content SHA-256. The first nine approved passages
 are documented in the [15.4C publication record](knowledge-shortlist-review-15.4c.md#live-publication-and-verification).
 
 The local selector verifies that options match the resolved target and
-retrieved evidence. It prefers the requested language, then a rule specific
-to the verified target, then canonical keyword rank. It abstains when it
-cannot defend a selection. Grounding and passage safety run before
+retrieved evidence. It skips reference-only text such as bare concept labels
+and explicit index entries. Among remaining passages, it prefers the requested
+language, then a rule specific to the verified target, then canonical keyword
+rank. If those checks leave no passage, the outcome is `insufficient_knowledge`.
+The guard cannot establish the relevance of prose. Grounding and passage safety run before
 rendering. The service releases its initial read transaction before
 selection, then performs a fresh read of the selected citation and its
 source. The fresh read must match the original result, including its
@@ -138,6 +140,7 @@ content and metadata, and still satisfy publication and display approval.
 This final check uses the runtime's read-only knowledge privileges. A
 concurrent change committed after that check applies to later responses.
 There is no locking or invalidation of a response already in flight.
+[Evidence adequacy evaluation](evidence-adequacy-18.3.1.md)
 
 ## Resource and verification limits
 

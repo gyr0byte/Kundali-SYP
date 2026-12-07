@@ -11,6 +11,7 @@ from typing import Literal
 
 from pydantic import ValidationError
 
+from app.ai.evidence_adequacy import is_reference_only
 from app.ai.guardrails import SafetyAction, SafetyDecision, assess_input, passage_is_safe
 from app.ai.intent import AuthorizedEvidence, project_authorized_evidence, resolve_intent
 from app.ai.llm_adapter import (
@@ -29,7 +30,7 @@ from app.ai.rendering import (
     passage_approval,
     render_claim,
 )
-from app.ai.schemas import Abstention, Claim, Interpretation, Locale
+from app.ai.schemas import Abstention, Claim, GeneralExplanation, Interpretation, Locale
 from app.ai.validator import (
     GroundingCode,
     GroundingEvidence,
@@ -375,6 +376,10 @@ async def generate_reading(
         passages = {item.citation_id: item for item in evidence.matches}
         for claim in final.reading.claims:
             assert not isinstance(claim, Abstention)
+            if isinstance(claim, GeneralExplanation | Interpretation):
+                match = passages[claim.citation_id]
+                if is_reference_only(match.content, match.applicability):
+                    return fallback(FallbackCode.INSUFFICIENT_KNOWLEDGE)
             item = render_claim(claim, language, passages, approvals)
             if item is None:
                 return fallback(FallbackCode.RESTRICTED_REQUEST, GenerationCode.UNSAFE_PASSAGE)

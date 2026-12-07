@@ -3,6 +3,7 @@
 import re
 from dataclasses import dataclass
 from datetime import datetime
+from functools import lru_cache
 from typing import Literal
 from unicodedata import category, normalize
 
@@ -14,7 +15,7 @@ from app.api.schemas.dasha import DashaResponse
 from app.calc.facts import ChartFactPlacement
 from app.calc.nakshatra import NAKSHATRA_NAMES
 from app.db.models.profile import TimeCertainty
-from app.knowledge.chunking import Planet, Sign, Topic
+from app.knowledge.chunking import Applicability, Planet, Sign, Topic
 from app.knowledge.provenance import Language
 from app.knowledge.retrieval import DashaEvidence, Evaluation, PlacementEvidence, Search
 
@@ -297,6 +298,43 @@ _LEXICON = (
     | {tuple(phrase.split()): (kind, phrase) for phrase, kind in _PHRASES.items()}
 )
 _MAX_ALIAS_WIDTH = max(map(len, _LEXICON))
+_LABEL_ALIASES = {
+    "planet": _PLANETS,
+    "body": _PLANETS,
+    "lord": _PLANETS,
+    "parent_lord": _PLANETS,
+    "sign": _SIGNS,
+    "nakshatra": _NAKSHATRAS,
+    "house": _NUMBERS,
+    "pada": _NUMBERS,
+    "level": _LEVELS,
+}
+_LABEL_TOPICS = {
+    "house_general": ("house",),
+    "planet_in_house": ("house",),
+    "planet_in_sign": ("sign",),
+    "nakshatra": ("nakshatra",),
+    "pada": ("nakshatra", "pada"),
+    "dasha": ("dasha",),
+}
+
+
+@lru_cache(maxsize=256)
+def concept_label_aliases(rule: Applicability) -> frozenset[tuple[str, ...]]:
+    """Return spelling variants of the terms used to label this exact rule."""
+    fields = rule.model_dump(exclude_none=True)
+    names = {
+        alias
+        for field, aliases in _LABEL_ALIASES.items()
+        if field in fields
+        for alias, canonical in aliases.items()
+        if canonical == str(fields[field])
+    }
+    for kind in _LABEL_TOPICS.get(rule.topic, ()):
+        names.update((word,) for word in _WORDS[kind].split())
+    return frozenset(names)
+
+
 _INFLECTED_KINDS = {
     "planet_name",
     "sign_name",

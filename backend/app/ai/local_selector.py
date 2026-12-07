@@ -3,6 +3,7 @@
 import json
 from dataclasses import dataclass
 
+from app.ai.evidence_adequacy import is_reference_only
 from app.ai.llm_adapter import GenerationAbstained, GenerationRequest
 from app.ai.schemas import ClaimKind
 from app.knowledge.chunking import Applicability
@@ -44,6 +45,8 @@ class LocalSelector:
                 or not matches_target(candidate.applicability, target)
             ):
                 raise GenerationAbstained
+            if is_reference_only(candidate.content, candidate.applicability):
+                continue
             # Within a language and rule specificity, keep the canonical keyword ranking.
             ranked.append(
                 (
@@ -53,4 +56,6 @@ class LocalSelector:
                     choice.number,
                 )
             )
+        if not ranked:
+            raise GenerationAbstained
         return json.dumps({"choices": [min(ranked)[-1]]})

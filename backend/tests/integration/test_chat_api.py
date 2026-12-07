@@ -385,6 +385,36 @@ def test_nepali_response_preserves_exact_approved_english_passage(client, header
     assert data["answer"] == f"{data['claims'][0]['text']}\n\n{passage}"
 
 
+def test_approved_index_entries_abstain_then_yield_to_explanatory_passages(
+    client, headers, db_session
+):
+    _publish(db_session, source_id="labels-a", text="Moon / MOON / Moon")
+    _publish(
+        db_session,
+        source_id="labels-b",
+        language="ne",
+        text="अनुक्रमणिका: चन्द्रमा — पृष्ठ १८, २१",
+    )
+    unsupported = _ask(client, headers, language="ne").json()
+    assert unsupported["outcome"] == "insufficient_knowledge"
+    assert unsupported["claims"] == unsupported["citations"] == []
+    assert unsupported["approved_passage"] is None
+
+    english = "Moon: familiarity that comes from repeated daily routines."
+    approval = _publish(db_session, source_id="passage-a", text=english)
+    fallback = _ask(client, headers, language="ne").json()
+    assert fallback["outcome"] == "answered"
+    assert fallback["approved_passage"] == english
+    assert fallback["citations"][0]["citation_id"] == approval.citation_id
+
+    nepali = "चन्द्रमा\nपरिचित ठाउँ र दैनिकीमा मन सहज हुने विषयसँग यस प्रतीकलाई जोडिन्छ।"
+    local = _publish(db_session, source_id="passage-b", text=nepali, language="ne")
+    localized = _ask(client, headers, language="ne").json()
+    assert localized["approved_passage"] == nepali
+    assert localized["citations"][0]["citation_id"] == local.citation_id
+    assert _ask(client, headers).json()["approved_passage"] == english
+
+
 def test_unsafe_and_unapproved_exact_text_never_reaches_answer(client, headers, db_session):
     bad = "The Moon means you will die in an accident."
     approved = _publish(db_session, text=bad, display_approved=False)
