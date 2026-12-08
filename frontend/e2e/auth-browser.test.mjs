@@ -219,7 +219,7 @@ async function verifyChartWorkspace(browser) {
 
     await page.goto(`${TEST_ORIGIN}/user`, { waitUntil: "domcontentloaded" });
     const profileSelect = page.locator("#active-profile-select");
-    const chart = page.getByRole("img", { name: /Natal Chart/ });
+    const chart = page.getByRole("group", { name: /^Natal Chart — (North|South) Indian$/ });
     const calc = () => page.getByRole("button", { name: en.calculateChart, exact: true });
     const status = (message) => page.getByText(message, { exact: true }).waitFor({ state: "visible" });
     const noChart = () => chart.waitFor({ state: "hidden" });
@@ -259,6 +259,7 @@ async function verifyChartWorkspace(browser) {
     await captureWorkspaceView("profiles");
     await page.getByRole("button", { name: en.newProfileButton }).click();
     await page.getByRole("heading", { name: en.formTitle }).waitFor();
+    await captureWorkspaceView("profile-form");
     await page.getByRole("button", { name: en.formCancel, exact: true }).click();
     await openWorkspace(en.navWorkspace);
 
@@ -338,12 +339,19 @@ async function verifyChartWorkspace(browser) {
     await details.click();
     assert.equal(await page.getByText(/Backend Stub|Allowlisted Payload/).count(), 0);
     assert.match(await chart.getAttribute("aria-label"), /North Indian/);
+    assert.equal(await chart.getByRole("button").count(), 12);
+    const sunCell = chart.getByRole("button", { name: /Su.*House 10.*Sun/ });
+    assert.equal(await sunCell.getAttribute("aria-pressed"), "false");
+    await sunCell.press("Space");
+    assert.equal(await sunCell.getAttribute("aria-pressed"), "true");
+    await sunCell.press("Escape");
+    assert.equal(await sunCell.getAttribute("aria-pressed"), "false");
     const sun = page.getByRole("row").filter({ hasText: "f_sun" });
     const natalPanel = await page.getByRole("region", { name: en.chartSectionTitle }).boundingBox();
     const placementsPanel = await page.getByRole("region", { name: en.tableSectionTitle }).boundingBox();
     if (page.viewportSize().width >= 1280) {
-      assert.equal(natalPanel.y, placementsPanel.y);
-      assert.ok(natalPanel.x + natalPanel.width <= placementsPanel.x);
+      assert.ok(natalPanel.y + natalPanel.height <= placementsPanel.y);
+      assert.ok(natalPanel.width >= placementsPanel.width * 0.9);
     }
     assert.match(await sun.innerText(), /Taurus/);
     await sun.getByRole("button").focus();
@@ -371,6 +379,7 @@ async function verifyChartWorkspace(browser) {
       const bounds = await popover.boundingBox();
       assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= 320);
       assert.equal(await popover.getByRole("button", { name: messages.close }).evaluate((el) => el === document.activeElement), true);
+      await screenshot(`settings-${locale}-320.png`);
       await page.keyboard.press("Escape");
       assert.equal(await trigger.evaluate((el) => el === document.activeElement), true);
       if (screenshots) {

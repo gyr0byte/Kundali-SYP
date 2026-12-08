@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useState, type CSSProperties, type ReactNode } from "react";
+import { div as MotionDiv } from "motion/react-m";
 
 import { ApiClientError, type ApiClientConfig } from "@/lib/api/client";
 import { readDasha, type DashaBoundary, type DashaResponse } from "@/lib/api/dasha";
 import { NAKSHATRA_NE, PLANET_LABELS } from "@/lib/kundali/constants";
 import type { Locale } from "@/lib/kundali/types";
+import { HeritageMotionProvider, useHeritageMotion } from "@/components/design/HeritageMotionProvider";
 
 export interface DashaLabels {
   title: string;
@@ -32,6 +34,7 @@ export interface DashaLabels {
   beforeBirth: string;
   outside: string;
   timeline: string;
+  selectPeriod: string;
   md: string;
   ad: string;
   pd: string;
@@ -61,6 +64,51 @@ function PeriodRange({ period }: { period: DashaBoundary }) {
     <span aria-hidden="true">→</span>
     <Instant value={period.end_utc_exclusive} />
   </span>;
+}
+
+function PeriodBand({ items, activeId, selectedId, at, label, locale, onSelect }: {
+  items: DashaBoundary[];
+  activeId?: string;
+  selectedId?: string;
+  at?: string | null;
+  label?: string;
+  locale: Locale;
+  onSelect?: (id: string) => void;
+}) {
+  if (!items.length) return null;
+  const start = Date.parse(items[0].start_utc);
+  const end = Date.parse(items[items.length - 1].end_utc_exclusive);
+  if (!(end > start)) return null;
+
+  // Map the supplied UTC boundaries to the track. Exact timestamps stay in
+  // the period details and are never reconstructed from the plotted widths.
+  const position = (instant: string) => (Date.parse(instant) - start) / (end - start) * 100;
+  const mark = at ? position(at) : -1;
+  return <div className={onSelect ? "workspace-period-track" : "workspace-period-track workspace-period-track-compact"}
+    role={onSelect ? "group" : undefined} aria-label={label} aria-hidden={onSelect ? undefined : true}>
+    {items.map((period) => {
+      const left = position(period.start_utc);
+      const width = position(period.end_utc_exclusive) - left;
+      const style = { "--period-start": left + "%", "--period-width": width + "%" } as CSSProperties;
+      const body = PLANET_LABELS[period.lord];
+      const name = body?.[locale] ?? period.lord;
+      const active = period.period_id === activeId;
+      if (!onSelect) {
+        return <span key={period.period_id} className="workspace-period-segment" style={style} data-active={active} />;
+      }
+      return <button key={period.period_id} className="workspace-period-segment" type="button" style={style}
+        aria-pressed={period.period_id === selectedId} aria-label={`${name} · ${period.start_utc} → ${period.end_utc_exclusive}`}
+        title={name} data-active={active} onClick={() => onSelect(period.period_id)}>
+        <span aria-hidden="true">{locale === "ne" ? body?.glyphNe : body?.glyphEn}</span>
+      </button>;
+    })}
+    {mark >= 0 && mark < 100 && <i className="workspace-period-marker" style={{ left: mark + "%" }} aria-hidden="true" />}
+  </div>;
+}
+
+function TimelineDetail({ id, children }: { id: string; children: ReactNode }) {
+  const motion = useHeritageMotion("timeline");
+  return <MotionDiv {...motion} id={id} className="min-w-0 border-t border-[var(--kundali-border)] pt-3">{children}</MotionDiv>;
 }
 
 export function DashaTimeline({
@@ -113,7 +161,7 @@ export function DashaTimeline({
     ? `< ${yearFormat.format(0.0001)}`
     : yearFormat.format(remainingYears);
 
-  return <section aria-labelledby={id} className="min-w-0 rounded border border-[var(--kundali-border)] bg-white p-4 sm:p-6">
+  return <section aria-labelledby={id} className="workspace-dasha min-w-0 rounded border border-[var(--kundali-border)] p-4 sm:p-6">
     <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--kundali-border)] pb-3">
       <h2 id={id} className="text-xl font-semibold text-[var(--kundali-navy)]">{labels.title}</h2>
       {result && <p className="tabular-data text-sm text-[var(--kundali-muted)]">
@@ -166,22 +214,29 @@ export function DashaTimeline({
         </dl> : <p className="mt-2 text-sm">{result.lookup.status === "before_birth" ? labels.beforeBirth : labels.outside}</p>}
       </div>
       <h3 className="mt-5 text-base font-semibold text-[var(--kundali-navy)]">{labels.timeline}</h3>
-      <div className="my-2 overflow-x-auto pb-2">
-        <div className="flex min-w-max gap-1" role="group" aria-label={labels.timeline}>
-          {result.mahadashas.map((md) => <button key={md.period_id} type="button"
-            className={`${control} tabular-data grid min-w-20 text-left aria-pressed:bg-[var(--kundali-navy)] aria-pressed:text-white`}
-            aria-pressed={md.period_id === selected?.period_id} aria-controls={`${id}-period`}
-            onClick={() => setSelectedId(md.period_id)}>
-            <span className="font-semibold"><PlanetName lord={md.lord} locale={locale} /></span>
-            <span className="text-xs">{md.start_utc.slice(0, 4)}</span>
-          </button>)}
+      {result.mahadashas.length > 0 && <>
+        <div className="workspace-period-years" aria-hidden="true">
+          <span>{result.start_utc.slice(0, 4)}</span><span>{result.end_utc_exclusive.slice(0, 4)}</span>
         </div>
-      </div>
-      {selected && <div key={selected.period_id} id={`${id}-period`} className="min-w-0 border-t border-[var(--kundali-border)] pt-3">
+        <PeriodBand items={result.mahadashas} activeId={periods?.mahadasha.period_id}
+          selectedId={selected?.period_id} at={result.lookup.as_of} locale={locale}
+          label={labels.timeline} onSelect={setSelectedId} />
+        <label className="workspace-period-picker">
+          <span>{labels.selectPeriod}</span>
+          <select className={control} value={selected?.period_id ?? ""} aria-controls={`${id}-period`}
+            onChange={(event) => setSelectedId(event.target.value)}>
+            {result.mahadashas.map((period) => <option key={period.period_id} value={period.period_id}>
+              {PLANET_LABELS[period.lord]?.[locale] ?? period.lord} · {period.start_utc.slice(0, 10)}
+            </option>)}
+          </select>
+        </label>
+      </>}
+      {selected && <HeritageMotionProvider><TimelineDetail key={selected.period_id} id={`${id}-period`}>
         <p className="text-sm font-semibold">{labels.md} · <PlanetName lord={selected.lord} locale={locale} /></p>
         <PeriodRange period={selected} />
         <p className="my-3 text-xs text-[var(--kundali-muted)]">{labels.endExclusive}</p>
         <h4 className="text-sm font-semibold">{labels.ad}</h4>
+        <PeriodBand items={selected.children} activeId={periods?.antardasha.period_id} at={result.lookup.as_of} locale={locale} />
         <ul className="mt-2 divide-y divide-[var(--kundali-border)] border-y border-[var(--kundali-border)]">
           {selected.children.map((ad) => <li key={ad.period_id}><details>
             <summary className="min-h-11 cursor-pointer px-2 py-2 text-sm">
@@ -190,6 +245,7 @@ export function DashaTimeline({
             </summary>
             <div className="bg-[var(--kundali-strip)] px-3 py-2">
               <p className="text-sm font-semibold">{labels.pd}</p>
+              <PeriodBand items={ad.children} activeId={periods?.pratyantardasha.period_id} at={result.lookup.as_of} locale={locale} />
               <ul className="divide-y divide-[var(--kundali-border)]">
                 {ad.children.map((pd) => <li key={pd.period_id} className="py-2 text-sm">
                   <PlanetName lord={pd.lord} locale={locale} /><PeriodRange period={pd} />
@@ -198,7 +254,7 @@ export function DashaTimeline({
             </div>
           </details></li>)}
         </ul>
-      </div>}
+      </TimelineDetail></HeritageMotionProvider>}
     </>}
   </section>;
 }

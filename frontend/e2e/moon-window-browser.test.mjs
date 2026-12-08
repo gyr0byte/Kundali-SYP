@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { test } from "node:test";
 import { chromium } from "playwright";
 
-const origin = "http://127.0.0.1:3103";
+const origin = process.env.KUNDALI_MOON_WINDOW_ORIGIN ?? "http://127.0.0.1:3103";
 const user = { id: "lunar-fixture", email: "moon-test@example.com", role: "user", language: "en",
   is_active: true, created_at: "2026-01-01T00:00:00Z" };
 const profile = { id: "1252edf1-94cc-42f3-8caf-06fd6a4b8301", owner_id: user.id,
@@ -62,6 +63,9 @@ for (const [locale, language, width, height] of [["en", "EN", 1440, 900], ["ne",
       assert.equal(await page.getByRole("region", { name: labels.chartSectionTitle }).count(), 0);
       assert.equal(await page.getByRole("region", { name: labels.tableSectionTitle }).count(), 0);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+      if (process.env.KUNDALI_MOON_WINDOW_SCREENSHOTS) {
+        await page.screenshot({ path: resolve(process.env.KUNDALI_MOON_WINDOW_SCREENSHOTS, `unknown-${locale}.png`), fullPage: true });
+      }
     } finally {
       await browser.close();
     }

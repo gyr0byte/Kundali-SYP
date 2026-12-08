@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import React, { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -22,7 +23,6 @@ import {
 } from "@/lib/auth/ui-helpers";
 import {
   classifySettingsChange,
-  formatDegreeInSign,
   getLagnaFact,
   getPlacementFacts,
   getProvenanceStatus,
@@ -30,7 +30,7 @@ import {
   isUnknownTimeProfile,
 } from "@/lib/kundali/chart-helpers";
 import {
-  AYANAMSHA_OPTIONS, NAKSHATRA_NE, NODE_TYPE_OPTIONS, PLANET_LABELS, YEAR_DAYS_OPTIONS, ZODIAC_SIGNS,
+  AYANAMSHA_OPTIONS, NODE_TYPE_OPTIONS, PLANET_LABELS, YEAR_DAYS_OPTIONS,
 } from "@/lib/kundali/constants";
 import {
   activateSyntheticSamplePreview,
@@ -71,6 +71,7 @@ import { CalculationSettingsPopover } from "./CalculationSettingsPopover";
 import { MoonWindowPanel, type MoonWindowLabels } from "./MoonWindowPanel";
 import { KundaliChartPlaceholder, KundaliSvgChart } from "./KundaliSvgChart";
 import { PlanetaryTable, PlanetaryTableSkeleton } from "./PlanetaryTable";
+import { WorkspacePlacement } from "./WorkspacePlacement";
 import { GroundedChat, type ChatMessages } from "./GroundedChat";
 import { UserReviewsPanel, type UserReviewMessages } from "./UserReviewsPanel";
 import { TransitWorkspace } from "./TransitWorkspace";
@@ -221,6 +222,9 @@ export interface WorkspaceMessages {
   padaWord: string;
   tableEmptyNotice: string;
   selectedFactLabel: string;
+  placementPrompt: string;
+  placementArtwork: string;
+  placementLongitude: string;
   clearSelection: string;
   tabChat: string;
   tabDasha: string;
@@ -1013,7 +1017,7 @@ export function UserChartWorkspace({
   const profileFields = (
     <>
       {profileChoices.length > 0 ? (
-        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
+        <div className="workspace-profile-fields flex min-w-0 max-w-full flex-wrap items-center gap-2">
           <label htmlFor="active-profile-select" className="sr-only">
             {t.profileLabel}
           </label>
@@ -1038,50 +1042,50 @@ export function UserChartWorkspace({
             ))}
           </select>
           {summaryProfile ? (
-            <>
-            <p dir="auto" className="basis-full min-w-0 wrap-anywhere text-sm font-semibold leading-relaxed text-[var(--kundali-navy)]">
-              {summaryProfile.label}
-            </p>
-            <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--kundali-ink)]">
-              <span className="rounded border border-[var(--kundali-border)] bg-[var(--kundali-surface)] px-2 py-0.5 font-mono tabular-data">
-                {t.enteredInPrefix} {summaryProfile.input_calendar}:{" "}
-                {summaryProfile.entered_date}
-                {summaryProfile.time_local ? ` · ${summaryProfile.time_local}` : ""}
-              </span>
-              {summaryProfile.input_calendar === "BS" && summaryProfile.date_ad ? (
-                <span className="rounded border border-[var(--kundali-border)] bg-[var(--kundali-surface)] px-2 py-0.5">
-                  {t.convertedAdLabel} <time dateTime={summaryProfile.date_ad} className="font-mono">{summaryProfile.date_ad}</time>
+            <div className="workspace-profile-meta min-w-0">
+              <p dir="auto" className="min-w-0 wrap-anywhere text-sm font-semibold leading-relaxed text-[var(--kundali-navy)]">
+                {summaryProfile.label}
+              </p>
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--kundali-ink)]">
+                <span className="rounded border border-[var(--kundali-border)] bg-[var(--kundali-surface)] px-2 py-0.5 font-mono tabular-data">
+                  {t.enteredInPrefix} {summaryProfile.input_calendar}:{" "}
+                  {summaryProfile.entered_date}
+                  {summaryProfile.time_local ? ` · ${summaryProfile.time_local}` : ""}
                 </span>
-              ) : null}
-              <span className="rounded border border-[var(--kundali-border)] bg-[var(--kundali-surface)] px-2 py-0.5 [overflow-wrap:anywhere]">
-                {summaryProfile.place_name}
-              </span>
-              <span className="rounded border border-[var(--kundali-border)] bg-[var(--kundali-surface)] px-2 py-0.5 font-mono">
-                {summaryProfile.timezone}
-              </span>
-              <span
-                className={`rounded border px-2 py-0.5 font-medium ${
-                  summaryProfile.time_certainty === "exact"
-                    ? "border-[var(--kundali-emerald-border)] bg-[var(--kundali-emerald-bg)] text-[var(--kundali-emerald)]"
+                {summaryProfile.input_calendar === "BS" && summaryProfile.date_ad ? (
+                  <span className="rounded border border-[var(--kundali-border)] bg-[var(--kundali-surface)] px-2 py-0.5">
+                    {t.convertedAdLabel} <time dateTime={summaryProfile.date_ad} className="font-mono">{summaryProfile.date_ad}</time>
+                  </span>
+                ) : null}
+                <span className="rounded border border-[var(--kundali-border)] bg-[var(--kundali-surface)] px-2 py-0.5 [overflow-wrap:anywhere]">
+                  {summaryProfile.place_name}
+                </span>
+                <span className="rounded border border-[var(--kundali-border)] bg-[var(--kundali-surface)] px-2 py-0.5 font-mono">
+                  {summaryProfile.timezone}
+                </span>
+                <span
+                  className={`rounded border px-2 py-0.5 font-medium ${
+                    summaryProfile.time_certainty === "exact"
+                      ? "border-[var(--kundali-emerald-border)] bg-[var(--kundali-emerald-bg)] text-[var(--kundali-emerald)]"
+                      : summaryProfile.time_certainty === "approximate"
+                      ? "border-[var(--kundali-amber-border)] bg-[var(--kundali-amber-bg)] text-[var(--kundali-ink)]"
+                        : "border-[var(--kundali-slate-border)] bg-[var(--kundali-slate-bg)] text-[var(--kundali-ink)]"
+                  }`}
+                >
+                  {summaryProfile.time_certainty === "exact"
+                    ? t.timeExact
                     : summaryProfile.time_certainty === "approximate"
-                    ? "border-[var(--kundali-amber-border)] bg-[var(--kundali-amber-bg)] text-[var(--kundali-ink)]"
-                      : "border-[var(--kundali-slate-border)] bg-[var(--kundali-slate-bg)] text-[var(--kundali-ink)]"
-                }`}
-              >
-                {summaryProfile.time_certainty === "exact"
-                  ? t.timeExact
-                  : summaryProfile.time_certainty === "approximate"
-                    ? t.timeApproximate
-                    : t.timeUnknown}
-              </span>
-              {!summaryProfile.is_synthetic_sample &&
-              summaryProfile.bs_conversion_status === "awaiting_bs_conversion" ? (
-                <span className="rounded border border-[var(--kundali-amber-border)] bg-[var(--kundali-amber-bg)] px-2 py-0.5 font-medium text-[var(--kundali-ink)]">
-                  {t.savedProfileBsStatusBadge}
+                      ? t.timeApproximate
+                      : t.timeUnknown}
                 </span>
-              ) : null}
+                {!summaryProfile.is_synthetic_sample &&
+                summaryProfile.bs_conversion_status === "awaiting_bs_conversion" ? (
+                  <span className="rounded border border-[var(--kundali-amber-border)] bg-[var(--kundali-amber-bg)] px-2 py-0.5 font-medium text-[var(--kundali-ink)]">
+                    {t.savedProfileBsStatusBadge}
+                  </span>
+                ) : null}
+              </div>
             </div>
-            </>
           ) : null}
         </div>
       ) : null}
@@ -1145,25 +1149,45 @@ export function UserChartWorkspace({
     </span>
   );
 
+  const guestNotice = authStatus === "unauthenticated" ? (
+    <div role="status" className="workspace-session mb-4 flex flex-wrap items-center justify-between gap-3 rounded border border-[var(--kundali-amber-border)] px-4 py-3 text-xs">
+      <div>
+        <p className="font-semibold text-[var(--kundali-amber)]">{t.authRequiredBannerTitle}</p>
+        <p className="mt-1 leading-relaxed text-[var(--kundali-ink)]">{t.authRequiredBannerBody}</p>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        {page !== "chart" && (
+          <Link href={assistantPage || reviewsPage || transitPage || inboxPage
+            ? "/login?redirect=" + pathname + (locale === "ne" ? "&lang=ne" : "")
+            : locale === "ne" ? "/login?lang=ne" : "/login"}
+            className="inline-flex min-h-11 items-center rounded bg-[var(--kundali-navy)] px-3 py-1.5 text-xs font-semibold text-[var(--kundali-cream)] hover:bg-[var(--kundali-navy-hover)]">
+            {t.signInNavButton}
+          </Link>
+        )}
+        <Link href={locale === "ne" ? "/register?lang=ne" : "/register"}
+          className="inline-flex min-h-11 items-center rounded border border-[var(--kundali-border)] bg-[var(--kundali-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--kundali-navy)] hover:bg-[var(--kundali-cream)]">
+          {t.createAccountNavButton}
+        </Link>
+      </div>
+    </div>
+  ) : null;
+
   return (
-    <div lang={locale} className="flex min-h-screen flex-col bg-[var(--kundali-cream)] text-[var(--kundali-ink)]">
+    <div lang={locale} data-heritage-surface="light" className="heritage-workspace flex min-h-screen flex-col">
       <Suspense><WorkspaceLocale onLocale={setLocale} /></Suspense>
       <a href="#workspace-main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50 focus:bg-white focus:px-3 focus:py-2">
         {t.skipToWorkspace}
       </a>
-      <header className="relative z-30 bg-[var(--kundali-navy)] px-3 text-white sm:px-6">
-        <div className="mx-auto flex min-h-16 max-w-[1600px] flex-wrap items-center justify-between gap-2 py-1">
-          <Link href="/" className="inline-flex min-h-11 items-center gap-2">
-            <svg width="27" height="27" viewBox="0 0 36 36" fill="none" stroke="currentColor" aria-hidden="true">
-              <circle cx="18" cy="18" r="15" />
-              <path d="M18 3 33 18 18 33 3 18Z M10 10l16 16m0-16L10 26" />
-              <circle cx="18" cy="18" r="4" />
-            </svg>
-            <span className="font-serif text-xl font-semibold">{t.brandName}</span>
-            <span lang="ne" className="hidden text-xs text-white/85 sm:inline">{t.brandNative}</span>
+      <header data-heritage-surface="dark" className="workspace-header relative z-30 px-4 sm:px-6">
+        <div className="workspace-shell-top mx-auto flex flex-wrap items-center justify-between gap-2">
+          <Link href={locale === "ne" ? "/?lang=ne" : "/"} aria-label={t.brandName} className="workspace-brand" prefetch={false}>
+            <picture>
+              <source media="(max-width: 365px)" srcSet="/brand/icon.svg" width={48} height={48} />
+              <Image src={"/brand/logo-" + locale + "-dark.svg"} alt="" width={locale === "ne" ? 145 : 197} height={64} unoptimized />
+            </picture>
           </Link>
           <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 sm:gap-4">
-            <div role="group" aria-label={t.localeLabel} className="flex rounded border border-white/35">
+            <div role="group" aria-label={t.localeLabel} className="workspace-languages flex">
               {(["en", "ne"] as const).map((language) => (
                 <button key={language} type="button" lang={language} aria-pressed={locale === language}
                   onClick={() => setLocale(language)}
@@ -1173,7 +1197,7 @@ export function UserChartWorkspace({
               ))}
             </div>
             {session?.user || (session && isAuthenticated) ? (
-              <details ref={accountMenuRef} className="group/account relative" onBlur={(event) => {
+              <details ref={accountMenuRef} className="workspace-account group/account relative" onBlur={(event) => {
                 if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
                   event.currentTarget.open = false;
                 }
@@ -1206,13 +1230,17 @@ export function UserChartWorkspace({
                   </button>
                 </div>
               </details>
+            ) : authStatus === "unauthenticated" && page === "chart" ? (
+              <Link href={locale === "ne" ? "/login?lang=ne" : "/login"} className="workspace-guest-signin">
+                {t.signInNavButton}
+              </Link>
             ) : null}
           </div>
         </div>
       </header>
 
-      <div className="mx-auto grid w-full max-w-[1600px] flex-1 grid-rows-[auto_1fr] lg:grid-cols-[208px_minmax(0,1fr)] lg:grid-rows-1 xl:grid-cols-[232px_minmax(0,1fr)]">
-        <aside className="border-b border-[var(--kundali-border)] bg-[var(--kundali-strip)] px-4 py-2.5 lg:border-r lg:border-b-0 lg:px-4 lg:py-8 xl:px-5">
+      <div className="workspace-shell mx-auto grid w-full flex-1 grid-rows-[auto_1fr] lg:grid-cols-[184px_minmax(0,1fr)] lg:grid-rows-1 xl:grid-cols-[208px_minmax(0,1fr)]">
+        <aside className="workspace-rail border-b border-[var(--kundali-border)] px-4 py-2.5 lg:border-r lg:border-b-0 lg:px-4 lg:py-8 xl:px-5">
           <button type="button" aria-expanded={navigationOpen} aria-controls="workspace-navigation"
             onClick={() => setNavigationOpen((open) => !open)}
             className="flex min-h-11 w-full items-center justify-between rounded border border-[var(--kundali-border)] bg-[var(--kundali-cream)] px-3 text-sm font-semibold text-[var(--kundali-navy)] lg:hidden">
@@ -1255,12 +1283,12 @@ export function UserChartWorkspace({
           </div>
         </aside>
 
-        <main ref={workspaceMainRef} id="workspace-main" tabIndex={-1} className="min-w-0 px-4 pt-6 pb-10 sm:px-6 sm:pt-8 xl:px-8">
+        <main ref={workspaceMainRef} id="workspace-main" tabIndex={-1} data-workspace-page={page} className="workspace-main min-w-0 px-4 pt-5 pb-10 sm:px-6 sm:pt-6 xl:px-8">
           {transitPage || inboxPage ? (
             <div className="mx-auto mb-5 max-w-[76rem]">
               <TransitHeading title={pageLabels[page].title}>{pageLabels[page].description}</TransitHeading>
             </div>
-          ) : <div className="mb-5 border-b border-[var(--kundali-border)] pb-4 sm:mb-6">
+          ) : <div className="workspace-heading mb-4 border-b border-[var(--kundali-border)] pb-3 sm:mb-5">
             <h1 className={`text-3xl leading-tight font-normal text-[var(--kundali-navy)] sm:text-[2.65rem] ${locale === "en" ? "font-serif tracking-tight" : "leading-[1.25]"}`}>
               {pageLabels[page].title}
             </h1>
@@ -1318,35 +1346,7 @@ export function UserChartWorkspace({
             </div>
           ) : null}
 
-          {authStatus === "unauthenticated" ? (
-            <div
-              role="status"
-              className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded border border-[var(--kundali-amber-border)] bg-[var(--kundali-amber-bg)] px-4 py-3 text-xs"
-            >
-              <div>
-                <p className="font-semibold text-[var(--kundali-amber)]">
-                  {t.authRequiredBannerTitle}
-                </p>
-                <p className="mt-1 leading-relaxed text-[var(--kundali-ink)]">
-                  {t.authRequiredBannerBody}
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <Link
-                  href={assistantPage || reviewsPage || transitPage || inboxPage ? `/login?redirect=${pathname}` : "/login"}
-                  className="inline-flex min-h-[36px] items-center rounded bg-[var(--kundali-navy)] px-3 py-1.5 text-xs font-semibold text-[var(--kundali-cream)] hover:bg-[var(--kundali-navy-hover)]"
-                >
-                  {t.signInNavButton}
-                </Link>
-                <Link
-                  href="/register"
-                  className="inline-flex min-h-[36px] items-center rounded border border-[var(--kundali-border)] bg-[var(--kundali-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--kundali-navy)] hover:bg-[var(--kundali-cream)]"
-                >
-                  {t.createAccountNavButton}
-                </Link>
-              </div>
-            </div>
-          ) : null}
+          {page !== "chart" && guestNotice}
 
           {authStatus === "unavailable" ? (
             <div
@@ -1629,8 +1629,8 @@ export function UserChartWorkspace({
             </div>
           ) : activeProfile ? (
             <div className="space-y-4">
-              <section aria-label={t.profileLabel} className="space-y-3 rounded border border-[var(--kundali-border)] bg-[var(--kundali-strip)] p-4">
-                <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
+              <section aria-label={t.profileLabel} className="workspace-profile-panel space-y-3 rounded border border-[var(--kundali-border)] p-4">
+                <div className="workspace-profile-options">
                   <div className="min-w-0 flex-1 basis-72">{profileFields}</div>
                   {settingsButton}
                 </div>
@@ -1638,32 +1638,26 @@ export function UserChartWorkspace({
                   {conventions}
                   {chart || moon?.ephemeris_source ? <span className={`rounded border px-2 py-1 text-xs font-semibold ${provenanceClasses}`}>{provenanceLabel}</span> : null}
                 </div>
-              </section>
-              {activeProfile?.is_synthetic_sample ? (
-                <div className="rounded border border-[var(--kundali-emerald-border)] bg-[var(--kundali-emerald-bg)] px-4 py-3 text-xs">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="font-semibold text-[var(--kundali-emerald)]">
-                      {t.sampleBannerTitle}
-                    </p>
+                {activeProfile?.is_synthetic_sample ? (
+                  <div className="workspace-sample-note flex flex-wrap items-start justify-between gap-x-3 rounded border border-[var(--kundali-emerald-border)] px-3 text-xs">
+                    <details className="min-w-0 flex-1">
+                      <summary className="min-h-11 cursor-pointer content-center font-semibold text-[var(--kundali-emerald)]">
+                        {t.sampleBannerTitle}
+                      </summary>
+                      <p className="pb-3 leading-relaxed text-[var(--kundali-ink)]">{t.sampleBannerBody}</p>
+                    </details>
                     {calcState === "awaiting_recompute" ? (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setAppliedSettings(DEFAULT_SETTINGS);
-                          setStagedSettings(DEFAULT_SETTINGS);
-                          setShowDashaNotice(false);
-                        }}
-                        className="rounded border border-[var(--kundali-emerald)] bg-[var(--kundali-surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--kundali-emerald)]"
-                      >
+                      <button type="button" onClick={() => {
+                        setAppliedSettings(DEFAULT_SETTINGS);
+                        setStagedSettings(DEFAULT_SETTINGS);
+                        setShowDashaNotice(false);
+                      }} className="my-1 min-h-11 rounded border border-[var(--kundali-emerald-border)] bg-[var(--kundali-surface)] px-2.5 text-xs font-semibold text-[var(--kundali-emerald)]">
                         {t.restoreSampleButton}
                       </button>
                     ) : null}
                   </div>
-                  <p className="mt-1 leading-relaxed text-[var(--kundali-ink)]">
-                    {t.sampleBannerBody}
-                  </p>
-                </div>
-              ) : null}
+                ) : null}
+              </section>
 
               {chartProfile ? (
                 <div className="flex min-h-16 flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded border border-[var(--kundali-border)] bg-[var(--kundali-surface)] px-4 py-3 text-sm">
@@ -1744,17 +1738,18 @@ export function UserChartWorkspace({
               {unknownTimeMode ? (
                 <MoonWindowPanel result={moon} labels={t.moonWindow} locale={locale} />
               ) : (
-              <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(275px,.85fr)_minmax(0,1.5fr)]">
+              <div className="workspace-chart-stack">
                 <section
                   aria-label={t.chartSectionTitle}
-                  className="rounded border border-[var(--kundali-border)] bg-[var(--kundali-surface)] p-3 sm:p-4"
+                  data-heritage-surface="dark"
+                  className="workspace-chart"
                 >
-                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--kundali-border-subtle)] pb-2.5">
+                  <div className="workspace-chart-heading">
                     <h2 className="text-sm font-semibold text-[var(--kundali-navy)]">
                       {t.chartSectionTitle}
                     </h2>
                     <div
-                      className="kundali-segments inline-flex max-w-full rounded border border-[var(--kundali-border)] text-[11px]"
+                      className="workspace-chart-format kundali-segments inline-flex max-w-full"
                       role="group"
                       aria-label={t.chartSectionTitle}
                     >
@@ -1776,78 +1771,52 @@ export function UserChartWorkspace({
                     </div>
                   </div>
 
-                  <div className="flex justify-center" aria-busy={isCalculating}>
-                    {isCalculating ? <KundaliChartPlaceholder chartStyle={chartStyle} loading /> : (
-                      <KundaliSvgChart
-                        chart={chart}
-                        chartStyle={chartStyle}
-                        locale={locale}
-                        unknownTimeMode={unknownTimeMode}
-                        unavailableReason={calcState === "awaiting_recompute" ? t.awaitingRecomputeBody : null}
-                        highlightedFactId={highlightedFactId}
-                        onSelectFact={setHighlightedFactId}
-                        labels={{
-                          chartTitle: t.chartSectionTitle,
-                          northLabel: t.northLabel,
-                          southLabel: t.southLabel,
-                          unknownTimeNoticeTitle: t.unknownTimeBannerTitle,
-                          unknownTimeNoticeBody: t.unknownTimeBannerBody,
-                          unavailableTitle: t.chartEmpty,
-                          houseWord: t.houseWord,
-                          lagnaShort: t.lagnaShort,
-                        }}
-                      />
-                    )}
-                  </div>
-
-                  {selectedFact ? (
-                    <div className="mt-3 flex items-center justify-between gap-2 rounded border border-[var(--kundali-emerald-border)] bg-[var(--kundali-emerald-bg)] px-3 py-2 text-xs">
-                      <div className="min-w-0">
-                        <span className="font-semibold text-[var(--kundali-emerald)]">
-                          {t.selectedFactLabel}:{" "}
-                        </span>
-                        <span className="font-mono text-[11px]">{selectedFact.id}</span>{" "}
-                        <span>
-                          {selectedFact.type === "lagna"
-                            ? `${t.lagnaName} — ${
-                                locale === "ne"
-                                  ? ZODIAC_SIGNS[selectedFact.sign_index]?.ne
-                                  : selectedFact.sign
-                              } ${formatDegreeInSign(selectedFact.degree)}`
-                            : `${
-                                locale === "ne"
-                                  ? (PLANET_LABELS[selectedFact.planet]?.ne ??
-                                    selectedFact.planet)
-                                  : selectedFact.planet
-                              } — ${
-                                locale === "ne"
-                                  ? ZODIAC_SIGNS[selectedFact.sign_index]?.ne
-                                  : selectedFact.sign
-                              } ${formatDegreeInSign(selectedFact.degree)} (${t.houseWord} ${
-                                selectedFact.house
-                              }, ${
-                                locale === "ne"
-                                  ? (NAKSHATRA_NE[selectedFact.nakshatra] ??
-                                    selectedFact.nakshatra)
-                                  : selectedFact.nakshatra
-                              } ${selectedFact.pada})`}
-                        </span>
+                  <div className="workspace-instrument-grid">
+                    <div className="workspace-instrument-column">
+                      <div className="workspace-instrument-field" aria-busy={isCalculating}>
+                        {isCalculating ? <KundaliChartPlaceholder chartStyle={chartStyle} loading /> : (
+                          <KundaliSvgChart
+                            chart={chart}
+                            chartStyle={chartStyle}
+                            locale={locale}
+                            unknownTimeMode={unknownTimeMode}
+                            unavailableReason={calcState === "awaiting_recompute" ? t.awaitingRecomputeBody : null}
+                            highlightedFactId={highlightedFactId}
+                            onSelectFact={setHighlightedFactId}
+                            labels={{
+                              chartTitle: t.chartSectionTitle,
+                              northLabel: t.northLabel,
+                              southLabel: t.southLabel,
+                              unknownTimeNoticeTitle: t.unknownTimeBannerTitle,
+                              unknownTimeNoticeBody: t.unknownTimeBannerBody,
+                              unavailableTitle: t.chartEmpty,
+                              houseWord: t.houseWord,
+                              lagnaShort: t.lagnaShort,
+                            }}
+                          />
+                        )}
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => setHighlightedFactId(null)}
-                        className="shrink-0 rounded border border-[var(--kundali-emerald-border)] bg-[var(--kundali-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--kundali-emerald)]"
-                      >
-                        {t.clearSelection}
-                      </button>
+
+                      {placements.length > 0 && (
+                        <div className="workspace-graha-selector" role="group" aria-label={t.tableSectionTitle}>
+                          {placements.map((placement) => (
+                            <button key={placement.id} type="button" aria-pressed={highlightedFactId === placement.id}
+                              onClick={() => setHighlightedFactId(placement.id)}>
+                              {locale === "ne" ? PLANET_LABELS[placement.planet]?.ne ?? placement.planet : placement.planet}
+                            </button>
+                          ))}
+                        </div>
+                      )}
                     </div>
-                  ) : null}
+                    <WorkspacePlacement fact={selectedFact} locale={locale} labels={t} provenance={provenanceLabel}
+                      onClear={() => setHighlightedFactId(null)} />
+                  </div>
                 </section>
 
                 <section
                   aria-label={t.tableSectionTitle}
                   aria-busy={isCalculating}
-                  className="min-w-0 rounded border border-[var(--kundali-border)] bg-[var(--kundali-surface)] p-4"
+                  className="workspace-placements-table min-w-0 rounded border border-[var(--kundali-border)] bg-[var(--kundali-surface)] p-4"
                 >
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--kundali-border-subtle)] pb-2.5">
                     <h2 className="text-sm font-semibold text-[var(--kundali-navy)]">
@@ -1944,10 +1913,11 @@ export function UserChartWorkspace({
               </div>
             </section>
           )}
+          {page === "chart" && guestNotice && <div className="workspace-guest-access">{guestNotice}</div>}
         </main>
       </div>
       {/* Unobstructed Persistent Honest-Framing Footer */}
-      <footer className="mt-auto border-t border-[var(--kundali-border)] bg-[var(--kundali-strip)] px-4 py-3 text-xs text-[var(--kundali-muted)] sm:px-6">
+      <footer className="workspace-footer mt-auto border-t border-[var(--kundali-border)] px-4 py-3 text-xs text-[var(--kundali-muted)] sm:px-6">
         <div className="mx-auto flex max-w-[1440px] flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
           <p className="leading-relaxed">{t.disclaimer}</p>
           <p className="shrink-0 font-semibold text-[var(--kundali-navy)]">{t.tagline}</p>

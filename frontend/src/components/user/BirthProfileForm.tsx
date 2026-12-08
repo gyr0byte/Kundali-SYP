@@ -215,7 +215,7 @@ export function BirthProfileForm({
         </div>
       ) : null}
 
-      <form onSubmit={handleSubmit} className="mt-4 space-y-4 text-xs" noValidate>
+      <form onSubmit={handleSubmit} className="workspace-profile-form mt-4 space-y-4 text-xs" noValidate>
         {displayedErrors.length > 0 ? (
           <div
             id="bp-errors"
@@ -350,6 +350,18 @@ export function BirthProfileForm({
           </div>
 
           <div className="space-y-2 sm:col-span-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <button type="button" aria-expanded={manual} aria-controls="bp-location-details"
+                onClick={() => { clearSelection(); setManual(!manual); resetIssue(); }}
+                className="rounded border border-[var(--kundali-border)] px-3 py-2 font-semibold text-[var(--kundali-navy)] hover:bg-[var(--kundali-strip)]">
+                {manual ? labels.formLocation.search : labels.formLocation.manual}
+              </button>
+              {!manual && (
+                <a href="https://www.geonames.org/" className="text-[var(--kundali-muted)] underline">
+                  {labels.formLocation.attribution}
+                </a>
+              )}
+            </div>
             {manual ? (
               <div>
                 <label htmlFor="bp-place" className="block font-semibold text-[var(--kundali-ink)]">
@@ -376,18 +388,6 @@ export function BirthProfileForm({
                 {labels.formLocation.details} <span className="font-mono">{latitude}, {longitude} · {timezone}</span>
               </p>
             )}
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <button type="button" aria-expanded={manual} aria-controls="bp-location-details"
-                onClick={() => { clearSelection(); setManual(!manual); resetIssue(); }}
-                className="rounded border border-[var(--kundali-border)] px-3 py-2 font-semibold text-[var(--kundali-navy)] hover:bg-[var(--kundali-strip)]">
-                {manual ? labels.formLocation.search : labels.formLocation.manual}
-              </button>
-              {!manual && (
-                <a href="https://www.geonames.org/" className="text-[var(--kundali-muted)] underline">
-                  {labels.formLocation.attribution}
-                </a>
-              )}
-            </div>
           </div>
 
           <div

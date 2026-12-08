@@ -45,13 +45,19 @@ function PositionTable({ data, t, locale }: { data: TransitPositions; t: Transit
 
 function IngressTable({ data, locale, t }: { data: Ingresses; locale: Locale; t: TransitMessages }) {
   const events = [...data.events].sort((a, b) => Date.parse(a.at_utc) - Date.parse(b.at_utc));
+  const start = Date.parse(data.start_utc);
+  const duration = Date.parse(data.end_utc_exclusive) - start;
   return <div className={css.results}>
     <p className={css.note}>{t.window} <TransitTime at={data.start_utc} locale={locale} /> – <TransitTime at={data.end_utc_exclusive} locale={locale} /> ({t.exclusive})</p>
     <Conventions value={data.settings} locale={locale} engine={data.engine_version} t={t} />
     {Object.entries(data.ephemeris_sources).length > 0 && <p className={css.note}>
       {Object.entries(data.ephemeris_sources).map(([body, source]) => `${bodyLabel(body as TransitBody, locale)} · ${t.sources[source]}`).join(" / ")}
     </p>}
-    {events.length === 0 ? <p role="status" className={css.note}>{t.noIngresses}</p> :
+    {events.length === 0 ? <p role="status" className={css.note}>{t.noIngresses}</p> : <>
+      <div className="workspace-ingress-track" aria-hidden="true">
+        {events.map(event => <i key={event.event_id}
+          style={{ insetInlineStart: (Date.parse(event.at_utc) - start) / duration * 100 + "%" }} />)}
+      </div>
       <table className={css.table}><caption className="sr-only">{t.upcoming}</caption>
         <thead><tr><th scope="col">{t.eventTime}</th><th scope="col">{t.body}</th><th scope="col">{t.from} / {t.to}</th><th scope="col">{t.motion}</th></tr></thead>
         <tbody>{events.map(event => <tr key={event.event_id}>
@@ -59,7 +65,8 @@ function IngressTable({ data, locale, t }: { data: Ingresses; locale: Locale; t:
           <td>{signLabel(event.from_sign_index, locale)} → {signLabel(event.to_sign_index, locale)}</td>
           <td><span className={`${css.pill} ${css[event.direction] ?? ""}`}>{t.motions[event.direction]}</span></td>
         </tr>)}</tbody>
-      </table>}
+      </table>
+    </>}
   </div>;
 }
 

@@ -10,7 +10,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SRC_ROOT = path.resolve(__dirname, "../..");
 
 const NEXT_LINK_STUB_URL = pathToFileURL(path.join(SRC_ROOT, "__virtual_next_link_stub__.mjs")).href;
-const NEXT_NAVIGATION_STUB_URL = "data:text/javascript,export const usePathname = () => '/user'; export const useRouter = () => ({ push() {} });";
+const NEXT_IMAGE_STUB_URL = pathToFileURL(path.join(SRC_ROOT, "__virtual_next_image_stub__.mjs")).href;
+const NEXT_NAVIGATION_STUB_URL = "data:text/javascript,const query = new URLSearchParams(); export const usePathname = () => '/user'; export const useRouter = () => ({ push() {} }); export const useSearchParams = () => query;";
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
@@ -25,6 +26,9 @@ registerHooks({
         url: NEXT_LINK_STUB_URL,
         shortCircuit: true,
       };
+    }
+    if (specifier === "next/image") {
+      return { url: NEXT_IMAGE_STUB_URL, shortCircuit: true };
     }
     if (specifier === "next/navigation") {
       return { url: NEXT_NAVIGATION_STUB_URL, shortCircuit: true };
@@ -57,12 +61,19 @@ registerHooks({
     return nextResolve(specifier, context);
   },
   load(url, context, nextLoad) {
+    if (url === NEXT_IMAGE_STUB_URL) {
+      return {
+        format: "module",
+        shortCircuit: true,
+        source: "import React from 'react'; export default function Image({ unoptimized, ...props }) { return React.createElement('img', props); }",
+      };
+    }
     if (url === NEXT_LINK_STUB_URL) {
       return {
         format: "module",
         shortCircuit: true,
         source:
-          "import React from 'react'; export default function Link({href, children, ...rest}){ return React.createElement('a', {href: typeof href === 'string' ? href : String(href), ...rest}, children); }",
+          "import React from 'react'; export default function Link({href, children, prefetch, ...rest}){ return React.createElement('a', {href: typeof href === 'string' ? href : String(href), ...rest}, children); }",
       };
     }
     if (url.startsWith("file:") && url.endsWith(".json")) {

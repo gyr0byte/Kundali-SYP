@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { test } from "node:test";
 import { chromium } from "playwright";
 
-const origin = "http://127.0.0.1:3103";
+const origin = process.env.KUNDALI_DASHA_ORIGIN ?? "http://127.0.0.1:3103";
 const user = { id: "dasha-browser", email: "dasha-browser@example.com", role: "user", language: "en",
   is_active: true, created_at: "2026-01-01T00:00:00Z" };
 const profile = { id: "2e9269c9-cba8-43eb-9cb7-4ec55964c081", owner_id: user.id,
@@ -123,12 +123,23 @@ for (const [locale, language, width, height] of [["en", "EN", 1440, 900], ["ne",
       assert.equal(await subperiod.evaluate(element => element.parentElement.open), true);
       assert.match(await panel.textContent(), /13:01:09\.012345 UTC/);
       const strip = panel.getByRole("group", { name: labels.dasha.timeline });
+      const bands = await strip.getByRole("button").evaluateAll(buttons => buttons.map(button => ({
+        start: parseFloat(button.style.getPropertyValue("--period-start")),
+        width: parseFloat(button.style.getPropertyValue("--period-width")),
+      })));
+      assert.equal(bands[0].start, 0);
+      assert.ok(Math.abs(bands.at(-1).start + bands.at(-1).width - 100) < .01);
       await strip.getByRole("button").last().click();
       assert.equal(await strip.getByRole("button").last().getAttribute("aria-pressed"), "true");
+      const picker = panel.getByLabel(labels.dasha.selectPeriod);
+      const firstPeriod = await picker.locator("option").first().getAttribute("value");
+      await picker.selectOption(firstPeriod);
+      assert.equal(await strip.getByRole("button").first().getAttribute("aria-pressed"), "true");
       await strip.getByRole("button").first().click();
       await panel.locator("summary").first().click();
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
       if (process.env.KUNDALI_DASHA_SCREENSHOTS) {
+        await page.screenshot({ path: resolve(process.env.KUNDALI_DASHA_SCREENSHOTS, `approximate-${locale}.png`), fullPage: true });
         await panel.screenshot({ path: resolve(process.env.KUNDALI_DASHA_SCREENSHOTS, `dasha-${locale}.png`) });
       }
 

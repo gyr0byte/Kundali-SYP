@@ -22,7 +22,7 @@ import type { ReviewCommonMessages } from "../reviews/ReviewEvidenceView";
 export type UserReviewMessages = typeof en.userReviews;
 
 const LIMIT = 20;
-const sheet = "min-w-0 rounded border border-[var(--kundali-border)] bg-white";
+const sheet = "workspace-review-sheet min-w-0 rounded border border-[var(--kundali-border)] bg-[var(--kundali-surface)]";
 const btn = "inline-flex min-h-11 items-center justify-center rounded border border-[var(--kundali-border)] bg-white px-3 py-2 text-sm font-semibold text-[var(--kundali-navy)] hover:bg-[var(--kundali-strip)] disabled:opacity-60";
 const dangerBtn = "inline-flex min-h-11 items-center justify-center rounded border border-[var(--kundali-crimson-border)] bg-[var(--kundali-crimson-bg)] px-3 py-2 text-sm font-semibold text-[var(--kundali-crimson)] hover:opacity-90 disabled:opacity-60";
 const confirmDangerBtn = "inline-flex min-h-11 items-center justify-center rounded bg-[var(--kundali-crimson)] px-4 py-2 text-sm font-semibold text-white hover:opacity-95 disabled:opacity-60";
@@ -305,7 +305,7 @@ export function UserReviewsPanel({
                       common.scopes[row.evidence_scope],
                       common.submissionReasons[row.submission_reason],
                       <div key="status" className="space-y-1">
-                        <span className="inline-flex rounded border border-[var(--kundali-border)] bg-[var(--kundali-strip)] px-2 py-0.5 text-xs font-semibold">
+                        <span className="workspace-review-state" data-state={row.status}>
                           {common.statuses[row.status]}
                         </span>
                         {row.evidence_purged_at ? (

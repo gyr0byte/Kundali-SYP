@@ -223,12 +223,12 @@ export function TransitInbox({ config, locale, t }: CommonProps) {
       <RequestFeedback state={mutation.state} t={t} blocked={mutation.blocked} />
       {notice && <p role="status" className={css.note}>{t.readChanged}</p>}
       {data?.items.length === 0 && <p role="status" className={css.note}>{t.noNotifications}</p>}
-      <ol className={css.list}>
+      <ol className={`${css.list} workspace-inbox-list`}>
         {data && [...data.items].sort((a, b) => Date.parse(b.event.at_utc) - Date.parse(a.event.at_utc)).map(row => {
           const event = row.event;
           const personal = row.lagna_house !== null || row.moon_house !== null;
           const read = row.read_at !== null;
-          return <li key={row.id} className={css.row}>
+          return <li key={row.id} className={css.row} data-unread={!read}>
             <div>
               <div className={css.rowTitle}><strong>{bodyLabel(event.body, locale)} · {t.events[event.event_type]}</strong>
                 <span className={`${css.pill} ${read ? "" : css.established}`}>{read ? t.read : t.unread}</span>

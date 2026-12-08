@@ -174,7 +174,7 @@ test("bilingual transit results, time input, limits and Retry-After", { timeout:
   await page.goto(`${origin}/user/transits`, { waitUntil: "domcontentloaded", timeout: 60_000 });
   const table = page.getByRole("table", { name: en.positions });
   await table.waitFor();
-  assert.equal(await table.locator("thead").evaluate(node => getComputedStyle(node).backgroundColor), "rgb(239, 236, 227)");
+  assert.equal(await table.locator("thead").evaluate(node => getComputedStyle(node).backgroundColor), "rgb(240, 228, 210)");
   assert.equal(await table.locator("tbody tr").count(), 9);
   assert.ok(await page.locator("main time[datetime]").count());
   const date = page.getByLabel(en.evaluation);

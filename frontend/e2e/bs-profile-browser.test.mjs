@@ -114,6 +114,7 @@ for (const [locale, language, width] of [["en", "EN", 1440], ["ne", "नेप�
       await choosePlace();
       await place.fill("no matching place");
       await page.getByText(labels.formLocation.details, {exact: false}).waitFor({state: "hidden"});
+      await page.getByText(labels.formLocation.empty, {exact: true}).waitFor();
       await page.getByRole("button", {name: labels.formLocation.manual}).click();
       await page.locator("#bp-tz").waitFor();
       assert.equal(await page.locator("#bp-lat").inputValue(), "");

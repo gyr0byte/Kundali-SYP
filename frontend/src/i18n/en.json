@@ -136,6 +136,7 @@
     "accountMenu": "Account",
     "plannedHeading": "Planned features",
     "dasha": {
+      "selectPeriod": "Select Mahadasha",
       "title": "Vimshottari Dasha",
       "calculate": "Calculate a saved birth chart to open its Dasha timeline.",
       "recalculate": "Recalculate the chart to use the updated Dasha year length.",
@@ -284,6 +285,9 @@
     "lagnaName": "Lagna (Ascendant)",
     "padaWord": "Pada",
     "tableEmptyNotice": "Placements will appear after calculation.",
+    "placementPrompt": "Select a graha or chart cell to inspect its calculated placement.",
+    "placementArtwork": "Artist’s impression",
+    "placementLongitude": "Sidereal longitude",
     "selectedFactLabel": "Selected Fact",
     "clearSelection": "Clear",
     "tabChat": "Grounded Chat",
