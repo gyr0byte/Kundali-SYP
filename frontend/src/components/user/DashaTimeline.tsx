@@ -92,14 +92,16 @@ function PeriodBand({ items, activeId, selectedId, at, label, locale, onSelect }
       const style = { "--period-start": left + "%", "--period-width": width + "%" } as CSSProperties;
       const body = PLANET_LABELS[period.lord];
       const name = body?.[locale] ?? period.lord;
+      const glyph = (locale === "ne" ? body?.glyphNe : body?.glyphEn) ?? name;
+      const accessibleName = glyph === name ? name : `${glyph} · ${name}`;
       const active = period.period_id === activeId;
       if (!onSelect) {
         return <span key={period.period_id} className="workspace-period-segment" style={style} data-active={active} />;
       }
       return <button key={period.period_id} className="workspace-period-segment" type="button" style={style}
-        aria-pressed={period.period_id === selectedId} aria-label={`${name} · ${period.start_utc} → ${period.end_utc_exclusive}`}
+        aria-pressed={period.period_id === selectedId} aria-label={`${accessibleName} · ${period.start_utc} → ${period.end_utc_exclusive}`}
         title={name} data-active={active} onClick={() => onSelect(period.period_id)}>
-        <span aria-hidden="true">{locale === "ne" ? body?.glyphNe : body?.glyphEn}</span>
+        <span aria-hidden="true">{glyph}</span>
       </button>;
     })}
     {mark >= 0 && mark < 100 && <i className="workspace-period-marker" style={{ left: mark + "%" }} aria-hidden="true" />}

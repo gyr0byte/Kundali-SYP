@@ -191,14 +191,14 @@ export function LoginForm({
               id="login-email"
               name="email"
               type="email"
-              autoComplete="email"
+              autoComplete="username"
               required
               disabled={isFormBusy}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder={t.loginEmailPlaceholder}
               aria-invalid={validationFieldError === "emailInvalid" ? "true" : undefined}
-              aria-describedby={displayedErrors.length > 0 ? "login-form-error" : undefined}
+              aria-describedby={validationFieldError === "emailInvalid" ? "login-form-error" : undefined}
               className="kundali-field mt-1.5 min-h-[44px] w-full rounded border bg-[var(--kundali-surface)] px-3 py-2 text-sm text-[var(--kundali-ink)] disabled:cursor-not-allowed disabled:bg-[var(--kundali-strip)]"
             />
           </div>
@@ -221,7 +221,7 @@ export function LoginForm({
               onChange={(e) => setPassword(e.target.value)}
               placeholder={t.loginPasswordPlaceholder}
               aria-invalid={validationFieldError === "passwordRequired" ? "true" : undefined}
-              aria-describedby={displayedErrors.length > 0 ? "login-form-error" : undefined}
+              aria-describedby={validationFieldError === "passwordRequired" ? "login-form-error" : undefined}
               className="kundali-field mt-1.5 min-h-[44px] w-full rounded border bg-[var(--kundali-surface)] px-3 py-2 text-sm text-[var(--kundali-ink)] disabled:cursor-not-allowed disabled:bg-[var(--kundali-strip)]"
             />
           </div>

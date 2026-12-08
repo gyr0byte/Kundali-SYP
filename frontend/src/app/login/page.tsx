@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import "../account.css";
 import { LoginRouteView } from "@/components/auth/AuthRouteBridges";
 import { LoginForm } from "@/components/auth/LoginForm";
 import enMessages from "@/i18n/en.json";

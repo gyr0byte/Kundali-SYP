@@ -24,15 +24,15 @@ export async function mockAcceptanceSignIn(context, account) {
 
 export async function signInWithAcceptanceFixture(page, origin, destination, account, fromLanding = false) {
   if (fromLanding) {
-    await page.goto(`${origin}/`, { waitUntil: "domcontentloaded" });
+    await page.goto(`${origin}/`, { waitUntil: "commit" });
     await page.getByRole("link", { name: "Sign in", exact: true }).click();
   } else {
-    await page.goto(`${origin}/login?redirect=${encodeURIComponent(destination)}`, { waitUntil: "domcontentloaded" });
+    await page.goto(`${origin}/login?redirect=${encodeURIComponent(destination)}`, { waitUntil: "commit" });
   }
   await page.locator("#login-email").fill(account.email);
   await page.locator("#login-password").fill(password);
   await page.locator('form button[type="submit"]').click();
-  await page.waitForURL(`${origin}${destination}`);
+  await page.waitForURL(`${origin}${destination}`, { waitUntil: "commit" });
 }
 
 export function acceptanceDasha(snapshot, chart, asOf) {

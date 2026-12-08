@@ -10,8 +10,9 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const FRONTEND_DIR = path.resolve(__dirname, "..");
 const TEST_PORT = 3101;
 const workspaceOnly = process.argv.includes("--workspace-only");
-const workspaceOrigin = workspaceOnly ? process.env.KUNDALI_CHART_ORIGIN : undefined;
-const TEST_ORIGIN = workspaceOrigin ?? `http://127.0.0.1:${TEST_PORT}`;
+const configuredOrigin = workspaceOnly ? process.env.KUNDALI_CHART_ORIGIN : process.env.KUNDALI_AUTH_TEST_ORIGIN;
+const TEST_ORIGIN = configuredOrigin ?? `http://127.0.0.1:${TEST_PORT}`;
+const ignoreHTTPSErrors = /^https:\/\/127\.0\.0\.1:\d+$/.test(TEST_ORIGIN);
 
 const MOCK_USER = {
   id: "u-browser-1",
@@ -43,7 +44,7 @@ async function waitForServerReady(baseUrl, timeoutMs = 45_000) {
     }
     await new Promise((r) => setTimeout(r, 300));
   }
-  throw new Error(`Timed out waiting for Next.js dev server at ${baseUrl}`);
+  throw new Error(`Timed out waiting for Next.js at ${baseUrl}`);
 }
 
 async function assertResponsiveNoOverflow(page, routeLabel, viewports) {
@@ -120,7 +121,7 @@ async function assertResponsiveNoOverflow(page, routeLabel, viewports) {
 }
 
 async function verifyChartWorkspace(browser) {
-  const browserContext = await browser.newContext({ reducedMotion: "reduce" });
+  const browserContext = await browser.newContext({ reducedMotion: "reduce", ignoreHTTPSErrors });
   const page = await browserContext.newPage();
   page.setDefaultTimeout(10_000);
   const errors = [];
@@ -501,7 +502,7 @@ async function runTests() {
   let browser = null;
 
   try {
-    if (!workspaceOrigin) {
+    if (!configuredOrigin) {
       const nextBin = path.join(FRONTEND_DIR, "node_modules/next/dist/bin/next");
       serverProc = spawn(process.execPath, [nextBin, "dev", "-H", "127.0.0.1", "-p", String(TEST_PORT)], {
         cwd: FRONTEND_DIR,
@@ -531,7 +532,7 @@ async function runTests() {
     // 1. Clean unauthenticated BFF boot across /login, /register, /user
     // ------------------------------------------------------------------
     {
-      const context = await browser.newContext();
+      const context = await browser.newContext({ ignoreHTTPSErrors });
       const page = await context.newPage();
       const consoleErrors = [];
       const pageErrors = [];
@@ -572,7 +573,7 @@ async function runTests() {
       });
       assert.equal(loginMeta.emailLabel, "Email address");
       assert.equal(loginMeta.emailType, "email");
-      assert.equal(loginMeta.emailAutocomplete, "email");
+      assert.equal(loginMeta.emailAutocomplete, "username");
       assert.equal(loginMeta.passLabel, "Password");
       assert.equal(loginMeta.passType, "password");
       assert.equal(loginMeta.passAutocomplete, "current-password");
@@ -696,7 +697,7 @@ async function runTests() {
       let loginPostCount = 0;
       let delayedLoginResolver = null;
 
-      const context = await browser.newContext();
+      const context = await browser.newContext({ ignoreHTTPSErrors });
       await context.route("**/api/auth/**", async (route) => {
         const url = new URL(route.request().url());
         if (url.pathname === "/api/auth/refresh") {
@@ -950,7 +951,7 @@ async function runTests() {
       let autoAuthCallsAfterRegister = 0;
       let registerMode = "duplicate";
 
-      const context = await browser.newContext();
+      const context = await browser.newContext({ ignoreHTTPSErrors });
       await context.route("**/api/auth/**", async (route) => {
         const url = new URL(route.request().url());
         if (url.pathname === "/api/auth/refresh") {

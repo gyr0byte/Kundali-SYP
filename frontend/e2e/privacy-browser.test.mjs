@@ -1,12 +1,20 @@
 import assert from "node:assert/strict";
 import { mkdir, readFile } from "node:fs/promises";
 import { createServer } from "node:http";
+import { createServer as createSecureServer } from "node:https";
+import { createRequire } from "node:module";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { chromium } from "playwright";
 
 const origin = process.env.KUNDALI_PRIVACY_TEST_ORIGIN ?? "http://127.0.0.1:3167";
 const mockPort = 8997;
+const tlsCert = process.env.KUNDALI_PRIVACY_TEST_TLS_CERT;
+const tlsKey = process.env.KUNDALI_PRIVACY_TEST_TLS_KEY;
+assert.equal(Boolean(tlsCert), Boolean(tlsKey), "Provide both loopback fixture TLS paths");
+const secureFixture = Boolean(tlsCert);
+const mockOrigin = `${secureFixture ? "https" : "http"}://127.0.0.1:${mockPort}`;
+const axePath = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
 const screenshots = process.env.KUNDALI_PRIVACY_SCREENSHOTS;
 const exportText = '{\n  "schema_version": 1, "account": {"email":"fixture@example.test"}, "birth_profiles": []\n}\n';
 const password = "synthetic-password";
@@ -30,7 +38,7 @@ function session(role) {
 
 before(async () => {
   if (screenshots) await mkdir(screenshots, { recursive: true });
-  backend = createServer(async (request, response) => {
+  const respond = async (request, response) => {
     response.setHeader("Access-Control-Allow-Origin", origin);
     response.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type");
     response.setHeader("Access-Control-Allow-Methods", "GET, DELETE, OPTIONS");
@@ -72,7 +80,10 @@ before(async () => {
     }
     if (!request.headers.authorization) return json(401, {});
     return json(200, { items: [], total: 0, limit: 20, offset: 0 });
-  });
+  };
+  backend = secureFixture
+    ? createSecureServer({ cert: await readFile(tlsCert), key: await readFile(tlsKey) }, respond)
+    : createServer(respond);
   await new Promise((resolve, reject) => backend.listen(mockPort, "127.0.0.1", resolve).once("error", reject));
   browser = await chromium.launch({ args: ["--disable-breakpad", "--disable-crash-reporter"] });
 });
@@ -88,7 +99,12 @@ async function withPage(fn, options = {}) {
   mode = {};
   deleted = false;
   deletionGate = null;
-  const context = await browser.newContext({ viewport: { width: 1440, height: 950 }, reducedMotion: "reduce", timezoneId: "Asia/Kathmandu" });
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 950 },
+    reducedMotion: "reduce",
+    timezoneId: "Asia/Kathmandu",
+    ignoreHTTPSErrors: secureFixture,
+  });
   const role = options.role ?? "user";
   const roleSession = session(role);
   const errors = [];
@@ -96,10 +112,16 @@ async function withPage(fn, options = {}) {
   let refreshCount = 0;
   try {
     if (options.noLocks) await context.addInitScript(() => Object.defineProperty(navigator, "locks", { value: undefined }));
-    if (!options.signedOut) await context.addCookies([{ name: "kundali_refresh_token", value: "disposable-fixture", domain: "127.0.0.1", path: "/api/auth", httpOnly: true, sameSite: "Lax" }]);
+    if (!options.signedOut) await context.addCookies([{ name: "kundali_refresh_token", value: "disposable-fixture", domain: "127.0.0.1", path: "/api/auth", httpOnly: true, secure: origin.startsWith("https:"), sameSite: "Lax" }]);
     await context.route(/^https?:/, route => {
       const url = new URL(route.request().url());
-      return [origin, `http://127.0.0.1:${mockPort}`].includes(url.origin) ? route.continue() : route.abort("blockedbyclient");
+      return [origin, mockOrigin].includes(url.origin) ? route.continue() : route.abort("blockedbyclient");
+    });
+    await context.route("**/api/v1/me/export", async route => {
+      const url = new URL(route.request().url());
+      if (url.origin === mockOrigin) return route.continue();
+      const response = await route.fetch({ url: `${mockOrigin}${url.pathname}${url.search}`, maxRedirects: 0 });
+      return route.fulfill({ response });
     });
     await context.route("**/api/auth/refresh", async route => {
       refreshCount += 1;
@@ -295,7 +317,9 @@ test("bilingual privacy sections and dialog fit all required widths with reduced
   await withPage(async page => {
     await privacy(page);
     await exportButton(page).waitFor();
-    for (const [width, height] of [[1440, 950], [768, 950], [375, 812], [320, 720]]) {
+    await page.addScriptTag({ path: axePath });
+    const scan = () => page.evaluate(async () => (await window.axe.run({ runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] })).violations.map(({ id, nodes }) => ({ id, nodes: nodes.map(({ target }) => target) })));
+    for (const [width, height] of [[1440, 950], [1280, 900], [820, 950], [768, 950], [390, 812], [320, 720]]) {
       await page.setViewportSize({ width, height });
       for (const lang of ["en", "ne"]) {
         const nepali = lang === "ne";
@@ -303,16 +327,18 @@ test("bilingual privacy sections and dialog fit all required widths with reduced
         assert.equal(await page.locator("html").getAttribute("lang"), lang);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && matchMedia("(prefers-reduced-motion: reduce)").matches), true);
         assert.equal(await page.locator("main section h2").count(), 5);
+        if (width === 320) assert.deepEqual(await scan(), []);
         const screenshotStyle = "nextjs-portal { display: none !important; }";
         if (screenshots) await page.screenshot({ path: join(screenshots, `privacy-${lang}-${width}.png`), fullPage: true, style: screenshotStyle });
         await page.getByRole("button", { name: nepali ? "खाता मेटाउनुहोस्…" : "Delete account…", exact: true }).click();
         const modal = page.getByRole("dialog");
         await modal.waitFor();
+        if (width === 320) assert.deepEqual(await scan(), []);
         assert.equal(await modal.evaluate(element => {
           const bounds = element.getBoundingClientRect();
           return bounds.left >= 0 && bounds.right <= innerWidth && bounds.top >= 0 && bounds.bottom <= innerHeight && element.scrollWidth <= element.clientWidth;
         }), true);
-        if (screenshots && (width === 1440 || width === 320)) await page.screenshot({ path: join(screenshots, `delete-dialog-${lang}-${width}.png`), style: screenshotStyle });
+        if (screenshots && (width === 1440 || width === 390 || width === 320)) await page.screenshot({ path: join(screenshots, `delete-dialog-${lang}-${width}.png`), style: screenshotStyle });
         await page.keyboard.press("Escape");
         await modal.waitFor({ state: "hidden" });
       }
@@ -325,5 +351,6 @@ test("bilingual privacy sections and dialog fit all required widths with reduced
     await page.getByRole("heading", { name: "तपाईंको खाता मेटियो" }).waitFor();
     await page.locator("html[lang=ne]").waitFor();
     assert.equal(await page.locator("html").getAttribute("lang"), "ne");
+    if (screenshots) await page.screenshot({ path: join(screenshots, "account-deleted-ne-320.png") });
   });
 });

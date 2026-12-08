@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import "../account.css";
 import { cookies } from "next/headers";
 import { AccountDeletionReceipt } from "@/components/auth/AccountDeletionReceipt";
 import { ERASURE_RECEIPT_COOKIE } from "@/lib/auth/bff";

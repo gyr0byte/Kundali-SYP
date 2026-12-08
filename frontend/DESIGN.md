@@ -67,13 +67,19 @@ Default to chart first, with profile, time certainty, conventions and ephemeris 
 
 Preserve encrypted birth profiles, explicit location and IANA time zone, AD/BS source calendar separate from the display calendar, and the exact, approximate and unknown calculation modes. Avoid silent Kathmandu prefill. Preserve staged settings, Whole Sign as the fixed convention, and the scope of Dasha year-length changes. Distinguish Swiss Ephemeris, Moshier, mixed and unknown provenance. Only expose derived facts for allowable interpretation. Keep exact source excerpts, fact IDs, chunk IDs and confidence states intact. Keep the synthetic North London fixture isolated. Show unsupported, uncertain and pending conditions with their existing contracts.
 
-### Practitioner, administration and privacy
+### Practitioner and administration
 
 Use the bilingual dark-surface wordmark, a visible role label and a warm ivory working area for the astrologer and administrator panels. Mark the active section with a colored rule and explicit current state. Use terracotta for the practitioner accent and antique brass for administration. Put work first with aligned registry rows, direct filters and explicit status labels. Keep decisions tied to the selected review with its reference and keyboard links at narrow widths.
 
 Give the submitted claim a distinct heading. Present computed facts and conventions as structured evidence. Set approved quotations apart from the submitted reading and retain their exact text, declared language and source references. Keep eligibility and reviewer approvals, role gates and the one-request startup queue contract. Preserve categorized approve/edit/reject and withdrawal behavior. Birth date, time, location and user identity stay outside the derived review view. Label pending capabilities accurately, including Tier 1 authoring where pending. [Operational workspaces](../docs/architecture/celestial-heritage-operational-workspaces.md)
 
-Preserve administrator activation and deactivation safeguards, suspensions, approvals, and sanitized audit inspection. Keep operational totals and pending analytics distinct. On the privacy surface, prioritize the permitted data export, account control disclosures, and deliberate erasure confirmation with the current password. Preserve receipt, reauthentication and uncertainty states. Distinguish planned retention from current behavior, and avoid silently replaying uncertain destructive actions.
+Preserve administrator activation and deactivation safeguards, suspensions, approvals, and sanitized audit inspection. Keep operational totals and pending analytics distinct.
+
+### Authentication and privacy
+
+Use the light bilingual wordmarks and a warm ivory masthead. On wide screens the authentication form shares one sheet with its heading and a lightweight meridian illustration. Stack the heading above the fields at compact widths. Label the email identifier and password explicitly. Keep the browser autocomplete roles for username, current password and new password, and put the registration length guidance next to its field.
+
+Separate the account summary, owner JSON export, storage and retention information, and permanent deletion. Use the explicit destructive action label with its warning treatment. Preserve the native dialog, current-password check, cancel focus, uncertain outcome and confirmed receipt. Retain the distinction between live erasure and the separate rules governing audit traces, backups and external copies. [Revamp acceptance](../docs/architecture/celestial-heritage-acceptance.md)
 
 Authentication, authorization, same-origin BFF refresh cookies, CSRF/Origin checks, in-memory sessions and rotation, API allowlists, citation bindings, review consent and calculator contracts remain engineering boundaries. Keep endpoint behavior and the approved corpus intact.
 

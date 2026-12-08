@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { AccountHeader } from "./AccountHeader";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useAuthSession } from "@/components/auth/AuthSessionProvider";
@@ -56,8 +57,8 @@ function Notice({ feedback, locale, blocked }: { feedback: Feedback; locale: Loc
 }
 
 function PrivacySection({ id, title, children }: { id: string; title: string; children: ReactNode }) {
-  return <section aria-labelledby={id} className="grid gap-3 px-4 py-5 sm:px-6 sm:py-6 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-8">
-    <h2 id={id} className="text-lg font-semibold leading-snug text-[var(--kundali-navy)]">{title}</h2>
+  return <section aria-labelledby={id} className="account-privacy-section">
+    <h2 id={id} className="account-section-title">{title}</h2>
     <div className={`min-w-0 space-y-3 ${text}`}>{children}</div>
   </section>;
 }
@@ -105,8 +106,8 @@ function DeleteDialog({ locale, feedback, blocked, close, submit }: {
 
   return <dialog ref={dialog} aria-labelledby="delete-dialog-title" aria-describedby="delete-dialog-live delete-dialog-retained"
     onCancel={(event) => { event.preventDefault(); dismiss(); }}
-    className="fixed inset-0 m-auto max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] max-w-lg overflow-auto rounded border border-[var(--kundali-border)] bg-white text-[var(--kundali-ink)] shadow-lg backdrop:bg-[var(--kundali-navy)]/45">
-    <div className="border-b border-[var(--kundali-border)] bg-[var(--kundali-crimson-bg)] px-4 py-4 sm:px-6">
+    className="account-delete-dialog fixed inset-0 m-auto max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] max-w-lg overflow-auto rounded border border-[var(--kundali-border)] bg-white text-[var(--kundali-ink)] shadow-lg backdrop:bg-[var(--kundali-navy)]/45">
+    <div className="account-delete-heading">
       <h2 id="delete-dialog-title" className="text-xl font-semibold leading-snug text-[var(--kundali-crimson)]">{t.dialogTitle}</h2>
     </div>
     <form method="dialog" className="space-y-4 p-4 sm:p-6" onSubmit={(event) => void onSubmit(event)}>
@@ -214,7 +215,7 @@ function AccountPrivacy({ locale, account }: { locale: Locale; account: AuthSess
   }
 
   return <>
-    <div className="divide-y divide-[var(--kundali-border-subtle)] rounded border border-[var(--kundali-border)] bg-white">
+    <div className="account-sheet divide-y divide-[var(--kundali-border-subtle)]">
       <PrivacySection id="account-data" title={t.account}>
         <dl className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1.25fr)]">
           <div><dt>{t.email}</dt><dd className="font-semibold text-[var(--kundali-ink)] [overflow-wrap:anywhere]">{account.email}</dd></div>
@@ -224,7 +225,7 @@ function AccountPrivacy({ locale, account }: { locale: Locale; account: AuthSess
       </PrivacySection>
       <PrivacySection id="data-export" title={t.export}>
         <p>{t.exportInfo}</p>
-        <p className="rounded border border-[var(--kundali-border-subtle)] bg-[var(--kundali-strip)] px-3 py-2 text-[var(--kundali-ink)]">{t.exportWarning}</p>
+        <p className="account-export-note">{t.exportWarning}</p>
         <button type="button" className={primary} disabled={exportPending || exportBlocked} onClick={() => void exportData()}>{t.exportAction}</button>
         {exportPending || exportReady ? <p role="status">{exportPending ? t.exportPending : t.exportReady}</p> : null}
         {exportError ? <Notice feedback={exportError} locale={locale} blocked={exportBlocked} /> : null}
@@ -236,7 +237,7 @@ function AccountPrivacy({ locale, account }: { locale: Locale; account: AuthSess
         <p>{t.retentionActive}</p><p>{t.retentionShared}</p><p>{t.retentionGlobal}</p><p>{t.retentionCopies}</p>
       </PrivacySection>
     </div>
-    <div className="mt-5 rounded border border-[var(--kundali-crimson-border)] bg-white">
+    <div className="account-sheet account-danger-zone">
       <PrivacySection id="account-deletion" title={t.deletion}>
         <p>{t.deletionLive}</p><p>{t.deletionRetained}</p>
         {!showDelete && deleteError ? <Notice feedback={deleteError} locale={locale} blocked={deleteBlocked} /> : null}
@@ -260,29 +261,20 @@ export function PrivacyWorkspace() {
   const workspace = account?.role === "admin" ? "/admin" : account?.role === "astrologer" ? "/astrologer" : "/user";
   const signIn = `/login?redirect=${encodeURIComponent(`/privacy?lang=${locale}`)}${locale === "ne" ? "&lang=ne" : ""}`;
 
-  return <div lang={locale} className="min-h-screen bg-[var(--kundali-cream)] text-[var(--kundali-ink)]">
+  return <div lang={locale} data-heritage-surface="light" className="account-surface min-h-screen">
     <a href="#privacy-main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50 focus:bg-white focus:px-3 focus:py-2">{t.skip}</a>
-    <header className="bg-[var(--kundali-navy)] px-4 text-white sm:px-6">
-      <div className="mx-auto flex min-h-16 max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2 max-[420px]:grid max-[420px]:grid-cols-1">
-        <Link href={locale === "ne" ? "/?lang=ne" : "/"} className="inline-flex min-h-11 items-center font-serif text-xl font-semibold">{t.brand}</Link>
-        <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-4">
-          {account ? <Link href={workspace} className="inline-flex min-h-11 items-center rounded px-1 text-sm underline underline-offset-4 hover:text-white/80">{t.workspace}</Link> : null}
-          <div role="group" aria-label={t.language} className="kundali-segments ml-auto flex rounded border border-white/35">
-            {(["en", "ne"] as const).map((language) => <button key={language} type="button" lang={language} aria-pressed={locale === language}
-              onClick={() => setChoice(language)} className={`min-h-11 px-2.5 text-xs font-semibold ${locale === language ? "bg-[var(--kundali-cream)] text-[var(--kundali-navy)]" : "hover:bg-white/10"}`}>
-              {language === "en" ? "EN" : "नेपाली"}
-            </button>)}
-          </div>
-        </div>
-      </div>
-    </header>
-    <main id="privacy-main" tabIndex={-1} className="mx-auto max-w-5xl px-4 pt-7 pb-12 sm:px-6 sm:pt-10 xl:px-0">
-      <div className="mb-5 space-y-2 sm:mb-7">
-        <h1 className="text-3xl font-semibold leading-snug tracking-tight text-[var(--kundali-navy)]">{t.title}</h1>
+    <AccountHeader
+      locale={locale}
+      workspace={account ? { href: workspace, label: t.workspace } : undefined}
+      language={{ label: t.language, onChange: setChoice }}
+    />
+    <main id="privacy-main" tabIndex={-1} className="account-privacy-main">
+      <div className="account-privacy-heading">
+        <h1 className="account-title">{t.title}</h1>
         <p className={text}>{t.intro}</p>
       </div>
       {account ? <AccountPrivacy key={account.id} account={account} locale={locale} /> :
-        <section className="space-y-3 rounded border border-[var(--kundali-border)] bg-white p-4 sm:p-6">
+        <section className="account-sheet space-y-3 p-4 sm:p-6">
           {auth.status === "checking" ? <p role="status" className={text}>{t.checking}</p> : auth.status === "unavailable" ? <>
             <p role="alert" className={text}>{t.sessionUnavailable}</p>
             <button className={secondary} type="button" onClick={() => void auth.retrySession()}>{t.retrySession}</button>

@@ -1,0 +1,247 @@
+.account-surface {
+  --kundali-navy: var(--heritage-burgundy);
+  --kundali-navy-hover: #6a352e;
+  --kundali-cream: var(--heritage-background);
+  --kundali-surface: var(--heritage-surface);
+  --kundali-ink: var(--heritage-text);
+  --kundali-muted: var(--heritage-text-muted);
+  --kundali-strip: #eee2d1;
+  --kundali-border: var(--heritage-line);
+  --kundali-border-subtle: #e5d7c8;
+  --kundali-control-border: var(--heritage-control-line);
+  --kundali-focus: var(--heritage-focus);
+  --kundali-crimson: var(--heritage-error);
+  --kundali-crimson-bg: var(--heritage-error-bg);
+  background: var(--heritage-background);
+  color: var(--heritage-text);
+  overflow-wrap: anywhere;
+}
+
+.account-header {
+  border-block-end: 1px solid var(--heritage-line);
+  background: var(--heritage-surface);
+}
+
+.account-header-inner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: .25rem 1rem;
+  width: min(100%, 90rem);
+  min-block-size: 4.25rem;
+  margin-inline: auto;
+  padding: .4rem clamp(1rem, 4vw, 3.5rem);
+}
+
+.account-wordmark {
+  display: inline-flex;
+  min-block-size: 2.75rem;
+  align-items: center;
+}
+
+.account-wordmark img { inline-size: auto; block-size: 2.625rem; }
+.account-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .25rem 1rem;
+  min-inline-size: 0;
+}
+
+.account-workspace-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  color: var(--heritage-burgundy);
+  font-weight: 650;
+  font-size: .875rem;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.account-languages {
+  display: flex;
+  border: 1px solid var(--heritage-control-line);
+  border-radius: var(--heritage-radius-control);
+}
+
+.account-languages button {
+  min-block-size: 2.75rem;
+  padding-inline: .65rem;
+  color: var(--heritage-burgundy);
+  font-weight: 650;
+  font-size: .75rem;
+}
+
+.account-languages button:hover { background: var(--heritage-surface-subtle); }
+.account-languages button[aria-pressed="true"] {
+  background: var(--heritage-burgundy);
+  color: var(--heritage-paper);
+}
+
+.account-title {
+  color: var(--heritage-burgundy);
+  font-family: var(--heritage-font-display);
+  font-weight: 550;
+  font-size: clamp(2rem, 5vw, 3.45rem);
+  line-height: 1.12;
+  letter-spacing: -.03em;
+  text-wrap: balance;
+}
+
+.account-surface[lang="ne"] .account-title {
+  font-size: clamp(1.68rem, 4vw, 2.6rem);
+  line-height: 1.3;
+  letter-spacing: normal;
+  font-weight: 650;
+}
+
+.account-auth-main {
+  flex: 1;
+  width: min(100%, 70rem);
+  margin-inline: auto;
+  padding: clamp(1.75rem, 6vw, 5.25rem) clamp(1rem, 4vw, 3rem);
+}
+
+.account-auth-panel {
+  display: grid;
+  max-inline-size: 33rem;
+  margin-inline: auto;
+  overflow: clip;
+  border: 1px solid var(--heritage-line);
+  border-radius: var(--heritage-radius-control);
+  background: var(--heritage-surface);
+}
+
+.account-auth-intro {
+  min-inline-size: 0;
+  padding: clamp(1.25rem, 4vw, 2.75rem);
+  border-block-end: 1px solid var(--heritage-line);
+  background-color: #f2e5d4;
+}
+
+.account-auth-intro p, .account-receipt p {
+  margin-block-start: .75rem;
+  max-inline-size: 39ch;
+  color: var(--heritage-text-muted);
+  line-height: 1.65;
+}
+
+.account-auth-body {
+  min-inline-size: 0;
+  padding: clamp(1.25rem, 5.5vw, 3.25rem);
+}
+
+.account-auth-body form { font-size: .9375rem; }
+.account-auth-body label { color: var(--heritage-burgundy); }
+.account-auth-body .kundali-field { min-block-size: 3rem; font-size: 1rem; background: #fffdf8; }
+.account-auth-body .kundali-field:disabled { background: var(--heritage-disabled-bg); }
+.account-auth-body [type="submit"] { min-block-size: 3rem; }
+.account-password-rules {
+  margin-block-start: .55rem;
+  color: var(--heritage-text-muted);
+  font-size: .8125rem;
+  line-height: 1.5;
+}
+
+.account-privacy-main, .account-receipt-main {
+  width: min(100%, 70rem);
+  margin-inline: auto;
+  padding: clamp(1.75rem, 4vw, 3.5rem) clamp(1rem, 4vw, 3rem) 3.5rem;
+}
+
+.account-privacy-heading {
+  margin-block-end: 1.4rem;
+  padding-block-end: 1rem;
+  border-block-end: 1px solid var(--heritage-line);
+}
+
+.account-privacy-heading p { margin-block-start: .75rem; }
+.account-sheet {
+  border: 1px solid var(--heritage-line);
+  border-radius: var(--heritage-radius-control);
+  background: var(--heritage-surface);
+}
+
+.account-privacy-section {
+  display: grid;
+  gap: .6rem;
+  padding: clamp(1rem, 3vw, 1.75rem);
+}
+
+.account-section-title {
+  color: var(--heritage-burgundy);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.account-export-note {
+  padding: .625rem .75rem;
+  border-inline-start: 2px solid var(--heritage-brass);
+  background: #f2e5d4;
+  color: var(--heritage-text);
+}
+
+.account-danger-zone {
+  margin-block-start: 1.25rem;
+  border-block-start: 2px solid var(--heritage-error);
+}
+
+.account-danger-zone .account-section-title { color: var(--heritage-error); }
+.account-delete-dialog { background: var(--heritage-paper); }
+.account-delete-heading {
+  padding: 1rem clamp(1rem, 4vw, 1.5rem);
+  border-block-end: 1px solid var(--heritage-line);
+  background: var(--heritage-error-bg);
+}
+
+.account-receipt { max-inline-size: 44rem; padding: clamp(1.25rem, 5vw, 3.25rem); }
+.account-receipt .account-title { font-size: clamp(1.8rem, 4vw, 2.85rem); }
+.account-action {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  margin-block-start: 1.25rem;
+  padding: .5rem .9rem;
+  border-radius: var(--heritage-radius-control);
+  background: var(--heritage-burgundy);
+  color: var(--heritage-paper);
+  font-size: .875rem;
+  font-weight: 650;
+}
+
+.account-action:hover { background: var(--kundali-navy-hover); }
+.account-surface button, .account-action, .account-workspace-link {
+  transition: background-color var(--heritage-duration-feedback) var(--heritage-ease-out),
+    color var(--heritage-duration-feedback) var(--heritage-ease-out);
+}
+
+@media (width >= 46rem) {
+  .account-privacy-section {
+    grid-template-columns: minmax(10rem, 1fr) minmax(0, 2.45fr);
+    gap: 1.5rem;
+  }
+}
+
+@media (width >= 52rem) {
+  .account-auth-panel {
+    grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
+    max-inline-size: none;
+    min-block-size: 28rem;
+  }
+
+  .account-auth-intro {
+    padding-block-end: 8.5rem;
+    border-block-end: 0;
+    border-inline-end: 1px solid var(--heritage-line);
+    background-image: url("/art/celestial-heritage/meridian.svg");
+    background-repeat: no-repeat;
+    background-size: 16rem auto;
+    background-position: right -1.5rem bottom -5rem;
+  }
+
+  .account-auth-body { align-self: center; }
+}

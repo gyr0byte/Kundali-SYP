@@ -52,8 +52,18 @@ async function timing(page) {
 }
 
 async function scanMain(page) {
-  await page.addScriptTag({ path: axePath });
+  if (!await page.evaluate(() => Boolean(window.axe))) await page.addScriptTag({ path: axePath });
   return page.evaluate(async () => (await window.axe.run("main", { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] })).violations.map(({ id, nodes }) => ({ id, nodes: nodes.map(({ target }) => target) })));
+}
+
+async function periodButtonNames(page) {
+  const buttons = page.locator("button.workspace-period-segment");
+  await buttons.first().waitFor();
+  return Promise.all((await buttons.all()).map(async button => ({
+    visible: await button.innerText(),
+    name: await button.getAttribute("aria-label"),
+    accessible: await button.ariaSnapshot(),
+  })));
 }
 
 async function fixture(browser, role, width, report) {
@@ -130,7 +140,7 @@ for (const engine of (process.env.KUNDALI_ACCEPTANCE_ENGINES ?? "chromium,firefo
     try {
       report.version = browser.version();
       const { page, context, account } = await fixture(browser, "user", 375, report);
-      await page.goto(`${origin}/?lang=ne`, { waitUntil: "domcontentloaded" });
+      await page.goto(`${origin}/?lang=ne`, { waitUntil: "commit" });
       await page.waitForFunction(() => document.documentElement.lang === "ne");
       await noOverflow(page);
       await page.getByRole("heading", { level: 1, name: "तपाईं जन्मेको त्यो क्षण।" }).waitFor();
@@ -140,8 +150,8 @@ for (const engine of (process.env.KUNDALI_ACCEPTANCE_ENGINES ?? "chromium,firefo
       assert.equal(await page.locator('footer a[href="/privacy?lang=ne"]').count(), 1);
       if (screenshots && engine === "webkit") await page.screenshot({ path: path.join(screenshots, "webkit-landing-ne.png") });
 
-      await page.goto(`${origin}/register?lang=ne`, { waitUntil: "domcontentloaded" });
-      await page.locator('input[autocomplete="email"]').waitFor();
+      await page.goto(`${origin}/register?lang=ne`, { waitUntil: "commit" });
+      await page.locator('input[type="email"]').waitFor();
       await page.waitForFunction(() => document.documentElement.lang === "ne");
       await noOverflow(page);
       await signInWithAcceptanceFixture(page, origin, "/user", account, true);
@@ -149,7 +159,7 @@ for (const engine of (process.env.KUNDALI_ACCEPTANCE_ENGINES ?? "chromium,firefo
       report.initialProfileRequests = report.requests.user.filter(item => item.pathname === "/api/v1/profiles").length;
       assert.equal(report.initialProfileRequests, 1);
       // A direct navigation measures authenticated document startup separately from the client-side sign-in transition.
-      await page.goto(`${origin}/user`, { waitUntil: "domcontentloaded" });
+      await page.goto(`${origin}/user`, { waitUntil: "commit" });
       await page.locator("#active-profile-select").waitFor();
       await noOverflow(page);
       report.workspace = await timing(page);
@@ -163,14 +173,6 @@ for (const engine of (process.env.KUNDALI_ACCEPTANCE_ENGINES ?? "chromium,firefo
       const southChart = page.getByRole("group", { name: /South Indian/ });
       await southChart.getByRole("button").first().waitFor();
       await noOverflow(page);
-      if (engine === "firefox" || engine === "webkit") {
-        const south = await scanMain(page);
-        await page.getByRole("button", { name: /North Indian/ }).click();
-        await northChart.getByRole("button").first().waitFor();
-        const north = await scanMain(page);
-        report.chartAxe = [...south, ...north];
-        assert.deepEqual(report.chartAxe, []);
-      }
       if (screenshots && engine === "chromium") await southChart.screenshot({ path: path.join(screenshots, "chromium-chart-en.png") });
 
       await page.getByRole("main").getByRole("link", { name: "Grounded Assistant", exact: true }).click();
@@ -200,6 +202,47 @@ for (const engine of (process.env.KUNDALI_ACCEPTANCE_ENGINES ?? "chromium,firefo
       if (evidence) {
         await mkdir(evidence, { recursive: true });
         await writeFile(path.join(evidence, `${engine}-smoke.json`), JSON.stringify(report, null, 2));
+      }
+    }
+  });
+
+  test(`${engine} chart and Dasha accessibility`, { timeout: 95_000 }, async () => {
+    const report = { engine, requests: {}, unexpected: {} };
+    const browser = await engines[engine].launch();
+    try {
+      report.version = browser.version();
+      const { page, account } = await fixture(browser, "user", 390, report);
+      await signInWithAcceptanceFixture(page, origin, "/user", account);
+      await page.locator("#active-profile-select").selectOption(profileId);
+      await page.getByRole("button", { name: "Calculate Chart", exact: true }).click();
+      report.chart = [];
+      for (const [language, formats] of [
+        ["EN", ["South Indian", "North Indian"]],
+        ["नेपाली", ["दक्षिण भारतीय", "उत्तर भारतीय"]],
+      ]) {
+        await page.getByRole("button", { name: language, exact: true }).click();
+        for (const format of formats) {
+          await page.getByRole("button", { name: format, exact: true }).click();
+          const cells = page.getByRole("group", { name: new RegExp(format) }).getByRole("button");
+          await cells.first().waitFor();
+          assert.equal(await cells.count(), 12);
+          const names = await periodButtonNames(page);
+          report.chart.push({ language, format, names, axe: await scanMain(page) });
+        }
+      }
+      for (const result of report.chart) {
+        assert.deepEqual(result.axe, [], `${result.language} ${result.format}`);
+        assert.equal(result.names.length, 9);
+        for (const { visible, name, accessible } of result.names) {
+          assert.ok(visible && name.startsWith(`${visible} · `), `Visible ${visible} is missing from ${name}`);
+          assert.ok(accessible.includes(name), `Accessible tree is missing ${name}`);
+        }
+      }
+    } finally {
+      await browser.close();
+      if (evidence) {
+        await mkdir(evidence, { recursive: true });
+        await writeFile(path.join(evidence, `${engine}-chart.json`), JSON.stringify(report, null, 2));
       }
     }
   });

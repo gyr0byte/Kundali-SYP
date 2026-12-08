@@ -10,6 +10,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SRC_ROOT = path.resolve(__dirname, "../..");
 
 const NEXT_LINK_STUB_URL = pathToFileURL(path.join(SRC_ROOT, "__virtual_next_link_stub__.mjs")).href;
+const NEXT_IMAGE_STUB_URL = pathToFileURL(path.join(SRC_ROOT, "__virtual_next_image_stub__.mjs")).href;
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
@@ -22,6 +23,12 @@ registerHooks({
     if (specifier === "next/link") {
       return {
         url: NEXT_LINK_STUB_URL,
+        shortCircuit: true,
+      };
+    }
+    if (specifier === "next/image") {
+      return {
+        url: NEXT_IMAGE_STUB_URL,
         shortCircuit: true,
       };
     }
@@ -53,6 +60,13 @@ registerHooks({
     return nextResolve(specifier, context);
   },
   load(url, context, nextLoad) {
+    if (url === NEXT_IMAGE_STUB_URL) {
+      return {
+        format: "module",
+        shortCircuit: true,
+        source: "import React from 'react'; export default function Image({unoptimized, ...props}) { return React.createElement('img', props); }",
+      };
+    }
     if (url === NEXT_LINK_STUB_URL) {
       return {
         format: "module",
@@ -382,7 +396,7 @@ describe("LoginForm and RegisterForm accessible SSR rendering across session sta
     );
     assert.match(unauthEnHtml, /Account created successfully/);
     assert.match(unauthEnHtml, /for="login-email"/);
-    assert.match(unauthEnHtml, /autoComplete="email"/i);
+    assert.match(unauthEnHtml, /autoComplete="username"/i);
     assert.match(unauthEnHtml, /for="login-password"/);
     assert.match(unauthEnHtml, /autoComplete="current-password"/i);
     assert.match(unauthEnHtml, /href="\/register"/);
@@ -426,6 +440,7 @@ describe("LoginForm and RegisterForm accessible SSR rendering across session sta
       )
     );
     assert.match(regEnHtml, /for="register-email"/);
+    assert.match(regEnHtml, /autoComplete="username"/i);
     assert.match(regEnHtml, /for="register-password"/);
     assert.match(regEnHtml, /for="register-confirm-password"/);
     assert.match(regEnHtml, /minLength="10"/i);

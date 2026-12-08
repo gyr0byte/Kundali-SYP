@@ -9,7 +9,6 @@ export interface AuthMessages {
   localeLabel: string;
   skipToForm: string;
   backToWorkspace: string;
-  observatoryBadge: string;
   checkingSessionTitle: string;
   checkingSessionBody: string;
   unavailableTitle: string;
