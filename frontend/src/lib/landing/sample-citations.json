@@ -1,0 +1,14 @@
+{
+  "en": {
+    "id": "moon-en",
+    "language": "en",
+    "text": "The Moon is a body named in a chart. An introductory explanation of the Moon can describe the symbol without assuming a placement.",
+    "version": "kundali-retrieval-eval-v1"
+  },
+  "ne": {
+    "id": "moon-ne",
+    "language": "ne",
+    "text": "चन्द्रमा एउटा खगोलीय पिण्ड हो। यसको सामान्य परिचय दिन जन्मकुण्डलीको कुनै खास स्थान थाहा हुनुपर्दैन।",
+    "version": "kundali-retrieval-eval-v1"
+  }
+}

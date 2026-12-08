@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import React, { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useDocumentLanguage } from "@/lib/i18n/useDocumentLanguage";
 import { useOptionalAuthSession } from "@/components/auth/AuthSessionProvider";
 import { calculateChart, getChartIssue, matchesChartProfile, type ChartIssue } from "@/lib/api/charts";
@@ -319,6 +319,14 @@ type ChartRun =
   | { status: "idle" | "loading" }
   | { status: "error"; issue: ChartIssue }
   | { status: "success"; result: ChartCalculationResponse; snapshotId: string | null };
+
+function WorkspaceLocale({ onLocale }: { onLocale: (locale: Locale) => void }) {
+  const requested = useSearchParams().get("lang");
+  useLayoutEffect(() => {
+    if (requested === "en" || requested === "ne") onLocale(requested);
+  }, [onLocale, requested]);
+  return null;
+}
 
 export function UserChartWorkspace({
   messagesByLocale,
@@ -1139,6 +1147,7 @@ export function UserChartWorkspace({
 
   return (
     <div lang={locale} className="flex min-h-screen flex-col bg-[var(--kundali-cream)] text-[var(--kundali-ink)]">
+      <Suspense><WorkspaceLocale onLocale={setLocale} /></Suspense>
       <a href="#workspace-main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50 focus:bg-white focus:px-3 focus:py-2">
         {t.skipToWorkspace}
       </a>

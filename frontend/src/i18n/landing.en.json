@@ -1,47 +1,230 @@
 {
-  "metaTitle": "Kundali | Transparent Vedic Birth Charts",
-  "metaDescription": "Create a Vedic birth chart and see the planetary positions, calculation settings, and ephemeris source behind it.",
-  "skip": "Skip to main content",
-  "sections": "Page sections",
+  "brand": "Kundali",
+  "skip": "Skip to content",
   "language": "Language",
-  "sampleNav": "Sample chart",
-  "processNav": "How it works",
-  "methodNav": "Method",
-  "signIn": "Sign in",
-  "register": "Register",
-  "headline": "Compute first.",
-  "headlineAccent": "Interpret second.",
-  "intro": "Discover your Vedic birth chart through precise astronomical calculations, with every planetary position and calculation source in view.",
-  "createChart": "Create your chart",
-  "explore": "Explore a sample",
-  "chartTitle": "Read the chart.",
-  "chartTitleSecond": "Check the numbers.",
-  "chartIntro": "See how the diamond chart and placement table describe the same birth moment. This example uses a synthetic engine snapshot.",
-  "sampleLabel": "Synthetic sample · North London",
+  "nav": [
+    "Birth chart",
+    "Navagraha",
+    "Method",
+    "Assistant"
+  ],
+  "category": "Vedic birth charts",
+  "h1a": "Your birth sky,",
+  "h1b": "mapped.",
+  "hero": "Inspect the planetary placements in a Vedic birth chart, see how they were calculated, and follow the evidence behind a traditional reading.",
+  "scroll": "Explore the chart",
+  "heroSample": "Synthetic sample",
+  "visual": "Illustrative sky backdrop",
+  "surface": "Artist’s impression",
+  "introTitle": "The map begins with a moment.",
+  "intro": "A Kundali maps the sky for a specific birth time and place. The rising sign anchors twelve houses, and the chart records where each graha appears in the sidereal zodiac.",
+  "intro2": "Read the same placements in a North Indian diamond, a South Indian grid, or exact degrees. Each view starts from one set of computed facts.",
   "sampleDate": "15 May 2015",
-  "chartDiagram": "North Indian chart of the synthetic sample, with planets listed by house",
-  "ascendant": "Lagna is in house 1",
-  "ascendantShort": "ASC",
-  "placements": "Selected placements",
-  "body": "Body",
+  "sampleLocation": "North London",
+  "synthetic": "Synthetic chart",
+  "atlasTitle": "The Navagraha",
+  "atlasIntro": "Nine grahas give the traditional chart its vocabulary. Explore the astronomy of each one and its context in Jyotish.",
+  "atlasLabel": "Select a graha",
+  "astro": "Astronomy",
+  "tradition": "In Jyotish",
+  "atlasLink": "Find this graha in the chart",
+  "bodies": [
+    [
+      "The star at the centre of the Solar System.",
+      "Surya, one of the nine grahas tracked in a Vedic chart."
+    ],
+    [
+      "Earth’s natural satellite.",
+      "Chandra. Its Nakshatra at birth sets the starting point for Vimshottari Dasha."
+    ],
+    [
+      "A rocky world with an iron-rich, reddish surface.",
+      "Mangala, a graha whose sidereal sign and house can be read in the chart."
+    ],
+    [
+      "The innermost rocky planet, with a heavily cratered surface.",
+      "Budha, whose placement can be checked against its calculated longitude."
+    ],
+    [
+      "A gas giant with cloud bands and long-lived storms.",
+      "Guru, also called Brihaspati, one of the classical grahas."
+    ],
+    [
+      "A rocky planet veiled by thick clouds.",
+      "Shukra, one of the seven visible celestial bodies in the traditional grouping."
+    ],
+    [
+      "A gas giant surrounded by rings of ice and rock.",
+      "Shani, one of the classical grahas tracked in the sidereal zodiac."
+    ],
+    [
+      "The ascending intersection of the Moon’s orbit and the ecliptic.",
+      "The ascending lunar node, represented symbolically here."
+    ],
+    [
+      "The descending intersection of the Moon’s orbit and the ecliptic.",
+      "The descending lunar node, represented symbolically here."
+    ]
+  ],
+  "chartHeading": "Inside the birth chart.",
+  "chartIntro": "Use a house, a graha, or the placement table to inspect the same calculated sky.",
+  "chart": "Birth chart",
+  "formats": [
+    "North Indian",
+    "South Indian"
+  ],
+  "chartFormat": "Chart format",
+  "house": "House",
+  "graha": "Graha",
   "sign": "Sign",
   "degree": "Degree",
-  "sampleMethod": "Source: Swiss Ephemeris · Lahiri · Whole Sign · Mean Node",
-  "processTitle": "From birth details to chart facts",
+  "longitude": "Sidereal longitude",
+  "nakshatra": "Nakshatra",
+  "pada": "Pada",
+  "motion": "Motion",
+  "fact": "Chart fact",
+  "lagna": "Lagna",
+  "direct": "Direct",
+  "retrograde": "Retrograde",
+  "table": "View placement table",
+  "placements": "Planetary placements",
+  "houseEmpty": "No graha in this house.",
+  "details": "Chart conventions and provenance",
+  "convention": "Lahiri · Whole Sign · Mean lunar nodes",
+  "exact": "Exact birth time · Synthetic",
+  "source": "Swiss Ephemeris",
+  "birthLocal": "14:30 · Europe/London",
+  "processTitle": "Compute first. Interpret second.",
+  "processLead": "Follow the path from a recorded moment to an explanation you can inspect.",
   "steps": [
-    { "title": "Save your birth details", "detail": "Enter your birth date, local time, and location in a saved profile." },
-    { "title": "Calculate the chart", "detail": "Kundali calculates sidereal positions, Lagna, and whole-sign houses." },
-    { "title": "Inspect the results", "detail": "Compare the chart and placement table, then check the settings and ephemeris source." }
+    [
+      "Birth details",
+      "Date, local time and place establish an instant. The original calendar and time certainty stay with the saved profile."
+    ],
+    [
+      "Deterministic calculation",
+      "Swiss Ephemeris supplies planetary positions. Kundali applies the recorded ayanamsha, house convention and node setting."
+    ],
+    [
+      "Structured chart facts",
+      "The engine emits stable fact IDs, degrees and provenance. Approximate or unknown time limits what can be asserted."
+    ],
+    [
+      "Approved knowledge",
+      "The current local serving path selects applicable approved passages for supported questions."
+    ],
+    [
+      "Grounding validation",
+      "Typed claims and references are checked against the chart and approved evidence. A mismatch can lead to abstention."
+    ],
+    [
+      "Explanation",
+      "An answer can expose its computed fact or its applicable approved passage. Traditional readings are offered for reflection."
+    ]
   ],
-  "methodTitle": "How we calculate",
-  "method": [
-    { "title": "Birth time", "detail": "We convert local birth time using the saved time zone and mark approximate times." },
-    { "title": "Ephemeris source", "detail": "Results identify Swiss Ephemeris, Moshier fallback, or a mix of both." },
-    { "title": "Conventions", "detail": "Lahiri and mean nodes are the defaults. You can change those settings. Houses use Whole Sign." }
+  "timeTitle": "The sky keeps moving.",
+  "timeIntro": "Compare the traditional sequence of Vimshottari periods with astronomical sign crossings at a fixed sample date.",
+  "dasha": "Vimshottari Dasha",
+  "levels": [
+    "Mahadasha",
+    "Antardasha",
+    "Pratyantardasha"
   ],
-  "workspaceFeatures": "With a saved chart, you can explore Dasha periods and compare transits. The assistant can cite approved passages where sources cover your question.",
-  "finalTitle": "Start with your birth chart.",
-  "disclaimer": "Planetary positions are calculated astronomically. Traditional interpretations are offered for cultural exploration and reflection. Research has yet to establish that they can predict events.",
-  "backToTop": "Back to top",
-  "privacy": "Account privacy"
+  "period": "Selected period",
+  "active": "Active at sample date",
+  "reset": "Return to active periods",
+  "dates": "UTC · end exclusive",
+  "dateContext": "Sample date",
+  "proportional": "Segments use elapsed time on the selected level. Use the labelled list for short periods.",
+  "transitIntro": "Offline calculation for this fixed sample window. All event times are UTC.",
+  "alerts": "In your account, you can opt in to in-app alerts for eligible events.",
+  "allEvents": "All crossings in this window",
+  "assistant": "Grounded Assistant",
+  "assTitle": "Ask the chart. Follow the evidence.",
+  "assIntro": "Explore three example questions. Each uses the existing fact, evidence, or abstention format.",
+  "prompts": [
+    "Where is the Moon?",
+    "How does a source introduce the Moon?",
+    "What does the Moon in Pisces mean?"
+  ],
+  "assContext": "North London chart · Fixed examples",
+  "citation": "Open approved sample passage",
+  "approval": "Approved in the synthetic evidence fixture",
+  "exampleType": [
+    "Computed fact",
+    "Approved sample passage",
+    "Insufficient evidence"
+  ],
+  "lookUp": "Inspect the chart fact",
+  "noEvidence": "No applicable approved passage is available for this sample question.",
+  "abstain": "The supported Moon placement remains available in the chart. Traditional meaning for this placement needs applicable approved evidence.",
+  "reviewTitle": "Room for a second reading.",
+  "reviewIntro": "An eligible reading can be sent to an astrologer with your consent. The practitioner sees the evidence needed for review, and you can withdraw your consent.",
+  "reviewSteps": [
+    "Choose an eligible reading",
+    "Review the evidence to share",
+    "Follow or withdraw the request"
+  ],
+  "reviewDetail": "An approved astrologer can approve, edit, or reject an eligible reading. Publishing new Tier 1 knowledge remains planned.",
+  "traditionTitle": "An old sky. A clear method.",
+  "traditionIntro": "Use English or Nepali, and enter birth dates in Gregorian or Bikram Sambat. Inspect your ayanamsha, time zone and calculation source alongside the chart.",
+  "traditionCaption": "Artist’s impression · A brass observatory instrument",
+  "privacyTitle": "Birth details belong to you.",
+  "privacyIntro": "Saved birth details are encrypted at rest. Export your account data or request permanent deletion from the account controls. A practitioner review requires consent.",
+  "framing": "Astronomy computes the planetary positions. Traditional interpretations are offered for reflection and cultural exploration, and have not been scientifically established as predictions.",
+  "faq": "Questions worth asking.",
+  "questions": [
+    [
+      "What if I don’t know my birth time?",
+      "Approximate times give conditional results. With an unknown time, Kundali limits the result to supported Moon-window information and omits natal houses."
+    ],
+    [
+      "Why do settings matter?",
+      "Ayanamsha and the mean or true lunar node convention affect reported sidereal positions. Each chart records the settings and ephemeris source."
+    ],
+    [
+      "Can I check what the assistant used?",
+      "For supported answers, open the fact details or the display-approved passage with its edition and locator. When evidence is insufficient, the answer can abstain."
+    ],
+    [
+      "How do I share a reading for review?",
+      "Choose an eligible reading and inspect the derived evidence requested before giving consent. You can withdraw your consent in the application."
+    ],
+    [
+      "What can I do with my account?",
+      "Save a birth profile, compare chart layouts, explore Dasha and transits, and inspect supported answers. Account privacy provides data export and deletion controls."
+    ]
+  ],
+  "closeTitle": "Begin with your birth sky.",
+  "closeIntro": "Create a chart from your own birth details or explore one calculated from a synthetic profile.",
+  "top": "Back to top",
+  "metaTitle": "Kundali | Your Vedic birth chart, mapped",
+  "metaDescription": "Explore a Vedic birth chart, see how placements and transits were calculated, and inspect the evidence behind supported traditional readings.",
+  "socialAlt": "Kundali wordmark and a brass chart diamond against an illustrated ringed world.",
+  "sections": "Page sections",
+  "create": "Create your Kundali",
+  "signIn": "Sign in",
+  "privacyLink": "Account privacy",
+  "sampleWorkspace": "Sample workspace",
+  "sampleAction": "Explore the sample",
+  "sampleAccess": "Open the workspace and choose the synthetic chart. No account is needed for the sample.",
+  "heroBaseline": "Sidereal zodiac · Lahiri · Whole Sign",
+  "sampleDateLabel": "Synthetic birth date",
+  "fixtureTitle": "Kundali’s multilingual evaluation fixture",
+  "sourceId": "Passage ID",
+  "sourceVersion": "Fixture version",
+  "citationIntro": "This sample source introduces the Moon as a chart body without assuming a birth placement.",
+  "moonPlacement": "The Moon is in {sign}, in house {house}.",
+  "transitLabel": "Sign crossings in the sample window",
+  "daysPerYear": "days per Dasha year",
+  "birthZone": "Birth time zone",
+  "ephemeris": "Ephemeris",
+  "nonLive": "Fixed sample · not live sky data",
+  "traditionContext": "Jyotish in Nepal and South Asia",
+  "traditionExtra": "Bikram Sambat input keeps the original calendar with the birth profile. The calculation uses the corresponding astronomical instant.",
+  "inputLabels": [
+    "Location",
+    "Ascendant"
+  ],
+  "noPlacementSelected": "Select an occupied house or a row in the table to inspect a placement."
 }

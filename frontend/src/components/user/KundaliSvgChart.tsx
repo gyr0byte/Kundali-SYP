@@ -166,7 +166,7 @@ export function KundaliSvgChart({
     return (
       <svg
         viewBox="0 0 360 360"
-        className="h-auto w-full max-w-[360px] select-none"
+        className="chart-selection h-auto w-full max-w-[360px] select-none"
         role="group"
         aria-label={`${labels.chartTitle} — ${labels.northLabel}`}
       >
@@ -175,16 +175,16 @@ export function KundaliSvgChart({
           y="8"
           width="344"
           height="344"
-          fill="#FCFBF8"
-          stroke="#13293D"
+          fill="var(--chart-paper, #FCFBF8)"
+          stroke="var(--chart-line-strong, #13293D)"
           strokeWidth="2"
         />
-        <line x1="8" y1="8" x2="352" y2="352" stroke="#52606D" strokeWidth="1.25" />
-        <line x1="352" y1="8" x2="8" y2="352" stroke="#52606D" strokeWidth="1.25" />
+        <line x1="8" y1="8" x2="352" y2="352" stroke="var(--chart-line, #52606D)" strokeWidth="1.25" />
+        <line x1="352" y1="8" x2="8" y2="352" stroke="var(--chart-line, #52606D)" strokeWidth="1.25" />
         <polygon
           points="180,8 352,180 180,352 8,180"
           fill="none"
-          stroke="#13293D"
+          stroke="var(--chart-line-strong, #13293D)"
           strokeWidth="1.6"
         />
 
@@ -225,8 +225,8 @@ export function KundaliSvgChart({
                 cx={pt.x}
                 cy={pt.y}
                 r="28"
-                fill={isHighlighted ? "#E6F4EE" : "transparent"}
-                stroke={isHighlighted ? "#1B6B4A" : "transparent"}
+                fill={isHighlighted ? "var(--chart-selected-fill, #E6F4EE)" : "transparent"}
+                stroke={isHighlighted ? "var(--chart-selected-ink, #1B6B4A)" : "transparent"}
                 strokeWidth="1.5"
                 className="group-focus-visible:stroke-[var(--kundali-amber)]"
               />
@@ -237,7 +237,7 @@ export function KundaliSvgChart({
                 fontSize="10"
                 className="max-sm:text-[11px]"
                 fontWeight="600"
-                fill="#4B5966"
+                fill="var(--chart-muted, #4B5966)"
               >
                 {`${signText} `}
               </text>
@@ -249,7 +249,7 @@ export function KundaliSvgChart({
                   fontSize="11"
                   className="max-sm:text-[13px]"
                   fontWeight="700"
-                  fill="#13293D"
+                  fill="var(--chart-line-strong, #13293D)"
                 >
                   {`${lagnaText} `}
                 </text>
@@ -263,7 +263,7 @@ export function KundaliSvgChart({
                   fontSize="11"
                   className="max-sm:text-[13px]"
                   fontWeight="600"
-                  fill={isHighlighted ? "#1B6B4A" : "#18222D"}
+                  fill={isHighlighted ? "var(--chart-selected-ink, #1B6B4A)" : "var(--chart-text, #18222D)"}
                 >
                   {`${line} `}
                 </text>
@@ -274,7 +274,7 @@ export function KundaliSvgChart({
                   y={pt.y + 44}
                   textAnchor="middle"
                   fontSize="10"
-                  fill="#4B5966"
+                  fill="var(--chart-muted, #4B5966)"
                 >
                   {morePlanets}
                 </text>
@@ -293,7 +293,7 @@ export function KundaliSvgChart({
   return (
     <svg
       viewBox="0 0 360 360"
-      className="h-auto w-full max-w-[360px] select-none"
+      className="chart-selection h-auto w-full max-w-[360px] select-none"
       role="group"
       aria-label={`${labels.chartTitle} — ${labels.southLabel}`}
     >
@@ -302,8 +302,8 @@ export function KundaliSvgChart({
         y={pad}
         width={cellSize * 4}
         height={cellSize * 4}
-        fill="#FCFBF8"
-        stroke="#13293D"
+        fill="var(--chart-paper, #FCFBF8)"
+        stroke="var(--chart-line-strong, #13293D)"
         strokeWidth="2"
       />
       <rect
@@ -311,8 +311,8 @@ export function KundaliSvgChart({
         y={pad + cellSize}
         width={cellSize * 2}
         height={cellSize * 2}
-        fill="#F7F6F1"
-        stroke="#13293D"
+        fill="var(--chart-paper, #F7F6F1)"
+        stroke="var(--chart-line-strong, #13293D)"
         strokeWidth="1.25"
       />
       <text
@@ -321,11 +321,11 @@ export function KundaliSvgChart({
         textAnchor="middle"
         fontSize="13"
         fontWeight="700"
-        fill="#13293D"
+        fill="var(--chart-line-strong, #13293D)"
       >
         {locale === "ne" ? "कुण्डली" : "Kundali"}
       </text>
-      <text x="180" y="186" textAnchor="middle" fontSize="10.5" fill="#4B5966">
+      <text x="180" y="186" textAnchor="middle" fontSize="10.5" fill="var(--chart-muted, #4B5966)">
         {chart.settings.ayanamsha.toUpperCase()} · {chart.settings.node_type.toUpperCase()}
       </text>
       {SOUTH_SIGN_CELLS.map(({ signIndex, col, row }) => {
@@ -368,8 +368,8 @@ export function KundaliSvgChart({
               y={y}
               width={cellSize}
               height={cellSize}
-              fill={isHighlighted ? "#E6F4EE" : "transparent"}
-              stroke={isHighlighted ? "#1B6B4A" : "#52606D"}
+              fill={isHighlighted ? "var(--chart-selected-fill, #E6F4EE)" : "transparent"}
+              stroke={isHighlighted ? "var(--chart-selected-ink, #1B6B4A)" : "var(--chart-line, #52606D)"}
               strokeWidth={isHighlighted ? "2" : "1"}
               className="group-focus-visible:stroke-[var(--kundali-amber)] group-focus-visible:stroke-2"
             />
@@ -379,11 +379,11 @@ export function KundaliSvgChart({
                 y1={y + 18}
                 x2={x + 18}
                 y2={y}
-                stroke="#B85D0A"
+                stroke="var(--chart-accent, #B85D0A)"
                 strokeWidth="1.75"
               />
             ) : null}
-            <text x={x + 6} y={y + 14} fontSize="9.5" className="max-sm:text-[10.5px]" fontWeight="600" fill="#4B5966">
+            <text x={x + 6} y={y + 14} fontSize="9.5" className="max-sm:text-[10.5px]" fontWeight="600" fill="var(--chart-muted, #4B5966)">
               {`${signText} `}
             </text>
             {isLagnaSign ? (
@@ -393,7 +393,7 @@ export function KundaliSvgChart({
                 textAnchor="end"
                 fontSize="9.5"
                 fontWeight="700"
-                fill="#B85D0A"
+                fill="var(--chart-accent, #B85D0A)"
               >
                 {`${labels.lagnaShort} `}
               </text>
@@ -406,13 +406,13 @@ export function KundaliSvgChart({
                 fontSize="10.5"
                 className="max-sm:text-[12.5px]"
                 fontWeight="600"
-                fill={p.id === highlightedFactId ? "#1B6B4A" : "#18222D"}
+                fill={p.id === highlightedFactId ? "var(--chart-selected-ink, #1B6B4A)" : "var(--chart-text, #18222D)"}
               >
                 {`${planetTextList[idx]} `}
               </text>
             ))}
             {morePlanets ? (
-              <text x={x + 7} y={y + 80} fontSize="9.5" fill="#4B5966">
+              <text x={x + 7} y={y + 80} fontSize="9.5" fill="var(--chart-muted, #4B5966)">
                 {morePlanets}
               </text>
             ) : null}
