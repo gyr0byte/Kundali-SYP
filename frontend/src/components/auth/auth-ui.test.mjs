@@ -72,7 +72,7 @@ registerHooks({
         format: "module",
         shortCircuit: true,
         source:
-          "import React from 'react'; export default function Link({href, children, ...rest}){ return React.createElement('a', {href: typeof href === 'string' ? href : String(href), ...rest}, children); }",
+          "import React from 'react'; export default function Link({href, children, prefetch, ...rest}){ return React.createElement('a', {href: typeof href === 'string' ? href : String(href), ...rest}, children); }",
       };
     }
     if (url.startsWith("file:") && (url.endsWith(".tsx") || url.endsWith(".ts"))) {
@@ -216,6 +216,15 @@ describe("Bilingual i18n coverage, error classification, and logout truthfulness
       Object.keys(enMessages.userWorkspace).sort(),
       Object.keys(neMessages.userWorkspace).sort()
     );
+  });
+
+  it("keeps EN and NE password management and account privacy message keys in parity", () => {
+    for (const scope of ["password", "privacy"]) {
+      const keys = (language) => Object.keys(JSON.parse(
+        readFileSync(path.join(SRC_ROOT, `i18n/${scope}.${language}.json`), "utf8"),
+      )).sort();
+      assert.deepEqual(keys("en"), keys("ne"));
+    }
   });
 
   it("maps 401, 429 Retry-After, 422, 400 duplicate email, 503, and SESSION_RECOVERY_UNAVAILABLE in EN and NE", () => {

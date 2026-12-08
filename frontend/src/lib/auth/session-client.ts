@@ -103,6 +103,9 @@ export interface AuthSessionManager {
   retrySession(): Promise<AuthSessionSnapshot>;
   register(email: string, password: string): Promise<AuthMutationResult>;
   login(email: string, password: string): Promise<AuthMutationResult>;
+  requestPasswordReset(email: string): Promise<AuthMutationResult>;
+  resetPassword(token: string, newPassword: string): Promise<AuthMutationResult>;
+  changePassword(accountId: string, oldPassword: string, newPassword: string): Promise<AuthMutationResult>;
   logout(): Promise<LogoutResult>;
   logoutAll(): Promise<LogoutAllResult>;
   deleteAccount(accountId: string, password: string): Promise<AuthMutationResult>;
@@ -124,6 +127,12 @@ interface ValidatedLogoutBroadcast {
 
 interface ValidatedErasureBroadcast {
   type: "ACCOUNT_ERASED";
+  senderId: string;
+  accountId: string;
+}
+
+interface ValidatedPasswordChangeBroadcast {
+  type: "PASSWORD_CHANGED";
   senderId: string;
   accountId: string;
 }
@@ -268,7 +277,7 @@ function extractRetryAfter(
 function parseSessionBroadcast(
   raw: unknown,
   currentNowMs: number
-): ValidatedSessionBroadcast | ValidatedLogoutBroadcast | ValidatedErasureBroadcast | null {
+): ValidatedSessionBroadcast | ValidatedLogoutBroadcast | ValidatedErasureBroadcast | ValidatedPasswordChangeBroadcast | null {
   if (!isPlainRecord(raw) || containsForbiddenTokenKey(raw)) {
     return null;
   }
@@ -282,6 +291,9 @@ function parseSessionBroadcast(
   }
   if (raw.type === "ACCOUNT_ERASED" && typeof raw.accountId === "string" && raw.accountId) {
     return { type: "ACCOUNT_ERASED", senderId, accountId: raw.accountId };
+  }
+  if (raw.type === "PASSWORD_CHANGED" && typeof raw.accountId === "string" && raw.accountId) {
+    return { type: "PASSWORD_CHANGED", senderId, accountId: raw.accountId };
   }
 
   if (raw.type === "SESSION_UPDATED") {
@@ -488,6 +500,13 @@ export function createAuthSessionManager(
     emit();
   }
 
+  function forgetChangedAccount(accountId: string): void {
+    if (user?.id !== accountId) return;
+    sessionEpoch += 1;
+    clearMemorySession("unauthenticated", null);
+    emit();
+  }
+
   const handleChannelMessage = (event: { data: unknown }): void => {
     const parsed = parseSessionBroadcast(event?.data, now());
     if (!parsed || parsed.senderId === getInstanceId()) {
@@ -501,6 +520,10 @@ export function createAuthSessionManager(
     }
     if (parsed.type === "ACCOUNT_ERASED") {
       forgetErasedAccount(parsed.accountId);
+      return;
+    }
+    if (parsed.type === "PASSWORD_CHANGED") {
+      forgetChangedAccount(parsed.accountId);
       return;
     }
     if (pendingLogoutCount > 0 || erasedAccounts.has(parsed.user.id)) {
@@ -591,6 +614,7 @@ export function createAuthSessionManager(
         headers,
         body: serializedBody,
         credentials: "same-origin",
+        referrerPolicy: "no-referrer",
         redirect: "error",
         cache: "no-store",
       });
@@ -995,6 +1019,79 @@ export function createAuthSessionManager(
     });
   }
 
+  function passwordResult(
+    upstream: Awaited<ReturnType<typeof callBff>>,
+    expectedStatus: 202 | 204,
+  ): AuthMutationResult {
+    if (!upstream) {
+      return {
+        ok: false, status: null,
+        code: expectedStatus === 202 ? "BACKEND_UNAVAILABLE" : "PASSWORD_UPDATE_UNCONFIRMED",
+      };
+    }
+    const { response, body } = upstream;
+    if (response.status === expectedStatus) return { ok: true, status: response.status };
+    const fallback = expectedStatus === 202 ? "BACKEND_UNAVAILABLE" : "PASSWORD_UPDATE_UNCONFIRMED";
+    return {
+      ok: false, status: response.status,
+      code: readStringField(isPlainRecord(body?.error) ? body.error : null, "code", fallback),
+      ...extractRetryAfter(response, now()),
+    };
+  }
+
+  async function requestPasswordReset(email: string): Promise<AuthMutationResult> {
+    return passwordResult(await callBff("/forgot-password", { method: "POST", body: { email } }), 202);
+  }
+
+  async function resetPassword(token: string, newPassword: string): Promise<AuthMutationResult> {
+    return runWithSessionOperationLock(async () => {
+      const result = passwordResult(await callBff("/reset-password", {
+        method: "POST", body: { token, new_password: newPassword },
+      }), 204);
+      if ((result.ok || result.code === "PASSWORD_UPDATE_UNCONFIRMED") && hasRecoverableSession) {
+        // Reset has no account identifier. Validate the browser cookie without clearing
+        // an unrelated account or letting a revoked session keep its old in-memory token.
+        await executeLockedRefresh(true, accessToken, sessionEpoch);
+      }
+      return result;
+    });
+  }
+
+  async function changePassword(
+    accountId: string, oldPassword: string, newPassword: string,
+  ): Promise<AuthMutationResult> {
+    const requestEpoch = sessionEpoch;
+    return runWithSessionOperationLock(async () => {
+      if (user?.id !== accountId || pendingLogoutCount || requestEpoch !== sessionEpoch) {
+        return { ok: false, status: 401, code: "AUTH_REQUIRED" };
+      }
+      // Confirm which account owns the shared browser cookie even when a
+      // cross-tab account-switch notification has not reached this tab yet.
+      const token = await executeLockedRefresh(true, accessToken, requestEpoch);
+      if (!token && status === "unavailable") return { ok: false, status: 503, code: "BACKEND_UNAVAILABLE" };
+      if (!token || user?.id !== accountId || pendingLogoutCount || requestEpoch !== sessionEpoch) {
+        return { ok: false, status: 401, code: "AUTH_REQUIRED" };
+      }
+      const result = passwordResult(await callBff("/change-password", {
+        method: "POST", bearerToken: token,
+        body: { old_password: oldPassword, new_password: newPassword },
+      }), 204);
+      if (result.ok) {
+        forgetChangedAccount(accountId);
+        try {
+          channel?.postMessage({ type: "PASSWORD_CHANGED", senderId: getInstanceId(), accountId });
+        } catch {
+          // Backend revocation applies even if another tab misses this notification.
+        }
+      } else if ((result.status === 401 || result.code === "PASSWORD_UPDATE_UNCONFIRMED") &&
+                 user?.id === accountId && requestEpoch === sessionEpoch) {
+        // Reconcile the session without retrying a credential mutation.
+        await executeLockedRefresh(true, accessToken, requestEpoch);
+      }
+      return result;
+    });
+  }
+
   async function deleteAccount(accountId: string, password: string): Promise<AuthMutationResult> {
     const requestEpoch = sessionEpoch;
     const token = await getAccessToken();
@@ -1244,6 +1341,9 @@ export function createAuthSessionManager(
     retrySession,
     register,
     login,
+    requestPasswordReset,
+    resetPassword,
+    changePassword,
     logout,
     logoutAll,
     deleteAccount,

@@ -78,6 +78,7 @@ const {
   handleLogin,
   handleLogout,
   handleLogoutAll,
+  handlePasswordManagement,
   handleRefresh,
   handleRegister,
   joinBackendUrl,
@@ -127,6 +128,80 @@ function assertNoStoreHeaders(res) {
   assert.equal(res.headers.get("vary"), "Cookie");
   assert.equal(res.headers.get("access-control-allow-origin"), null);
 }
+
+describe("password management BFF", () => {
+  const config = fetchImpl => ({ isProduction: false, frontendOrigin: "http://localhost:3000", fetchImpl });
+  const request = (operation, body, options = {}) => makeBffRequest(
+    `http://localhost:3000/api/auth/${operation}`,
+    { body: JSON.stringify(body), ...options },
+  );
+
+  it("applies origin, CSRF and bearer boundaries before dispatch", async () => {
+    for (const [operation, input, options, status] of [
+      ["forgot-password", { email: "fixture@example.com" }, { includeCsrf: false }, 403],
+      ["reset-password", { token: "fixture", new_password: "fixture" }, { origin: "http://untrusted.test" }, 403],
+      ["change-password", { old_password: "fixture", new_password: "fixture" }, {}, 401],
+      ["reset-password", { token: "x".repeat(5000), new_password: "fixture" }, {}, 422],
+    ]) {
+      let forwarded = false;
+      const response = await handlePasswordManagement(request(operation, input, options), operation, config(() => {
+        forwarded = true;
+      }));
+      assert.equal(response.status, status);
+      assert.equal(forwarded, false);
+      assert.equal(response.headers.has("Set-Cookie"), false);
+    }
+  });
+
+  it("normalizes recovery acknowledgement and preserves an unrelated refresh cookie on reset", async () => {
+    for (const [operation, body, status] of [
+      ["forgot-password", { email: "fixture@example.com" }, 202],
+      ["reset-password", { token: "fixture", new_password: "fixture" }, 204],
+    ]) {
+      const fetchImpl = async (url, init) => {
+        assert.match(url, new RegExp(`/api/v1/auth/${operation}$`));
+        assert.equal(init.headers.Authorization, undefined);
+        assert.deepEqual(JSON.parse(init.body), body);
+        assert.equal(init.cache, "no-store");
+        return new Response(status === 202 ? "upstream acknowledgment" : null, { status });
+      };
+      const res = await handlePasswordManagement(request(operation, body), operation, config(fetchImpl));
+      assert.equal(res.status, status);
+      assert.equal(await res.text(), "");
+      assert.equal(res.headers.get("Referrer-Policy"), "no-referrer");
+      assert.equal(res.headers.has("Set-Cookie"), false);
+    }
+  });
+
+  it("clears the refresh cookie only after confirmed change and sanitizes rejections", async () => {
+    for (const [status, expected, detail, code] of [
+      [204, 204, null, null],
+      [400, 400, "Invalid current password", "CURRENT_PASSWORD_REJECTED"],
+      [429, 429, "private fixture", "RATE_LIMITED"],
+      [500, 502, "private fixture", "PASSWORD_UPDATE_UNCONFIRMED"],
+    ]) {
+      const body = { old_password: "fixture-old", new_password: "fixture-new" };
+      const input = request("change-password", body, { headers: { authorization: "Bearer fixture" } });
+      const res = await handlePasswordManagement(input, "change-password", config(async (url, init) => {
+        assert.match(url, /\/api\/v1\/auth\/change-password$/);
+        assert.equal(init.headers.Authorization, "Bearer fixture");
+        assert.deepEqual(JSON.parse(init.body), body);
+        return detail ? Response.json({ detail }, { status, headers: { "Retry-After": "5" } })
+          : new Response(null, { status });
+      }));
+      assert.equal(res.status, expected);
+      if (status === 204) {
+        assert.match(res.headers.get("Set-Cookie"), /^kundali_refresh_token=; Path=\/api\/auth; Max-Age=0;/);
+      } else {
+        const payload = await res.json();
+        assert.equal(payload.error.code, code);
+        assert.ok(!JSON.stringify(payload).includes("private fixture"));
+        assert.equal(res.headers.has("Set-Cookie"), false);
+        if (status === 429) assert.equal(res.headers.get("Retry-After"), "5");
+      }
+    }
+  });
+});
 
 describe("account erasure BFF", () => {
   const request = (options = {}) => makeBffRequest("http://localhost:3000/api/auth/account", {

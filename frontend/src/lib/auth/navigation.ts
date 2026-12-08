@@ -1,6 +1,6 @@
 const DEFAULT_POST_LOGIN_PATH = "/user";
 
-const PERMITTED_POST_LOGIN_EXACT_PATHS = new Set<string>(["/", "/user", "/user/assistant", "/user/reviews", "/user/transits", "/user/notifications", "/admin", "/astrologer", "/privacy"]);
+const PERMITTED_POST_LOGIN_EXACT_PATHS = new Set<string>(["/", "/user", "/user/assistant", "/user/reviews", "/user/transits", "/user/notifications", "/admin", "/astrologer", "/privacy", "/privacy/password"]);
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -80,6 +80,20 @@ export type RegisterValidationErrorKey =
   | "passwordTooShort"
   | "passwordTooLong"
   | "passwordMismatch";
+
+export function validateRecoveryEmail(email: string): boolean {
+  return EMAIL_PATTERN.test(email.trim());
+}
+
+export function validateNewPassword(
+  password: string,
+  confirmation: string,
+): Exclude<RegisterValidationErrorKey, "emailInvalid"> | null {
+  const length = [...password].length;
+  if (length < PASSWORD_MIN_LENGTH) return "passwordTooShort";
+  if (length > PASSWORD_MAX_LENGTH) return "passwordTooLong";
+  return password === confirmation ? null : "passwordMismatch";
+}
 
 export function validateLoginInputs(email: string, password: string): {
   email: string;

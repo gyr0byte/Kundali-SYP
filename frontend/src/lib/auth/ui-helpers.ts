@@ -22,6 +22,7 @@ export interface AuthMessages {
   loginEmailPlaceholder: string;
   loginPasswordLabel: string;
   loginPasswordPlaceholder: string;
+  forgotPasswordLink: string;
   loginSubmit: string;
   loginSubmitting: string;
   noAccountPrompt: string;

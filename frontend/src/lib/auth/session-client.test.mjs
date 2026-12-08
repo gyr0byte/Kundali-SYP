@@ -110,6 +110,98 @@ function createFakeLockManager() {
   };
 }
 
+describe("password management sessions", () => {
+  const jwtResponse = (user = SAMPLE_USER) => {
+    const exp = Math.floor(Date.now() / 1000) + 900;
+    return Response.json({ authenticated: true, user, access_token: makeJwtWithExp(exp), expires_at: exp * 1000 });
+  };
+
+  it("sends change once, discards the session after confirmation and ignores another account's invalidation", async () => {
+    const bus = createMemoryBroadcastBus();
+    const peer = bus.factory(AUTH_BROADCAST_CHANNEL);
+    const requests = [];
+    const manager = createAuthSessionManager({
+      broadcastChannelFactory: bus.factory,
+      locks: createFakeLockManager(),
+      fetchImpl: async (url, init) => {
+        requests.push(url);
+        if (url.endsWith("/refresh")) return jwtResponse();
+        assert.ok(init.headers.Authorization?.startsWith("Bearer "));
+        assert.equal(init.referrerPolicy, "no-referrer");
+        return new Response(null, { status: 204 });
+      },
+    });
+    try {
+      await manager.bootstrap();
+      peer.postMessage({ type: "PASSWORD_CHANGED", senderId: "other-tab", accountId: "different-account" });
+      assert.equal(manager.getSnapshot().user?.id, SAMPLE_USER.id);
+      const staleForm = await manager.changePassword("different-account", "old fixture", "new fixture");
+      assert.equal(staleForm.status, 401);
+      const changes = [];
+      peer.addEventListener("message", ({ data }) => changes.push(data));
+      const result = await manager.changePassword(SAMPLE_USER.id, "old fixture", "new fixture");
+      assert.equal(result.status, 204);
+      assert.equal(await manager.getAccessToken(), null);
+      assert.equal(manager.getSnapshot().status, "unauthenticated");
+      assert.deepEqual(requests, ["/api/auth/refresh", "/api/auth/refresh", "/api/auth/change-password"]);
+      assert.deepEqual(changes.map(({ type, accountId, user }) => ({ type, accountId: accountId ?? user?.id })), [
+        { type: "SESSION_UPDATED", accountId: SAMPLE_USER.id },
+        { type: "PASSWORD_CHANGED", accountId: SAMPLE_USER.id },
+      ]);
+    } finally {
+      manager.dispose();
+      peer.close();
+    }
+  });
+
+  it("rejects a pending password form when the shared cookie belongs to a different account", async () => {
+    let refreshes = 0;
+    const differentUser = { ...SAMPLE_USER, id: "switched-account" };
+    const manager = createAuthSessionManager({
+      locks: createFakeLockManager(),
+      fetchImpl: async (url) => {
+        assert.ok(url.endsWith("/refresh"), "The password mutation must never be sent");
+        return jwtResponse(++refreshes === 1 ? SAMPLE_USER : differentUser);
+      },
+    });
+    try {
+      await manager.bootstrap();
+      const result = await manager.changePassword(SAMPLE_USER.id, "old fixture", "new fixture");
+      assert.equal(result.status, 401);
+      assert.equal(manager.getSnapshot().user?.id, differentUser.id);
+      assert.equal(refreshes, 2);
+    } finally {
+      manager.dispose();
+    }
+  });
+
+  it("revalidates the current cookie after a public reset without dispatching a second mutation", async () => {
+    for (const refreshRevoked of [true, false]) {
+      const requests = [];
+      const manager = createAuthSessionManager({
+        locks: createFakeLockManager(),
+        fetchImpl: async (url, init) => {
+          requests.push(url);
+          if (url.endsWith("/reset-password")) {
+            assert.equal(init.headers.Authorization, undefined);
+            return new Response(null, { status: 204 });
+          }
+          if (requests.length > 1 && refreshRevoked) return new Response(null, { status: 401 });
+          return jwtResponse();
+        },
+      });
+      try {
+        await manager.bootstrap();
+        assert.equal((await manager.resetPassword("fixture link", "new fixture")).status, 204);
+        assert.deepEqual(requests, ["/api/auth/refresh", "/api/auth/reset-password", "/api/auth/refresh"]);
+        assert.equal(manager.getSnapshot().user?.id ?? null, refreshRevoked ? null : SAMPLE_USER.id);
+      } finally {
+        manager.dispose();
+      }
+    }
+  });
+});
+
 describe("In-memory session bootstrap, login recovery, and storage isolation", () => {
   it("handles missing cookie 200 { authenticated: false } as unauthenticated without storage access", async () => {
     let storageReads = 0;

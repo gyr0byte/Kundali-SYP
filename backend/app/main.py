@@ -37,6 +37,11 @@ _PROFILE_INPUT_CODES = CALENDAR_DATE_ERROR_CODES | {
     "invalid_birthplace",
     "missing_birthplace",
 }
+_PASSWORD_MANAGEMENT_PATHS = {
+    "/api/v1/auth/forgot-password",
+    "/api/v1/auth/reset-password",
+    "/api/v1/auth/change-password",
+}
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -111,7 +116,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         response = await call_next(request)
         path = request.url.path
         if (
-            path.rstrip("/") in {CHAT_PATH, EXPORT_PATH}
+            path.rstrip("/") in {CHAT_PATH, EXPORT_PATH} | _PASSWORD_MANAGEMENT_PATHS
             or (request.method == "DELETE" and path.rstrip("/") == "/api/v1/me")
             or path == TRANSITS_PATH
             or path.startswith(TRANSITS_PATH + "/")
@@ -135,7 +140,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def profile_sanitized_validation_handler(
         request: Request, exc: RequestValidationError
     ) -> Response:
-        """Strip submitted inputs/context from 422 errors on birth-profile and review routes."""
+        """Keep sensitive submitted inputs out of validation errors."""
+        if request.url.path.rstrip("/") in _PASSWORD_MANAGEMENT_PATHS:
+            return JSONResponse(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                content={"detail": "Invalid password management request"},
+            )
         if request.url.path.rstrip("/") == CHAT_PATH:
             return JSONResponse(
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,

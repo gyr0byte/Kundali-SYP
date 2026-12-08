@@ -118,6 +118,7 @@
     "loginEmailPlaceholder": "you@example.com",
     "loginPasswordLabel": "पासवर्ड",
     "loginPasswordPlaceholder": "आफ्नो पासवर्ड लेख्नुहोस्",
+    "forgotPasswordLink": "पासवर्ड बिर्सनुभयो?",
     "loginSubmit": "साइन इन गर्नुहोस्",
     "loginSubmitting": "साइन इन हुँदैछ…",
     "noAccountPrompt": "नयाँ कुण्डली खाता चाहिन्छ?",

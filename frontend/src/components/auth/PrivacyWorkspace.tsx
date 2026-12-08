@@ -222,6 +222,9 @@ function AccountPrivacy({ locale, account }: { locale: Locale; account: AuthSess
           <div><dt>{t.role}</dt><dd className="font-semibold text-[var(--kundali-ink)]">{t.roles[knownRole]}</dd></div>
           <div><dt>{t.created}</dt><dd className="tabular-data font-semibold text-[var(--kundali-ink)]"><time dateTime={account.created_at}>{formatReviewTimestamp(account.created_at, locale, "—")}</time></dd></div>
         </dl>
+        <Link href={`/privacy/password?lang=${locale}`} prefetch={false} className={secondary}>
+          {t.changePassword}
+        </Link>
       </PrivacySection>
       <PrivacySection id="data-export" title={t.export}>
         <p>{t.exportInfo}</p>

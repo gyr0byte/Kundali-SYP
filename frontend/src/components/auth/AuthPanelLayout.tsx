@@ -11,6 +11,7 @@ interface AuthPanelLayoutProps {
   messages: AuthMessages;
   title: string;
   subtitle: string;
+  workspace?: { href: string; label: string };
   children: React.ReactNode;
 }
 
@@ -20,6 +21,7 @@ export function AuthPanelLayout({
   messages,
   title,
   subtitle,
+  workspace = { href: "/user", label: messages.backToWorkspace },
   children,
 }: AuthPanelLayoutProps) {
   useDocumentLanguage(locale);
@@ -38,7 +40,7 @@ export function AuthPanelLayout({
 
       <AccountHeader
         locale={locale}
-        workspace={{ href: "/user", label: messages.backToWorkspace }}
+        workspace={workspace}
         language={{ label: messages.localeLabel, onChange: onLocaleChange }}
       />
 

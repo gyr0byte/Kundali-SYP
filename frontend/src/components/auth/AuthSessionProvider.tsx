@@ -26,6 +26,9 @@ export interface AuthSessionContextValue extends AuthSessionSnapshot {
   retrySession: () => Promise<AuthSessionSnapshot>;
   register: (email: string, password: string) => Promise<AuthMutationResult>;
   login: (email: string, password: string) => Promise<AuthMutationResult>;
+  requestPasswordReset: AuthSessionManager["requestPasswordReset"];
+  resetPassword: AuthSessionManager["resetPassword"];
+  changePassword: AuthSessionManager["changePassword"];
   logout: () => Promise<LogoutResult>;
   logoutAll: () => Promise<LogoutAllResult>;
   deleteAccount: (accountId: string, password: string) => Promise<AuthMutationResult>;
@@ -96,6 +99,9 @@ export function AuthSessionProvider({ children, manager }: AuthSessionProviderPr
       retrySession: () => activeManager.retrySession(),
       register: (email, password) => activeManager.register(email, password),
       login: (email, password) => activeManager.login(email, password),
+      requestPasswordReset: activeManager.requestPasswordReset,
+      resetPassword: activeManager.resetPassword,
+      changePassword: activeManager.changePassword,
       logout: () => activeManager.logout(),
       logoutAll: () => activeManager.logoutAll(),
       deleteAccount: (accountId, password) => activeManager.deleteAccount(accountId, password),

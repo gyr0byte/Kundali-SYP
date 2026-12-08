@@ -118,6 +118,7 @@
     "loginEmailPlaceholder": "you@example.com",
     "loginPasswordLabel": "Password",
     "loginPasswordPlaceholder": "Enter your password",
+    "forgotPasswordLink": "Forgot your password?",
     "loginSubmit": "Sign in",
     "loginSubmitting": "Signing in…",
     "noAccountPrompt": "Need a Kundali account?",

@@ -12,6 +12,7 @@
   "sessionUnavailable": "Your session could not be checked. Try again in a moment.",
   "retrySession": "Check session again",
   "account": "Account data",
+  "changePassword": "Change password",
   "email": "Signed-in email",
   "role": "Account role",
   "created": "Account created",

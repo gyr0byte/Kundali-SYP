@@ -384,7 +384,8 @@ def request_password_reset(
     db.add(reset_entity)
     db.commit()
 
-    reset_url = f"http://localhost:3000/auth/reset-password?token={raw_token}"
+    # Fragments stay out of the initial request and frontend access logs.
+    reset_url = f"http://localhost:3000/auth/reset-password#token={raw_token}"
     mailer.send_password_reset_email(
         to_email=user.email, reset_token=raw_token, reset_url=reset_url
     )

@@ -897,6 +897,108 @@ export async function handleLogout(request: Request, config: BffConfig = {}): Pr
 
 export const ERASURE_RECEIPT_COOKIE = "kundali_erasure_receipt";
 
+const PASSWORD_FIELDS = {
+  "forgot-password": ["email"],
+  "reset-password": ["token", "new_password"],
+  "change-password": ["old_password", "new_password"],
+} as const;
+
+type PasswordOperation = keyof typeof PASSWORD_FIELDS;
+
+async function readPasswordPayload(request: Request, operation: PasswordOperation): Promise<unknown> {
+  const reader = request.body?.getReader();
+  if (!reader) return null;
+  const bytes = new Uint8Array(4096);
+  let length = 0;
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      if (length + value.byteLength > bytes.byteLength) {
+        await reader.cancel().catch(() => {});
+        return null;
+      }
+      bytes.set(value, length);
+      length += value.byteLength;
+    }
+    const body: unknown = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes.subarray(0, length)));
+    if (!body || typeof body !== "object" || Array.isArray(body)) return null;
+    const fields = PASSWORD_FIELDS[operation];
+    const record = body as Record<string, unknown>;
+    if (Object.keys(record).length !== fields.length) return null;
+    const payload: Record<string, string> = {};
+    for (const field of fields) {
+      const value = record[field];
+      if (!Object.hasOwn(record, field) || typeof value !== "string" || !value.length) return null;
+      payload[field] = value;
+    }
+    return payload;
+  } catch {
+    return null;
+  } finally {
+    bytes.fill(0);
+    reader.releaseLock();
+  }
+}
+
+export async function handlePasswordManagement(
+  request: Request,
+  operation: PasswordOperation,
+  config: BffConfig = {}
+): Promise<Response> {
+  const prelude = handleSetupOrSecurityPrelude(request, config, { requireJsonContentType: true });
+  if (prelude.errorResponse) return prelude.errorResponse;
+  const { runtime } = prelude;
+  const changing = operation === "change-password";
+  const bearerToken = changing
+    ? /^Bearer\s+(\S+)$/i.exec(request.headers.get("authorization")?.trim() ?? "")?.[1]
+    : undefined;
+  if (changing && !bearerToken) {
+    return errorJsonResponse({ status: 401, code: "AUTH_REQUIRED", message: "Sign in first." });
+  }
+
+  const body = await readPasswordPayload(request, operation);
+  if (!body) {
+    return errorJsonResponse({ status: 422, code: "INVALID_PASSWORD_REQUEST", message: "Check the form and try again." });
+  }
+  const upstream = await fetchBackendJson(runtime, `/auth/${operation}`, {
+    method: "POST", body, bearerToken,
+  });
+  const status = upstream?.response.status;
+  if ((operation === "forgot-password" && status === 202) ||
+      (operation !== "forgot-password" && status === 204)) {
+    const headers = new Headers({ "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" });
+    if (changing) {
+      headers.append("Set-Cookie", buildClearRefreshCookieHeader({ isProduction: runtime.isProduction }));
+    }
+    return new Response(null, { status, headers });
+  }
+  if (status === 429) {
+    return errorJsonResponse({
+      status, code: "RATE_LIMITED", message: "Try again later.",
+      retryAfter: upstream?.response.headers.get("Retry-After"),
+    });
+  }
+  if (changing && status === 401) {
+    return errorJsonResponse({ status, code: "AUTH_REQUIRED", message: "Sign in first." });
+  }
+  if (status === 422) {
+    return errorJsonResponse({ status, code: "INVALID_PASSWORD_REQUEST", message: "Check the form and try again." });
+  }
+  if (status === 400 && operation !== "forgot-password") {
+    const detail = sanitizeBackendDetailString(upstream?.body, "");
+    const code = changing && detail === "Invalid current password" ? "CURRENT_PASSWORD_REJECTED"
+      : operation === "reset-password" && detail === "Invalid or expired reset token" ? "RESET_LINK_INVALID"
+      : "NEW_PASSWORD_REJECTED";
+    return errorJsonResponse({ status, code, message: "The password request could not be completed." });
+  }
+  return errorJsonResponse({
+    status: upstream ? 502 : 503,
+    code: operation === "forgot-password" ? "BACKEND_UNAVAILABLE" : "PASSWORD_UPDATE_UNCONFIRMED",
+    message: "The outcome of the password request could not be confirmed.",
+  });
+}
+
 export async function handleAccountErasure(request: Request, config: BffConfig = {}): Promise<Response> {
   const prelude = handleSetupOrSecurityPrelude(request, config, { requireJsonContentType: true });
   if (prelude.errorResponse) return prelude.errorResponse;

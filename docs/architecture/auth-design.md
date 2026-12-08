@@ -113,12 +113,10 @@ sequenceDiagram
     API->>AuthSvc: request_password_reset(email)
     AuthSvc->>DB: SELECT user by email
     alt User exists and is active
-        AuthSvc->>DB: Invalidate prior unused reset tokens
         AuthSvc->>AuthSvc: Generate raw reset token (32-byte urlsafe)
         AuthSvc->>DB: INSERT into password_reset_tokens (token_hash=sha256, expires_at=now+30m)
         AuthSvc->>Mailer: send_password_reset_email(email, token, reset_url)
         Note over Mailer: ConsoleMailer prints reset URL only in dev environment
-        AuthSvc->>Audit: log_action("auth.password_reset_requested")
     end
     API-->>User: 202 Accepted (constant response prevents user enumeration)
 
@@ -128,15 +126,23 @@ sequenceDiagram
     alt Valid, unexpired, and unused reset token
         AuthSvc->>AuthSvc: Validate new password complexity
         AuthSvc->>AuthSvc: Hash new password with Argon2id
-        AuthSvc->>DB: UPDATE users SET password_hash, failed_login_attempts=0
+        AuthSvc->>DB: UPDATE users SET password_hash, updated_at
         AuthSvc->>DB: UPDATE password_reset_tokens SET used_at = now
         AuthSvc->>DB: Invalidate all active refresh tokens for user
-        AuthSvc->>Audit: log_action("auth.password_reset_completed")
+        AuthSvc->>Audit: log_action("auth:password_reset")
         API-->>User: 204 No Content
     else Invalid or expired token
         API-->>User: 400 Bad Request
     end
 ```
+
+The browser routes are `/auth/forgot-password`, `/auth/reset-password` and `/privacy/password`. Each posts to its specific same-origin authentication BFF handler with the existing Origin and CSRF checks. Password change also requires the active account's in-memory bearer. For a valid recovery email payload, known/unknown accounts receive an identical empty `202`. The browser reports request acceptance. Production email delivery is a separate capability.
+
+New development links carry the credential in the URL fragment. With a legacy query link the browser can remove the credential from its address, but the original URL can already have reached ingress logs. The recovery surfaces send `Referrer-Policy: no-referrer` and `Cache-Control: private, no-store`, use local assets and retain the reset token in a component ref only until submission succeeds, becomes uncertain or the link is rejected. Visiting the page performs no credential mutation. The three API operations return generic validation errors without reflecting submitted values. The development console mailer is still a direct delivery channel for local operators. Its output must be kept out of retained evidence.
+
+Before password change, the browser refreshes under the shared session lock and verifies that the active cookie still belongs to the account whose form was submitted. On confirmation, the BFF expires its HttpOnly refresh cookie and the session manager discards the in-memory credentials and notifies matching tabs. After public reset, the initiating browser revalidates any current refresh cookie so an unrelated account can stay signed in. Both backend operations revoke the subject's refresh tokens. Already-issued access JWTs can remain valid until expiry. The browser never automatically retries a credential mutation after an ambiguous response.
+
+The login limiter is process-local and keyed by client IP and normalized email. Reset issuance has no dedicated limiter. Each issued reset token remains eligible until its own expiry or use. Before real email delivery, review reset request quotas, single-active-link or older-link invalidation under the account lock, canonical HTTPS origin configuration, and secret-safe provider delivery reporting. The existing `Mailer` protocol is the delivery integration point.
 
 ### 2.4 Astrologer Application and Review Workflow
 

@@ -226,6 +226,14 @@ export function LoginForm({
             />
           </div>
 
+          <Link
+            href={locale === "ne" ? "/auth/forgot-password?lang=ne" : "/auth/forgot-password"}
+            prefetch={false}
+            className="inline-flex min-h-11 items-center font-semibold text-[var(--kundali-navy)] underline underline-offset-4"
+          >
+            {t.forgotPasswordLink}
+          </Link>
+
           <button
             type="submit"
             disabled={isFormBusy}
