@@ -241,7 +241,7 @@ export function AdminKnowledgePanel({
       ) : null}
 
       <section className={adminSheet} aria-label={kt.colSource}>
-        <div className="grid grid-cols-1 gap-3 border-b border-[var(--kundali-border)] p-3 sm:grid-cols-2 sm:px-5 lg:flex lg:flex-wrap lg:items-end">
+        <div className="role-filters grid grid-cols-1 gap-3 border-b border-[var(--kundali-border)] p-3 sm:grid-cols-2 sm:px-5 lg:flex lg:flex-wrap lg:items-end">
           <div className="grid gap-1 text-xs font-semibold sm:col-span-2 lg:min-w-[12rem] lg:flex-1">
             <label htmlFor={searchId}>{kt.searchLabel}</label>
             <input
@@ -358,7 +358,7 @@ export function AdminKnowledgePanel({
 
         {page && page.items.length > 0 ? (
           <>
-            <table role="table" className="block w-full text-start text-sm sm:table">
+            <table role="table" className="role-registry block w-full text-start text-sm sm:table">
               <thead
                 role="rowgroup"
                 className="sr-only bg-[var(--kundali-strip)] sm:not-sr-only sm:table-header-group"
@@ -392,21 +392,24 @@ export function AdminKnowledgePanel({
                     className="block border-b border-[var(--kundali-border-subtle)] p-3 last:border-b-0 sm:table-row sm:p-0"
                   >
                     <td className="block py-1.5 sm:table-cell sm:px-3 sm:py-2.5 sm:align-top">
-                      <p className="font-semibold [overflow-wrap:anywhere]">{row.title}</p>
+                      <p className="role-source-title font-semibold [overflow-wrap:anywhere]" lang={row.language}>{row.title}</p>
                       <p className="mt-0.5 text-xs text-[var(--kundali-muted)] [overflow-wrap:anywhere]">
                         {row.author} · {row.edition}
                       </p>
                       <p className="mt-0.5 font-mono text-xs text-[var(--kundali-muted)] [overflow-wrap:anywhere]">
-                        {row.source_id}@{formatReviewNumber(row.version, locale)}
+                        {row.source_id}@{formatReviewNumber(row.version, locale)} <span className="role-language-code"><span className="sr-only">{kt.fieldLanguage} </span>{row.language}</span>
                       </p>
                     </td>
                     <td className="block py-1 text-xs sm:table-cell sm:px-3 sm:py-2.5 sm:align-top">
+                      <span aria-hidden="true" className="role-compact-label sm:hidden">{kt.colAssertedRights}</span>
                       {assertedRightsLabel(row.rights_status, kt)}
                     </td>
                     <td className="block py-1 text-xs sm:table-cell sm:px-3 sm:py-2.5 sm:align-top">
+                      <span aria-hidden="true" className="role-compact-label sm:hidden">{kt.colHumanClearance}</span>
                       {clearanceLabel(row.rights_clearance_status, kt)}
                     </td>
                     <td className="block py-1 text-xs tabular-data sm:table-cell sm:px-3 sm:py-2.5 sm:align-top">
+                      <span aria-hidden="true" className="role-compact-label sm:hidden">{kt.colReadiness}</span>
                       {kt.passageCountSummary
                         .replace("{approved}", formatReviewNumber(row.editorial_approved_count, locale))
                         .replace("{display}", formatReviewNumber(row.active_display_approval_count, locale))
@@ -414,6 +417,7 @@ export function AdminKnowledgePanel({
                         .replace("{total}", formatReviewNumber(row.chunk_count, locale))}
                     </td>
                     <td className="block py-1 sm:table-cell sm:px-3 sm:py-2.5 sm:align-top">
+                      <span aria-hidden="true" className="role-compact-label sm:hidden">{kt.colServing}</span>
                       {servingBadge(row, kt, locale)}
                     </td>
                     <td className="block py-1.5 sm:table-cell sm:px-3 sm:py-2.5 sm:align-top">

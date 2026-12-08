@@ -1,0 +1,253 @@
+/* Shared by the practitioner and administrator routes. */
+.role-workspace {
+  --kundali-navy: var(--heritage-burgundy);
+  --kundali-navy-hover: #6a352e;
+  --kundali-cream: var(--heritage-background);
+  --kundali-surface: var(--heritage-surface);
+  --kundali-strip: #f0e5d5;
+  --kundali-ink: var(--heritage-text);
+  --kundali-muted: var(--heritage-text-muted);
+  --kundali-border: var(--heritage-line);
+  --kundali-border-subtle: #e5d7c8;
+  --kundali-control-border: var(--heritage-control-line);
+  --kundali-focus: var(--heritage-focus);
+  --role-accent: var(--heritage-terracotta);
+  background: var(--kundali-cream);
+  color: var(--kundali-ink);
+  overflow-wrap: anywhere;
+}
+
+.role-workspace[data-role="admin"] {
+  --role-accent: #826039;
+}
+
+.role-header {
+  background: var(--heritage-celestial);
+  color: #f6ead9;
+  border-block-end: 2px solid var(--role-accent);
+}
+
+.role-header-inner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: .25rem 1rem;
+  max-inline-size: 100rem;
+  min-block-size: 4.25rem;
+  margin-inline: auto;
+  padding: .375rem clamp(1rem, 3vw, 2rem);
+}
+
+.role-identity, .role-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .375rem .875rem;
+  min-inline-size: 0;
+}
+
+.role-header-actions { margin-inline-start: auto; }
+.role-header :focus-visible { outline-color: var(--heritage-gold); }
+.role-header details div :focus-visible { outline-color: var(--heritage-focus); }
+.role-brand { display: inline-flex; align-items: center; min-block-size: 2.75rem; }
+.role-brand img { display: block; inline-size: auto; block-size: 2.5rem; }
+
+.role-label {
+  padding-inline-start: .875rem;
+  border-inline-start: 1px solid #695449;
+  color: #f0bc9e;
+  font-size: .8125rem;
+  font-weight: 650;
+}
+
+[data-role="admin"] .role-label { color: var(--heritage-gold); }
+
+.role-languages {
+  display: flex;
+  border: 1px solid #746252;
+  border-radius: var(--heritage-radius-control);
+}
+
+.role-languages button {
+  min-block-size: 2.75rem;
+  padding-inline: .65rem;
+  font-size: .75rem;
+  font-weight: 650;
+}
+
+.role-languages button[aria-pressed="true"] {
+  background: var(--heritage-sandstone);
+  color: var(--heritage-espresso);
+}
+
+.role-navigation { background: #f1e7da; }
+.role-frame { min-inline-size: 0; }
+.role-rail-title { color: var(--kundali-muted); font-size: .75rem; font-weight: 675; }
+
+.role-nav-item {
+  display: block;
+  inline-size: 100%;
+  min-block-size: 2.75rem;
+  margin-block-end: .1875rem;
+  padding: .57rem .75rem;
+  border-inline-start: 2px solid transparent;
+  text-align: start;
+  font-size: .875rem;
+  font-weight: 625;
+}
+
+.role-nav-item:hover { background: var(--heritage-surface); }
+.role-nav-item[aria-current="page"] {
+  border-inline-start-color: var(--role-accent);
+  background: var(--heritage-selected);
+  color: var(--heritage-selected-text);
+}
+
+.role-page-heading {
+  margin-block-end: 1.375rem;
+  padding-block-end: 1.1rem;
+  border-block-end: 1px solid var(--kundali-border);
+}
+
+.role-page-heading h1 {
+  color: var(--heritage-burgundy);
+  font-family: var(--heritage-font-display);
+  font-size: clamp(1.85rem, 4vw, 2.75rem);
+  font-weight: 550;
+  letter-spacing: -.025em;
+  line-height: 1.15;
+}
+
+.role-workspace[lang="ne"] .role-page-heading h1 {
+  font-size: clamp(1.55rem, 3vw, 2.2rem);
+  font-weight: 650;
+  letter-spacing: normal;
+  line-height: 1.3;
+}
+
+.role-sheet, .role-disclosure { background-color: var(--heritage-surface); }
+.role-panel-title { color: var(--heritage-burgundy); }
+.role-filters { background-color: #fcf5e9; }
+.role-main :is(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+  border-color: var(--kundali-control-border);
+  max-inline-size: 100%;
+}
+
+.role-registry tbody tr:focus-within { background: #f8eddf; }
+.role-registry thead { color: var(--heritage-burgundy); }
+.role-registry :is(th, td) { overflow-wrap: anywhere; }
+.role-registry th[scope="row"] > div { font-weight: 625; }
+.role-record { display: grid; gap: .25rem; }
+.role-record time { font-weight: 650; }
+.role-record-id { color: var(--kundali-muted); font-size: .75rem; }
+.role-record-id .font-mono { display: block; }
+
+.role-state, .role-standing {
+  display: inline-block;
+  max-inline-size: 100%;
+  padding: .1875rem .5rem;
+  border: 1px solid var(--kundali-border);
+  border-radius: var(--heritage-radius-detail);
+  background: var(--heritage-neutral-bg);
+  color: var(--heritage-neutral);
+  font-size: .75rem;
+  font-weight: 650;
+}
+
+.role-state:is([data-state="assigned"], [data-state="correction_requested"], [data-state="pending"]) {
+  color: var(--heritage-warning);
+  background: var(--heritage-warning-bg);
+}
+
+.role-standing, .role-state:is([data-state="verified"], [data-state="active"], [data-state="approved"]) {
+  color: var(--heritage-success);
+  background: var(--heritage-success-bg);
+}
+
+.role-state:is([data-state="rejected"], [data-state="suspended"]) {
+  color: var(--heritage-error);
+  background: var(--heritage-error-bg);
+}
+
+.role-workspace button:is([data-record-action="deactivate"], [data-record-action="suspend"]) {
+  border-color: #bf8f82;
+  color: var(--heritage-error);
+}
+
+.role-workspace button:is([data-record-action="deactivate"], [data-record-action="suspend"]):hover {
+  background: var(--heritage-error-bg);
+}
+
+.role-totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.role-total { display: grid; align-content: start; gap: .55rem; padding: 1.1rem 1.25rem; }
+.role-total + .role-total { border-inline-start: 1px solid var(--kundali-border-subtle); }
+.role-total dt { font-size: .875rem; color: var(--kundali-muted); }
+.role-total dd { color: var(--heritage-burgundy); font-size: clamp(1.4rem, 3vw, 2.1rem); }
+.role-audit-time { display: inline-flex; align-items: baseline; gap: .5rem; }
+.role-audit-time::before {
+  content: "";
+  flex: none;
+  inline-size: .375rem;
+  block-size: .375rem;
+  border-radius: 50%;
+  background: var(--role-accent);
+}
+
+.role-selection-toolbar, .role-review-context {
+  padding-block: .375rem;
+  border-block-end: 1px solid var(--kundali-border-subtle);
+}
+
+.role-oversight { max-inline-size: 64rem; }
+.role-evidence { display: grid; gap: .75rem; min-inline-size: 0; }
+.role-evidence-claim, .role-passage-index { border-block-start: 2px solid var(--role-accent); }
+.role-evidence-claim > div > p:first-child {
+  font-size: 1.125rem;
+  color: var(--heritage-burgundy);
+}
+
+.role-decision { border-block-start: 2px solid var(--heritage-burgundy); }
+.role-decision h3, .role-evidence-claim h3, .role-evidence-sources h3 {
+  color: var(--heritage-burgundy);
+  font-weight: 700;
+}
+
+.role-approved-text, .role-original-text {
+  border-inline-start: 3px solid var(--heritage-brass);
+  background: #f7ebd8;
+}
+
+.role-privacy-note { border-inline-start: 2px solid var(--role-accent); }
+.role-source-title { color: var(--heritage-burgundy); }
+.role-language-code { display: inline-block; margin-inline-start: .25rem; text-transform: uppercase; }
+.role-compact-label { margin-inline-end: .5rem; color: var(--kundali-muted); font-weight: 650; }
+.role-workspace dialog { border-block-start: 2px solid var(--heritage-burgundy); }
+.role-workspace dialog[data-role-dialog="import"] { background: var(--heritage-surface); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .role-workspace dialog[open] {
+    animation: role-dialog-appearance var(--heritage-duration-disclosure) var(--heritage-ease-out);
+  }
+
+  @keyframes role-dialog-appearance {
+    from { opacity: .88; }
+    to { opacity: 1; }
+  }
+}
+
+.role-workspace :is(button, summary, .role-state) {
+  transition: background-color var(--heritage-duration-feedback) var(--heritage-ease-out),
+    color var(--heritage-duration-feedback) var(--heritage-ease-out),
+    border-color var(--heritage-duration-feedback) var(--heritage-ease-out);
+}
+
+.role-workspace button:disabled { cursor: default; }
+
+@media (width < 40rem) {
+  .role-label { font-size: .75rem; }
+  .role-registry tbody tr + tr { border-block-start: 1px solid var(--kundali-border); }
+  .role-totals { grid-template-columns: minmax(0, 1fr); }
+  .role-total { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .role-total + .role-total { border-inline-start: 0; border-block-start: 1px solid var(--kundali-border-subtle); }
+}

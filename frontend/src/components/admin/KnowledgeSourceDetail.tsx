@@ -960,7 +960,8 @@ export function KnowledgeSourceDetailView({
               </section>
 
               <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,32fr)_minmax(0,68fr)]">
-                <section id="knowledge-passage-list" tabIndex={-1} aria-label={kt.tabPassages} className={`${adminSheet} scroll-mt-4 overflow-hidden`}>
+                <section id="knowledge-passage-list" tabIndex={-1} aria-label={kt.tabPassages} className={`${adminSheet} role-passage-index scroll-mt-4 overflow-hidden`}>
+                  <h3 className="role-panel-title border-b border-[var(--kundali-border-subtle)] px-3.5 py-2.5 text-sm font-semibold">{kt.passageIndexHeading}</h3>
                   {!chunks ? (
                     <p role="status" className="p-4 text-sm text-[var(--kundali-muted)]">
                       {kt.loadingChunks}
@@ -1377,7 +1378,7 @@ export function KnowledgeSourceDetailView({
 
           {tab === "history" ? (
             <section className={`${adminSheet} overflow-hidden`}>
-              <div className="grid grid-cols-1 gap-3 border-b border-[var(--kundali-border)] p-3 sm:flex sm:flex-wrap sm:items-end sm:px-5">
+              <div className="role-filters grid grid-cols-1 gap-3 border-b border-[var(--kundali-border)] p-3 sm:flex sm:flex-wrap sm:items-end sm:px-5">
                 <div className="grid gap-1 text-xs font-semibold sm:w-56">
                   <label htmlFor="approval-status-filter">{kt.approvalsFilterStatus}</label>
                   <select
@@ -1409,7 +1410,7 @@ export function KnowledgeSourceDetailView({
                   {kt.noApprovals}
                 </p>
               ) : (
-                <table role="table" className="block w-full text-start text-sm sm:table">
+                <table role="table" className="role-registry block w-full text-start text-sm sm:table">
                   <thead
                     role="rowgroup"
                     className="sr-only bg-[var(--kundali-strip)] sm:not-sr-only sm:table-header-group"

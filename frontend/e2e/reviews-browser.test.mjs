@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -11,6 +11,8 @@ import { SAMPLE_NORTH_LONDON_CHART_FACTS } from "../src/lib/kundali/sample-north
 const origin = process.env.KUNDALI_REVIEWS_ORIGIN ?? "http://127.0.0.1:3102";
 const screenshotDir = process.env.KUNDALI_REVIEWS_SCREENSHOTS ?? "D:\\DevCache\\kundali-review-e2e-shots";
 await mkdir(screenshotDir, { recursive: true });
+const recordingDir = process.env.KUNDALI_REVIEWS_RECORDING;
+if (recordingDir) await mkdir(recordingDir, { recursive: true });
 const axePath = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
 
 const UID_OWNER = "11111111-1111-4111-8111-111111111101";
@@ -34,7 +36,7 @@ async function checkResponsiveAndLocale(page, name, headingByLocale) {
   for (const [locale, langBtn] of [["en", "EN"], ["ne", "नेपाली"]]) {
     await page.getByRole("button", { name: langBtn, exact: true }).click();
     await page.getByRole("heading", { name: headingByLocale[locale] }).first().waitFor();
-    for (const width of [1440, 768, 375, 320]) {
+    for (const width of [1440, 1280, 820, 768, 390, 375, 320]) {
       await page.setViewportSize({ width, height: width < 768 ? 812 : 900 });
       await page.evaluate(() => document.fonts.ready);
       const noOverflow = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
@@ -44,7 +46,7 @@ async function checkResponsiveAndLocale(page, name, headingByLocale) {
         const violations = await page.evaluate(async () => (await window.axe.run({ runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] })).violations.map(rule => rule.id));
         assert.deepEqual(violations, [], `${name} ${locale} axe violations`);
       }
-      if (process.env.KUNDALI_ACCEPTANCE_CONCISE !== "1" && [1440, 375].includes(width)) {
+      if (process.env.KUNDALI_ACCEPTANCE_CONCISE !== "1" && [1440, 390].includes(width)) {
         await page.screenshot({
           path: path.join(screenshotDir, `${name}-${locale}-${width}.png`),
           fullPage: true,
@@ -398,10 +400,13 @@ test("user acceptance from public sign-in through profile, chart, Dasha, review,
 test("astrologer claim, evidence view, conflicts, decisions, and suspension 403 clearance", { timeout: 90_000 }, async () => {
   const profile = await mkdtemp(path.join(tmpdir(), "kundali-review-"));
   let context;
+  let recordingPath;
   try {
-    context = await chromium.launchPersistentContext(profile, { channel: "chromium", viewport: null, reducedMotion: "reduce",
-      args: ["--window-size=660,900", "--force-device-scale-factor=1"] });
+    context = await chromium.launchPersistentContext(profile, { channel: "chromium", viewport: null, reducedMotion: recordingDir ? "no-preference" : "reduce",
+      args: ["--window-size=660,900", "--force-device-scale-factor=1"],
+      recordVideo: recordingDir ? { dir: recordingDir, size: { width: 960, height: 600 } } : undefined });
     const page = await context.newPage();
+    recordingPath = await page.video()?.path();
     await page.setViewportSize({ width: 1440, height: 900 });
     const errors = attachErrorGuards(page);
 
@@ -534,6 +539,9 @@ test("astrologer claim, evidence view, conflicts, decisions, and suspension 403 
     });
 
     await signInWithAcceptanceFixture(page, origin, "/astrologer", astro);
+    await page.getByRole("button", { name: "Claim", exact: true }).waitFor();
+    await page.getByText(REV_1, { exact: true }).waitFor();
+    await checkResponsiveAndLocale(page, "astrologer-queue", { en: "Review queue", ne: "समीक्षा सूची" });
     await page.getByRole("button", { name: "Claim", exact: true }).click();
     await page.getByText("SENSITIVE_EVIDENCE_PASSAGE_MARKER").waitFor();
     await page.getByText("Lahiri (Chitrapaksha)").waitFor();
@@ -649,9 +657,29 @@ test("astrologer claim, evidence view, conflicts, decisions, and suspension 403 
     assert.equal(await page.getByRole("button", { name: "Inspect", exact: true }).count(), 2);
     assert.equal(await completed.getAttribute("aria-pressed"), "true");
 
+    for (const outcome of ["correction_requested", "rejected"]) {
+      // Reopen the synthetic scenario with a newly available assignment.
+      Object.assign(queue[0], { status: "submitted", completed_at: null, assigned_at: null, is_assigned_to_viewer: false });
+      await page.getByRole("button", { name: "Available queue", exact: true }).click();
+      await page.getByRole("button", { name: "Claim", exact: true }).click();
+      await page.getByLabel("Decision outcome").selectOption(outcome);
+      await page.getByLabel("Reason category").selectOption("conditional_framing_needed");
+      await page.getByLabel("Practitioner note").fill("The submitted claim needs a birth-time qualification.");
+      if (outcome === "correction_requested") {
+        await page.getByLabel("Suggested corrected framing").fill("With accurate birth time, Moon sits in house 5.");
+      }
+      await submitDecisionBtn.click();
+      await page.getByText("Verification decision recorded without altering the public knowledge corpus.").waitFor();
+      assert.equal(queue[0].status, outcome);
+      await page.getByRole("button", { name: "Back to queue", exact: true }).click();
+      await completed.press("Space");
+      await page.getByRole("button", { name: "Inspect", exact: true }).first().waitFor();
+    }
+
     assert.deepEqual(errors, []);
   } finally {
     await context?.close();
+    if (recordingPath && recordingDir) await copyFile(recordingPath, path.join(recordingDir, "practitioner-review.webm"));
     await rm(profile, { recursive: true, force: true });
   }
 });

@@ -36,7 +36,7 @@ async function scenario({ role, queue, apply }, run) {
       calls.push(endpoint);
       if (endpoint === "/api/v1/review/queue") {
         assert.equal(request.method(), "GET");
-        const [status, json] = typeof queue === "function" ? await queue() : queue;
+        const [status, json] = typeof queue === "function" ? await queue(url) : queue;
         if (status === 200 && json && !Array.isArray(json) && Array.isArray(json.items)) {
           const limit = Number(url.searchParams.get("limit") ?? "20");
           const offset = Number(url.searchParams.get("offset") ?? "0");
@@ -63,12 +63,12 @@ async function localizedScreens(page, name, headings) {
   for (const [locale, label] of [["en", "EN"], ["ne", "नेपाली"]]) {
     await page.getByRole("button", { name: label, exact: true }).click();
     await page.getByRole("heading", { name: headings[locale], exact: true }).waitFor();
-    for (const width of [1440, 768, 375, 320]) {
+    for (const width of [1440, 1280, 820, 768, 390, 375, 320]) {
       await page.setViewportSize({ width, height: width < 768 ? 812 : 900 });
       await page.evaluate(() => document.fonts.ready);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
         `${name} overflows at ${width}px in ${locale}`);
-      if (screenshotDir && [1440, 375].includes(width)) {
+      if (screenshotDir && [1440, 390].includes(width)) {
         await page.screenshot({ path: path.join(screenshotDir, `${name}-${locale}-${width}.png`), fullPage: true });
       }
     }
@@ -121,6 +121,13 @@ try {
       await visible(page, "Review access verified");
       await visible(page, "No review items match this view.");
       const startupCount = calls.filter(path => path === "/api/v1/review/queue").length;
+      if (role === "astrologer") {
+        const startup = await page.evaluate(() => {
+          const scripts = performance.getEntriesByType("resource").filter(entry => new URL(entry.name).pathname.endsWith(".js"));
+          return { scripts: scripts.length, encodedBytes: scripts.reduce((sum, script) => sum + script.encodedBodySize, 0), transferBytes: scripts.reduce((sum, script) => sum + script.transferSize, 0) };
+        });
+        console.log("Practitioner startup JavaScript", JSON.stringify(startup));
+      }
       console.log(`${role} startup queue GETs: ${startupCount}`);
       assert.equal(startupCount, process.env.KUNDALI_QUEUE_BASELINE === "1" ? 2 : 1);
       if (process.env.KUNDALI_QUEUE_BASELINE !== "1") {
@@ -152,6 +159,25 @@ try {
     status: "submitted", language: "en", evidence_scope: "chart", evidence_schema_version: 1,
     evidence_sha256: "a".repeat(64), is_assigned_to_viewer: false, assigned_at: null,
     completed_at: null, created_at: "2026-01-01T00:00:00Z" };
+  const submittedRows = Array.from({ length: 21 }, (_, index) => ({
+    ...submitted,
+    review_id: `11111111-1111-4111-8111-${String(index + 1).padStart(12, "0")}`,
+    submission_reason: index % 2 ? "user_requested" : "user_flagged",
+  }));
+  const pageOffsets = [];
+  await scenario({ role: "astrologer", queue: (url) => {
+    const offset = Number(url.searchParams.get("offset"));
+    pageOffsets.push(offset);
+    return [200, { items: submittedRows.slice(offset, offset + 20), total: submittedRows.length }];
+  } }, async (page) => {
+    await visible(page, submittedRows[0].review_id);
+    await page.getByRole("button", { name: "Next", exact: true }).press("Enter");
+    await visible(page, submittedRows[20].review_id);
+    assert.equal(await page.getByText(submittedRows[0].review_id, { exact: true }).count(), 0);
+    await page.getByRole("button", { name: "Previous", exact: true }).press("Enter");
+    await visible(page, submittedRows[0].review_id);
+    assert.deepEqual(pageOffsets, [0, 20, 0]);
+  });
   await scenario({ role: "admin", queue: [200, { items: [submitted], total: 1 }] }, async (page) => {
     await page.getByRole("button", { name: "Inspect", exact: true }).waitFor();
     assert.equal(await page.getByRole("button", { name: "Claim", exact: true }).count(), 0);

@@ -251,13 +251,13 @@ export function AdminReviewsPanel({
       ) : null}
 
       {detail ? (
-        <div className="max-w-4xl space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="role-oversight space-y-4">
+          <div className="role-selection-toolbar flex flex-wrap items-center justify-between gap-2">
             <button type="button" className={adminButton} onClick={() => setDetail(null)}>
               {t.backToReviews}
             </button>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded border border-[var(--kundali-border)] bg-[var(--kundali-strip)] px-2.5 py-1 text-xs font-semibold">
+              <span className="role-state" data-state={detail.status}>
                 {common.statuses[detail.status]}
               </span>
               {detail.status === "assigned" ? (
@@ -283,7 +283,7 @@ export function AdminReviewsPanel({
         </div>
       ) : (
         <section className={adminSheet} aria-label={t.reviews}>
-          <div className="flex flex-wrap items-end gap-3 border-b border-[var(--kundali-border)] p-3 sm:px-5">
+          <div className="role-filters flex flex-wrap items-end gap-3 border-b border-[var(--kundali-border)] p-3 sm:px-5">
             <div className="grid gap-1 text-sm font-semibold">
               <label htmlFor="admin-review-status">{t.status}</label>
               <select
@@ -332,7 +332,7 @@ export function AdminReviewsPanel({
             </p>
           ) : page ? (
             <>
-              <table role="table" className="block w-full text-start text-sm sm:table">
+              <table role="table" className="role-registry block w-full text-start text-sm sm:table">
                 <caption className="sr-only">{t.reviews}</caption>
                 <thead
                   role="rowgroup"
@@ -364,7 +364,7 @@ export function AdminReviewsPanel({
                         </span>,
                         common.scopes[row.evidence_scope],
                         common.submissionReasons[row.submission_reason],
-                        common.statuses[row.status],
+                        <span key="status" className="role-state" data-state={row.status}>{common.statuses[row.status]}</span>,
                         <span key="lang" className="font-mono text-xs uppercase">
                           {row.language}
                         </span>,

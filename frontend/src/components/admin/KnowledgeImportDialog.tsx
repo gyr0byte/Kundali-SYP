@@ -173,6 +173,7 @@ export function KnowledgeImportDialog({
 
   return (
     <dialog
+      data-role-dialog="import"
       ref={dialogRef}
       aria-labelledby="knowledge-import-title"
       onCancel={(event) => {

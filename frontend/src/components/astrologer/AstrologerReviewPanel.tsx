@@ -42,7 +42,7 @@ const TAB_STATUSES: Record<QueueTab, readonly ReviewStatus[]> = {
 
 const LIMIT = 20;
 export const initialReviewQueueQuery = { statuses: TAB_STATUSES.available, limit: LIMIT, offset: 0 };
-const sheet = "min-w-0 rounded border border-[var(--kundali-border)] bg-white";
+const sheet = "role-sheet min-w-0 rounded border border-[var(--kundali-border)] bg-white";
 const btn = "inline-flex min-h-11 items-center justify-center rounded border border-[var(--kundali-border)] bg-white px-3 py-2 text-sm font-semibold text-[var(--kundali-navy)] hover:bg-[var(--kundali-strip)] disabled:opacity-60";
 const primary = "inline-flex min-h-11 items-center justify-center rounded bg-[var(--kundali-navy)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--kundali-navy-hover)] disabled:opacity-60";
 
@@ -471,7 +471,7 @@ export function AstrologerReviewPanel({
 
       {detail ? (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="role-selection-toolbar flex flex-wrap items-center justify-between gap-2">
             <button
               type="button"
               className={btn}
@@ -484,7 +484,7 @@ export function AstrologerReviewPanel({
               {t.backToQueue}
             </button>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded border border-[var(--kundali-border)] bg-[var(--kundali-strip)] px-2.5 py-1 text-xs font-semibold">
+              <span className="role-state" data-state={detail.status}>
                 {common.statuses[detail.status]}
               </span>
               {canDecideLoaded ? (
@@ -501,7 +501,7 @@ export function AstrologerReviewPanel({
           </div>
 
           {canDecideLoaded && !loadingDetail ? (
-            <div className="flex flex-wrap items-center justify-between gap-x-3">
+            <div className="role-review-context flex flex-wrap items-center justify-between gap-x-3">
               <p className="min-w-0 text-xs text-[var(--kundali-muted)]">{t.reviewReference} <span className="font-mono wrap-anywhere">{detail.review_id}</span></p>
               <a href="#practitioner-decision" className="inline-flex min-h-11 items-center rounded text-sm font-semibold text-[var(--kundali-navy)] underline underline-offset-4 xl:hidden">
                 {t.decisionHeading}
@@ -527,7 +527,7 @@ export function AstrologerReviewPanel({
 
               {canDecideLoaded ? (
                 <section
-                  className={`${sheet} p-4 sm:p-5`}
+                  className={`${sheet} role-decision p-4 sm:p-5`}
                   aria-labelledby="practitioner-decision"
                 >
                   <h3 id="practitioner-decision" tabIndex={-1} className="scroll-mt-4 border-b border-[var(--kundali-border-subtle)] pb-2 text-base font-semibold text-[var(--kundali-navy)]">
@@ -711,8 +711,8 @@ export function AstrologerReviewPanel({
         </div>
       ) : (
         <section className={sheet} aria-label={t.reviewQueue}>
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--kundali-border)] p-3 sm:px-5">
-            <div role="group" aria-label={t.reviewQueue} className="flex flex-wrap gap-1.5">
+          <div className="role-filters flex flex-wrap items-center justify-between gap-2 border-b border-[var(--kundali-border)] p-3 sm:px-5">
+            <div role="group" aria-label={t.reviewQueue} className="role-queue-tabs flex flex-wrap gap-1.5">
               {(
                 [
                   ["available", t.tabAvailable],
@@ -764,7 +764,7 @@ export function AstrologerReviewPanel({
             </p>
           ) : queuePage ? (
             <>
-              <table role="table" className="block w-full text-start text-sm sm:table">
+              <table role="table" className="role-registry block w-full text-start text-sm sm:table">
                 <caption className="sr-only">{t.reviewQueue}</caption>
                 <thead
                   role="rowgroup"
@@ -791,12 +791,13 @@ export function AstrologerReviewPanel({
                       className="block border-b border-[var(--kundali-border-subtle)] p-3 last:border-b-0 sm:table-row sm:p-0"
                     >
                       {[
-                        <span key="d" className="tabular-data">
-                          {formatReviewTimestamp(row.created_at, locale, common.evidence.none)}
-                        </span>,
+                        <div key="d" className="role-record">
+                          <time dateTime={row.created_at} className="tabular-data">{formatReviewTimestamp(row.created_at, locale, common.evidence.none)}</time>
+                          <span className="role-record-id">{t.reviewReference} <span className="font-mono">{row.review_id}</span></span>
+                        </div>,
                         common.scopes[row.evidence_scope],
                         common.submissionReasons[row.submission_reason],
-                        common.statuses[row.status],
+                        <span key="status" className="role-state" data-state={row.status}>{common.statuses[row.status]}</span>,
                         <span key="l" className="font-mono text-xs uppercase">
                           {row.language}
                         </span>,

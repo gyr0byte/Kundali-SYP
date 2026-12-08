@@ -50,12 +50,12 @@ async function capture(page, view, headings) {
   for (const [locale, language] of [["en", "EN"], ["ne", "नेपाली"]]) {
     await button(page, language).click();
     await page.getByRole("heading", { name: headings[locale], exact: true }).waitFor();
-    for (const width of [1440, 768, 375, 320]) {
+    for (const width of [1440, 1280, 820, 768, 390, 375, 320]) {
       await page.setViewportSize({ width, height: width < 768 ? 812 : 900 });
       await page.evaluate(() => document.fonts.ready);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
         `${view}, ${locale} overflows at ${width}`);
-      if (screenshots && [1440, 375].includes(width)) {
+      if (screenshots && [1440, 390].includes(width)) {
         await page.screenshot({ path: path.join(screenshots, `${view}-${locale}-${width}.png`), fullPage: true });
       }
     }
@@ -125,6 +125,11 @@ try {
     await text(page, "Loading records…");
     releaseInitial();
     await text(page, "22");
+    const startup = await page.evaluate(() => {
+      const scripts = performance.getEntriesByType("resource").filter(entry => new URL(entry.name).pathname.endsWith(".js"));
+      return { scripts: scripts.length, encodedBytes: scripts.reduce((sum, script) => sum + script.encodedBodySize, 0), transferBytes: scripts.reduce((sum, script) => sum + script.transferSize, 0) };
+    });
+    console.log("Administration startup JavaScript", JSON.stringify(startup));
     await capture(page, "overview", { en: "Overview", ne: "समग्र विवरण" });
     await button(page, "User management").click();
     const self = page.getByRole("row").filter({ hasText: admin.email });

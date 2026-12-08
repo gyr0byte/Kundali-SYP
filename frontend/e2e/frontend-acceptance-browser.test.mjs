@@ -51,7 +51,7 @@ async function timing(page) {
   });
 }
 
-async function scanChart(page) {
+async function scanMain(page) {
   await page.addScriptTag({ path: axePath });
   return page.evaluate(async () => (await window.axe.run("main", { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] })).violations.map(({ id, nodes }) => ({ id, nodes: nodes.map(({ target }) => target) })));
 }
@@ -133,7 +133,7 @@ for (const engine of (process.env.KUNDALI_ACCEPTANCE_ENGINES ?? "chromium,firefo
       await page.goto(`${origin}/?lang=ne`, { waitUntil: "domcontentloaded" });
       await page.waitForFunction(() => document.documentElement.lang === "ne");
       await noOverflow(page);
-      assert.match(await page.getByRole("heading", { level: 1 }).innerText(), /गणना/);
+      await page.getByRole("heading", { level: 1, name: "तपाईं जन्मेको त्यो क्षण।" }).waitFor();
       await page.waitForFunction(() => [...document.fonts].some(face => face.family.includes("Kundali Noto Sans Devanagari") && face.status === "loaded"));
       assert.equal(await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches), true);
       report.landing = await timing(page);
@@ -164,10 +164,10 @@ for (const engine of (process.env.KUNDALI_ACCEPTANCE_ENGINES ?? "chromium,firefo
       await southChart.getByRole("button").first().waitFor();
       await noOverflow(page);
       if (engine === "firefox" || engine === "webkit") {
-        const south = await scanChart(page);
+        const south = await scanMain(page);
         await page.getByRole("button", { name: /North Indian/ }).click();
         await northChart.getByRole("button").first().waitFor();
-        const north = await scanChart(page);
+        const north = await scanMain(page);
         report.chartAxe = [...south, ...north];
         assert.deepEqual(report.chartAxe, []);
       }
@@ -194,6 +194,21 @@ for (const engine of (process.env.KUNDALI_ACCEPTANCE_ENGINES ?? "chromium,firefo
       await noOverflow(page);
       await context.close();
 
+      for (const result of Object.values(report.unexpected)) assert.deepEqual(result, { errors: [], network: [] });
+    } finally {
+      await browser.close();
+      if (evidence) {
+        await mkdir(evidence, { recursive: true });
+        await writeFile(path.join(evidence, `${engine}-smoke.json`), JSON.stringify(report, null, 2));
+      }
+    }
+  });
+
+  test(`${engine} operational workspace smoke`, { timeout: 90_000 }, async () => {
+    const report = { engine, requests: {}, unexpected: {} };
+    const browser = await engines[engine].launch();
+    try {
+      report.version = browser.version();
       const practitioner = await fixture(browser, "astrologer", 768, report);
       await signInWithAcceptanceFixture(practitioner.page, origin, "/astrologer", practitioner.account);
       await practitioner.page.getByText("Review access verified", { exact: true }).waitFor();
@@ -201,6 +216,8 @@ for (const engine of (process.env.KUNDALI_ACCEPTANCE_ENGINES ?? "chromium,firefo
       await practitioner.page.getByRole("button", { name: "Assigned to me", exact: true }).press("Enter");
       await practitioner.page.getByText("No review items match this view.", { exact: true }).waitFor();
       await noOverflow(practitioner.page);
+      report.practitionerAxe = await scanMain(practitioner.page);
+      assert.deepEqual(report.practitionerAxe, []);
       await practitioner.context.close();
 
       const admin = await fixture(browser, "admin", 320, report);
@@ -211,10 +228,13 @@ for (const engine of (process.env.KUNDALI_ACCEPTANCE_ENGINES ?? "chromium,firefo
       await action.press("Enter");
       const dialog = admin.page.getByRole("dialog", { name: "Deactivate", exact: true });
       assert.match(await dialog.innerText(), /synthetic-member@example\.test/);
+      assert.equal(await dialog.evaluate(node => getComputedStyle(node).animationName), "none");
       await admin.page.keyboard.press("Escape");
       await dialog.waitFor({ state: "hidden" });
       await action.and(admin.page.locator(":focus")).waitFor();
       await noOverflow(admin.page);
+      report.adminAxe = await scanMain(admin.page);
+      assert.deepEqual(report.adminAxe, []);
       await admin.context.close();
 
       for (const result of Object.values(report.unexpected)) assert.deepEqual(result, { errors: [], network: [] });
@@ -222,7 +242,7 @@ for (const engine of (process.env.KUNDALI_ACCEPTANCE_ENGINES ?? "chromium,firefo
       await browser.close();
       if (evidence) {
         await mkdir(evidence, { recursive: true });
-        await writeFile(path.join(evidence, `${engine}-smoke.json`), JSON.stringify(report, null, 2));
+        await writeFile(path.join(evidence, `${engine}-operations.json`), JSON.stringify(report, null, 2));
       }
     }
   });

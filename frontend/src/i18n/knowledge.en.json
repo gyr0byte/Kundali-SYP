@@ -63,6 +63,7 @@
   "passageCountSummary": "{approved} editorial · {display} display · {usable} serving / {total} total",
   "tabProvenanceRights": "Provenance & rights",
   "tabPassages": "Passages",
+  "passageIndexHeading": "Searchable passage previews",
   "tabPublishWithdraw": "Publish & withdraw",
   "tabApprovalHistory": "Approval history",
   "boundaryNotice": "Manifest-asserted rights do not establish human clearance. Editorial approval assesses doctrinal and linguistic accuracy; exact-text display approval authorises one exact citation digest; neither enables serving until the release is published.",

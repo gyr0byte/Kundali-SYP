@@ -15,7 +15,7 @@ export type AdminSection = "overview" | "users" | "astrologers" | "reviews" | "k
 type AccessIssue = Extract<AdminIssue, "expired" | "forbidden">;
 type Action = { action: AdminAction; id: string; label: string; expected: string };
 const limit = 20;
-export const adminSheet = "min-w-0 rounded border border-[var(--kundali-border)] bg-white";
+export const adminSheet = "role-sheet min-w-0 rounded border border-[var(--kundali-border)] bg-white";
 export const adminButton = "inline-flex min-h-11 items-center rounded border border-[var(--kundali-border)] bg-white px-3 py-2 text-sm font-semibold text-[var(--kundali-navy)] hover:bg-[var(--kundali-strip)] disabled:opacity-60";
 const primary = "min-h-11 rounded bg-[var(--kundali-navy)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--kundali-navy-hover)] disabled:opacity-60";
 const selectClass = "min-h-11 rounded border border-[var(--kundali-border)] bg-white px-2 text-sm";
@@ -53,7 +53,7 @@ function AdminTable({ caption, columns, rows }: {
   rows: { id: string; cells: ReactNode[] }[];
 }) {
   return (
-    <table role="table" className="block w-full text-start text-sm sm:table">
+    <table role="table" className="role-registry block w-full text-start text-sm sm:table">
       <caption className="sr-only">{caption}</caption>
       <thead role="rowgroup" className="sr-only bg-[var(--kundali-strip)] sm:not-sr-only sm:table-header-group">
         <tr role="row">
@@ -214,14 +214,13 @@ export function AdminDataView({ section, t, locale, actorId, onDenied }: {
   }
 
   const number = new Intl.NumberFormat(locale);
-  const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
   function timestamp(value: string | null) {
-    const milliseconds = value ? Date.parse(value) : NaN;
-    return Number.isFinite(milliseconds) && value
-      ? <time dateTime={value} className="tabular-nums">{date.format(milliseconds)}</time> : t.none;
+    return value
+      ? <time dateTime={value} className="tabular-nums">{formatReviewTimestamp(value, locale, t.none)}</time>
+      : t.none;
   }
   const actionButton = (action: Action) => (
-    <button type="button" aria-describedby={`admin-record-${action.id}`} className={adminButton}
+    <button type="button" aria-describedby={`admin-record-${action.id}`} data-record-action={action.action} className={adminButton}
       onClick={(event) => {
         actionTrigger.current = event.currentTarget;
         setFeedback(null);
@@ -236,7 +235,9 @@ export function AdminDataView({ section, t, locale, actorId, onDenied }: {
         id: row.id,
         cells: [
           <span key="account" className="font-semibold">{row.email}</span>,
-          t[row.role], row.is_active ? t.active : t.inactive, timestamp(row.created_at),
+          t[row.role],
+          <span key="activity" className="role-state" data-state={row.is_active ? "active" : "inactive"}>{row.is_active ? t.active : t.inactive}</span>,
+          timestamp(row.created_at),
           row.id === actorId ? t.self : actionButton({
             id: row.id, label: row.email, action: row.is_active ? "deactivate" : "reactivate",
             expected: JSON.stringify([row.email, row.role, row.is_active]),
@@ -249,7 +250,7 @@ export function AdminDataView({ section, t, locale, actorId, onDenied }: {
         const base = { id: row.user_id, label: row.display_name, expected: JSON.stringify([row.display_name, row.tradition, row.status]) };
         return { id: row.user_id, cells: [
           <div key="profile"><p className="font-semibold">{row.display_name}</p><p className="font-mono text-xs text-[var(--kundali-muted)]">{row.user_id}</p></div>,
-          row.tradition, t[row.status], timestamp(row.approved_at),
+          row.tradition, <span key="standing" className="role-state" data-state={row.status}>{t[row.status]}</span>, timestamp(row.approved_at),
           <div key="actions" className="flex flex-wrap gap-1.5">
             {row.status !== "approved" && row.user_id !== actorId ? actionButton({ ...base, action: "approve" }) : null}
             {row.status !== "suspended" ? actionButton({ ...base, action: "suspend" }) : null}
@@ -260,7 +261,7 @@ export function AdminDataView({ section, t, locale, actorId, onDenied }: {
     table = <AdminTable caption={t.audit} columns={[t.date, t.action, t.actor, t.target]}
       rows={records.page.items.map((row) => ({
         id: row.id, cells: [
-          <time key="date" dateTime={row.created_at} className="tabular-nums">
+          <time key="date" dateTime={row.created_at} className="role-audit-time tabular-nums">
             {formatReviewTimestamp(row.created_at, locale, t.none)}
           </time>, t[eventNames[row.action]],
           <span key="actor" className="font-mono text-xs">{row.actor_id ?? t.none}</span>,
@@ -277,8 +278,9 @@ export function AdminDataView({ section, t, locale, actorId, onDenied }: {
     <div className="space-y-4">
       {feedback ? <p ref={feedbackRef} tabIndex={-1} role={feedback === "done" ? "status" : "alert"} className={`${adminSheet} p-3 text-sm`}>{t[feedback]}</p> : null}
       <section className={adminSheet} aria-label={section === "overview" ? t.totals : t[section]}>
-        <div className="flex flex-wrap items-end gap-3 border-b border-[var(--kundali-border)] p-3 sm:px-5">
-          {section === "overview" ? <h2 className="text-lg font-semibold">{t.totals}</h2> : null}
+        <div className="role-filters flex flex-wrap items-end gap-3 border-b border-[var(--kundali-border)] p-3 sm:px-5">
+          {section === "overview" ? <h2 className="role-panel-title text-lg font-semibold">{t.totals}</h2> : null}
+          {section === "audit" ? <p className="min-w-0 flex-1 self-center text-sm leading-relaxed text-[var(--kundali-muted)]">{t.auditNote}</p> : null}
           {section === "users" ? (
             <>
               <div className="grid gap-1 text-sm font-semibold"><label htmlFor="admin-role">{t.role}</label>
@@ -301,16 +303,16 @@ export function AdminDataView({ section, t, locale, actorId, onDenied }: {
           ) : null}
           <button type="button" className={`${adminButton} ms-auto`} onClick={() => { setFeedback(null); refresh(); }} disabled={!ready && !loadFailed}>{t.refresh}</button>
         </div>
-        {section === "astrologers" || section === "audit" ? (
+        {section === "astrologers" ? (
           <p className="border-b border-[var(--kundali-border-subtle)] px-3 py-2 text-sm leading-relaxed text-[var(--kundali-muted)] sm:px-5">
-            {section === "astrologers" ? t.credentialNote : t.auditNote}
+            {t.credentialNote}
           </p>
         ) : null}
         {loadFailed ? <p role="alert" className="p-4 text-sm text-[var(--kundali-crimson)]">{t.failed}</p> : null}
         {!ready && !loadFailed ? <p role="status" className="p-4 text-sm text-[var(--kundali-muted)]">{t.loading}</p> : null}
-        {totals ? <dl className="divide-y divide-[var(--kundali-border-subtle)] px-4 sm:px-5">
+        {totals ? <dl className="role-totals">
           {[t.totalUsers, t.totalPending, t.totalAudit].map((label, index) => (
-            <div key={label} className="flex items-center justify-between gap-3 py-4">
+            <div key={label} className="role-total">
               <dt className="font-semibold">{label}</dt><dd className="font-mono text-xl tabular-nums">{number.format(totals[index])}</dd>
             </div>
           ))}

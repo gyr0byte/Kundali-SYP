@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createRequire } from "node:module";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { chromium } from "playwright";
@@ -8,6 +9,7 @@ const origin = process.env.KUNDALI_ADMIN_ORIGIN ?? "http://127.0.0.1:3102";
 const screenshots = process.env.KUNDALI_ADMIN_KNOWLEDGE_SCREENSHOTS;
 if (screenshots) await mkdir(screenshots, { recursive: true });
 
+const axePath = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
 const browser = await chromium.launch();
 const uid = (n) => `22222222-2222-4222-8222-${String(n).padStart(12, "0")}`;
 const admin1 = {
@@ -432,14 +434,19 @@ async function checkResponsiveAndCapture(page, name, headingText) {
     if (locale === "ne" && headingText.ne) {
       await page.getByText(headingText.ne).first().waitFor();
     }
-    for (const width of [1440, 768, 375, 320]) {
+    for (const width of [1440, 1280, 820, 768, 390, 375, 320]) {
       await page.setViewportSize({ width, height: width < 768 ? 812 : 900 });
       await page.evaluate(() => document.fonts.ready);
       const overflows = await page.evaluate(
         () => document.documentElement.scrollWidth > innerWidth,
       );
       assert.equal(overflows, false, `${name} (${locale}) overflowed at ${width}px`);
-      if (screenshots && [1440, 375].includes(width)) {
+      if (width === 320 && ["knowledge-library", "knowledge-passage", "knowledge-published"].includes(name)) {
+        if (!await page.evaluate(() => Boolean(window.axe))) await page.addScriptTag({ path: axePath });
+        const violations = await page.evaluate(async () => (await window.axe.run({ runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] })).violations.map(rule => ({ id: rule.id, nodes: rule.nodes.map(node => node.target) })));
+        assert.deepEqual(violations, [], name + " " + locale + " axe violations");
+      }
+      if (screenshots && [1440, 390].includes(width)) {
         await page.screenshot({
           path: path.join(screenshots, `${name}-${locale}-${width}.png`),
           fullPage: true,
@@ -664,6 +671,11 @@ try {
 
   // 9. Superseded release (v1): no publish controls or supersession warning; rights-withdrawal only
   await button(page, "← Back to knowledge library").click();
+  await page.getByRole("button", { name: "Inspect release" }).nth(1).waitFor();
+  await checkResponsiveAndCapture(page, "knowledge-library", {
+    en: "Fictional Classical Jyotish",
+    ne: "Fictional Classical Jyotish",
+  });
   await page.getByRole("button", { name: "Inspect release" }).nth(1).click();
   await button(page, "Publish & withdraw").click();
   await page.getByRole("heading", { name: "Superseded release" }).waitFor();

@@ -1,5 +1,6 @@
 "use client";
 
+import { OperationalReveal } from "@/components/design/OperationalReveal";
 import { useEffect, useId, useRef, useState } from "react";
 import { useAuthSession } from "@/components/auth/AuthSessionProvider";
 import {
@@ -204,7 +205,7 @@ export function KnowledgePassageInspector({
         : kt.editorialPending;
 
   return (
-    <div className="space-y-3 sm:space-y-4">
+    <OperationalReveal className="role-passage-inspector space-y-3 sm:space-y-4">
       <section className={`${adminSheet} p-3.5 sm:p-5`}>
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--kundali-border-subtle)] pb-3">
           <div className="min-w-0">
@@ -242,7 +243,7 @@ export function KnowledgePassageInspector({
             </h4>
             <blockquote
               lang={chunk.language}
-              className="mt-1.5 rounded border border-[var(--kundali-border-subtle)] border-l-2 border-l-[var(--kundali-navy)] bg-[var(--kundali-cream)] px-4 py-3.5 text-[15px] leading-7 text-[var(--kundali-ink)] [overflow-wrap:anywhere]"
+              className="role-original-text mt-1.5 rounded border border-[var(--kundali-border-subtle)] border-l-2 border-l-[var(--kundali-navy)] bg-[var(--kundali-cream)] px-4 py-3.5 text-[15px] leading-7 text-[var(--kundali-ink)] [overflow-wrap:anywhere]"
             >
               {chunk.content}
             </blockquote>
@@ -360,7 +361,7 @@ export function KnowledgePassageInspector({
       ) : (
         <>
           <section className={`${adminSheet} space-y-3 p-3.5 sm:p-5`}>
-            <h4 className="text-sm font-semibold text-[var(--kundali-navy)]">
+            <h4 className="role-panel-title text-sm font-semibold text-[var(--kundali-navy)]">
               {kt.editorialAssessmentHeading}
             </h4>
 
@@ -501,7 +502,7 @@ export function KnowledgePassageInspector({
           </section>
 
           <section className={`${adminSheet} space-y-3 p-3.5 sm:p-5`}>
-            <h4 className="text-sm font-semibold text-[var(--kundali-navy)]">
+            <h4 className="role-panel-title text-sm font-semibold text-[var(--kundali-navy)]">
               {kt.displayApprovalHeading}
             </h4>
             <p className="text-xs leading-relaxed text-[var(--kundali-muted)]">
@@ -647,6 +648,6 @@ export function KnowledgePassageInspector({
           }}
         />
       ) : null}
-    </div>
+    </OperationalReveal>
   );
 }

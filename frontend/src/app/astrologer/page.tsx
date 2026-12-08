@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import "../operational.css";
 import { AstrologerWorkspace } from "@/components/astrologer/AstrologerWorkspace";
 
 export const metadata: Metadata = {

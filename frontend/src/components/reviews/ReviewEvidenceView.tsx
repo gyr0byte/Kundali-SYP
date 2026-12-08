@@ -1,5 +1,6 @@
 "use client";
 
+import { OperationalReveal } from "@/components/design/OperationalReveal";
 import type en from "@/i18n/en.json";
 import type { ReviewerReviewDetailView } from "@/lib/api/reviews";
 import {
@@ -15,7 +16,7 @@ import { formatReviewNumber, formatReviewTimestamp } from "@/lib/reviews/format"
 
 export type ReviewCommonMessages = typeof en.reviewCommon;
 
-const sheet = "min-w-0 rounded border border-[var(--kundali-border)] bg-white p-4 sm:p-5";
+const sheet = "role-sheet min-w-0 rounded border border-[var(--kundali-border)] bg-white p-4 sm:p-5";
 const heading =
   "border-b border-[var(--kundali-border-subtle)] pb-2 text-sm font-semibold text-[var(--kundali-navy)] sm:text-base";
 const dlRow = "grid gap-0.5 py-2 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-4";
@@ -52,10 +53,10 @@ export function ReviewEvidenceView({
   const citationIds = evidence ? evidence.sources.map((s) => s.citation_id) : [];
 
   return (
-    <div className="space-y-3.5">
+    <OperationalReveal className="role-evidence">
       <div
         role="note"
-        className="rounded border border-[var(--kundali-border)] bg-[var(--kundali-strip)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--kundali-ink)]"
+        className="role-privacy-note rounded border border-[var(--kundali-border)] bg-[var(--kundali-strip)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--kundali-ink)]"
       >
         {ev.privacyNotice}
       </div>
@@ -74,7 +75,7 @@ export function ReviewEvidenceView({
 
       {evidence ? (
         <>
-          <section className={sheet}>
+          <section className={`${sheet} role-evidence-claim`}>
             <h3 className={heading}>{ev.claimHeading}</h3>
             <div lang={evidence.language} className="mt-3 space-y-2.5">
               <p className="text-sm font-semibold leading-relaxed text-[var(--kundali-ink)] [overflow-wrap:anywhere] sm:text-base">
@@ -176,16 +177,15 @@ export function ReviewEvidenceView({
           ) : null}
 
           {evidence.sources.length > 0 ? (
-            <section className={sheet}>
+            <section className={`${sheet} role-evidence-sources`}>
               <h3 className={heading}>{ev.sourceHeading}</h3>
               {evidence.sources.map((src) => (
                 <div key={src.citation_id} className="mt-3 space-y-2.5">
                   <div
-                    lang={src.language}
-                    className="rounded border border-[var(--kundali-border-subtle)] bg-[var(--kundali-cream)] px-3.5 py-2.5"
+                    className="role-approved-text rounded border border-[var(--kundali-border-subtle)] bg-[var(--kundali-cream)] px-3.5 py-2.5"
                   >
                     <p className={dtClass}>{ev.passageLabel}</p>
-                    <blockquote className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-[var(--kundali-ink)] [overflow-wrap:anywhere]">
+                    <blockquote lang={src.language} className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-[var(--kundali-ink)] [overflow-wrap:anywhere]">
                       {src.passage_text}
                     </blockquote>
                   </div>
@@ -280,7 +280,7 @@ export function ReviewEvidenceView({
       ) : null}
 
       {detail.decision ? (
-        <section className={sheet}>
+        <section className={`${sheet} role-decision`}>
           <h3 className={heading}>{ev.decisionHeading}</h3>
           <dl className="mt-2 divide-y divide-[var(--kundali-border-subtle)]">
             <div className={dlRow}>
@@ -332,7 +332,7 @@ export function ReviewEvidenceView({
         </section>
       ) : null}
 
-      <details className="group/meta min-w-0 rounded border border-[var(--kundali-border)] bg-white px-4 py-1 sm:px-5">
+      <details className="role-disclosure group/meta min-w-0 rounded border border-[var(--kundali-border)] bg-white px-4 py-1 sm:px-5">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-[var(--kundali-navy)] [&::-webkit-details-marker]:hidden">
           <span>{ev.technicalDetailsHeading}</span>
           <svg
@@ -422,6 +422,6 @@ export function ReviewEvidenceView({
           </div>
         </dl>
       </details>
-    </div>
+    </OperationalReveal>
   );
 }

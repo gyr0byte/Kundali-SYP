@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import "../operational.css";
 import { AdminWorkspace } from "@/components/admin/AdminWorkspace";
 
 export const metadata: Metadata = {

@@ -13,6 +13,7 @@ import {
   type AstrologerApplication,
 } from "@/lib/api/astrologer";
 import { WorkspaceAccountDisclosure } from "@/components/auth/WorkspaceAccountDisclosure";
+import { OperationalHeader } from "@/components/design/OperationalHeader";
 import { AstrologerReviewPanel, initialReviewQueueQuery } from "./AstrologerReviewPanel";
 import { createScopedAuthConfig, listReviewQueue, type ReviewerQueueListResponse } from "@/lib/api/reviews";
 import type { LogoutOutcomeBanner } from "@/lib/auth/ui-helpers";
@@ -24,9 +25,9 @@ const common = { en: commonEn.userWorkspace, ne: commonNe.userWorkspace };
 const reviewCommon = { en: commonEn.reviewCommon, ne: commonNe.reviewCommon };
 const button = "inline-flex min-h-11 items-center rounded border border-[var(--kundali-border)] bg-white px-3 py-2 text-sm font-semibold text-[var(--kundali-navy)] hover:bg-[var(--kundali-strip)] disabled:opacity-60";
 const primary = "inline-flex min-h-11 items-center justify-center rounded bg-[var(--kundali-navy)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--kundali-navy-hover)] disabled:opacity-60";
-const sheet = "min-w-0 rounded border border-[var(--kundali-border)] bg-white p-4 sm:p-6";
+const sheet = "role-sheet min-w-0 rounded border border-[var(--kundali-border)] bg-white p-4 sm:p-6";
 const note = "text-sm leading-relaxed text-[var(--kundali-muted)]";
-const sectionTitle = "text-lg font-semibold text-[var(--kundali-navy)]";
+const sectionTitle = "role-panel-title text-lg font-semibold text-[var(--kundali-navy)]";
 const signIn = "/login?redirect=%2Fastrologer";
 const fields = ["display_name", "tradition", "credentials"] as const;
 const blankApplication = { display_name: "", tradition: "", credentials: "" };
@@ -139,7 +140,7 @@ function AuthenticatedWorkspace({ user, section, visit, locale, openSection }: {
   const accessStatus = queue === "loading" ? (
     <p role="status" className={note}>{t.checkingAccess}</p>
   ) : queue === "verified" ? (
-    <p role="status" className="inline-flex w-fit rounded border border-[var(--kundali-emerald-border)] bg-[var(--kundali-emerald-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--kundali-emerald)]">{t.accessVerified}</p>
+    <p role="status" className="role-standing inline-flex w-fit rounded border border-[var(--kundali-emerald-border)] bg-[var(--kundali-emerald-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--kundali-emerald)]">{t.accessVerified}</p>
   ) : queue === "forbidden" ? (
     <p role="status" className={note}>{user.role === "user" ? t.accessDeniedBody : t.standingUnknown}</p>
   ) : (
@@ -281,50 +282,34 @@ export function AstrologerWorkspace() {
   }
 
   return (
-    <div lang={locale} className="flex min-h-screen flex-col bg-[var(--kundali-cream)] text-[var(--kundali-ink)]">
+    <div lang={locale} data-heritage-surface="light" data-role="astrologer" className="role-workspace flex min-h-screen flex-col">
       <a href="#astrologer-main" className="sr-only focus:not-sr-only focus:absolute focus:z-40 focus:bg-white focus:px-4 focus:py-2">{t.skip}</a>
-      <header className="bg-[var(--kundali-navy)] px-3 text-white sm:px-6">
-        <div className="mx-auto flex min-h-16 max-w-[1600px] flex-wrap items-center justify-between gap-2 py-1">
-          <Link href="/" className="inline-flex min-h-11 items-center gap-2">
-            <svg width="24" height="24" viewBox="0 0 36 36" fill="none" stroke="currentColor" aria-hidden="true" className="sm:h-[27px] sm:w-[27px]">
-              <circle cx="18" cy="18" r="15" /><path d="M18 3 33 18 18 33 3 18Z M10 10l16 16m0-16L10 26" /><circle cx="18" cy="18" r="4" />
-            </svg>
-            <span className="font-serif text-lg font-semibold sm:text-xl">{labels.brandName}</span>
-            <span lang="ne" className="hidden text-xs text-white/85 sm:inline">{labels.brandNative}</span>
-          </Link>
-          <div className="flex min-w-0 items-center gap-1.5 sm:gap-4">
-            <div role="group" aria-label={t.language} className="flex rounded border border-white/35">
-              {(["en", "ne"] as const).map((language) => (
-                <button key={language} type="button" lang={language} aria-pressed={locale === language}
-                  onClick={() => setLocale(language)}
-                  className={`min-h-11 px-2 text-xs font-semibold sm:px-3 ${locale === language ? "bg-[var(--kundali-cream)] text-[var(--kundali-navy)]" : "hover:bg-white/10"}`}>
-                  {language === "en" ? "EN" : "नेपाली"}
-                </button>
-              ))}
-            </div>
-            {auth.user ? <WorkspaceAccountDisclosure key={auth.user.id} label={t.account} locale={locale} onFeedback={setFeedback} /> : null}
-          </div>
-        </div>
-      </header>
-      <div className="mx-auto grid w-full max-w-[1600px] flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr] lg:grid-cols-[230px_minmax(0,1fr)] lg:grid-rows-1">
-        <aside className="border-b border-[var(--kundali-border)] bg-[var(--kundali-strip)] px-4 py-2.5 lg:border-r lg:border-b-0 lg:px-5 lg:py-8">
+      <OperationalHeader
+        locale={locale}
+        setLocale={setLocale}
+        languageLabel={t.language}
+        roleLabel={t.title}
+        account={auth.user ? <WorkspaceAccountDisclosure key={auth.user.id} label={t.account} locale={locale} onFeedback={setFeedback} /> : null}
+      />
+      <div className="mx-auto grid w-full role-frame max-w-[1600px] flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr] lg:grid-cols-[13rem_minmax(0,1fr)] lg:grid-rows-1">
+        <aside className="role-navigation border-b border-[var(--kundali-border)] bg-[var(--kundali-strip)] px-4 py-2.5 lg:border-r lg:border-b-0 lg:px-5 lg:py-8">
           <button type="button" aria-expanded={menuOpen} aria-controls="astrologer-navigation" onClick={() => setMenuOpen((open) => !open)} className={`${button} w-full justify-between gap-2 lg:hidden`}>
             {t.menu}<span aria-hidden="true">{menuOpen ? "−" : "+"}</span>
           </button>
           <nav id="astrologer-navigation" aria-label={t.navigation} className={menuOpen ? "mt-3" : "hidden lg:block"}>
-            <p className="mb-3 px-3 text-sm font-semibold text-[var(--kundali-muted)]">{t.title}</p>
+            <p className="role-rail-title mb-2 px-3">{t.navigation}</p>
             {(["review", "profile", "planned"] as const).map((item) => (
               <button type="button" key={item} aria-current={section === item ? "page" : undefined}
                 onClick={() => openSection(item)}
-                className={`mb-1 block min-h-11 w-full rounded border px-3 py-2 text-start text-sm font-semibold ${section === item ? "border-[var(--kundali-border)] bg-white" : "border-transparent hover:bg-[var(--kundali-cream)]"}`}>
+                className="role-nav-item">
                 {titles[item]}
               </button>
             ))}
           </nav>
         </aside>
-        <main id="astrologer-main" ref={main} tabIndex={-1} className="min-w-0 px-4 pt-6 pb-10 sm:px-6 sm:pt-8 xl:px-8">
-          <div className="mb-5 border-b border-[var(--kundali-border)] pb-4">
-            <h1 className={`text-3xl leading-tight text-[var(--kundali-navy)] sm:text-[2.65rem] ${locale === "en" ? "font-serif tracking-tight" : ""}`}>{titles[section]}</h1>
+        <main id="astrologer-main" ref={main} tabIndex={-1} className="role-main min-w-0 px-4 pt-6 pb-10 sm:px-6 sm:pt-8 xl:px-8">
+          <div className="role-page-heading">
+            <h1>{titles[section]}</h1>
             {section !== "planned" ? <p className={`mt-2 ${note}`}>{section === "review" ? t.reviewIntro : t.profileIntro}</p> : null}
           </div>
           {feedback ? <p role="status" className={`${sheet} mb-4 text-sm ${feedback.tone === "crimson" ? "text-[var(--kundali-crimson)]" : ""}`}>{feedback.message}</p> : null}
