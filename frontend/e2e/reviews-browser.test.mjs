@@ -316,13 +316,21 @@ test("user acceptance from public sign-in through profile, chart, Dasha, review,
     assert.equal(await page.getByRole("button", { name: "Request review", exact: true }).count(), 1);
 
     // 2. Open review request -> verify unchecked consent, natural user-facing copy, and submit.
-    await page.getByRole("button", { name: "Request review", exact: true }).click();
+    const reviewTrigger = page.getByRole("button", { name: "Request review", exact: true });
+    await reviewTrigger.press("Enter");
+    const reviewForm = page.getByRole("group", { name: "Submit reading for astrologer review" });
+    await reviewForm.waitFor();
+    assert.equal(await reviewForm.getByRole("heading").evaluate(heading => heading === document.activeElement), true);
+    await reviewForm.getByRole("button", { name: "Close review request", exact: true }).press("Enter");
+    assert.equal(await reviewTrigger.evaluate(button => button === document.activeElement), true);
+    await reviewTrigger.press("Enter");
     await page.getByText("What is shared with a reviewer").waitFor();
     assert.equal(await page.getByText(/Unchecked by default/i).count(), 0);
     const consentBox = page.getByRole("checkbox");
     assert.equal(await consentBox.isChecked(), false);
     const submitBtn = page.getByRole("button", { name: "Submit for review", exact: true });
     assert.equal(await submitBtn.isDisabled(), true);
+    await reviewForm.screenshot({ path: path.join(screenshotDir, "assistant-consent-unchecked-en.png") });
 
     await page.getByLabel("Why are you requesting a review?").selectOption("user_flagged");
     await consentBox.check();

@@ -1,9 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { div as MotionDiv, li as MotionItem } from "motion/react-m";
 import { useAuthSession } from "@/components/auth/AuthSessionProvider";
-import { askGroundedChat, chatIssue, CHAT_QUESTION_LIMIT, type ChatResponse } from "@/lib/api/chat";
+import { HeritageMotionProvider, useHeritageMotion } from "@/components/design/HeritageMotionProvider";
+import { askGroundedChat, chatIssue, CHAT_QUESTION_LIMIT, type ChatClaimKind, type ChatOutcome, type ChatResponse } from "@/lib/api/chat";
 import {
   createScopedAuthConfig,
   REVIEW_SUBMISSION_REASONS,
@@ -16,6 +19,7 @@ import {
 import type { Locale, TimeCertainty } from "@/lib/kundali/types";
 import type { ReviewCommonMessages } from "../reviews/ReviewEvidenceView";
 import type { UserReviewMessages } from "./UserReviewsPanel";
+import "./grounded-chat.css";
 
 export interface ChatMessages {
   nextSteps: Record<"snapshot_required" | "unsupported_request" | "insufficient_knowledge", string>;
@@ -48,13 +52,24 @@ export interface ChatMessages {
   conditional: string;
   historical: string;
   sources: string;
-  paraphrase: string;
   sourceLanguage: string;
   sourceLanguages: Record<Locale, string>;
   chapter: string;
   page: string;
   verse: string;
   evaluatedAt: string;
+  welcome: string;
+  welcomeBody: string;
+  approximate: string;
+  chartPlaceholder: string;
+  latestReply: string;
+  approvedText: string;
+  sourceVersion: string;
+  reference: string;
+  factReference: string;
+  periodReference: string;
+  claimKinds: Record<ChatClaimKind, string>;
+  outcomes: Record<Exclude<ChatOutcome, "answered">, string>;
   errors: Record<ReturnType<typeof chatIssue> | "timeout" | "sessionLink", string>;
 }
 
@@ -77,7 +92,7 @@ interface Pending {
   timer: number;
 }
 
-const action = "inline-flex min-h-11 items-center justify-center rounded border border-[var(--kundali-border)] px-3 text-sm font-semibold text-[var(--kundali-navy)] hover:bg-[var(--kundali-strip)] disabled:opacity-60";
+const action = "chat-action";
 
 interface TurnReviewDraft {
   turnIndex: number;
@@ -87,9 +102,7 @@ interface TurnReviewDraft {
   error: ReviewIssue | null;
 }
 
-export function GroundedChat({
-  locale, messages: t, reviewMessages: rt, reviewCommon: rc, owner, chart, backToChart,
-}: {
+interface GroundedChatProps {
   locale: Locale;
   messages: ChatMessages;
   reviewMessages: UserReviewMessages;
@@ -97,7 +110,13 @@ export function GroundedChat({
   owner: string;
   chart: ChatChart | null;
   backToChart: () => void;
-}) {
+}
+
+export function GroundedChat(props: GroundedChatProps) {
+  return <HeritageMotionProvider><AssistantConversation {...props} /></HeritageMotionProvider>;
+}
+
+function AssistantConversation({ locale, messages: t, reviewMessages: rt, reviewCommon: rc, owner, chart, backToChart }: GroundedChatProps) {
   const session = useAuthSession();
   const [selected, setSelected] = useState(chart?.id ?? null);
   const context = chart?.id === selected ? chart : null;
@@ -112,9 +131,10 @@ export function GroundedChat({
   const request = useRef<Pending | null>(null);
   const reviewCtrl = useRef<AbortController | null>(null);
   const textarea = useRef<HTMLTextAreaElement>(null);
-  const log = useRef<HTMLOListElement>(null);
-  const followLatest = useRef(true);
+  const focusAfterReview = useRef<{ index: number; target: "trigger" | "receipt" } | null>(null);
+  const reviewIndex = reviewDraft?.turnIndex;
   const isPending = pending !== null && pending.chartId === activeId;
+  const enter = useHeritageMotion("evidenceDisclosure");
 
   useLayoutEffect(() => () => {
     if (request.current) {
@@ -127,8 +147,14 @@ export function GroundedChat({
   }, [owner, activeId]);
 
   useLayoutEffect(() => {
-    if (followLatest.current && log.current) log.current.scrollTop = log.current.scrollHeight;
-  }, [turns, isPending]);
+    if (reviewIndex !== undefined) {
+      document.getElementById(`chat-review-heading-${reviewIndex}`)?.focus();
+    } else if (focusAfterReview.current) {
+      const { index, target } = focusAfterReview.current;
+      focusAfterReview.current = null;
+      document.getElementById(`chat-review-${target}-${index}`)?.focus();
+    }
+  }, [reviewIndex]);
 
   function invalidate() {
     if (request.current) {
@@ -154,7 +180,6 @@ export function GroundedChat({
     setTurns([]);
     setSubmittedReviews({});
     setDraft("");
-    followLatest.current = true;
     setNotice(t.cleared);
     textarea.current?.focus();
   }
@@ -181,6 +206,7 @@ export function GroundedChat({
         ctrl.signal,
       );
       if (!ctrl.signal.aborted) {
+        focusAfterReview.current = { index: turnIndex, target: "receipt" };
         setSubmittedReviews((prev) => ({ ...prev, [turnIndex]: created }));
         setReviewDraft(null);
       }
@@ -251,120 +277,124 @@ export function GroundedChat({
     dateStyle: "medium", timeStyle: "short", timeZone: "UTC",
   });
   return (
-    <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_16rem]">
-      <aside className="min-w-0 border border-[var(--kundali-border)] bg-[var(--kundali-strip)] p-4 xl:col-start-2 xl:row-start-1">
-        <label className="block font-semibold text-[var(--kundali-navy)]" htmlFor="chat-chart">{t.context}</label>
-        <select id="chat-chart" value={activeId ?? ""} onChange={(event) => changeContext(event.target.value)}
-          className="mt-2 min-h-11 w-full min-w-0 rounded border border-[var(--kundali-border)] bg-white px-2 text-base">
-          <option value="">{t.general}</option>
-          {chart ? <option value={chart.id}>{t.activeChart}</option> : null}
-        </select>
-        {context ? <p className="mt-3 wrap-anywhere text-sm font-semibold leading-relaxed">
-          {context.label} · {t.certainty[context.certainty]}
-        </p> : null}
-        <p className="mt-2 text-sm leading-relaxed text-[var(--kundali-muted)]">
-          {context ? context.certainty === "unknown" ? t.tipsUnknown : t.tipsChart : t.tipsGeneral}
-        </p>
-        <Link href="/user" onClick={backToChart} className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-[var(--kundali-navy)] underline underline-offset-4">
-          {chart ? t.viewChart : t.addChart}
+    <div className="grounded-chat">
+      <aside className="chat-context">
+        <div className="chat-context-top">
+          <label htmlFor="chat-chart">{t.context}</label>
+          <select id="chat-chart" value={activeId ?? ""} onChange={(event) => changeContext(event.target.value)}>
+            <option value="">{t.general}</option>
+            {chart && <option value={chart.id}>{t.activeChart}</option>}
+          </select>
+        </div>
+        <MotionDiv {...enter} key={activeId ?? "general"} className="chat-context-note">
+          {context && <>
+            <p className="chat-profile-name">{context.label}</p>
+            <span className="chat-certainty" data-certainty={context.certainty}>{t.certainty[context.certainty]}</span>
+          </>}
+          <p>{context?.certainty === "unknown" ? t.tipsUnknown : context?.certainty === "approximate" ? t.approximate : context ? t.tipsChart : t.tipsGeneral}</p>
+        </MotionDiv>
+        <Link href={locale === "ne" ? "/user?lang=ne" : "/user"} onClick={backToChart} className="chat-chart-link">
+          {chart ? t.viewChart : t.addChart} <span aria-hidden="true">↗</span>
         </Link>
       </aside>
-
-      <section aria-label={t.conversation} className="min-w-0 border border-[var(--kundali-border)] bg-[var(--kundali-surface)] xl:col-start-1 xl:row-start-1">
-        <header className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--kundali-border)] px-4 py-3 sm:px-6">
-          <h2 className="text-base font-semibold text-[var(--kundali-navy)]">{t.conversation}</h2>
+      <section className="chat-reading" aria-label={t.conversation}>
+        <p className="sr-only" role="status">{notice}</p>
+        {showEmpty && (
+          <MotionDiv {...enter} className="chat-welcome">
+            <div className="chat-welcome-copy">
+              <h2>{t.welcome}</h2>
+              <p>{t.welcomeBody}</p>
+            </div>
+            <div className="chat-welcome-mark" aria-hidden="true">
+              <Image src="/brand/symbol.svg" width={72} height={72} alt="" unoptimized />
+            </div>
+            <div className="chat-suggestions">
+              <h3>{t.suggestions}</h3>
+              <ul>
+                {suggestions.map(question => <li key={question}>
+                  <button type="button" className="chat-suggestion" onClick={() => {
+                    setDraft(question);
+                    textarea.current?.focus();
+                  }}>
+                    {question}<span aria-hidden="true">↗</span>
+                  </button>
+                </li>)}
+              </ul>
+            </div>
+          </MotionDiv>
+        )}
+        <form onSubmit={send} className="chat-composer">
+          <label htmlFor="chat-question" className="block text-sm font-semibold text-[var(--kundali-navy)]">{t.question}</label>
+          <textarea ref={textarea} id="chat-question" name="question" rows={2} maxLength={CHAT_QUESTION_LIMIT}
+            value={draft} readOnly={isPending} placeholder={context && context.certainty !== "unknown" ? t.chartPlaceholder : t.placeholder}
+            aria-invalid={issue === "invalid" || undefined} aria-describedby={issue ? "chat-keyboard chat-issue" : "chat-keyboard"}
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                event.currentTarget.form?.requestSubmit();
+              }
+            }}
+            className="chat-input"
+          />
+          {issue ? <p id="chat-issue" role="alert" className="chat-error">
+            {t.errors[issue]}
+            {issue === "session" ? <Link href="/login?redirect=/user/assistant" className="ms-2 inline-flex min-h-11 items-center underline">{t.errors.sessionLink}</Link> : null}
+          </p> : null}
+          <div className="chat-composer-tools">
+            <p id="chat-keyboard" className="text-xs leading-relaxed text-[var(--kundali-muted)]">{t.keyboard}</p>
+            <div className="chat-send-tools">
+              <span className="chat-count" aria-hidden="true">{draft.length} / {CHAT_QUESTION_LIMIT}</span>
+              <button type="submit" disabled={!draft.trim() || isPending} className="chat-primary">
+                {isPending ? t.sending : t.send} <span aria-hidden="true">↑</span>
+              </button>
+            </div>
+          </div>
+          <p role="status" className="sr-only">{isPending ? t.sending : ""}</p>
+          {turns.length > 0 && <a className="chat-latest" href={`#chat-turn-${turns.length - 1}`}>{t.latestReply} <span aria-hidden="true">↓</span></a>}
+          <p className="mt-3 text-xs leading-relaxed text-[var(--kundali-muted)]">{t.disclaimer}</p>
+        </form>
+        <div className="chat-thread-heading">
+          <div><h2>{t.conversation}</h2><p>{t.independent}</p></div>
           <button className={action} type="button" onClick={clearConversation}
             disabled={!turns.length && !isPending && !draft}>{t.clear}</button>
-        </header>
-        <p className="sr-only" role="status">{notice}</p>
-        <p className="px-4 pt-4 text-sm leading-relaxed text-[var(--kundali-muted)] sm:px-6">{t.independent}</p>
-        {showEmpty ? (
-          <div className="px-4 py-5 sm:px-6">
-            <h3 className="text-sm font-semibold text-[var(--kundali-navy)]">{t.suggestions}</h3>
-            <ul className="mt-2 flex flex-wrap gap-2">
-              {suggestions.map((question) => <li className="min-w-0 max-w-full" key={question}>
-                <button type="button" className={`${action} h-auto text-start leading-relaxed`}
-                  onClick={() => { setDraft(question); textarea.current?.focus(); }}>
-                  {question}
-                </button>
-              </li>)}
-            </ul>
-          </div>
-        ) : (
-          <ol ref={log} tabIndex={0} aria-label={t.conversation} aria-live="polite" aria-relevant="additions text"
-            className="max-h-[34rem] overflow-y-auto overscroll-contain px-4 sm:px-6"
-            onScroll={(event) => {
-              const area = event.currentTarget;
-              followLatest.current = area.scrollHeight - area.scrollTop - area.clientHeight < 56;
-            }}>
+        </div>
+        {(!showEmpty) && (
+          <ol aria-label={t.conversation} aria-live="polite" aria-relevant="additions" className="chat-thread">
             {turns.map(({ question, response, context }, index) => (
-              <li key={index} className="space-y-4 border-b border-[var(--kundali-border-subtle)] py-4 last:border-0">
-                <div>
-                  <p className="text-sm font-semibold text-[var(--kundali-navy)]">{t.you}</p>
-                  <p className="mt-1 whitespace-pre-wrap wrap-anywhere leading-relaxed">{question}</p>
-                  <p className="mt-1 wrap-anywhere text-xs leading-relaxed text-[var(--kundali-muted)]">{context?.label ?? t.general}</p>
+              <MotionItem {...enter} key={index} id={`chat-turn-${index}`} tabIndex={-1} className="chat-turn">
+                <div className="chat-question">
+                  <div className="chat-question-meta"><strong>{t.you}</strong>
+                    <span>{context ? `${context.label} · ${t.certainty[context.certainty]}` : t.general}</span>
+                  </div>
+                  <p className="whitespace-pre-wrap wrap-anywhere">{question}</p>
                 </div>
-                <div lang={response.language} className="min-w-0">
-                  <p className="text-sm font-semibold text-[var(--kundali-navy)]">{t.assistant}</p>
-                  <p className="mt-1 max-w-[70ch] whitespace-pre-wrap wrap-anywhere leading-relaxed">
-                    {response.approved_passage ? response.claims[0].text : response.answer}
-                  </p>
-                  {(response.outcome === "snapshot_required" || response.outcome === "unsupported_request" || response.outcome === "insufficient_knowledge") && (
-                    <p lang={locale} className="mt-2 max-w-[70ch] text-sm leading-relaxed text-[var(--kundali-muted)]">{t.nextSteps[response.outcome]}</p>
-                  )}
-                  {response.approved_passage && response.citations.map(({ citation_id, language }) => (
-                    <div key={citation_id} className="mt-3 max-w-[70ch]">
-                      <p className="text-xs font-medium text-[var(--kundali-muted)]">
-                        {t.paraphrase} · {t.sourceLanguage}{" "}
-                        {language === "en" || language === "ne" ? t.sourceLanguages[language] : language}
-                      </p>
-                      <p lang={language} className="mt-1 whitespace-pre-wrap wrap-anywhere leading-relaxed">
-                        {response.approved_passage}
-                      </p>
-                    </div>
-                  ))}
-                  {response.claims.some((claim) => claim.conditional) ? <p className="mt-2 text-sm font-medium text-[var(--kundali-ink)]">{t.conditional}</p> : null}
-                  {response.snapshot && !response.snapshot.is_current_profile_revision ? <p className="mt-2 text-sm text-[var(--kundali-muted)]">{t.historical}</p> : null}
-                  {response.evaluated_at ? <p className="mt-2 text-sm text-[var(--kundali-muted)]">
-                    {t.evaluatedAt} <time dateTime={response.evaluated_at}>{dateTime.format(new Date(response.evaluated_at))} UTC</time>
-                  </p> : null}
-                  {response.citations.length ? <details className="group/sources mt-3 border-t border-[var(--kundali-border)]">
-                    <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold text-[var(--kundali-navy)]">
-                      <svg aria-hidden="true" className="group-open/sources:rotate-90" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor"><path d="M6 3l5 5-5 5" /></svg>
-                      {t.sources}
-                    </summary>
-                    <ul className="space-y-3 pb-2 text-sm">
-                      {response.citations.map((citation) => <li className="wrap-anywhere leading-relaxed" key={citation.citation_id}>
-                        <p lang={citation.language} className="font-semibold">{citation.title}</p>
-                        {[citation.author, citation.edition, citation.chapter && `${t.chapter} ${citation.chapter}`,
-                          citation.page && `${t.page} ${citation.page}`, citation.verse && `${t.verse} ${citation.verse}`]
-                          .filter(Boolean).join(" · ")}
-                        <p>{citation.attribution}</p>
-                      </li>)}
-                    </ul>
-                  </details> : null}
+                <div lang={response.language} className="chat-reply" data-outcome={response.outcome} data-claim={response.claims[0]?.kind}>
+                  <ReplyContent response={response} t={t} locale={locale} dateTime={dateTime} />
                   {response.outcome === "answered" && response.reviewable_claim && (response.reviewable_claim.kind === "general_explanation" || response.snapshot?.snapshot_id) ? (
                     <div className="mt-3 border-t border-[var(--kundali-border-subtle)] pt-3">
                       {submittedReviews[index] ? (
                         <div
-                          role="status"
-                          className="flex flex-wrap items-center justify-between gap-2 rounded border border-[var(--kundali-emerald-border)] bg-[var(--kundali-emerald-bg)] px-3 py-2 text-xs text-[var(--kundali-emerald)]"
+                          role="status" id={`chat-review-receipt-${index}`} tabIndex={-1} className="chat-receipt"
                         >
                           <span className="font-semibold">
                             {rt.submittedSuccess} ({rc.statuses[submittedReviews[index].status]})
                           </span>
-                          <Link href="/user/reviews" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
+                          <Link href={locale === "ne" ? "/user/reviews?lang=ne" : "/user/reviews"} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
                             {rt.viewInMyReviews}
                           </Link>
                         </div>
                       ) : reviewDraft?.turnIndex === index ? (
-                        <div className="space-y-2.5 rounded border border-[var(--kundali-border)] bg-[var(--kundali-cream)] p-3 text-sm">
+                        <MotionDiv {...enter} className="chat-review-form" role="group" aria-labelledby={`chat-review-heading-${index}`}>
                           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--kundali-border-subtle)] pb-2">
-                            <p className="font-semibold text-[var(--kundali-navy)]">{rt.submitTitle}</p>
+                            <h3 id={`chat-review-heading-${index}`} tabIndex={-1}>{rt.submitTitle}</h3>
                             <button
                               type="button"
                               disabled={reviewDraft.submitting}
-                              onClick={() => setReviewDraft(null)}
+                              onClick={() => {
+                                focusAfterReview.current = { index, target: "trigger" };
+                                setReviewDraft(null);
+                              }}
                               className={action}
                             >
                               {rt.closeForm}
@@ -435,9 +465,10 @@ export function GroundedChat({
                               {reviewDraft.submitting ? rt.submittingButton : rt.submitButton}
                             </button>
                           </div>
-                        </div>
+                        </MotionDiv>
                       ) : (
                         <button
+                          id={`chat-review-trigger-${index}`}
                           type="button"
                           onClick={() =>
                             setReviewDraft({
@@ -456,42 +487,71 @@ export function GroundedChat({
                     </div>
                   ) : null}
                 </div>
-              </li>
+              </MotionItem>
             ))}
-            {isPending ? <li className="py-4">
+            {isPending ? <li className="chat-question chat-pending">
               <p className="text-sm font-semibold text-[var(--kundali-navy)]">{t.you}</p>
               <p className="mt-1 whitespace-pre-wrap wrap-anywhere leading-relaxed">{pending.question}</p>
+              <p className="chat-pending-status">{t.sending}</p>
             </li> : null}
           </ol>
         )}
-        <form onSubmit={send} className="border-t border-[var(--kundali-border)] px-4 py-4 sm:px-6">
-          <label htmlFor="chat-question" className="block text-sm font-semibold text-[var(--kundali-navy)]">{t.question}</label>
-          <textarea ref={textarea} id="chat-question" name="question" rows={2} maxLength={CHAT_QUESTION_LIMIT}
-            value={draft} readOnly={isPending} placeholder={t.placeholder} aria-describedby="chat-keyboard"
-            onChange={(event) => setDraft(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-                event.preventDefault();
-                event.currentTarget.form?.requestSubmit();
-              }
-            }}
-            className="mt-2 w-full min-w-0 scroll-my-4 resize-y rounded border border-[var(--kundali-border)] bg-[var(--kundali-cream)] px-3 py-2 text-base leading-relaxed placeholder:text-[var(--kundali-muted)]"
-          />
-          {issue ? <p role="alert" className="mt-2 text-sm leading-relaxed text-[var(--kundali-crimson)]">
-            {t.errors[issue]}
-            {issue === "session" ? <Link href="/login?redirect=/user/assistant" className="ms-2 inline-flex min-h-11 items-center underline">{t.errors.sessionLink}</Link> : null}
-          </p> : null}
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-            <p id="chat-keyboard" className="text-xs leading-relaxed text-[var(--kundali-muted)]">{t.keyboard}</p>
-            <button type="submit" disabled={!draft.trim() || isPending}
-              className="min-h-11 rounded bg-[var(--kundali-navy)] px-5 text-sm font-semibold text-white hover:bg-[var(--kundali-navy-hover)] active:scale-[.97] motion-reduce:transform-none disabled:opacity-60">
-              {isPending ? t.sending : t.send}
-            </button>
-          </div>
-          <p role="status" className="sr-only">{isPending ? t.sending : ""}</p>
-          <p className="mt-3 text-xs leading-relaxed text-[var(--kundali-muted)]">{t.disclaimer}</p>
-        </form>
+
       </section>
     </div>
   );
+}
+
+function ReplyContent({ response, t, locale, dateTime }: {
+  response: ChatResponse;
+  t: ChatMessages;
+  locale: Locale;
+  dateTime: Intl.DateTimeFormat;
+}) {
+  const claim = response.claims[0];
+  const reviewable = response.reviewable_claim;
+  const basis = reviewable && "basis" in reviewable ? reviewable.basis : reviewable;
+  const heading = response.outcome === "answered" ? t.claimKinds[claim.kind] : t.outcomes[response.outcome];
+  const nextStep = response.outcome === "snapshot_required" || response.outcome === "insufficient_knowledge" ||
+    response.outcome === "unsupported_request" ? t.nextSteps[response.outcome] : null;
+  return <>
+    <div className="chat-reply-header" lang={locale}>
+      <span>{t.assistant}</span>
+      <h3>{heading}</h3>
+    </div>
+    <p className="chat-answer">{response.approved_passage ? claim.text : response.answer}</p>
+    {nextStep && <p className="chat-answer-note" lang={locale}>{nextStep}</p>}
+    {claim?.conditional && <p className="chat-conditional" lang={locale}>{t.conditional}</p>}
+    {response.snapshot && !response.snapshot.is_current_profile_revision && (
+      <p className="chat-answer-note" lang={locale}>{t.historical}</p>
+    )}
+    {(response.evaluated_at || (basis && "fact_id" in basis)) && <dl className="chat-fact-meta" lang={locale}>
+      {basis && "fact_id" in basis && <div><dt>{t.factReference}</dt><dd><code>{basis.fact_id}</code></dd></div>}
+      {basis && "period_id" in basis && <div><dt>{t.periodReference}</dt><dd><code>{basis.period_id}</code></dd></div>}
+      {response.evaluated_at && <div><dt>{t.evaluatedAt}</dt><dd>
+        <time dateTime={response.evaluated_at}>{dateTime.format(new Date(response.evaluated_at))} UTC</time>
+      </dd></div>}
+    </dl>}
+    {response.citations.length > 0 && <details className="chat-evidence">
+      <summary lang={locale}>{t.sources}</summary>
+      <ul>
+        {response.citations.map(citation => <li key={citation.citation_id}>
+          <h4 lang={citation.language}>{citation.title}</h4>
+          <p>{[citation.author, citation.edition, citation.chapter && `${t.chapter} ${citation.chapter}`,
+            citation.page && `${t.page} ${citation.page}`, citation.verse && `${t.verse} ${citation.verse}`]
+            .filter(Boolean).join(" · ")}</p>
+          <p>{citation.attribution}</p>
+          <dl className="chat-fact-meta" lang={locale}>
+            <div><dt>{t.sourceLanguage}</dt><dd>{citation.language === "en" || citation.language === "ne" ? t.sourceLanguages[citation.language] : citation.language}</dd></div>
+            <div><dt>{t.sourceVersion}</dt><dd>{citation.source_version}</dd></div>
+            <div><dt>{t.reference}</dt><dd><code>{citation.citation_id}</code></dd></div>
+          </dl>
+          {response.approved_passage && <div className="chat-passage">
+            <p lang={locale}>{t.approvedText}</p>
+            <p lang={citation.language}>{response.approved_passage}</p>
+          </div>}
+        </li>)}
+      </ul>
+    </details>}
+  </>;
 }

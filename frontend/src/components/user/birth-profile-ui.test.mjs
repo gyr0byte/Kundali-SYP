@@ -76,6 +76,9 @@ registerHooks({
           "import React from 'react'; export default function Link({href, children, prefetch, ...rest}){ return React.createElement('a', {href: typeof href === 'string' ? href : String(href), ...rest}, children); }",
       };
     }
+    if (url.startsWith("file:") && url.endsWith("/grounded-chat.css")) {
+      return { format: "module", shortCircuit: true, source: "export {};" };
+    }
     if (url.startsWith("file:") && url.endsWith(".json")) {
       return nextLoad(url, { ...context, importAttributes: { ...context.importAttributes, type: "json" } });
     }

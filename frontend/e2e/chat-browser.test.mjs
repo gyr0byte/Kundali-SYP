@@ -1,10 +1,15 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { createRequire } from "node:module";
 import { test } from "node:test";
-import { chromium } from "playwright";
+import { chromium, firefox, webkit } from "playwright";
 
 const origin = process.env.KUNDALI_CHAT_TEST_ORIGIN ?? "http://127.0.0.1:3114";
+const shots = process.env.KUNDALI_CHAT_SCREENSHOTS;
+const evidence = process.env.KUNDALI_CHAT_EVIDENCE;
+const zoomExtension = process.env.KUNDALI_CHAT_ZOOM_EXTENSION;
+const axePath = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
 const snapshotId = "2b97cfa1-a291-45b4-a72d-2f8076067440";
 const user = { id: "chat-browser", email: "chat-browser@example.com", role: "user", language: "en",
   is_active: true, created_at: "2026-01-01T00:00:00Z" };
@@ -125,6 +130,23 @@ for (const locale of ["en", "ne"]) {
       await page.getByLabel(english.question, { exact: true }).waitFor();
       if (locale === "ne") await page.getByRole("button", { name: "नेपाली", exact: true }).click();
       const composer = page.getByLabel(chat.question, { exact: true });
+      await page.getByRole("heading", { name: chat.welcome }).waitFor();
+      if (evidence) {
+        await page.addScriptTag({ path: axePath });
+        const violations = await page.evaluate(async () => (await window.axe.run(".grounded-chat", {
+          runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21aa"] },
+        })).violations.map(item => ({ id: item.id, targets: item.nodes.map(node => node.target) })));
+        writeFileSync(resolve(evidence, `axe-welcome-${locale}.json`), JSON.stringify(violations, null, 2));
+        assert.deepEqual(violations, []);
+      }
+      if (shots) {
+        await page.evaluate(() => document.fonts.ready);
+        await page.screenshot({ path: resolve(shots, `welcome-${locale}-1440.png`), fullPage: true });
+        await page.locator(".chat-composer").screenshot({ path: resolve(shots, `composer-${locale}.png`) });
+      }
+      await composer.fill(chat.generalQuestions[0]);
+      await composer.dispatchEvent("keydown", { key: "Enter", isComposing: true, bubbles: true });
+      assert.equal(requests.length, 0);
       await page.getByRole("button", { name: chat.generalQuestions[0], exact: true }).click();
       assert.equal(await composer.inputValue(), chat.generalQuestions[0]);
       await composer.press("Shift+Enter");
@@ -139,20 +161,20 @@ for (const locale of ["en", "ne"]) {
       if (locale === "ne") await page.getByRole("button", { name: chat.send, exact: true }).tap();
       else await composer.press("Enter");
       await page.getByText(answer[locale], { exact: true }).waitFor();
-      const passage = page.locator('p[lang="en"]').filter({ hasText: "A synthetic paraphrase" });
-      assert.equal(await passage.textContent(), approvedPassage);
-      const response = passage.locator("../..");
-      assert.equal(await response.getAttribute("lang"), locale);
-      assert.equal(await page.locator("html").getAttribute("lang"), locale);
-      assert.equal(await response.getByText(answer[locale], { exact: true }).count(), 1);
-      await response.getByText(`${chat.paraphrase} · ${chat.sourceLanguage} ${chat.sourceLanguages.en}`, { exact: true }).waitFor();
-      assert.deepEqual(requests[1], { question: chat.chartQuestions[0], language: locale, snapshot_id: snapshotId });
-      await page.getByText(chat.conditional, { exact: true }).waitFor();
       await page.getByText(chat.sources, { exact: true }).focus();
       await page.keyboard.press("Enter");
       await page.getByText(citation.title, { exact: true }).waitFor();
-
-      for (const [width, height] of [[1440, 900], [768, 1024], [375, 812], [320, 700]]) {
+      const passage = page.locator('p[lang="en"]').filter({ hasText: "A synthetic paraphrase" });
+      assert.equal(await passage.textContent(), approvedPassage);
+      const response = page.locator(".chat-reply").filter({ has: passage });
+      assert.equal(await response.getAttribute("lang"), locale);
+      assert.equal(await page.locator("html").getAttribute("lang"), locale);
+      assert.equal(await response.getByText(answer[locale], { exact: true }).count(), 1);
+      await response.getByText(chat.approvedText, { exact: true }).waitFor();
+      await response.getByText(chat.sourceLanguages.en, { exact: true }).waitFor();
+      assert.deepEqual(requests[1], { question: chat.chartQuestions[0], language: locale, snapshot_id: snapshotId });
+      await page.getByText(chat.conditional, { exact: true }).waitFor();
+      for (const [width, height] of [[1440, 900], [768, 1024], [390, 844], [320, 700]]) {
         await page.setViewportSize({ width, height });
         await page.evaluate(() => document.fonts.ready);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${locale} ${width}`);
@@ -161,8 +183,8 @@ for (const locale of ["en", "ne"]) {
         assert.ok(bounds && bounds.x >= 0 && bounds.x + bounds.width <= width);
         await composer.blur();
         await page.evaluate(() => window.scrollTo(0, 0));
-        if (process.env.KUNDALI_CHAT_SCREENSHOTS) {
-          await page.screenshot({ path: resolve(process.env.KUNDALI_CHAT_SCREENSHOTS, `assistant-${locale}-${width}.png`), fullPage: true });
+        if (shots) {
+          await page.screenshot({ path: resolve(shots, `assistant-${locale}-${width}.png`), fullPage: true });
         }
       }
       await page.setViewportSize({ width: 375, height: 410 });
@@ -268,6 +290,148 @@ test("pending context, rate limit, network failure, timeout, and account isolati
   }
 });
 
+test("typed responses, exact evidence, and safe recovery presentations", { timeout: 90_000 }, async () => {
+  const { groundedChat: chat, userWorkspace: workspace } = labels("en");
+  const browser = await chromium.launch();
+  try {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 },
+      recordVideo: shots && evidence ? { dir: evidence, size: { width: 960, height: 600 } } : undefined });
+    const page = await context.newPage();
+    const controls = await mockApi(page, { ...profile, time_certainty: "exact" });
+    await page.goto(origin + "/user", { waitUntil: "domcontentloaded" });
+    const picker = await openAssistantFromChart(page, workspace, chat);
+    const composer = page.getByLabel(chat.question, { exact: true });
+    const dasha = { topic: "dasha", method: "vimshottari-v1", level: "AD", lord: "Moon", parent_lord: "Sun" };
+    const placement = { topic: "planet_in_house", planet: "Moon", house: 5 };
+    const evaluation = "2026-01-01T00:00:00Z";
+    async function send(question, response) {
+      controls.respond = (route, body) => route.fulfill({ headers, json: {
+        language: body.language, claims: [], citations: [], disclaimer: null, evaluated_at: null,
+        snapshot: body.snapshot_id ? { snapshot_id: body.snapshot_id, time_certainty: "exact", is_current_profile_revision: false } : null,
+        ...response,
+      } });
+      await composer.fill(question);
+      await composer.press("Enter");
+      const reply = page.locator(".chat-reply").last();
+      await reply.getByText(response.claims?.[0]?.text ?? response.answer, { exact: true }).waitFor();
+      return reply;
+    }
+    for (const [kind, target, text] of [["chart_fact", placement, "Moon is in house 5."],
+      ["dasha_fact", dasha, "The current Antardasha in this fixture is Moon."]]) {
+      const reply = await send(text, { outcome: "answered", answer: text,
+        claims: [{ kind, target, text, conditional: false, citation_id: null }],
+        reviewable_claim: { kind, target, fact_id: "f_fixture", certainty: "exact",
+          ...(kind === "dasha_fact" ? { period_id: "ad_fixture", evaluated_at: evaluation } : {}) },
+        evaluated_at: kind === "dasha_fact" ? evaluation : null,
+      });
+      await reply.getByText(chat.claimKinds[kind], { exact: true }).waitFor();
+      await reply.getByText(chat.historical, { exact: true }).waitFor();
+      assert.equal(await reply.getByText("f_fixture", { exact: true }).count(), 1);
+      if (shots) await reply.screenshot({ path: resolve(shots, `${kind}-en.png`) });
+    }
+    const long = "Approved fixture line.\n".repeat(52).trimEnd();
+    const answerText = "Synthetic approved interpretation.";
+    const reply = await send("What does the Moon placement mean?", { outcome: "answered", answer: `${answerText}\n\n${long}`,
+      approved_passage: long, claims: [{ kind: "interpretation", target: placement, text: answerText, conditional: false, citation_id: fixtureId }],
+      citations: [{ ...citation, title: "LongFixtureTitle".repeat(12) }],
+    });
+    await reply.getByText(chat.sources, { exact: true }).press("Enter");
+    assert.equal(await reply.locator(".chat-passage p").last().textContent(), long);
+    await page.setViewportSize({ width: 320, height: 790 });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.addScriptTag({ path: axePath });
+    const violations = await page.evaluate(async () => (await window.axe.run(".grounded-chat", {
+      runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21aa"] },
+    })).violations.map(item => ({ id: item.id, targets: item.nodes.map(node => node.target) })));
+    if (evidence) writeFileSync(resolve(evidence, "axe-assistant.json"), JSON.stringify(violations, null, 2));
+    assert.deepEqual(violations, []);
+    await picker.selectOption("");
+    assert.ok(await page.locator(".chat-turn").first().getByText(profile.label, { exact: false }).count());
+    const generalTarget = { topic: "planet_general", planet: "Moon" };
+    const general = await send(chat.generalQuestions[0], { outcome: "answered", answer: "Synthetic general explanation.",
+      claims: [{ kind: "general_explanation", target: generalTarget, text: "Synthetic general explanation.", conditional: false, citation_id: fixtureId }],
+      citations: [citation], approved_passage: approvedPassage,
+    });
+    await general.getByText(chat.claimKinds.general_explanation, { exact: true }).waitFor();
+    for (const outcome of Object.keys(chat.outcomes)) {
+      const response = await send("x".repeat(300), { outcome, answer: `Synthetic disposition: ${outcome}` });
+      await response.getByText(chat.outcomes[outcome], { exact: true }).waitFor();
+      assert.equal(await response.locator("details").count(), 0);
+      assert.equal(await response.getByRole("button").count(), 0);
+      if (shots && ["unsupported_request", "restricted_request", "crisis_support"].includes(outcome)) {
+        await response.screenshot({ path: resolve(shots, `${outcome}-en.png`) });
+      }
+    }
+    controls.respond = route => route.fulfill({ headers, json: { invalid: true } });
+    await composer.fill("Question with invalid response");
+    await composer.press("Enter");
+    await page.getByRole("alert").filter({ hasText: chat.errors.unavailable }).waitFor();
+    assert.equal(await composer.inputValue(), "Question with invalid response");
+    controls.respond = route => route.fulfill({ status: 401, headers, json: { detail: "Synthetic expired token" } });
+    await composer.press("Enter");
+    const sessionIssue = page.getByRole("alert").filter({ hasText: chat.errors.session });
+    await sessionIssue.getByRole("link", { name: chat.errors.sessionLink }).waitFor();
+    assert.equal(await composer.inputValue(), "Question with invalid response");
+    await context.close();
+    if (shots && evidence) await page.video().saveAs(resolve(shots, "assistant-interaction.webm"));
+  } finally { await browser.close(); }
+});
+
+test("native 200 percent browser zoom in both assistant locales", { timeout: 60_000, skip: !evidence || !zoomExtension }, async () => {
+  const context = await chromium.launchPersistentContext(resolve(evidence, "assistant-zoom-profile"), {
+    channel: "chromium", headless: true, viewport: { width: 1440, height: 900 }, reducedMotion: "reduce",
+    args: [`--disable-extensions-except=${zoomExtension}`, `--load-extension=${zoomExtension}`],
+  });
+  try {
+    const worker = context.serviceWorkers()[0] ?? await context.waitForEvent("serviceworker");
+    const page = context.pages()[0] ?? await context.newPage();
+    await mockApi(page);
+    const results = [];
+    for (const locale of ["en", "ne"]) {
+      const chat = labels(locale).groundedChat;
+      await page.goto(`${origin}/user/assistant?lang=${locale}`, { waitUntil: "domcontentloaded" });
+      await page.getByRole("heading", { name: chat.welcome }).waitFor();
+      const zoom = await worker.evaluate(async site => {
+        const tab = (await chrome.tabs.query({})).find(item => item.url?.startsWith(site));
+        await chrome.tabs.setZoom(tab.id, 2);
+        return chrome.tabs.getZoom(tab.id);
+      }, origin);
+      assert.equal(zoom, 2);
+      await page.waitForFunction(() => devicePixelRatio === 2 && innerWidth <= 720);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await page.getByLabel(chat.question, { exact: true }).focus();
+      results.push({ locale, zoom, width: await page.evaluate(() => innerWidth) });
+      if (shots) await page.screenshot({ path: resolve(shots, `assistant-zoom-${locale}.png`), fullPage: true });
+    }
+    writeFileSync(resolve(evidence, "assistant-zoom.json"), JSON.stringify(results, null, 2));
+  } finally { await context.close(); }
+});
+
+test("Firefox and WebKit assistant smoke and direct-route transfer", { timeout: 90_000, skip: !evidence }, async () => {
+  const results = [];
+  for (const engine of [chromium, firefox, webkit]) {
+    const browser = await engine.launch();
+    try {
+      const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+      await mockApi(page);
+      await page.goto(`${origin}/user/assistant?lang=ne`, { waitUntil: "domcontentloaded" });
+      await page.getByRole("heading", { name: labels("ne").groundedChat.welcome }).waitFor();
+      const metrics = await page.evaluate(() => {
+        const assets = performance.getEntriesByType("resource");
+        return { width: innerWidth, documentWidth: document.documentElement.scrollWidth,
+          encodedScript: assets.filter(entry => new URL(entry.name).pathname.endsWith(".js")).reduce((sum, entry) => sum + entry.encodedBodySize, 0),
+          readyMs: performance.now(), saturnRequested: assets.some(entry => entry.name.includes("saturn-transparent")),
+          motion: getComputedStyle(document.querySelector(".chat-welcome")).transform };
+      });
+      assert.ok(metrics.documentWidth <= metrics.width);
+      assert.equal(metrics.saturnRequested, false);
+      assert.equal(metrics.motion, "none");
+      results.push({ engine: engine.name(), ...metrics });
+    } finally { await browser.close(); }
+  }
+  writeFileSync(resolve(evidence, "assistant-engines.json"), JSON.stringify(results, null, 2));
+});
+
 test("unknown-time chart offers general suggestions and preserves backend abstentions", { timeout: 60_000 }, async () => {
   const { groundedChat: chat, userWorkspace: workspace } = labels("ne");
   const browser = await chromium.launch();
@@ -293,6 +457,7 @@ test("unknown-time chart offers general suggestions and preserves backend absten
     await page.getByText(abstention, { exact: true }).waitFor();
     assert.equal(controls.requests[0].snapshot_id, snapshotId);
     assert.equal(await page.getByText(chat.sources, { exact: true }).count(), 0);
+    if (shots) await page.screenshot({ path: resolve(shots, "uncertainty-ne.png"), fullPage: true });
   } finally {
     await browser.close();
   }

@@ -1,0 +1,11 @@
+# Celestial Heritage Grounded Assistant
+
+R.6 applies the workspace typography and light surfaces to `/user/assistant`. The chart selector identifies the question scope, selected profile and birth-time certainty. The composer stays ahead of the response history at every width. History follows document flow, and the latest-reply link lets users choose when to move through it. The workspace layout and both landing entry paths retain their established ownership.
+
+The Assistant renders separate visual treatments for the five validated claim kinds and presents the returned text for each non-answer outcome. The native evidence disclosure contains the exact approved passage and its declared language, citation ID, source version and available bibliographic details. Chart and period identifiers come from the existing typed reviewable basis. Earlier responses retain the chart label and certainty captured at send time. The review form uses the existing consent gate, scoped submission and server-confirmed receipt.
+
+`GroundedChat` owns the in-memory conversation, one pending request, timeout and cancellation, and review draft. `UserChartWorkspace` supplies the authenticated owner and selected saved snapshot. The API client retains validation and the authenticated request contract. React Motion uses the shared evidence entrance preset for the welcome, context, response and review. Native controls provide evidence disclosure and button feedback with reduced-motion support.
+
+Interaction references included the focused composer and source affordances in Kokonut UI, short transitions and disclosure in Motion Primitives, and operational layout hierarchy from Watermelon UI. The implementation uses project-owned components and the installed Motion dependency. [Kokonut UI](https://kokonutui.com/docs/ai) · [Motion Primitives](https://github.com/ibelick/motion-primitives) · [Watermelon UI](https://ui.watermelon.sh/)
+
+Run the local browser suites `frontend/e2e/chat-browser.test.mjs` and the connected user case in `frontend/e2e/reviews-browser.test.mjs`. The synthetic fixtures exercise the frontend request and review lifecycles without hosted services. The [Milestone 18 evaluation](milestone-18-final-evaluation.md) continues to describe the existing serving implementation. Evidence and captures live on D: outside Git.
