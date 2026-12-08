@@ -19,7 +19,7 @@ const workspace = {
   ne: require("../src/i18n/ne.json").userWorkspace,
 };
 const widths = [1440, 1280, 820, 768, 390, 320];
-const results = { renders: [], interactions: [], routes: [], axe: [], engines: [], errors: [] };
+const results = { renders: [], interactions: [], routes: [], axe: [], engines: [], playback: [], fontSwap: [], errors: [] };
 
 assert.deepEqual(Object.keys(copy.en).sort(), Object.keys(copy.ne).sort());
 
@@ -27,9 +27,9 @@ for (const location of [screenshots, evidence]) {
   if (location) await mkdir(location, { recursive: true });
 }
 
-async function session(browser, viewport, reducedMotion = "reduce") {
+async function session(browser, viewport, reducedMotion = "reduce", recordVideo) {
   const context = await browser.newContext({
-    viewport, reducedMotion, serviceWorkers: "block",
+    viewport, reducedMotion, serviceWorkers: "block", recordVideo,
   });
   await context.route("**/*", async route => {
     const req = route.request();
@@ -67,7 +67,7 @@ async function landing(page, locale) {
   await page.goto(origin + (locale === "en" ? "/" : "/?lang=ne"), { waitUntil: "domcontentloaded" });
   await page.waitForFunction(lang => document.documentElement.lang === lang &&
     document.querySelectorAll("#top").length === 1 && document.querySelector("#hero-title"), locale);
-  await page.locator(".hero-scenery img:visible").evaluate(img => img.decode());
+  await page.locator(".hero-scene img").evaluateAll(imgs => Promise.all(imgs.map(img => img.decode())));
   await page.evaluate(() => document.fonts.ready);
 }
 
@@ -90,16 +90,19 @@ async function render(page, locale, width) {
     assert.fail("A configured deployment origin must emit the R.3 social card");
   }
   assert.match(await page.locator('link[rel="icon"]').getAttribute("href"), /^\/favicon\.ico/);
-  assert.match(await page.locator(".hero-proof").innerText(), /25\.37°/);
+  assert.equal(await page.locator(".hero-art-credit").innerText(), t.visual);
+  assert.equal(await page.locator(".hero video").getAttribute("src"), null);
 
   const layout = await page.evaluate(() => {
-    const picture = document.querySelector(".hero-scenery img");
     const bounds = element => {
       const { x, y, width, height } = element.getBoundingClientRect();
       return { x, y, width, height };
     };
-    const geometry = document.querySelector(".hero-plate");
     const heading = document.querySelector("#hero-title");
+    const layers = [...document.querySelectorAll(".hero-scene img")];
+    const hero = document.querySelector(".hero");
+    const actions = document.querySelector(".hero .hero-actions");
+    const scene = document.querySelector(".hero-illustration");
     return {
       viewport: innerWidth,
       width: document.documentElement.scrollWidth,
@@ -107,13 +110,15 @@ async function render(page, locale, width) {
         const rect = bounds(element);
         return rect.width && (rect.x < -1 || rect.x + rect.width > innerWidth + 1);
       }),
-      svg: bounds(geometry),
+      artwork: layers.map(image => ({ ...bounds(image), path: new URL(image.currentSrc).pathname,
+        animation: getComputedStyle(image.parentElement).animationName })),
+      hero: bounds(hero),
+      scene: bounds(scene),
+      actions: bounds(actions),
       headline: bounds(heading),
       font: getComputedStyle(heading).fontFamily,
-      accentStyle: getComputedStyle(heading.querySelector("em")).fontStyle,
+      heroInk: getComputedStyle(heading).color,
       chartInk: getComputedStyle(document.querySelector("#chart-title")).color,
-      image: new URL(picture.currentSrc).pathname,
-      atmosphere: getComputedStyle(picture).animationName,
       images: performance.getEntriesByType("resource")
         .filter(entry => /\.(webp|svg|jpg)(?:$|\?)/.test(entry.name))
         .map(entry => ({ path: new URL(entry.name).pathname, encoded: entry.encodedBodySize, transfer: entry.transferSize })),
@@ -121,14 +126,17 @@ async function render(page, locale, width) {
     };
   });
   assert.ok(layout.width <= width && !layout.clipped, JSON.stringify({ locale, width, layout }));
-  assert.equal(layout.accentStyle, "normal");
+  assert.equal(layout.heroInk, "rgb(80, 38, 37)");
   assert.equal(layout.chartInk, "rgb(246, 234, 217)");
-  assert.ok(layout.svg.width >= (width <= 390 ? width - 45 : 270), JSON.stringify({ locale, width, layout }));
   assert.match(layout.font, locale === "ne" ? /Devanagari/ : /Baskerville Old Face.*Georgia/);
-  assert.equal(layout.atmosphere, "none");
-  const poster = width <= 680 ? "ringed-world-850.webp" : "ringed-world-1672.webp";
-  assert.ok(layout.image.endsWith(poster));
-  assert.ok(!layout.images.some(image => image.path.includes("ringed-world") && !image.path.endsWith(poster)));
+  const expected = width <= 680 ? ["saturn-static-648.webp", "sage-600.webp"] : ["saturn-static.webp", "sage-1056.webp"];
+  assert.deepEqual(layout.artwork.map(layer => layer.path.split("/").at(-1)), expected);
+  assert.ok(layout.artwork.every(layer => layer.animation === "none" && layer.width > 0 && layer.height > 0));
+  assert.deepEqual(layout.images.filter(image => /\/(?:saturn-static|sage-)/.test(image.path))
+    .map(image => image.path.split("/").at(-1)).sort(), expected.sort());
+  if (width <= 900) {
+    assert.ok(layout.actions.y + layout.actions.height <= layout.scene.y && layout.actions.y + layout.actions.height < height);
+  }
   results.renders.push({ locale, width, ...layout });
 
   if (width === 1440 || width === 320) {
@@ -140,14 +148,16 @@ async function render(page, locale, width) {
     assert.deepEqual(violations, [], JSON.stringify({ locale, width, violations }));
   }
 
-  if (screenshots && [390, 1440].includes(width)) {
-    const size = width === 1440 ? "desktop" : "mobile";
+  if (screenshots && [320, 390, 1440].includes(width)) {
+    const size = width === 1440 ? "desktop" : width === 390 ? "mobile" : "320";
     await page.screenshot({ path: path.join(screenshots, "hero-" + size + "-" + locale + ".png") });
-    await page.locator(".tradition img").scrollIntoViewIfNeeded();
-    await page.locator(".tradition img").evaluate(img => img.decode());
-    await page.locator(".atlas-strip img").evaluateAll(imgs => Promise.all(imgs.map(img => img.decode())));
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await page.screenshot({ path: path.join(screenshots, "landing-" + size + "-" + locale + ".png"), fullPage: true });
+    if (width === 1440) {
+      await page.locator(".tradition img").scrollIntoViewIfNeeded();
+      await page.locator(".tradition img").evaluate(img => img.decode());
+      await page.locator(".atlas-strip img").evaluateAll(imgs => Promise.all(imgs.map(img => img.decode())));
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.screenshot({ path: path.join(screenshots, "landing-" + size + "-" + locale + ".png"), fullPage: true });
+    }
   }
 }
 
@@ -229,7 +239,7 @@ async function checkRoutes(page, locale) {
     [page.locator(".hero:visible").getByRole("link", { name: t.create }), "/register", "#auth-panel-heading"],
     [page.locator(".site-header:visible").getByRole("link", { name: t.signIn }), "/login", "#auth-panel-heading"],
     [page.locator("#privacy:visible").getByRole("link", { name: t.privacyLink }), "/privacy", "main"],
-    [page.locator(".hero:visible").getByRole("link", { name: t.sampleAction }), "/user", "main"],
+    [page.locator(".hero:visible").getByRole("link", { name: t.heroSampleAction }), "/user", "main"],
   ];
   for (const [link, route, selector] of routes) {
     await landing(page, locale);
@@ -244,6 +254,12 @@ async function checkRoutes(page, locale) {
     }
     results.routes.push({ locale, route });
   }
+  await landing(page, locale);
+  const alternate = locale === "en" ? "ne" : "en";
+  const target = page.locator(`.site-header .languages a[lang="${alternate}"]`);
+  await target.click();
+  await page.waitForFunction(lang => document.documentElement.lang === lang, alternate);
+  assert.equal(await target.getAttribute("aria-current"), "page");
 }
 
 const browser = await chromium.launch();
@@ -263,16 +279,126 @@ try {
   const { page, context } = await session(browser, { width: 1440, height: 900 }, "no-preference");
   try {
     await landing(page, "en");
-    const atmospheric = page.locator(".hero-scenery img");
-    assert.match(await atmospheric.evaluate(img => getComputedStyle(img).animationName), /planet-reveal/);
-    assert.equal(await atmospheric.evaluate(img => getComputedStyle(img).animationDuration), "4.3s");
-    await page.waitForFunction(() => {
-      const transform = getComputedStyle(document.querySelector(".hero-scenery img")).transform;
-      return transform === "none" || new DOMMatrixReadOnly(transform).isIdentity;
+    const video = page.locator(".hero video");
+    const control = page.locator(".hero-motion-control");
+    const intro = page.locator("#birth-sky");
+    const introTop = await intro.evaluate(section => section.offsetTop);
+    await page.getByRole("button", { name: copy.en.saturnMotion.pause, exact: true }).waitFor();
+    const geometry = await page.locator(".hero-saturn-media").boundingBox();
+    const observed = await video.evaluate(el => ({
+      width: el.videoWidth, height: el.videoHeight, duration: el.duration,
+      muted: el.muted, playsInline: el.playsInline, loops: el.loop,
+    }));
+    assert.deepEqual(observed, { width: 1328, height: 586, duration: 7, muted: true, playsInline: true, loops: true });
+    assert.equal(await video.evaluate(el => getComputedStyle(el).visibility), "visible");
+    await control.press("Space");
+    await page.getByRole("button", { name: copy.en.saturnMotion.play, exact: true }).waitFor();
+    assert.ok(await video.evaluate(el => el.paused));
+    await page.locator("#method").scrollIntoViewIfNeeded();
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    assert.ok(await video.evaluate(el => el.paused));
+    await control.press("Enter");
+    await page.getByRole("button", { name: copy.en.saturnMotion.pause, exact: true }).waitFor();
+    await page.locator("#method").scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => document.querySelector(".hero video").paused);
+    const atRest = await video.evaluate(el => el.currentTime);
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await page.waitForFunction(time => document.querySelector(".hero video").currentTime > time, atRest);
+    const boundaries = await video.evaluate(el => new Promise(resolve => {
+      let previous;
+      const wraps = [];
+      const frame = (_, metadata) => {
+        const current = metadata.mediaTime;
+        if (previous !== undefined && current < previous - el.duration / 2) wraps.push({ last: previous, first: current });
+        previous = current;
+        if (wraps.length === 3) resolve(wraps);
+        else el.requestVideoFrameCallback(frame);
+      };
+      el.requestVideoFrameCallback(frame);
+    }));
+    assert.ok(boundaries.every(({ last, first }) => last >= 6.8 && first <= .2), JSON.stringify(boundaries));
+    assert.deepEqual(await page.locator(".hero-saturn-media").boundingBox(), geometry);
+    assert.equal(await intro.evaluate(section => section.offsetTop), introTop);
+    await page.evaluate(() => {
+      Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
+      document.dispatchEvent(new Event("visibilitychange"));
     });
-    await page.setViewportSize({ width: 390, height: 844 });
-    assert.equal(await atmospheric.evaluate(img => getComputedStyle(img).animationName), "none");
+    await page.waitForFunction(() => document.querySelector(".hero video").paused);
+    await page.evaluate(() => {
+      Reflect.deleteProperty(document, "visibilityState");
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await page.waitForFunction(() => !document.querySelector(".hero video").paused);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await control.waitFor({ state: "hidden" });
+    assert.ok(await video.evaluate(el => el.paused));
+    assert.equal(await video.evaluate(el => getComputedStyle(el).visibility), "hidden");
+    results.playback.push({ browser: "chromium", ...observed, alpha: true, boundaries, pausedOffscreen: true, pausedInHiddenTab: true, noLayoutShift: true });
   } finally { await context.close(); }
+
+  for (const locale of ["en", "ne"]) {
+    const recordVideo = locale === "en" && process.env.KUNDALI_LANDING_RECORD_MOTION === "1" && screenshots
+      ? { dir: evidence ?? screenshots, size: { width: 960, height: 600 } } : undefined;
+    const { page, context } = await session(browser, { width: 1440, height: 900 }, "no-preference", recordVideo);
+    try {
+      await landing(page, locale);
+      await page.waitForFunction(() => document.querySelector(".hero video").currentTime >= 1.6);
+      if (screenshots) await page.screenshot({ path: path.join(screenshots, "hero-animated-desktop-" + locale + ".png") });
+      if (recordVideo) await page.waitForTimeout(6500);
+    } finally {
+      await context.close();
+      if (recordVideo) await page.video().saveAs(path.join(screenshots, "hero-motion-en.webm"));
+    }
+  }
+
+  const { page: mobile, context: mobileContext } = await session(browser, { width: 390, height: 844 }, "no-preference");
+  try {
+    await landing(mobile, "en");
+    assert.equal(await mobile.locator(".hero video").getAttribute("src"), null);
+    assert.equal(await mobile.locator(".hero-motion-control").count(), 0);
+  } finally { await mobileContext.close(); }
+
+  const { page: opaque, context: opaqueContext } = await session(browser, { width: 1440, height: 900 }, "no-preference");
+  try {
+    await opaque.addInitScript(() => {
+      const original = CanvasRenderingContext2D.prototype.getImageData;
+      CanvasRenderingContext2D.prototype.getImageData = function (...args) {
+        const pixels = original.apply(this, args);
+        if (this.canvas.width === 64 && this.canvas.height === 28) pixels.data[3] = 255;
+        return pixels;
+      };
+    });
+    const attempted = opaque.waitForRequest(request => request.url().endsWith("/saturn-transparent.webm"));
+    await landing(opaque, "en");
+    await attempted;
+    await opaque.waitForFunction(() => !document.querySelector(".hero video").hasAttribute("src"));
+    assert.equal(await opaque.locator(".hero video").evaluate(el => getComputedStyle(el).visibility), "hidden");
+    assert.equal(await opaque.locator(".hero-motion-control").count(), 0);
+  } finally { await opaqueContext.close(); }
+
+  for (const width of [390, 320]) {
+    const { page, context } = await session(browser, { width, height: 844 });
+    let releaseFont;
+    const hold = new Promise(resolve => { releaseFont = resolve; });
+    try {
+      await page.route("**/fonts/noto-sans-devanagari-devanagari.woff2", async route => {
+        await hold;
+        await route.continue();
+      });
+      await page.goto(origin + "/?lang=ne", { waitUntil: "domcontentloaded" });
+      const scene = page.locator(".hero-illustration");
+      await scene.waitFor();
+      const fallback = (await scene.boundingBox()).y;
+      releaseFont();
+      await page.evaluate(() => document.fonts.ready);
+      const loaded = (await scene.boundingBox()).y;
+      results.fontSwap.push({ width, fallback, loaded });
+      assert.ok(Math.abs(fallback - loaded) <= 1, JSON.stringify({ width, fallback, loaded }));
+    } finally {
+      releaseFont();
+      await context.close();
+    }
+  }
 
   if (process.env.KUNDALI_LANDING_ENGINES === "1") {
     for (const engine of [firefox, webkit]) {
@@ -281,18 +407,48 @@ try {
         const { context, page } = await session(instance, { width: 390, height: 844 });
         try {
           await landing(page, "ne");
-          assert.ok(await page.locator(".hero-proof").isVisible());
+          assert.ok(await page.locator(".hero-sage img").isVisible());
           // The Playwright WebKit port can report a smaller CSS viewport at OS display scaling.
           const layout = await page.evaluate(() => ({
             viewport: innerWidth,
             documentWidth: document.documentElement.scrollWidth,
-            chartWidth: document.querySelector(".hero-plate").getBoundingClientRect().width,
+            artWidth: document.querySelector(".hero-sage").getBoundingClientRect().width,
           }));
-          assert.ok(layout.documentWidth <= layout.viewport && layout.chartWidth >= 270);
+          assert.ok(layout.documentWidth <= layout.viewport && layout.artWidth >= 220);
           await page.locator("#chart .chart-controls button").last().click();
           assert.ok((await page.locator("#chart svg[role=group]").getAttribute("aria-label")).endsWith(copy.ne.formats[1]));
           results.engines.push({ name: engine.name(), ...layout });
         } finally { await context.close(); }
+        const desktop = await session(instance, { width: 1440, height: 900 }, "no-preference");
+        try {
+          await landing(desktop.page, "en");
+          const video = desktop.page.locator(".hero video");
+          const codec = await video.evaluate(el => el.canPlayType('video/webm; codecs="vp9"'));
+          if (codec) {
+            await desktop.page.waitForFunction(() => document.querySelector(".hero video").hasAttribute("src"));
+            await desktop.page.waitForFunction(() => {
+              const el = document.querySelector(".hero video");
+              return el.readyState >= 2 || !el.hasAttribute("src");
+            }, null, { timeout: 7000 }).catch(error => { if (error.name !== "TimeoutError") throw error; });
+          }
+          const playback = await video.evaluate(el => {
+            if (el.readyState < 2 || el.error) return { alpha: false, presented: "static poster" };
+            const canvas = document.createElement("canvas");
+            canvas.width = 64;
+            canvas.height = 28;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(el, 0, 0, 64, 28);
+            const samples = [[1, 1], [62, 1], [32, 14]].map(([x, y]) => ctx.getImageData(x, y, 1, 1).data[3]);
+            const alpha = samples[0] < 16 && samples[1] < 16 && samples[2] > 200;
+            return { alpha, samples, presented: alpha ? "transparent video" : "static poster" };
+          });
+          if (playback.alpha) await desktop.page.locator('.hero-planet[data-animated="true"]').waitFor();
+          else {
+            assert.equal(await video.evaluate(el => getComputedStyle(el).visibility), "hidden");
+            assert.ok(await desktop.page.locator(".hero-planet-image").isVisible());
+          }
+          results.playback.push({ browser: engine.name(), codec, ...playback });
+        } finally { await desktop.context.close(); }
       } finally { await instance.close(); }
     }
   }

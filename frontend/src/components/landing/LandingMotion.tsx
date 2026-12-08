@@ -19,7 +19,7 @@ function HeroBeats({ category, title, accent, intro, children }: {
   });
   return <>
     <MotionP {...beat(0)} className="micro">{category}</MotionP>
-    <MotionH1 {...beat(.045)} id="hero-title"><span>{title}</span>{" "}<em>{accent}</em></MotionH1>
+    <MotionH1 {...beat(.045)} id="hero-title"><span>{title}</span>{" "}<span>{accent}</span></MotionH1>
     <MotionP {...beat(.1)} className="hero-summary">{intro}</MotionP>
     <MotionDiv {...beat(.155)} className="hero-actions">{children}</MotionDiv>
   </>;

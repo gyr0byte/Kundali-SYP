@@ -60,19 +60,19 @@ export async function generateMetadata({ searchParams }: LocaleParams): Promise<
 
 const sections = ["chart", "grahas", "method", "assistant"];
 
-function Brand({ locale, surface }: { locale: Locale; surface: "light" | "dark" }) {
+function Brand({ locale, compact = false }: { locale: Locale; compact?: boolean }) {
   return <a className="brand" href="#top" aria-label={landingMessages[locale].brand}>
-    <Image className="brand-wordmark" src={`/brand/logo-${locale}-${surface}.svg`} alt=""
-      width={locale === "ne" ? 145 : 197} height={64} unoptimized loading={surface === "dark" ? "eager" : "lazy"} />
-    {surface === "dark" && <Image className="brand-icon" src="/brand/icon.svg" alt="" width={48} height={48} unoptimized loading="lazy" />}
+    <Image className="brand-wordmark" src={`/brand/logo-${locale}-light.svg`} alt=""
+      width={locale === "ne" ? 145 : 197} height={64} unoptimized loading={compact ? "eager" : "lazy"} />
+    {compact && <Image className="brand-icon" src="/brand/symbol.svg" alt="" width={48} height={48} unoptimized loading="lazy" />}
   </a>;
 }
 
 function Header({ locale }: { locale: Locale }) {
   const t = landingMessages[locale];
-  return <header className="site-header" data-heritage-surface="dark">
+  return <header className="site-header">
     <div className="width header-width">
-      <Brand locale={locale} surface="dark" />
+      <Brand locale={locale} compact />
       <nav className="section-nav" aria-label={t.sections}>
         {sections.map((section, index) => <a key={section} href={`#${section}`}>{t.nav[index]}</a>)}
         <Link className="sample-nav" href={localizedRoute("/user", locale)} prefetch={false}>{t.sampleWorkspace}</Link>
@@ -89,12 +89,12 @@ function Header({ locale }: { locale: Locale }) {
   </header>;
 }
 
-function Actions({ locale }: { locale: Locale }) {
+function Actions({ locale, hero = false }: { locale: Locale; hero?: boolean }) {
   const t = landingMessages[locale];
   return <>
     <Link className="gold-action" href={localizedRoute("/register", locale)} prefetch={false}>{t.create} <span aria-hidden="true">↗</span></Link>
     <Link className="hero-secondary" href={localizedRoute("/user", locale)} prefetch={false}>
-      {t.sampleAction} <span aria-hidden="true">↗</span>
+      {hero ? t.heroSampleAction : t.sampleAction} <span aria-hidden="true">↗</span>
     </Link>
   </>;
 }
@@ -178,7 +178,7 @@ async function LocalizedLanding({ searchParams }: LocaleParams) {
     <a href="#main" className="skip">{t.skip}</a>
     <Header locale={locale} />
     <main id="main" tabIndex={-1}>
-      <LandingHero locale={locale}><Actions locale={locale} /></LandingHero>
+      <LandingHero locale={locale}><Actions locale={locale} hero /></LandingHero>
       <Introduction locale={locale} />
       <ChartExperience locale={locale}>
         <CalculationPipeline locale={locale} />
@@ -188,7 +188,7 @@ async function LocalizedLanding({ searchParams }: LocaleParams) {
       <Closing locale={locale} />
     </main>
     <footer className="site-footer">
-      <div className="width"><Brand locale={locale} surface="light" /><p>{t.sampleAccess}</p>
+      <div className="width"><Brand locale={locale} /><p>{t.sampleAccess}</p>
         <Link href={localizedRoute("/privacy", locale)} prefetch={false}>{t.privacyLink}</Link>
         <a href="#top">{t.top} <span aria-hidden="true">↑</span></a>
       </div>

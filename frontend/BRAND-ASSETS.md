@@ -34,6 +34,17 @@ The repository contains the [Baskervville OFL notice](public/brand/Baskervville-
 
 The source renders are original built-in ImageGen outputs from R.2, created using prompts for a golden ringed world with left-side negative space, a warm Navagraha concept sheet, and a brass instrument beside a folio. The existing WebPs were optimized with Sharp and copied by verified SHA-256 without re-encoding. The two hero variants save about 94% and 99% against the source PNG, and the foreground composition uses the smaller file only on compact screens. CSS supplies atmospheric textures rather than extra raster requests. Use visible artist-impression captions where a viewer could mistake illustration for astronomy. Chart geometry and exact values come from the application fixture or authenticated computation.
 
+### R.5.1 landing artwork
+
+| Source | Desktop derivative | Compact derivative |
+| --- | --- | --- |
+| User-supplied `new_sage.png`, PNG with alpha, 1416 × 1111, 2,465,560 B | [1056 × 829 WebP](public/art/celestial-heritage/sage-1056.webp), 160,768 B | [600 × 471 WebP](public/art/celestial-heritage/sage-600.webp), 58,450 B |
+| User-supplied Google Flow `saturn-original.mp4`, 1920 × 1080 H.264, 24 fps, 7 s, 1,346,572 B | [1328 × 586 VP9 WebM with alpha](public/art/celestial-heritage/saturn-transparent.webm), 614,622 B · [First-frame WebP](public/art/celestial-heritage/saturn-static.webp), 102,312 B | [648 × 286 first-frame WebP](public/art/celestial-heritage/saturn-static-648.webp), 32,454 B |
+
+The sage WebPs preserve the supplied transparent artwork. FFmpeg decoded the Saturn clip into a common crop for the video and posters. The graded RGB key reconstructs soft alpha on the ring edges and corrects edge spill. The muted, looping desktop WebM keeps the original 168 frames and has no audio track. Both supplied originals are archived on D: outside the public bundle. The verified video SHA-256 is `c0eff9ad5fffc16dcebe839048e846c5b9d568c1aff198458248e5fa648eee81` and the sage PNG SHA-256 is `26f4ed30dced52d82bb84cccbd60ab2d568e8be5b4de99e28f01df1fe5d8de78`.
+
+The seven-second source has a slight visual difference between its first and last frames. Chromium verified three consecutive native loop boundaries from 6.958 s to 0 s. Firefox displayed the transparent video. The tested Windows WebKit build displayed the static poster because it did not return a usable video frame.
+
 ImageGen output is handled under the [applicable OpenAI terms](https://openai.com/policies/terms-of-use/), which assign output as between the service and the user subject to applicable law. The generated-art provenance record names the tool and the R.2 prompts. No third-party photographs, marks, historical manuscript scans, or quoted corpus passages are distributed with these assets. An artist-impression label communicates the imagery’s role and is independent of attribution requirements. The wordmark contour sources are covered by the OFL notices above.
 
 ## Generated-output storage
