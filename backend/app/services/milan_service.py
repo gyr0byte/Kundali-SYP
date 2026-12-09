@@ -1,0 +1,105 @@
+"""Read a pair of owned immutable snapshots for an inactive Milan comparison."""
+
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict
+from sqlalchemy import and_, select
+from sqlalchemy.orm import Session, aliased, undefer
+
+from app.calc.ashtakoota import MilanScore, unavailable_milan
+from app.core.config import Settings
+from app.core.permissions import Permission, UserRole, has_permission
+from app.db.models import BirthProfile, ChartSnapshot, User
+from app.services.chart_service import serialize_chart_snapshot
+from app.services.milan_eligibility import MilanInputUnavailable, prepare_milan_inputs
+
+
+class MilanSelection(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    profile_id: UUID
+    snapshot_id: UUID
+
+
+class MilanRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    bride: MilanSelection
+    groom: MilanSelection
+
+
+class MilanPairNotFound(LookupError):
+    """An account or one of the designated associations is unavailable."""
+
+
+class MilanSnapshotIntegrityError(ValueError):
+    """A selected immutable snapshot could not be verified."""
+
+
+def _read_pair(
+    db: Session, owner_id: UUID, request: MilanRequest
+) -> tuple[ChartSnapshot, ChartSnapshot, int, int]:
+    bride, groom = aliased(ChartSnapshot), aliased(ChartSnapshot)
+    bride_profile, groom_profile = aliased(BirthProfile), aliased(BirthProfile)
+    row = db.execute(
+        select(bride, groom, bride_profile.revision, groom_profile.revision, User.role)
+        .select_from(User)
+        .join(bride_profile, bride_profile.owner_id == User.id)
+        .join(groom_profile, groom_profile.owner_id == User.id)
+        .join(
+            bride, and_(bride.profile_id == bride_profile.id, bride.id == request.bride.snapshot_id)
+        )
+        .join(
+            groom, and_(groom.profile_id == groom_profile.id, groom.id == request.groom.snapshot_id)
+        )
+        .where(
+            User.id == owner_id,
+            User.is_active.is_(True),
+            User.deleted_at.is_(None),
+            bride_profile.id == request.bride.profile_id,
+            groom_profile.id == request.groom.profile_id,
+        )
+        .options(undefer(bride.payload_enc), undefer(groom.payload_enc))
+        .execution_options(populate_existing=True, autoflush=False)
+    ).one_or_none()
+    if row is None:
+        raise MilanPairNotFound
+    left, right, left_revision, right_revision, role = row
+    if not isinstance(role, UserRole) or not has_permission(role, Permission.CHART_READ_OWN):
+        raise MilanPairNotFound
+    if left.profile_revision != left_revision or right.profile_revision != right_revision:
+        raise MilanInputUnavailable("stale_snapshot")
+    return left, right, left_revision, right_revision
+
+
+def _binding(snapshot: ChartSnapshot) -> tuple[object, ...]:
+    return (
+        snapshot.id,
+        snapshot.profile_id,
+        snapshot.profile_revision,
+        snapshot.schema_version,
+        snapshot.fingerprint_key,
+        snapshot.created_at,
+        snapshot.payload_enc,
+    )
+
+
+def compare_milan(
+    db: Session, *, owner_id: UUID, request: MilanRequest, app_settings: Settings
+) -> MilanScore:
+    if request.bride.profile_id == request.groom.profile_id:
+        raise MilanInputUnavailable("same_profile")
+    bride, groom, bride_rev, groom_rev = _read_pair(db, owner_id, request)
+    bindings = (_binding(bride), _binding(groom))
+    try:
+        resolved_bride = serialize_chart_snapshot(bride, bride_rev, app_settings=app_settings)
+        resolved_groom = serialize_chart_snapshot(groom, groom_rev, app_settings=app_settings)
+    except ValueError:
+        raise MilanSnapshotIntegrityError from None
+    prepare_milan_inputs(bride=resolved_bride, groom=resolved_groom)
+    # The production service has no ruleset injection or configuration switch.
+    result = unavailable_milan()
+    # Use a fresh statement/transaction and a single visibility point for both sides and the owner.
+    db.rollback()
+    live_bride, live_groom, _, _ = _read_pair(db, owner_id, request)
+    if (_binding(live_bride), _binding(live_groom)) != bindings:
+        raise MilanPairNotFound
+    return result
