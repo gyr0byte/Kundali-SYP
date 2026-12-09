@@ -10,6 +10,7 @@ from swisseph_ffi import SE_MOON, SEFLG_SPEED, SEFLG_SWIEPH  # type: ignore[impo
 import app.calc.moon_window as moon
 from app.calc.ayanamsha import SWE_LOCK, AyanamshaMode, get_swe_engine
 from app.calc.ephemeris import _calc_single_body
+from app.calc.nakshatra import NAKSHATRA_NAMES
 from app.calc.timeconv import TimeConversionError
 
 
@@ -94,6 +95,12 @@ def test_enclosure_guards_categories(
     assert result.signs.possible == signs
     assert result.signs.status == sign_status
     assert result.nakshatras.possible == mansions
+    padas = {
+        4 * NAKSHATRA_NAMES.index(entry.nakshatra) + entry.pada - 1
+        for entry in result.padas.possible
+    }
+    assert set(result.signs.possible) == {pada // 9 for pada in padas}
+    assert set(result.nakshatras.possible) == {NAKSHATRA_NAMES[pada // 4] for pada in padas}
     if starting_longitude == 0.4:
         assert result.nakshatras.status == "stable"
         assert result.padas.status == "uncertain"

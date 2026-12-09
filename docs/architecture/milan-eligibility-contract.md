@@ -11,16 +11,16 @@ Sign and Nakshatra indices are zero-based and follow D1 order. Reconstruct feasi
 | Input | Expected evidence |
 | --- | --- |
 | Stored `120.000000°`, nominally exact time | Cancer/Ashlesha `(3, 8)` and Leo/Magha `(4, 9)` only. The two crossed classifications are impossible. |
-| Stored `0.000000°` at wrap | Pisces/Revati `(11, 26)` and Aries/Ashwini `(0, 0)` only. A normalized alias of `360°` has the same geometry if admitted by the verified reader. |
+| Stored `0.000000°` at wrap | Pisces/Revati `(11, 26)` and Aries/Ashwini `(0, 0)` only. The canonical snapshot longitude range is `[0°, 360°)`. |
 | Stored `13.333332°`, `13.333333°`, `13.333334°` | Respectively Ashwini, Ashwini or Bharani, and Bharani, in Aries in all three cases. |
 | Stored `30.000000°` | Aries/Krittika and Taurus/Krittika only. |
 | Stored `255.000000°` or `285.000000°` with a 15°-split rule | Both Vashya halves remain possible. A unique standard sign and Nakshatra are insufficient. |
-| Stable verified unknown-time evidence | Use the stable sign and Nakshatra for a whole-sign ruleset. Use extra class bounds only if the verified evidence supplies them. No fabricated instant. |
-| Verified unknown-time sign set `{3, 4}` and star/Pada set `{(8, 4), (9, 1)}` with one-based Pada | Only `(3, 8)` and `(4, 9)` are feasible. If the verified sign set is `{3}`, only `(3, 8)` survives. If the only star/Pada is `(9, 1)`, the evidence is inconsistent with sign `{3}` and fails closed. |
+| Stable verified unknown-time sign and Nakshatra | Require the v2 producer's joint Pada set even when both summaries are stable. Use all its half-open Pada arcs. This can establish whole-sign input while finer classes remain uncertain. |
+| Verified unknown-time sign set `{3, 4}`, Nakshatra set `{8, 9}`, and star/Pada set `{(8, 4), (9, 1)}` with one-based Pada | Only `(3, 8)` and `(4, 9)` are feasible. Reject omitted or extra signs or Nakshatras, duplicates and missing Pada evidence. A contradictory summary cannot narrow the joint set. |
 | Two feasible classifications and one candidate component score across all plausible pairings | Return the invariant component. With two possible values return an unavailable score for that component and suppress the total. A known zero serializes as zero. |
 | Stable approximate-time observations | Emit the complete result if all eight scores are known, with a conditional total even if the other side is exact. The condition is evaluation at the supplied approximate instant. |
 
-The external reference test `milan-eligibility-fixtures.py` covers these geometric invariants, all 108 Pada interiors and all 36 distinct sign or Nakshatra boundary positions including wrap. It is an independent fixture oracle. It has no route or scoring dependencies.
+The `moon-civil-window-v1` producer encloses each sampled lunar cell in the same angular interval for sign and Pada binning. Every sign is nine Padas, and the producer derives Nakshatras directly from the saved Padas. An authenticated, typed v2 snapshot can still have internally inconsistent classifications because the snapshot reader validates identity and format. Milan therefore requires that both marginal sets match the projections of the complete joint Pada set. An inconsistent older payload remains readable under existing chart behavior but is unavailable for Milan. Unknown-time arcs retain all their degrees for future invariant-component checks.
 
 ## API contract tests to bind to the service
 

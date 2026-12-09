@@ -86,25 +86,22 @@ def _window_evidence(snapshot: MoonSnapshotResponse) -> MilanMoonEvidence:
     for group in (window.signs, window.nakshatras, window.padas):
         count = len(group.possible)
         expected = "unavailable" if count == 0 else "stable" if count == 1 else "uncertain"
-        if group.status != expected:
+        if group.status != expected or len(set(group.possible)) != count:
             raise MilanInputUnavailable("invalid_moon_evidence")
-    signs = set(window.signs.possible)
     try:
-        stars = {NAKSHATRA_NAMES.index(name) for name in window.nakshatras.possible}
         joint = {
             (NAKSHATRA_NAMES.index(entry.nakshatra), entry.pada) for entry in window.padas.possible
         }
     except ValueError:
         raise MilanInputUnavailable("invalid_moon_evidence") from None
-    if any(not 0 <= sign < 12 for sign in signs) or any(not 1 <= pada <= 4 for _, pada in joint):
+    if not joint or any(not 1 <= pada <= 4 for _, pada in joint):
         raise MilanInputUnavailable("invalid_moon_evidence")
-    if not joint and len(signs) == len(stars) == 1:
-        # Stable labels can support whole-sign rules. Preserve the full arcs
-        # so any future rule needing finer resolution can detect ambiguity.
-        joint = {(star, pada) for star in stars for pada in range(1, 5)}
-    indices = (4 * star + pada - 1 for star, pada in joint if star in stars)
-    padas = tuple(sorted(index for index in indices if index // 9 in signs))
-    if not padas:
+    padas = tuple(sorted(4 * star + pada - 1 for star, pada in joint))
+    # The saved marginals summarize the same enclosure as the joint Padas.
+    # A disagreement cannot justify omitting any possible arc.
+    signs = {pada // 9 for pada in padas}
+    nakshatras = {NAKSHATRA_NAMES[pada // 4] for pada in padas}
+    if set(window.signs.possible) != signs or set(window.nakshatras.possible) != nakshatras:
         raise MilanInputUnavailable("invalid_moon_evidence")
     return MilanMoonEvidence(snapshot.time_certainty, padas)
 

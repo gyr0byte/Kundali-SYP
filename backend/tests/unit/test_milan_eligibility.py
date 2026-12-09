@@ -10,7 +10,15 @@ from app.api.schemas.chart import ChartFactUnits, ChartSnapshotResponse, MoonSna
 from app.calc.ayanamsha import AyanamshaMode
 from app.calc.facts import ChartFactPlacement, ChartFacts, ChartMetadata, ChartSettings
 from app.calc.moon_window import CivilInterval, LunarPada, MoonValues, MoonWindow
+from app.core.config import Settings
+from app.core.security import encrypt_text
+from app.db.models.chart import ChartSnapshot
 from app.db.models.profile import InputCalendar, TimeCertainty
+from app.services.chart_service import (
+    _fingerprint_key,
+    _StoredSnapshotV2,
+    serialize_chart_snapshot,
+)
 from app.services.milan_eligibility import MilanInputUnavailable, prepare_milan_inputs
 
 NOW = datetime(2000, 1, 1, tzinfo=UTC)
@@ -116,37 +124,83 @@ def test_timed_evidence_preserves_correlations_and_certainty(longitude, expected
     assert prepare_milan_inputs(bride=groom, groom=bride).bride == result.groom
 
 
-def test_window_preserves_joint_padas_and_rejects_empty_intersection():
+def test_window_preserves_joint_padas():
     bride, groom = _window(), _window()
     result = prepare_milan_inputs(bride=bride, groom=groom)
     assert result.bride.possible_padas == (35, 36)
     assert result.bride.sign_nakshatra_pairs == ((3, 8), (4, 9))
     assert result.bride.longitude_interval is None
     assert result.bride.time_certainty == TimeCertainty.UNKNOWN
-    window = bride.moon.model_copy(update={"signs": MoonValues(status="stable", possible=(3,))})
-    narrowed = bride.model_copy(update={"moon": window})
-    assert prepare_milan_inputs(bride=narrowed, groom=groom).bride.possible_padas == (35,)
-    inconsistent = window.model_copy(
-        update={
-            "padas": MoonValues(status="stable", possible=(LunarPada(nakshatra="Magha", pada=1),))
-        }
-    )
-    with pytest.raises(MilanInputUnavailable, match="invalid_moon_evidence"):
-        prepare_milan_inputs(bride=bride.model_copy(update={"moon": inconsistent}), groom=groom)
 
 
-def test_stable_window_without_padas_retains_full_feasible_arcs():
-    bride = _window()
-    window = bride.moon.model_copy(
-        update={
+@pytest.mark.parametrize(
+    "update",
+    [
+        {"signs": MoonValues(status="stable", possible=(3,))},
+        {"signs": MoonValues(status="uncertain", possible=(3, 4, 5))},
+        {"signs": MoonValues(status="uncertain", possible=(3, 3, 4))},
+        {"nakshatras": MoonValues(status="stable", possible=("Ashlesha",))},
+        {"nakshatras": MoonValues(status="uncertain", possible=("Ashlesha", "Magha", "Hasta"))},
+        {
+            "signs": MoonValues(status="stable", possible=(3,)),
+            "nakshatras": MoonValues(status="stable", possible=("Ashlesha",)),
+            "padas": MoonValues(status="stable", possible=(LunarPada(nakshatra="Magha", pada=1),)),
+        },
+        {
+            "padas": MoonValues(
+                status="uncertain",
+                possible=(
+                    LunarPada(nakshatra="Ashlesha", pada=0),
+                    LunarPada(nakshatra="Magha", pada=1),
+                ),
+            )
+        },
+        {
             "signs": MoonValues(status="stable", possible=(9,)),
             "nakshatras": MoonValues(status="stable", possible=("Uttara Ashadha",)),
             "padas": MoonValues(status="unavailable", possible=()),
-        }
+        },
+    ],
+)
+def test_window_rejects_inconsistent_or_missing_correlations(update):
+    bride = _window()
+    window = bride.moon.model_copy(update=update)
+    with pytest.raises(MilanInputUnavailable, match="invalid_moon_evidence"):
+        prepare_milan_inputs(bride=bride.model_copy(update={"moon": window}), groom=_window())
+
+
+def test_verified_snapshot_also_needs_a_consistent_moon_enclosure(test_settings: Settings):
+    original = _window()
+    key = test_settings.ENCRYPTION_KEY
+    document = _StoredSnapshotV2(
+        snapshot_id=original.snapshot_id,
+        profile_revision=original.profile_revision,
+        result=original,
     )
-    result = prepare_milan_inputs(bride=bride.model_copy(update={"moon": window}), groom=_window())
-    assert result.bride.possible_padas == (81, 82, 83)
-    assert result.bride.sign_nakshatra_pairs == ((9, 20),)
+    row = ChartSnapshot(
+        id=original.snapshot_id,
+        profile_id=original.profile_id,
+        profile_revision=original.profile_revision,
+        schema_version=original.schema_version,
+        fingerprint_key=_fingerprint_key(original.profile_id, original.moon.chart_id, key),
+        payload_enc=encrypt_text(document.model_dump_json(), key),
+        created_at=original.created_at,
+    )
+
+    verified = serialize_chart_snapshot(row, original.profile_revision, app_settings=test_settings)
+    assert prepare_milan_inputs(bride=verified, groom=_window()).bride.possible_padas == (35, 36)
+
+    # The envelope can authenticate even when its geometric assertions disagree.
+    changed = original.moon.model_copy(update={"signs": MoonValues(status="stable", possible=(3,))})
+    envelope = document.model_copy(update={"result": original.model_copy(update={"moon": changed})})
+    row.payload_enc = encrypt_text(envelope.model_dump_json(), key)
+    verified = serialize_chart_snapshot(row, original.profile_revision, app_settings=test_settings)
+    with pytest.raises(MilanInputUnavailable, match="invalid_moon_evidence"):
+        prepare_milan_inputs(bride=verified, groom=_window())
+
+    row.schema_version = 3
+    with pytest.raises(ValueError, match="Unsupported chart snapshot schema"):
+        serialize_chart_snapshot(row, original.profile_revision, app_settings=test_settings)
 
 
 def test_pair_requires_distinct_current_compatible_snapshots():
@@ -185,6 +239,8 @@ def test_bad_saved_geometry_and_unknown_precision_are_unavailable():
     bride.chart.engine_version = "0.3.0"
     with pytest.raises(MilanInputUnavailable, match="unsupported_snapshot"):
         prepare_milan_inputs(bride=bride, groom=groom)
+    with pytest.raises(MilanInputUnavailable, match="unsupported_snapshot"):
+        prepare_milan_inputs(bride=_timed(2).model_copy(update={"schema_version": 3}), groom=groom)
 
 
 def test_window_without_swiss_source_is_unavailable():
