@@ -1,6 +1,12 @@
 # Milan methodology decision · Maitreya8
 
-**Candidate only · 2026-12-09.** Prioritize the eight base components of native Maitreya8 at `dc468ded92798638f36a318838fc34eaf8623640`. Keep its groom-first native lookups, the two Vashya degree cutoffs, and its Yoni-specific geometry. Sum the eight base components separately because the upstream total includes Rajju. The scoring implementation and Milan route remain gated. [Component rules and edition comparison](ashtakoota-source-adjudication.md#best-alternative-to-qualify)
+**Operator decision pending · 2026-12-09.** Recommend `ashtakoota-maitreya8-eight-v1`, the eight base components of native Maitreya8 at `dc468ded92798638f36a318838fc34eaf8623640`. Evaluate Varna, Vashya, Tara, Yoni, Graha Maitri, Gana, Bhakoot and Nadi. Sum those eight only, using integer half-points with a total bounded by 72. The upstream total includes Rajju. The scoring implementation and Milan route remain gated. [Component rules and edition comparison](ashtakoota-source-adjudication.md#best-alternative-to-qualify)
+
+### Scope of the decision
+
+- Roles are selected explicitly. The upstream first input is the groom. Any bride-first representation in Kundali must preserve the upstream ordering exactly and permit different scores on reversal.
+- Keep native Vashya's 15° within-sign cutoffs. Sagittarius changes from human to quadruped and Capricorn from quadruped to water. At exactly 15°, the second half starts. Keep the 28-star Abhijit calculation local to Yoni. D1, divisional charts and the other Kootas continue to use their existing 27-star geometry.
+- An exact birth time still permits rounding uncertainty in the stored longitude. An approximate time yields conditional results at the supplied instant. An unknown-time window contributes all validated joint Pada arcs. For either Vashya or Yoni, return an unavailable component if the score varies over the feasible arcs or if required evidence is missing. Do not infer a time or declare a total with missing components. [Evidence contract](milan-eligibility-contract.md)
 
 ## Software terms and embedded table provenance
 
@@ -11,12 +17,13 @@
 
 Kundali's saved D1 geometry uses 27 equal Nakshatras. Native Maitreya8 inserts an unequal Abhijit segment beginning near 276°40′ and delays the Yoni Shravana start to about 280°53′20″. For example, 280.5° gives Kundali Shravana and Maitreya8 Abhijit, with monkey and mongoose respectively. The first Kundali Shravana Pada, `[280°, 283°20′)`, crosses the native boundary. An exact birth time still leaves ambiguity if its stored longitude envelope crosses that boundary. An unknown-time window can establish a result only if the component is invariant on all surviving arcs. Retain native boundary behavior in qualification fixtures, including its floating-point seams. The 28-star geometry would apply only inside the versioned Yoni calculation. [Maitreya8 geometry](https://github.com/martin-pe/maitreya8/blob/dc468ded92798638f36a318838fc34eaf8623640/src/jyotish/astrobase.cpp) · [Evidence contract](milan-eligibility-contract.md)
 
-If 27-star Yoni is required, qualify native Maitreya7 as a separately named candidate and verify its complete eight-component behavior. Its geometry fits Kundali's existing model and its matrices present the same rights question. The Joshi option still requires attributable errata and reuse rights. Saravali-derived options still require a separate website data reuse basis. [Source adjudication](ashtakoota-source-adjudication.md)
+Maitreya8 keeps the already audited pin, native role orientation and later Dina correction. Maitreya7 uses the same three matrices, so reopening its qualification would preserve the rights question and add a fresh eight-component verification cycle. Consider Maitreya7 separately if the operator rejects the Yoni-only geometry. The Joshi option still requires attributable errata and reuse rights. Saravali-derived options still require a separate website data reuse basis. [Source adjudication](ashtakoota-source-adjudication.md) · [Dina fix](https://github.com/martin-pe/maitreya8/commit/5c220a99c69293c9670b7c283fd26a1e7acd40ed)
 
 ## Required decisions before activation
 
-1. Record a defensible data reuse basis for the pinned matrices and confirm the combined-distribution terms. A maintainer or rights-holder response should identify the source of each matrix and confirm the scope of its grant.
-2. Obtain operator approval for the pinned native eight-component method, including its Yoni-only Abhijit split, directed scores, 15° Vashya cutoffs and unavailable behavior for inconclusive evidence. Qualify the v1 timed and v2 lunar-window methods together before enabling mixed-schema pairs.
-3. Record independent practitioner review of the ruleset and independently supplied component scores for ordered and reversed pairs, including a native Yoni boundary and a directed difference. Verify the full component domains and implement the pair authorization contract before activation.
+1. Record a defensible data reuse basis for the pinned matrices and confirm the combined-distribution terms. Send the [maintainer inquiry draft](maitreya-table-rights-inquiry.md) only after operator authorization.
+2. The operator can accept this pin and scope for qualification, request a change, or defer. Final implementation and activation require the rights and practitioner gates. Mixed v1 timed and v2 lunar-window pairs additionally require cross-method validation.
+3. Collect the [independent practitioner review](milan-practitioner-review.md) before comparing it to the [internal reference key](milan-practitioner-reference-key.md). Record the reviewer's reference, method, ordered scores, handling of uncertain evidence and decision.
+4. **20.3D** still requires the selected and cleared ruleset, exact deterministic half-point scoring and full-domain reference verification. **20.3E** still requires the authorized snapshot pair flow with pre-decryption and pre-release checks, an English and Nepali workspace, and privacy, uncertainty and browser acceptance. [Accepted scope and gates](enhanced-calculation-specification.md#implementation-and-review-gates)
 
 Comparison scripts, source receipts and geometry probes are in `D:\DevCache\Kundali\20-3-milan\followup\`.
