@@ -1,7 +1,5 @@
 """Derive divisional placements only after the standard snapshot verification."""
 
-from typing import Final
-
 from app.api.schemas.chart import MoonSnapshotResponse, SnapshotResponse
 from app.api.schemas.divisional import (
     DivisionalPlacement,
@@ -18,10 +16,8 @@ from app.calc.divisional import (
 from app.calc.ephemeris import CelestialBody
 from app.calc.facts import ChartFactLagna, ChartFactPlacement
 from app.calc.nakshatra import NAKSHATRA_NAMES
+from app.calc.stored_longitude import SIX_DECIMAL_ENGINE_VERSIONS
 from app.db.models.profile import TimeCertainty
-
-# This engine version is verified to persist the six-decimal longitude encoding.
-_SIX_DECIMAL_VERSIONS: Final = frozenset({"0.2.0"})
 
 
 def _position(
@@ -108,7 +104,7 @@ def derive_snapshot_division(snapshot: SnapshotResponse, division: Division) -> 
     if len(saved_lagna) > 1:
         raise ValueError("Duplicate saved lagna")
 
-    known_precision = chart.engine_version in _SIX_DECIMAL_VERSIONS
+    known_precision = chart.engine_version in SIX_DECIMAL_ENGINE_VERSIONS
     rahu = saved_placements.get(CelestialBody.RAHU)
     ketu = saved_placements.get(CelestialBody.KETU)
     if known_precision and rahu is not None and ketu is not None:

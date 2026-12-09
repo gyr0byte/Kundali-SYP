@@ -2,6 +2,8 @@
 
 **Prepared · 2026-12-09.** These synthetic fixtures define scoring-independent behavior for the proposed `POST /api/v1/milan`. The endpoint and database integration are pending the [scoring decision](ashtakoota-source-adjudication.md). Profile and snapshot IDs below are fixture labels. Runtime requests use the existing ID types.
 
+The internal `prepare_milan_inputs` adapter accepts already owner-authorized, integrity-verified snapshots in explicit role order. It validates current-revision flags, evidence method, ayanamsha, Moon provenance and geometry, then returns correlated Moon evidence or a typed unavailable reason. Ownership, decryption and the paired live recheck belong to the future caller. The adapter emits no scores and the route remains inactive.
+
 ## Eligibility fixtures
 
 Sign and Nakshatra indices are zero-based and follow D1 order. Reconstruct feasible classifications from one closed six-decimal encoding envelope of radius `500001 / 10^12` degrees. Intersect it with half-open rational bins. Each global Pada fits wholly inside one sign and one Nakshatra, which gives the joint enumeration without taking a Cartesian product of marginal labels. [Existing precision policy](enhanced-calculation-specification.md#milan-eligibility-and-uncertainty)

@@ -6,6 +6,8 @@ from fractions import Fraction
 from math import isfinite
 from typing import Final
 
+from app.calc.stored_longitude import STORED_LONGITUDE_RADIUS, stored_longitude_degrees
+
 
 class Division(StrEnum):
     D9 = "d9"
@@ -32,9 +34,6 @@ _RULES: Final = {
         tuple((sign + 8 * (sign % 2)) % 12 for sign in range(12)),
     ),
 }
-_MICRODEGREES: Final = 1_000_000
-# Half a unit in the snapshot's final place, plus the approved binary64 allowance.
-_STORED_RADIUS: Final = Fraction(500_001, 10**12)
 
 
 def division_rule(division: Division) -> DivisionRule:
@@ -65,32 +64,23 @@ class StoredDivision:
 
 def divide_stored_longitude(division: Division, longitude: float) -> StoredDivision:
     """Enclose both sides of a saved six-decimal longitude."""
-    degrees = _stored_degrees(longitude)
+    degrees = stored_longitude_degrees(longitude)
     rule = division_rule(division)
     width = Fraction(30, rule.factor)
-    first = (degrees - _STORED_RADIUS) // width
-    last = (degrees + _STORED_RADIUS) // width
+    first = (degrees - STORED_LONGITUDE_RADIUS) // width
+    last = (degrees + STORED_LONGITUDE_RADIUS) // width
     possible = tuple(sorted({_sign_for_bin(rule, index) for index in range(first, last + 1)}))
     remainder = degrees % width
     distance = min(remainder, width - remainder)
-    lower = float(max(Fraction(0), distance - _STORED_RADIUS))
-    upper = float(min(width / 2, distance + _STORED_RADIUS))
+    lower = float(max(Fraction(0), distance - STORED_LONGITUDE_RADIUS))
+    upper = float(min(width / 2, distance + STORED_LONGITUDE_RADIUS))
     return StoredDivision(possible, (lower, upper))
-
-
-def _stored_degrees(longitude: float) -> Fraction:
-    if isinstance(longitude, bool) or not isfinite(longitude) or not 0 <= longitude < 360:
-        raise ValueError("Stored longitude is outside its canonical range")
-    degrees = Fraction(str(longitude))
-    if (degrees * _MICRODEGREES).denominator != 1:
-        raise ValueError("Stored longitude does not have the declared precision")
-    return degrees
 
 
 def saved_nodes_share_axis(rahu: float, ketu: float) -> bool:
     """Test compatibility of the two natal encoding intervals."""
-    difference = (_stored_degrees(ketu) - _stored_degrees(rahu)) % 360
-    return abs(difference - 180) <= 2 * _STORED_RADIUS
+    difference = (stored_longitude_degrees(ketu) - stored_longitude_degrees(rahu)) % 360
+    return abs(difference - 180) <= 2 * STORED_LONGITUDE_RADIUS
 
 
 def signs_for_lunar_padas(division: Division, padas: tuple[int, ...]) -> tuple[int, ...]:
