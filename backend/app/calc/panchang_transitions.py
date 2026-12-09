@@ -150,8 +150,8 @@ def _thresholds(
     events = []
     for boundary in range(first, last + 1):
         target = boundary * width
-        if angles[-1] + error == target and not error:
-            continue  # Exact root at the exclusive end.
+        if angles[-1] + error == target:
+            continue  # The earliest possible root is at the exclusive end.
         from_inside = angles[0] + error <= target < angles[-1] - error
         indices = range(len(times))
         low = max((times[i] for i in indices if angles[i] + error <= target), default=start)

@@ -85,6 +85,12 @@ def test_angular_error_is_not_snapped_or_given_certain_day_ownership():
     assert any(e.status == "boundary_uncertain" and e.incoming == 2 for e in last.events)
 
 
+def test_exclusive_end_cannot_own_a_threshold_at_its_upper_error_limit():
+    result = _search(((1, F(11, 2)),), error=F(1, 2))
+    assert result.unavailable is None
+    assert not any(event.track == "elongation" for event in result.spans[0].events)
+
+
 @pytest.mark.parametrize(
     ("evaluate", "reason"),
     [
