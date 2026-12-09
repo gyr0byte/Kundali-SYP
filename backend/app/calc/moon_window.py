@@ -8,7 +8,6 @@ import math
 from ctypes import c_double, create_string_buffer
 from datetime import UTC, date, datetime, timedelta
 from typing import Final, Generic, Literal, TypeVar
-from zoneinfo import ZoneInfoNotFoundError
 
 from pydantic import BaseModel, ConfigDict
 from swisseph_ffi import (  # type: ignore[import-untyped]
@@ -19,15 +18,16 @@ from swisseph_ffi import (  # type: ignore[import-untyped]
 )
 
 from app.calc.ayanamsha import _SIDM_MAP, SWE_LOCK, AyanamshaMode, get_swe_engine
+from app.calc.civil_dates import MAX_DATE as MAX_DATE
+from app.calc.civil_dates import MIN_DATE as MIN_DATE
+from app.calc.civil_dates import CivilDateError
+from app.calc.civil_dates import civil_date_spans as _civil_date_spans
 from app.calc.ephemeris import BodyEphemerisSource, _calc_single_body
 from app.calc.facts import ENGINE_VERSION
 from app.calc.nakshatra import NAKSHATRA_NAMES
 from app.calc.timeconv import TimeConversionError
-from app.calc.timezones import load_timezone
 
 METHOD: Final = "moon-civil-window-v1"
-MIN_DATE = date(1801, 1, 1)
-MAX_DATE = date(2199, 12, 31)
 _SPEED_LIMIT = 30.0  # Degrees per UTC day, conditional model bound.
 _MARGIN = 0.01  # Degrees, reserved for numerical and ephemeris uncertainty.
 _CELL_SECONDS = 600
@@ -70,29 +70,15 @@ class MoonWindow(BaseModel):
 
 
 def civil_date_spans(day: date, timezone: str) -> tuple[tuple[int, int], ...]:
-    """Find the complete UTC preimage of a local date on the TZif second grid."""
-    if not MIN_DATE <= day <= MAX_DATE:
-        raise MoonDateRangeError("Date outside the supported lunar window range")
+    """Expose shared civil-date spans with lunar-window errors."""
     try:
-        zone = load_timezone(timezone)
-    except ZoneInfoNotFoundError:
-        raise TimeConversionError("Invalid profile timezone", code="invalid_timezone") from None
-    midnight = (day - date(1970, 1, 1)).days * _DAY
-    spans = []
-    start = None
-    for second in range(midnight - _DAY, midnight + 2 * _DAY):
-        if (_EPOCH + timedelta(seconds=second)).astimezone(zone).date() == day:
-            if start is None:
-                start = second
-        elif start is not None:
-            spans.append((start, second))
-            start = None
-    if not spans:
-        raise TimeConversionError(
-            "This local date did not occur in the profile timezone",
-            code="nonexistent_local_date",
-        )
-    return tuple(spans)
+        return _civil_date_spans(day, timezone)
+    except CivilDateError as exc:
+        if exc.code == "civil_date_out_of_range":
+            raise MoonDateRangeError("Date outside the supported lunar window range") from None
+        if exc.code == "invalid_timezone":
+            raise TimeConversionError("Invalid profile timezone", code=exc.code) from None
+        raise TimeConversionError(str(exc), code=exc.code) from None
 
 
 def _bins(longitude: float, radius: float, count: int) -> set[int]:
