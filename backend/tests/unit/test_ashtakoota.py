@@ -219,3 +219,19 @@ def test_native_yoni_wrap_defect_suppresses_only_yoni_and_total():
     assert _component(result, "yoni").reason == "invalid_classification"
     assert sum(part.status == "established" for part in result.components) == 7
     assert result.total_half_points is None
+
+
+def test_pinned_yoni_wrap_lower_bound_includes_the_binary64_even_tie():
+    # Above the Dhanishta branch join, upstream adds one native mansion width
+    # before dividing and truncating. Its final index is out of table range.
+    width = 13.33333333333
+    first_invalid = float.fromhex("0x1.67ffffffff9d0p+8")
+    last_valid = nextafter(first_invalid, 0)
+    assert int((last_valid + width) / width) == 27
+    assert int((first_invalid + width) / width) == 28
+    tie = (Fraction(last_valid) + Fraction(first_invalid)) / 2
+    assert tie == Fraction(12666373951976351, 35184372088832)
+    assert next(iter(_point(tie - Fraction(1, 10**18)))).yoni_star == 27
+    assert next(iter(_point(tie))).yoni_star is None
+    assert next(iter(_point(360))).yoni_star == 0
+    assert {moon.yoni_star for moon in classify_moon((107,), None)} == {27, None}

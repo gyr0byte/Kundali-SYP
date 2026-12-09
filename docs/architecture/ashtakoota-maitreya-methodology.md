@@ -23,6 +23,10 @@ Maitreya8 keeps the audited pin, native role orientation and later Dina correcti
 
 The pinned header uses a truncated mansion width of `13.33333333333°`. The corrected native Yoni quotient reaches the invalid index `28` at binary64 longitude `359.99999999990996°`, before the 360° wrap. Kundali treats affected feasible evidence as unavailable for Yoni and suppresses the total. Other component calculations can still be evaluated internally. Review this finding with the practitioner and operator before activation. [Pinned header](https://github.com/martin-pe/maitreya8/blob/dc468ded92798638f36a318838fc34eaf8623640/src/base/maitreya.h) · [Pinned Yoni lookup](https://github.com/martin-pe/maitreya8/blob/dc468ded92798638f36a318838fc34eaf8623640/src/jyotish/Nakshatra.cpp)
 
+The final native branch computes `int((longitude + width) / width)`. The truncated width places the mathematical index-28 seam at approximately `27 × width`, with binary64 addition and division determining the first incoming float. The preceding float `0x1.67ffffffff9cfp+8` gives 27 and its successor `0x1.67ffffffff9d0p+8` gives 28. With ties-to-even, the invalid normalized rational interval is `[12666373951976351/35184372088832, 360)`. An exact saved zero and an approximate saved zero both enclose it, as does an unknown-time window containing final Pada 107. Exact mathematical 360° normalizes to zero. Existing pinned-geometry qualification found no out-of-range index at any earlier seam.
+
+Keep the selected method fail-closed across this interval. A mathematical extension of Revati up to 360° would change eligibility and scoring semantics. Adopting that extension would require a separately identified method and explicit operator and practitioner approval, followed by wrap and enclosure qualification.
+
 ## Required decisions before activation
 
 1. Record a defensible data reuse basis for the pinned matrices and confirm the combined-distribution terms. Send the [maintainer inquiry draft](maitreya-table-rights-inquiry.md) only after operator authorization.
