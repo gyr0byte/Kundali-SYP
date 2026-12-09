@@ -1,0 +1,73 @@
+.milan-workspace {
+  display: grid;
+  gap: 1.5rem;
+  padding: clamp(1rem, 4vw, 2rem);
+  background: var(--heritage-surface);
+  color: var(--heritage-text);
+  font-family: var(--heritage-font-body);
+  line-height: 1.6;
+}
+
+.milan-workspace :is(h2, h3, p, fieldset) { margin: 0; }
+.milan-workspace h2 {
+  font: 400 clamp(1.75rem, 4vw, 2.5rem)/1.2 var(--heritage-font-display);
+  text-wrap: balance;
+}
+.milan-workspace header p { margin-top: .5rem; color: var(--heritage-text-muted); }
+.milan-workspace form,
+.milan-result { display: grid; gap: .75rem; min-width: 0; }
+.milan-roles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 1rem;
+}
+.milan-workspace fieldset {
+  display: grid;
+  gap: .5rem;
+  min-width: 0;
+  border: 1px solid var(--heritage-line);
+  padding: 0 .875rem .875rem;
+}
+.milan-workspace legend { padding-inline: .25rem; font-weight: 700; }
+.milan-workspace :is(select, button) {
+  min-height: 2.75rem;
+  max-width: 100%;
+  border: 1px solid var(--heritage-control-line);
+  border-radius: var(--heritage-radius-control);
+  padding: .375rem .625rem;
+  color: var(--heritage-text);
+  background: var(--heritage-surface);
+  font: inherit;
+}
+.milan-workspace select { width: 100%; text-overflow: ellipsis; }
+.milan-workspace button {
+  justify-self: start;
+  background: var(--heritage-action);
+  color: var(--heritage-action-text);
+  font-weight: 600;
+}
+.milan-workspace :is(select, button):disabled {
+  background: var(--heritage-disabled-bg);
+  color: var(--heritage-disabled);
+}
+.milan-workspace :focus-visible { outline: 2px solid var(--heritage-focus); outline-offset: 2px; }
+.milan-result { border-top: 1px solid var(--heritage-line); padding-top: 1rem; overflow-wrap: anywhere; }
+.milan-result h3 { font-size: 1.25rem; }
+.milan-conditional { color: var(--heritage-warning); }
+.milan-result table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.milan-result :is(th, td) {
+  padding: .5rem .375rem;
+  border-bottom: 1px solid var(--heritage-line);
+  text-align: start;
+  vertical-align: top;
+}
+.milan-result :is(th, td):last-child { text-align: end; }
+.milan-result small { display: block; color: var(--heritage-text-muted); }
+.milan-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
