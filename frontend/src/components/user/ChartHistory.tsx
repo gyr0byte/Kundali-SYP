@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ApiClientConfig } from "@/lib/api/client";
 import { listChartHistory, readChartSnapshot } from "@/lib/api/charts";
 import { compareChartPlacements } from "@/lib/kundali/compare-charts";
@@ -11,6 +11,7 @@ import workspaceNe from "@/i18n/ne.json";
 import en from "@/i18n/history.en.json";
 import ne from "@/i18n/history.ne.json";
 import { KundaliSvgChart } from "./KundaliSvgChart";
+import { ChartDownloads } from "./ChartDownloads";
 import { MoonWindowPanel } from "./MoonWindowPanel";
 import { PlanetaryTable, dignityMessages } from "./PlanetaryTable";
 import { useTransitRequest } from "./TransitCommon";
@@ -33,6 +34,7 @@ function HistoricalChart({ result, locale, heading, config }: {
   const t = copy[locale];
   const [selected, setSelected] = useState<string | null>(null);
   const [style, setStyle] = useState<ChartStyle>("north");
+  const chartRoot = useRef<HTMLDivElement>(null);
   const chart = result.time_certainty === "unknown" ? null : result.chart;
   const dignity = useSnapshotDignity(chart ? result.snapshot_id : null, config);
   const settings = chart?.settings;
@@ -59,13 +61,16 @@ function HistoricalChart({ result, locale, heading, config }: {
         <button className={action} type="button" aria-pressed={style === "north"} onClick={() => setStyle("north")}>{labels.northLabel}</button>
         <button className={action} type="button" aria-pressed={style === "south"} onClick={() => setStyle("south")}>{labels.southLabel}</button>
       </div>
-      <div className="mx-auto w-full max-w-[25rem]">
+      <div ref={chartRoot} className="mx-auto w-full max-w-[25rem]">
         <KundaliSvgChart chart={chart} chartStyle={style} locale={locale}
           unknownTimeMode={false} unavailableReason={null} highlightedFactId={selected} onSelectFact={setSelected}
           labels={{ chartTitle: heading, northLabel: labels.northLabel, southLabel: labels.southLabel,
             unknownTimeNoticeTitle: labels.unknownTimeBannerTitle, unknownTimeNoticeBody: labels.unknownTimeBannerBody,
             unavailableTitle: labels.chartEmpty, houseWord: labels.houseWord, lagnaShort: labels.lagnaShort }} />
       </div>
+      <ChartDownloads key={`${style}:${locale}`} chart={result.chart} chartRoot={chartRoot}
+        style={style} locale={locale} certainty={result.time_certainty}
+        historical={!result.is_current_profile_revision} dignity={dignity} />
       <PlanetaryTable dignity={dignity} chart={chart} locale={locale} unknownTimeMode={false} highlightedFactId={selected}
         onSelectFact={setSelected} labels={{ ...labels, caption: labels.tableCaption, emptyNotice: labels.tableEmptyNotice }} />
     </>}

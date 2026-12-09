@@ -1,0 +1,17 @@
+{
+  "title": "Download chart",
+  "scope": "The download contains the selected chart. The PDF also includes placements, calculation settings and available dignity labels.",
+  "png": "Download PNG",
+  "pdf": "Download PDF",
+  "preparing": "Preparing the download…",
+  "cancel": "Cancel download",
+  "cancelled": "Download cancelled.",
+  "done": "Download started.",
+  "retry": "The chart could not be exported. Try again.",
+  "brand": "Kundali",
+  "historical": "Historical snapshot",
+  "current": "Current calculation",
+  "provenance": "Calculation source",
+  "dashaYear": "Dasha year (days)",
+  "unavailable": "Unavailable"
+}

@@ -78,6 +78,7 @@ import { UserReviewsPanel, type UserReviewMessages } from "./UserReviewsPanel";
 import { TransitWorkspace } from "./TransitWorkspace";
 import { TransitInbox } from "./TransitAlerts";
 import { ChartHistory, historyMessages } from "./ChartHistory";
+import { ChartDownloads } from "./ChartDownloads";
 import { TransitHeading, transitMessages } from "./TransitCommon";
 import type { ReviewCommonMessages } from "../reviews/ReviewEvidenceView";
 import enDefault from "@/i18n/en.json";
@@ -403,6 +404,7 @@ export function UserChartWorkspace({
   const deleteProfileTriggerRef = useRef<HTMLButtonElement>(null);
   const deleteProfileCancelRef = useRef<HTMLButtonElement>(null);
   const workspaceMainRef = useRef<HTMLElement>(null);
+  const chartExportRoot = useRef<HTMLDivElement>(null);
   const [highlightedFactId, setHighlightedFactId] = useState<string | null>(null);
 
   const [profileLoadCoordinator] = useState(createProfileLoadCoordinator);
@@ -1785,7 +1787,7 @@ export function UserChartWorkspace({
 
                   <div className="workspace-instrument-grid">
                     <div className="workspace-instrument-column">
-                      <div className="workspace-instrument-field" aria-busy={isCalculating}>
+                      <div ref={chartExportRoot} className="workspace-instrument-field" aria-busy={isCalculating}>
                         {isCalculating ? <KundaliChartPlaceholder chartStyle={chartStyle} loading /> : (
                           <KundaliSvgChart
                             chart={chart}
@@ -1808,6 +1810,11 @@ export function UserChartWorkspace({
                           />
                         )}
                       </div>
+                      {result && result.time_certainty !== "unknown" && !isCalculating && !isSigningOut && !isSigningOutAll && (
+                        <ChartDownloads key={`${session?.user?.id ?? result.profile_id}:${result.chart.chart_id}:${chartStyle}:${locale}`}
+                          chart={result.chart} chartRoot={chartExportRoot} style={chartStyle} locale={locale}
+                          certainty={result.time_certainty} historical={false} dignity={dignity} />
+                      )}
 
                       {placements.length > 0 && (
                         <div className="workspace-graha-selector" role="group" aria-label={t.tableSectionTitle}>

@@ -28,6 +28,12 @@ Ordinary chat prompts, session conversation history and browser access tokens ha
 
 `GET /api/v1/charts` is a separate owner-scoped history view. It orders by save time and snapshot UUID, bounds page size and offset, and optionally filters by an owned birth profile. It decrypts and verifies only the selected page to project calculation settings and provenance. The response carries metadata only. Snapshot reopening uses the existing owned detail route and verifies account and profile access again before release. History and comparison data remain in the account-keyed browser view. The view leaves the active chart used by the Assistant, reviews and alerts in place.
 
+## Chart downloads
+
+An explicit download from a calculated or reopened natal chart creates an image in browser memory from the selected North or South Indian chart. PNG downloads contain the chart at 1200 × 1200 pixels. The direct PDF download is a single A4 page with the chart, placements, calculation conventions, provenance, certainty and any available dignity labels. The page is rasterised to preserve the shapes of Nepali glyphs, so its text is visual rather than selectable. Its filename identifies only the format and layout. A Moon-only result has no natal-chart download.
+
+Download generation uses the rendered chart and in-memory facts. It uses no external service or persistent browser data. Changing the selected chart or workspace account cancels pending generation before a download starts. Blob URLs are revoked after use. Downloaded files remain with the recipient after sign-out or erasure.
+
 ## `GET /api/v1/me/export`
 
 The active bearer account requests its own export without supplying a user identifier. The endpoint returns a JSON attachment named `kundali-account-export.json` with `Cache-Control: no-store`. Schema version `1` contains `generated_at`, `account`, nullable `astrologer_application`, `birth_profiles`, `chart_snapshots`, `submitted_reviews`, `authored_review_decisions`, `transit_subscriptions`, `transit_notifications` and `activity`. An empty account receives empty collections. Existing birth, chart and transit view contracts preserve conventions, timestamps and provenance. The service builds the response in memory without storing or logging decrypted data.
