@@ -257,7 +257,7 @@ Strict visibility boundaries are defined to protect user privacy and astrologica
 The current authentication and authorization implementation provides a rigorous baseline, with the following intentional limitations and scheduled future enhancements:
 
 1. **In-Memory Rate Limiter**: The current sliding-window rate limiter is stored in process memory. Distributed environments with multiple API replicas will require Redis-backed distributed rate limiting (e.g., via Redis sliding window or token bucket).
-2. **Email rollout pending**. A provider-independent worker, redacted local console sink and mocked Resend adapter are implemented. Live delivery requires the operator setup in the [transactional email runbook](transactional-email.md).
+2. **Live recovery email deferred**. The local recovery lifecycle passed with a mocked transport. A separate noncredential message reached the operator's inbox through Resend, and its link failed the tracking gate. Future activation requires the verified sender and controlled delivery checks in the [transactional email policy](transactional-email.md#configuration-and-release-prerequisites).
 3. **No Multi-Factor Authentication (MFA)**: MFA (TOTP / WebAuthn) is not yet supported and is planned for high-privilege administrative accounts.
 4. **No Email Verification Flow**: Accounts are currently active immediately upon registration; email verification flows prior to first login are planned.
 5. **No CAPTCHA**: Registration and login endpoints currently rely on rate limiting and password complexity checks; CAPTCHA (e.g., Cloudflare Turnstile) may be introduced if bot abuse is detected.
