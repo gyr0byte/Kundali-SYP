@@ -1,0 +1,7 @@
+# Divisional charts
+
+`GET /api/v1/charts/{snapshot_id}/divisions/d9` is an owner-scoped, read-only derivation. Navamsa uses `parashara-d9-v1`. Responses identify the immutable source snapshot and chart, profile revision, ayanamsha, node mode, source version and effective ephemeris. A timed response has a Lagna position and nine body entries. Each entry carries its assigned sign, possible signs, certainty and reason. Houses count from the divisional Lagna using Whole Sign. A Moon-only response has one Moon entry, a null Lagna and no house.
+
+The six-decimal snapshot encoding is interpreted as an interval around the saved longitude. If the interval crosses a subdivision edge, the position has no assigned sign and reports the possibilities. If this happens to Lagna, established body signs remain visible and houses are unavailable. Approximate results are conditional at the recorded instant. Unknown-time records are eligible only for Moon-only output supported by the saved lunar window. Historic snapshots use their own settings and encoding.
+
+The workspace and individual saved-chart view share the North and South Indian renderer. The D1 selector restores access to natal PDF and PNG downloads. Divisional views show sign and house data without degrees. Saved comparisons, Dasha, transits, dignity and Assistant context use natal data. [Calculation specification and fixture manifest](enhanced-calculation-specification.md)

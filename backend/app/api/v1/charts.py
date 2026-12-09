@@ -22,6 +22,8 @@ from app.api.schemas.chart import (
     SnapshotResponse,
 )
 from app.api.schemas.dasha import DashaEligibilityError, DashaQuery, DashaResponse
+from app.api.schemas.divisional import DivisionalResponse
+from app.calc.divisional import Division
 from app.core.config import Settings
 from app.core.dependencies import get_db, get_owned_or_404, get_settings
 from app.core.permissions import Permission, require_permission
@@ -40,6 +42,7 @@ from app.services.chart_service import (
     persist_chart_snapshot,
 )
 from app.services.dasha_service import derive_snapshot_dasha
+from app.services.divisional_service import derive_snapshot_division
 from app.services.profile_service import ProfileStorageError
 
 router = APIRouter(tags=["charts"])
@@ -258,3 +261,26 @@ def read_chart_dignity(
     if isinstance(snapshot, Response):
         return snapshot
     return derive_snapshot_dignity(snapshot)
+
+
+@router.get("/charts/{snapshot_id}/divisions/{division}", response_model=DivisionalResponse)
+def read_chart_division(
+    snapshot_id: uuid.UUID,
+    division: Division,
+    response: Response,
+    current_user: User = Depends(require_permission(Permission.CHART_READ_OWN)),
+    db: Session = Depends(get_db),
+    app_settings: Settings = Depends(get_settings),
+) -> DivisionalResponse | Response:
+    snapshot = read_chart_snapshot(snapshot_id, response, current_user, db, app_settings)
+    if isinstance(snapshot, Response):
+        return snapshot
+    try:
+        return derive_snapshot_division(snapshot, division)
+    except ValueError:
+        logger.error("Unable to derive divisional chart from saved geometry")
+        return JSONResponse(
+            status_code=500,
+            content={"detail": "Unable to derive divisional chart"},
+            headers=_NO_STORE_HEADERS,
+        )

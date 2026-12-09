@@ -1,0 +1,22 @@
+{
+  "chartType": "Chart type",
+  "d1": "D1 · Natal",
+  "d9": "D9 · Navamsa",
+  "layout": "Chart layout",
+  "loading": "Loading divisional placements…",
+  "loadError": "Unable to load divisional placements. Try again.",
+  "retry": "Retry",
+  "placements": "Divisional placements",
+  "lagna": "Divisional Lagna",
+  "approximate": "Conditional placements at the recorded approximate birth time.",
+  "moonOnly": "Only the Moon can be assessed from the saved birth date. Houses require a birth time.",
+  "lagnaUnavailable": "Houses are unavailable because the saved chart does not establish the divisional Lagna.",
+  "unavailable": "Unavailable",
+  "possible": "Possible signs · {signs}",
+  "rounded_boundary": "Saved longitude is too close to a division boundary.",
+  "unsupported_precision": "This saved chart has no verified longitude precision.",
+  "missing_geometry": "This position is missing from the saved chart.",
+  "moon_window_uncertain": "The Moon may occupy different signs during the saved date.",
+  "moon_window_unavailable": "The saved Moon window cannot establish a sign.",
+  "downloads": "Select D1 to download the natal chart as PDF or PNG."
+}

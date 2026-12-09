@@ -32,6 +32,7 @@ import {
 import {
   AYANAMSHA_OPTIONS, NODE_TYPE_OPTIONS, PLANET_LABELS, YEAR_DAYS_OPTIONS,
 } from "@/lib/kundali/constants";
+import type { ChartView } from "@/lib/kundali/divisional";
 import {
   activateSyntheticSamplePreview,
   applyCreatedProfile,
@@ -79,6 +80,7 @@ import { TransitWorkspace } from "./TransitWorkspace";
 import { TransitInbox } from "./TransitAlerts";
 import { ChartHistory, historyMessages } from "./ChartHistory";
 import { ChartDownloads } from "./ChartDownloads";
+import { ChartLayoutSelector, ChartViewSelector, DivisionalChart } from "./DivisionalChart";
 import { TransitHeading, transitMessages } from "./TransitCommon";
 import type { ReviewCommonMessages } from "../reviews/ReviewEvidenceView";
 import enDefault from "@/i18n/en.json";
@@ -396,6 +398,7 @@ export function UserChartWorkspace({
   const chartRequestRef = useRef<AbortController | null>(null);
   const [showDashaNotice, setShowDashaNotice] = useState(false);
   const [chartStyle, setChartStyle] = useState<ChartStyle>("north");
+  const [chartViewChoice, setChartViewChoice] = useState<{ context: string; view: ChartView }>();
   const [workspacePage, setPage] = useState<WorkspacePage>("chart");
   const page = assistantPage ? "assistant" : reviewsPage ? "reviews" : transitPage ? "transits" : inboxPage ? "notifications" : historyPage ? "history" : workspacePage;
   const [navigationOpen, setNavigationOpen] = useState(false);
@@ -479,6 +482,9 @@ export function UserChartWorkspace({
   const chart = result && result.time_certainty !== "unknown" ? result.chart : samplePreview.chart;
   const natal = result && result.time_certainty !== "unknown" ? result.chart : null;
   const snapshotId = chartRun.status === "success" ? chartRun.snapshotId : null;
+  const divisionContext = snapshotId && chartContext && !isSigningOut && !isSigningOutAll
+    ? `${chartContext}:${snapshotId}` : null;
+  const chartView = chartViewChoice?.context === divisionContext ? chartViewChoice.view : "d1";
   const dignity = useSnapshotDignity(natal ? snapshotId : null, transitConfig);
   const dashaNeedsRecalculation = natal !== null && natal.settings.year_days !== appliedSettings.year_days;
   const calcState = result ? "ready" : samplePreview.state;
@@ -1734,7 +1740,7 @@ export function UserChartWorkspace({
                 </div>
               ) : null}
 
-              {sensitivityFact ? (
+              {sensitivityFact && chartView === "d1" ? (
                 <div className="rounded border border-[var(--kundali-amber-border)] bg-[var(--kundali-amber-bg)] px-4 py-3 text-xs">
                   <p className="font-semibold text-[var(--kundali-ink)]">
                     {t.lagnaSensitivityTitle}
@@ -1746,9 +1752,13 @@ export function UserChartWorkspace({
                   </p>
                 </div>
               ) : null}
-
-
-              {unknownTimeMode ? (<>
+              {divisionContext && <ChartViewSelector locale={locale} view={chartView}
+                onSelect={view => setChartViewChoice({ context: divisionContext, view })} />}
+              {chartView !== "d1" && snapshotId && result ? (
+                <DivisionalChart key={`${divisionContext}:${chartView}`} division={chartView}
+                  snapshotId={snapshotId} source={result} config={transitConfig}
+                  locale={locale} style={chartStyle} onStyle={setChartStyle} />
+              ) : unknownTimeMode ? (<>
                 <MoonWindowPanel result={moon} labels={t.moonWindow} locale={locale} />
                 <p className="text-sm">{dignityMessages[locale].unknown}</p>
               </>) : (
@@ -1762,27 +1772,7 @@ export function UserChartWorkspace({
                     <h2 className="text-sm font-semibold text-[var(--kundali-navy)]">
                       {t.chartSectionTitle}
                     </h2>
-                    <div
-                      className="workspace-chart-format kundali-segments inline-flex max-w-full"
-                      role="group"
-                      aria-label={t.chartSectionTitle}
-                    >
-                      {(["north", "south"] as const).map((style) => (
-                        <button
-                          key={style}
-                          type="button"
-                          aria-pressed={chartStyle === style}
-                          onClick={() => setChartStyle(style)}
-                          className={`min-h-11 px-2.5 py-1 font-semibold first:rounded-s-sm last:rounded-e-sm ${
-                            chartStyle === style
-                              ? "bg-[var(--kundali-navy)] text-[var(--kundali-cream)]"
-                              : "bg-[var(--kundali-surface)] text-[var(--kundali-muted)] hover:bg-[var(--kundali-strip)]"
-                          }`}
-                        >
-                          {style === "north" ? t.northLabel : t.southLabel}
-                        </button>
-                      ))}
-                    </div>
+                    <ChartLayoutSelector locale={locale} style={chartStyle} onSelect={setChartStyle} />
                   </div>
 
                   <div className="workspace-instrument-grid">

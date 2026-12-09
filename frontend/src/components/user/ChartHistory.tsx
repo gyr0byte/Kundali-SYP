@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ApiClientConfig } from "@/lib/api/client";
 import { listChartHistory, readChartSnapshot } from "@/lib/api/charts";
 import { compareChartPlacements } from "@/lib/kundali/compare-charts";
+import type { ChartView } from "@/lib/kundali/divisional";
 import { NAKSHATRA_NE, PLANET_LABELS, ZODIAC_SIGNS } from "@/lib/kundali/constants";
 import type { BirthProfile, ChartHistoryItem, ChartHistoryPage, ChartSnapshot, ChartStyle, Locale } from "@/lib/kundali/types";
 import workspaceEn from "@/i18n/en.json";
@@ -12,6 +13,7 @@ import en from "@/i18n/history.en.json";
 import ne from "@/i18n/history.ne.json";
 import { KundaliSvgChart } from "./KundaliSvgChart";
 import { ChartDownloads } from "./ChartDownloads";
+import { ChartViewSelector, DivisionalChart } from "./DivisionalChart";
 import { MoonWindowPanel } from "./MoonWindowPanel";
 import { PlanetaryTable, dignityMessages } from "./PlanetaryTable";
 import { useTransitRequest } from "./TransitCommon";
@@ -27,13 +29,14 @@ function savedDate(value: string, locale: Locale) {
   return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 }
 
-function HistoricalChart({ result, locale, heading, config }: {
-  result: ChartSnapshot; locale: Locale; heading: string; config: ApiClientConfig;
+function HistoricalChart({ result, locale, heading, config, showDivisions }: {
+  result: ChartSnapshot; locale: Locale; heading: string; config: ApiClientConfig; showDivisions: boolean;
 }) {
   const labels = workspace[locale];
   const t = copy[locale];
   const [selected, setSelected] = useState<string | null>(null);
   const [style, setStyle] = useState<ChartStyle>("north");
+  const [view, setView] = useState<ChartView>("d1");
   const chartRoot = useRef<HTMLDivElement>(null);
   const chart = result.time_certainty === "unknown" ? null : result.chart;
   const dignity = useSnapshotDignity(chart ? result.snapshot_id : null, config);
@@ -53,7 +56,11 @@ function HistoricalChart({ result, locale, heading, config }: {
       <div><dt className="font-semibold">{t.provenance}</dt><dd className="break-words">{engine} · {source ?? t.unavailable}</dd></div>
     </dl>
     {result.time_certainty === "approximate" && <p className="text-sm">{t.approximateNote}</p>}
-    {result.time_certainty === "unknown" ? <>
+    {showDivisions && <ChartViewSelector locale={locale} view={view} onSelect={setView} />}
+    {view !== "d1" && showDivisions ? (
+      <DivisionalChart key={view} division={view} snapshotId={result.snapshot_id}
+        source={result} config={config} locale={locale} style={style} onStyle={setStyle} historical />
+    ) : result.time_certainty === "unknown" ? <>
       <MoonWindowPanel result={result.moon} labels={labels.moonWindow} locale={locale} />
       <p className="text-sm">{dignityMessages[locale].unknown}</p>
     </> : <>
@@ -145,6 +152,7 @@ export function ChartHistory({ config, profiles, locale }: {
       {opened.value.length === 2 && <section><h2 className="text-xl font-semibold">{t.comparison}</h2><p>{t.comparisonNote}</p></section>}
       <div className={opened.value.length === 2 ? "grid gap-4 xl:grid-cols-2" : ""}>
         {opened.value.map((result, index) => <HistoricalChart key={result.snapshot_id} result={result}
+          showDivisions={opened.value.length === 1}
           locale={locale} config={config} heading={opened.value.length === 1 ? t.details : index === 0 ? t.a : t.b} />)}
       </div>
       {opened.value.length === 2 && <Comparison a={opened.value[0]} b={opened.value[1]} locale={locale} />}

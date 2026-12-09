@@ -3,10 +3,25 @@
 import React from "react";
 import { getLagnaFact, getPlacementFacts, getWholeSignHouseMap } from "@/lib/kundali/chart-helpers";
 import { PLANET_LABELS, ZODIAC_SIGNS } from "@/lib/kundali/constants";
-import type { ChartFactPlacement, ChartFacts, ChartStyle, Locale } from "@/lib/kundali/types";
+import type { ChartFacts, ChartStyle, Locale } from "@/lib/kundali/types";
 
-interface KundaliSvgChartProps {
-  chart: ChartFacts | null;
+type GeometryPlacement = {
+  id: string;
+  planet: string;
+  sign_index: number;
+  house: number;
+  degree?: number;
+  retrograde?: boolean;
+};
+
+export interface ChartGeometry {
+  lagna: { sign_index: number; degree?: number } | null;
+  placements: GeometryPlacement[];
+}
+
+type KundaliSvgChartProps = (
+  { chart: ChartFacts | null; geometry?: never } | { geometry: ChartGeometry; chart?: never }
+) & {
   chartStyle: ChartStyle;
   locale: Locale;
   unknownTimeMode: boolean;
@@ -23,7 +38,7 @@ interface KundaliSvgChartProps {
     houseWord: string;
     lagnaShort: string;
   };
-}
+};
 
 interface HousePoint {
   house: number;
@@ -65,12 +80,11 @@ const SOUTH_SIGN_CELLS: ReadonlyArray<{ signIndex: number; col: number; row: num
   { signIndex: 10, col: 0, row: 1 },
 ];
 
-function formatPlanetChip(p: ChartFactPlacement, locale: Locale): string {
+function formatPlanetChip(p: GeometryPlacement, locale: Locale): string {
   const meta = PLANET_LABELS[p.planet];
   const base = meta ? (locale === "ne" ? meta.glyphNe : meta.glyphEn) : p.planet.slice(0, 2);
   const retro = p.retrograde ? (locale === "ne" ? "(व)" : "(R)") : "";
-  const deg = Math.floor(p.degree);
-  return `${base}${retro} ${deg}°`;
+  return p.degree === undefined ? `${base}${retro}` : `${base}${retro} ${Math.floor(p.degree)}°`;
 }
 
 function handleCellKeyDown(
@@ -121,6 +135,7 @@ export function KundaliChartPlaceholder({
 
 export function KundaliSvgChart({
   chart,
+  geometry,
   chartStyle,
   locale,
   unknownTimeMode,
@@ -144,10 +159,10 @@ export function KundaliSvgChart({
     );
   }
 
-  const lagna = getLagnaFact(chart);
-  const placements = getPlacementFacts(chart);
+  const lagna = geometry ? geometry.lagna : getLagnaFact(chart ?? null);
+  const placements = geometry ? geometry.placements : getPlacementFacts(chart ?? null);
 
-  if (!chart || !lagna) {
+  if (!lagna) {
     return (
       <div
         className="flex aspect-square w-full max-w-[360px] flex-col justify-center rounded border border-[var(--kundali-border)] bg-[var(--kundali-strip)]/60 p-5 text-sm text-[var(--kundali-muted)]"
@@ -161,6 +176,9 @@ export function KundaliSvgChart({
   }
 
   const houseSignMap = getWholeSignHouseMap(lagna.sign_index);
+  const lagnaChip = lagna.degree === undefined
+    ? labels.lagnaShort
+    : `${labels.lagnaShort} ${Math.floor(lagna.degree)}°`;
 
   if (chartStyle === "north") {
     return (
@@ -198,7 +216,7 @@ export function KundaliSvgChart({
             (pt.house === 1 && highlightedFactId === "f_lagna") ||
             housePlanets.some((p) => p.id === highlightedFactId);
           const signText = `${signIdx + 1} · ${locale === "ne" ? sign.shortNe : sign.shortEn}`;
-          const lagnaText = pt.house === 1 ? `${labels.lagnaShort} ${Math.floor(lagna.degree)}°` : null;
+          const lagnaText = pt.house === 1 ? lagnaChip : null;
           const planetTextList = housePlanets.map((p) => formatPlanetChip(p, locale));
           const morePlanets = planetTextList.length > 4 ? `+${planetTextList.length - 4}` : null;
           const visibleLabel = [signText, lagnaText, ...planetTextList.slice(0, 4), morePlanets].filter(Boolean).join(" ");
@@ -326,7 +344,9 @@ export function KundaliSvgChart({
         {locale === "ne" ? "कुण्डली" : "Kundali"}
       </text>
       <text x="180" y="186" textAnchor="middle" fontSize="10.5" fill="var(--chart-muted, #4B5966)">
-        {chart.settings.ayanamsha.toUpperCase()} · {chart.settings.node_type.toUpperCase()}
+        {chart
+          ? `${chart.settings.ayanamsha.toUpperCase()} · ${chart.settings.node_type.toUpperCase()}`
+          : labels.chartTitle}
       </text>
       {SOUTH_SIGN_CELLS.map(({ signIndex, col, row }) => {
         const x = pad + col * cellSize;

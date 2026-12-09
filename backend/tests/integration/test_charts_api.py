@@ -22,7 +22,7 @@ from app.api.schemas.profile import BirthProfileUpdate
 from app.calc.ayanamsha import CalculationError
 from app.calc.bikram_sambat import ad_to_bs
 from app.calc.ephemeris import EphemerisResult, EphemerisSource, calculate_positions
-from app.calc.facts import ENGINE_VERSION, ChartFactSensitivity, compute_chart_facts
+from app.calc.facts import ENGINE_VERSION, ChartFactLagna, ChartFactSensitivity, compute_chart_facts
 from app.calc.timeconv import TimeConversionError
 from app.core.clock import FrozenClock
 from app.core.config import Settings
@@ -111,6 +111,118 @@ def test_saved_dignity_is_a_separate_owner_only_derivation(
     original = client.get(path, headers=owner).json()
     assert "placements" not in original
     assert client.get(path + "/dignity", headers=other).status_code == 404
+
+
+@pytest.mark.parametrize("certainty", ["exact", "approximate", "unknown"])
+def test_saved_d9_preserves_provenance_ownership_and_history(
+    client: TestClient, user_factory: Any, monkeypatch: pytest.MonkeyPatch, certainty: str
+) -> None:
+    user_factory(email="division@example.com")
+    user_factory(email="division-other@example.com")
+    owner = _auth_headers(client, "division@example.com")
+    other = _auth_headers(client, "division-other@example.com")
+    options: dict[str, object] = {"time_certainty": certainty}
+    if certainty == "unknown":
+        options["time_local"] = None
+    profile = _create_profile(client, owner, **options)
+    profile_path = f"/api/v1/profiles/{profile['id']}"
+    settings = {"ayanamsha": "raman"}
+    if certainty != "unknown":
+        settings["node_type"] = "true"
+    calculated = client.post(profile_path + "/chart", headers=owner, json=settings)
+    assert calculated.status_code == 200
+    path = calculated.headers["location"]
+    division_path = path + "/divisions/d9"
+    original = client.get(path, headers=owner).json()
+
+    def no_calculation(*args: object, **kwargs: object) -> None:
+        pytest.fail("Derivation must read the saved chart or Moon window")
+
+    monkeypatch.setattr(chart_service_mod, "compute_chart_facts", no_calculation)
+    monkeypatch.setattr(chart_service_mod, "calculate_moon_window", no_calculation)
+    response = client.get(division_path, headers=owner)
+    assert response.status_code == 200
+    assert response.headers["cache-control"] == "no-store"
+    assert response.content == client.get(division_path, headers=owner).content
+    data = response.json()
+    assert data["method"] == "parashara-d9-v1"
+    assert data["house_system"] == "whole_sign"
+    assert data["snapshot_id"] == original["snapshot_id"]
+    assert data["profile_revision"] == original["profile_revision"]
+    assert data["time_certainty"] == certainty
+    assert data["ayanamsha"] == "raman"
+    assert "metadata" not in data
+    assert "facts" not in data
+    if certainty == "unknown":
+        assert data["mode"] == "moon_only"
+        assert data["chart_id"] == original["moon"]["chart_id"]
+        assert data["source_version"] == original["moon"]["method"]
+        assert data["ephemeris_source"] == original["moon"]["ephemeris_source"]
+        assert data["lagna"] is data["node_type"] is None
+        assert [position["body"] for position in data["placements"]] == ["moon"]
+        assert data["placements"][0]["house"] is None
+        assert data["placements"][0]["status"] in {"uncertain", "unavailable", "conditional"}
+    else:
+        assert data["mode"] == "timed"
+        assert data["chart_id"] == original["chart"]["chart_id"]
+        assert data["source_version"] == original["chart"]["engine_version"]
+        assert data["ephemeris_source"] == original["chart"]["metadata"]["ephemeris_source"]
+        assert data["node_type"] == "true"
+        status = "established" if certainty == "exact" else "conditional"
+        assert data["lagna"]["status"] == status
+        asc = data["lagna"]["sign_index"]
+        placements = {position["body"]: position for position in data["placements"]}
+        assert len(placements) == 9
+        assert (placements["ketu"]["sign_index"] - placements["rahu"]["sign_index"]) % 12 == 6
+        assert all(
+            position["house"] == (position["sign_index"] - asc) % 12 + 1
+            and position["status"] == status
+            and "degree" not in position
+            for position in placements.values()
+        )
+
+    assert client.get(path, headers=owner).json() == original
+    missing = client.get(f"/api/v1/charts/{uuid.uuid4()}/divisions/d9", headers=owner)
+    denied = client.get(division_path, headers=other)
+    assert denied.status_code == missing.status_code == 404
+    assert denied.json() == missing.json()
+    assert denied.headers["cache-control"] == "no-store"
+    assert client.get(division_path).status_code == 401
+    assert client.get(path + "/divisions/d60", headers=owner).status_code == 422
+    updated = client.patch(profile_path, json={"entered_date": "2006-08-03"}, headers=owner)
+    assert updated.status_code == 200
+    assert client.get(division_path, headers=owner).json() == (
+        data | {"is_current_profile_revision": False}
+    )
+    assert client.delete(profile_path, headers=owner).status_code == 204
+    assert client.get(division_path, headers=owner).status_code == 404
+
+
+def test_saved_d9_retains_body_signs_but_withholds_houses_at_lagna_boundary(
+    client: TestClient, user_factory: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    user_factory(email="division-boundary@example.com")
+    owner = _auth_headers(client, "division-boundary@example.com")
+    profile = _create_profile(client, owner, time_certainty="approximate")
+
+    def saved_boundary(*args: Any, **kwargs: Any) -> Any:
+        chart = compute_chart_facts(*args, **kwargs)
+        for fact in chart.facts:
+            if isinstance(fact, ChartFactLagna):
+                fact.longitude = 3.333333
+        return chart
+
+    monkeypatch.setattr(chart_service_mod, "compute_chart_facts", saved_boundary)
+    calculated = client.post(f"/api/v1/profiles/{profile['id']}/chart", headers=owner)
+    assert calculated.status_code == 200
+    response = client.get(calculated.headers["location"] + "/divisions/d9", headers=owner)
+    assert response.status_code == 200
+    data = response.json()
+    assert data["lagna"]["sign_index"] is None
+    assert data["lagna"]["possible_signs"] == [0, 1]
+    assert data["lagna"]["reason"] == "rounded_boundary"
+    assert all(position["house"] is None for position in data["placements"])
+    assert any(position["status"] == "conditional" for position in data["placements"])
 
 
 def test_saved_history_lists_only_owned_metadata_and_reopens_prior_result(
