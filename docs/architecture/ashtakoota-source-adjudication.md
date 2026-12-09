@@ -44,6 +44,8 @@ The two independently reproduced Saravali and open-vedic-calc departures from bo
 
 ### Best alternative to qualify
 
+The [Maitreya methodology decision record](ashtakoota-maitreya-methodology.md) documents the legacy table lineage, the choices for 28-star Yoni, and the approvals still required.
+
 Use the Maitreya **native** code as one pinned convention if its remaining gates are cleared. Preserve the first-input groom orientation internally or transpose the tables once. Project the named eight components before summing. The native `ptotal` includes Rajju and its fix is outside the eight. The proposed component rules are as follows. [Native scoring at pin](https://github.com/martin-pe/maitreya8/tree/dc468ded92798638f36a318838fc34eaf8623640)
 
 | Component | Native rule and difference from the preferred candidate |
