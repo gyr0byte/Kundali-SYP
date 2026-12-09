@@ -1,6 +1,6 @@
 # Milestones 20.3D–E · Ashtakoota source adjudication
 
-**Research decision · 2026-12-09.** Keep `ashtakoota-joshi-v1` blocked on the Yoni adjudication and table reuse gates. The printed edition resolves several provenance and orientation questions and exposes a score outside the published Yoni range. The strongest software alternative for further review is `ashtakoota-maitreya8-eight-v1`, a proposed projection of the eight native Maitreya components. It requires a decision about its 28-star Yoni geometry and separate practitioner sign-off. The scoring kernel, Milan API and bilingual workspace are pending. [20.3A specification](enhanced-calculation-specification.md#ashtakoota-milan)
+**Research decision · 2026-12-09.** The printed Joshi edition resolved several provenance and orientation questions and exposed a score outside its published Yoni range. The operator subsequently selected native `ashtakoota-maitreya8-eight-v1` for engineering, including native directed orientation and Yoni-only 28-star geometry. The selected method still requires embedded-data clearance and independent practitioner review before activation. The comparisons below preserve the earlier research evidence. [Current methodology and gates](ashtakoota-maitreya-methodology.md)
 
 ## Printed edition
 

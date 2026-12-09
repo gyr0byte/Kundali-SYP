@@ -1,8 +1,8 @@
 # Milestone 20.3E · Milan eligibility and API contract fixtures
 
-**Prepared · 2026-12-09.** These synthetic fixtures define scoring-independent behavior for the proposed `POST /api/v1/milan`. The endpoint and database integration are pending the [scoring decision](ashtakoota-source-adjudication.md). Profile and snapshot IDs below are fixture labels. Runtime requests use the existing ID types.
+**Inactive engineering · 2026-12-09.** These synthetic fixtures define the private `POST /api/v1/milan` contract. The router is unregistered. Profile and snapshot IDs below are fixture labels. Runtime requests use UUIDs.
 
-The internal `prepare_milan_inputs` adapter accepts already owner-authorized, integrity-verified snapshots in explicit role order. It validates current-revision flags, evidence method, ayanamsha, Moon provenance and geometry, then returns correlated Moon evidence or a typed unavailable reason. Ownership, decryption and the paired live recheck belong to the future caller. The adapter emits no scores and the route remains inactive.
+The service reads both designated associations and the authorized active account in one SELECT before either decryption. It verifies both immutable payloads and calls `prepare_milan_inputs` in explicit role order. A fresh transaction rechecks both current revisions, ownership, snapshot bindings and account state in one SELECT before returning. Missing or invalid associations return opaque 404, stale or incompatible pairs return typed 409, same-profile and malformed requests return 422, and oversized bodies return 413. Private responses use `Cache-Control: no-store`. The inactive service returns eight unavailable component records and no total because there is no production ruleset. The workspace is unmounted and accepts an owner-scoped comparison callback for isolated tests.
 
 ## Eligibility fixtures
 

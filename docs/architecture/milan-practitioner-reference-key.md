@@ -10,5 +10,6 @@ Use this only after the reviewer returns their independently calculated results.
 | D1–D2 | The groom has mongoose Yoni. The bride's native Yoni changes from mongoose to monkey across the two examples. Yoni is 4 then 2 in both orientations. |
 | E–F | The evidence admits both of the Yoni classes in D, yielding multiple possible component scores. Yoni and the total are unavailable in both orientations. |
 | G | At the supplied instant, the Yoni checkpoint is the same as D1. A complete total is conditional on that instant. |
+| H | The closed envelope includes values just below 360° that produce the native out-of-range Yoni index 28. Yoni and the total are unavailable in both directions. Compare other components across the feasible signs and stars independently. |
 
 The case longitudes permit comparison without an ephemeris or time conversion. Disagreements require source and orientation review. Any erratum needs independent edition evidence or an attributable decision. [Native score lookup](https://github.com/martin-pe/maitreya8/blob/dc468ded92798638f36a318838fc34eaf8623640/src/jyotish/Partner.cpp) · [Native longitude geometry](https://github.com/martin-pe/maitreya8/blob/dc468ded92798638f36a318838fc34eaf8623640/src/jyotish/astrobase.cpp)
