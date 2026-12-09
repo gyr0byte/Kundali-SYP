@@ -86,6 +86,7 @@ from app.services.review_cleanup import (
 )
 from app.services.review_contracts import (
     REVIEW_EVIDENCE_SCHEMA_VERSION,
+    PractitionerStats,
     ReviewAuthorizationError,
     ReviewClaimEvidenceV1,
     ReviewConsentRequiredError,
@@ -180,9 +181,7 @@ def _require_queue_viewer(db: Session, viewer_id: UUID) -> User:
     raise ReviewAuthorizationError("Approved astrologer or administrator access required")
 
 
-def _owned_snapshot_profile_lock_query(
-    snapshot_id: UUID, owner_id: UUID
-) -> Select[UUID]:
+def _owned_snapshot_profile_lock_query(snapshot_id: UUID, owner_id: UUID) -> Select[UUID]:
     """Build the Level 4 BirthProfile lock query without locking append-only ChartSnapshot."""
     return (
         select(BirthProfile.id)
@@ -211,9 +210,7 @@ def _snapshot_still_exists(db: Session, snapshot_id: UUID | None) -> bool:
     return db.scalar(select(ChartSnapshot.id).where(ChartSnapshot.id == snapshot_id)) is not None
 
 
-def _is_snapshot_fk_violation(
-    db: Session, exc: IntegrityError, snapshot_id: UUID | None
-) -> bool:
+def _is_snapshot_fk_violation(db: Session, exc: IntegrityError, snapshot_id: UUID | None) -> bool:
     """Return True only when IntegrityError is a snapshot_id FK loss after snapshot deletion."""
     if snapshot_id is None:
         return False
@@ -708,9 +705,7 @@ def list_submitter_reviews(
         raise ReviewAuthorizationError("Active user account required")
 
     total = (
-        db.scalar(
-            select(func.count(ReviewItem.id)).where(ReviewItem.submitter_id == submitter_id)
-        )
+        db.scalar(select(func.count(ReviewItem.id)).where(ReviewItem.submitter_id == submitter_id))
         or 0
     )
     rows = db.scalars(
@@ -770,9 +765,7 @@ def cancel_review(
     _lock_active_user(db, submitter_id)
     item = _lock_owned_review_item(db, review_id, submitter_id)
     if item.status not in _OPEN_STATUSES:
-        raise ReviewStateConflictError(
-            f"Cannot cancel review in status '{item.status.value}'"
-        )
+        raise ReviewStateConflictError(f"Cannot cancel review in status '{item.status.value}'")
 
     previous_status = item.status
     now = clock.now().astimezone(UTC)
@@ -865,9 +858,13 @@ def list_review_queue(
 ) -> tuple[list[ReviewerQueueItemView], int]:
     """List privacy-minimised queue summaries for an active approved astrologer or admin."""
     viewer = _require_queue_viewer(db, viewer_id)
-    target_statuses = tuple(statuses) if statuses is not None else (
-        ReviewStatus.SUBMITTED,
-        ReviewStatus.ASSIGNED,
+    target_statuses = (
+        tuple(statuses)
+        if statuses is not None
+        else (
+            ReviewStatus.SUBMITTED,
+            ReviewStatus.ASSIGNED,
+        )
     )
     if not target_statuses:
         return [], 0
@@ -901,6 +898,59 @@ def list_review_queue(
         .offset(offset)
     ).all()
     return [_to_queue_view(row, viewer_id=viewer_id) for row in rows], total
+
+
+def get_practitioner_stats(db: Session, *, viewer_id: UUID) -> PractitionerStats:
+    """Aggregate authorized personal decisions using the same statement as the live role gate."""
+    row = db.execute(
+        select(
+            func.count(ReviewItem.id).filter(
+                ReviewDecision.decision == ReviewDecisionType.VERIFIED
+            ),
+            func.count(ReviewItem.id).filter(
+                ReviewDecision.decision == ReviewDecisionType.CORRECTION_REQUESTED
+            ),
+            func.count(ReviewItem.id).filter(
+                ReviewDecision.decision == ReviewDecisionType.REJECTED
+            ),
+        )
+        .select_from(User)
+        .join(AstrologerProfile, AstrologerProfile.user_id == User.id)
+        .outerjoin(
+            ReviewDecision,
+            and_(ReviewDecision.reviewer_id == User.id, ReviewDecision.notes_redacted_at.is_(None)),
+        )
+        .outerjoin(
+            ReviewItem,
+            and_(
+                ReviewItem.id == ReviewDecision.review_item_id,
+                ReviewItem.status.in_(_DECIDED_STATUSES),
+                ReviewItem.consent_withdrawn_at.is_(None),
+                ReviewItem.evidence_purged_at.is_(None),
+            ),
+        )
+        .where(
+            User.id == viewer_id,
+            User.role == UserRole.ASTROLOGER,
+            User.is_active.is_(True),
+            User.deleted_at.is_(None),
+            AstrologerProfile.status == AstrologerStatus.APPROVED,
+        )
+        .group_by(User.id)
+        .execution_options(autoflush=False)
+    ).one_or_none()
+    if row is None:
+        raise ReviewAuthorizationError("Approved astrologer credentials required")
+    verified, corrections, rejected = row
+    reviewed = verified + corrections + rejected
+    rate = (verified * 10_000 + reviewed // 2) // reviewed if reviewed else None
+    return PractitionerStats(
+        reviewed=reviewed,
+        verified=verified,
+        corrections=corrections,
+        rejected=rejected,
+        approval_rate_basis_points=rate,
+    )
 
 
 def get_review_for_reviewer(

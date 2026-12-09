@@ -76,11 +76,7 @@ def _clean_reviewer_text(value: str, *, max_chars: int, field_name: str) -> str:
         raise ValueError(f"{field_name} contains disallowed control characters")
     if _LINK_OR_MARKUP_RE.search(cleaned):
         raise ValueError(f"{field_name} must not contain links or markup")
-    if (
-        _EMAIL_RE.search(cleaned)
-        or _ISO_DATE_RE.search(cleaned)
-        or _COORDINATE_RE.search(cleaned)
-    ):
+    if _EMAIL_RE.search(cleaned) or _ISO_DATE_RE.search(cleaned) or _COORDINATE_RE.search(cleaned):
         raise ValueError(
             f"{field_name} must not contain personal identifiers, dates, or coordinates"
         )
@@ -285,6 +281,16 @@ class ReviewerDecisionView(Record):
     decided_at: datetime
     notes_redacted_at: datetime | None = None
     decided_by_viewer: bool
+
+
+class PractitionerStats(Record):
+    """Personal counts over the review decisions currently eligible for reporting."""
+
+    reviewed: int
+    verified: int
+    corrections: int
+    rejected: int
+    approval_rate_basis_points: int | None
 
 
 class ReviewerQueueItemView(Record):

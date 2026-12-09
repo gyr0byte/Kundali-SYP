@@ -26,6 +26,7 @@ from app.core.dependencies import get_clock, get_current_user, get_db, get_setti
 from app.core.permissions import Permission, UserRole, require_permission, require_role
 from app.db.models import ReviewStatus, User
 from app.services.review_contracts import (
+    PractitionerStats,
     ReviewAuthorizationError,
     ReviewConsentRequiredError,
     ReviewDecisionInput,
@@ -41,6 +42,7 @@ from app.services.review_service import (
     admin_release_review,
     cancel_review,
     claim_review,
+    get_practitioner_stats,
     get_review_for_reviewer,
     get_submitter_review,
     list_review_queue,
@@ -259,6 +261,18 @@ def get_review_queue(
     except Exception as exc:
         raise _map_review_error(exc) from None
     return ReviewerQueueListResponse(items=items, total=total, limit=limit, offset=offset)
+
+
+@router.get("/review/stats", response_model=PractitionerStats)
+def read_practitioner_stats(
+    current_user: User = Depends(require_permission(Permission.REVIEW_DECIDE)),
+    db: Session = Depends(get_db),
+) -> PractitionerStats:
+    """Return only the authenticated approved practitioner's decision aggregates."""
+    try:
+        return get_practitioner_stats(db, viewer_id=current_user.id)
+    except ReviewAuthorizationError as exc:
+        raise _map_review_error(exc) from None
 
 
 @router.get("/review/{review_id}", response_model=ReviewerReviewDetailView)
