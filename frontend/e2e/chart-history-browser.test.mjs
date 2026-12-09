@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { resolve } from "node:path";
-import { chromium } from "playwright";
+import { chromium, firefox, webkit } from "playwright";
 import { mockAcceptanceSignIn, signInWithAcceptanceFixture } from "./acceptance-fixtures.mjs";
 import { SAMPLE_NORTH_LONDON_CHART_FACTS, SAMPLE_NORTH_LONDON_PROFILE } from "../src/lib/kundali/sample-north-london.ts";
 
@@ -10,9 +10,15 @@ const origin = process.env.KUNDALI_HISTORY_ORIGIN ?? "http://127.0.0.1:3170";
 const backend = process.env.KUNDALI_HISTORY_BACKEND ?? "http://127.0.0.1:8995";
 const stamp = "2026-12-09T00:00:00Z";
 const uuid = n => `11111111-1111-4111-8111-${String(n).padStart(12, "0")}`;
+const engines = { chromium, firefox, webkit };
 
-test("saved chart history, read-only reopening, comparison and responsive Nepali view", { timeout: 90_000 }, async () => {
-  const browser = await chromium.launch();
+for (const engine of (process.env.KUNDALI_HISTORY_ENGINES ?? "chromium").split(",")) {
+  test(`${engine}: saved chart history, read-only reopening, comparisons and bilingual downloads`,
+    { timeout: 90_000 }, () => verifyHistory(engine));
+}
+
+async function verifyHistory(engine) {
+  const browser = await engines[engine].launch();
   try {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
     const user = { id: uuid(1), email: "history@example.test", is_active: true, language: "en", role: "user", created_at: stamp };
@@ -155,4 +161,55 @@ test("saved chart history, read-only reopening, comparison and responsive Nepali
     assert.equal(await main.getByRole("button", { name: "Download PDF" }).count(), 0);
     assert.ok(requests.every(method => method === "GET"));
   } finally { await browser.close(); }
+}
+
+test("chromium: an account switch cancels an in-flight saved-chart request", { timeout: 60_000 }, async () => {
+  const browser = await chromium.launch();
+  const held = Promise.withResolvers();
+  const release = Promise.withResolvers();
+  try {
+    const context = await browser.newContext();
+    const account = { id: uuid(11), email: "first-history@example.test", is_active: true, language: "en", role: "user", created_at: stamp };
+    const peer = { ...account, id: uuid(12), email: "second-history@example.test" };
+    await mockAcceptanceSignIn(context, account);
+    await context.route(`${backend}/api/v1/**`, async route => {
+      const path = new URL(route.request().url()).pathname;
+      const headers = { "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Headers": "Authorization",
+        "Access-Control-Allow-Methods": "GET, OPTIONS", "Cache-Control": "no-store" };
+      if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers });
+      if (path === "/api/v1/profiles") return route.fulfill({ json: { items: [], total: 0, limit: 20, offset: 0 }, headers });
+      assert.equal(path, "/api/v1/charts");
+      const token = route.request().headers().authorization.split(" ")[1];
+      const { sub } = JSON.parse(Buffer.from(token.split(".")[1], "base64url"));
+      if (sub === account.id) {
+        held.resolve();
+        await release.promise;
+        return route.abort();
+      }
+      assert.equal(sub, peer.id);
+      return route.fulfill({ json: { items: [], limit: 12, offset: 0, next_offset: null }, headers });
+    });
+    const page = await context.newPage();
+    await page.addInitScript(apiOrigin => {
+      const original = window.fetch;
+      window.fetch = function (input, init) {
+        const url = new URL(String(input), location.origin);
+        if (url.origin === apiOrigin && url.pathname === "/api/v1/charts") {
+          init?.signal?.addEventListener("abort", () => { document.documentElement.dataset.historyRequestAborted = "true"; });
+        }
+        return original.call(this, input, init);
+      };
+    }, backend);
+    await signInWithAcceptanceFixture(page, origin, "/user/history", account);
+    await held.promise;
+    const secondTab = await context.newPage();
+    await mockAcceptanceSignIn(context, peer);
+    await signInWithAcceptanceFixture(secondTab, origin, "/user/history", peer);
+    await page.waitForFunction(() => document.documentElement.dataset.historyRequestAborted === "true");
+    await page.getByRole("main").getByText("No saved charts in this view. Calculate a birth chart to save a snapshot.").waitFor();
+    assert.equal(new URL(page.url()).pathname, "/user/history");
+  } finally {
+    release.resolve();
+    await browser.close();
+  }
 });
