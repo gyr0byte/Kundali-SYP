@@ -68,7 +68,7 @@ Traditional *parihara* claims include a common or mutually friendly sign lord fo
 
 ## Panchang
 
-**20.3D–E follow-up.** Dated Nepal diagnostics favor a visible upper-limb model with standard refraction and a flat horizon. The operator decision still requires a matched Nepal reference. The effective ephemeris coverage and motion sampling are documented, with continuous rate certification pending. [Nepal references and solver validation](panchang-convention-validation.md)
+**20.3D–E follow-up.** Coordinate-matched Nepal aviation diagnostics favor a visible upper-limb model while inspected national almanac rows give mixed sunrise agreement. The operator decision still requires a confirmed calendrical horizon. The effective ephemeris coverage and motion sampling are documented, with continuous rate certification pending. [Nepal references and solver validation](panchang-convention-validation.md)
 
 Propose `panchang-lahiri-v1` with Swiss Lahiri (`SE_SIDM_LAHIRI`) fixed and explicit. Use apparent geocentric ecliptic-of-date Sun and Moon longitude from the same UTC-derived JD(UT), the same sidereal flags and the same verified Swiss source. Request speed for both. V1 uses one validated coverage interval and will reject unrelated fallback or a source change inside the requested window. `norm` is the same Euclidean angular normalization as above. Let `S` be the Sun, `M` the Moon and `E=norm(M-S)`. An identical sidereal offset cancels from elongation, moves calendar Yoga by twice the offset and moves Nakshatra once. [P1–P4](#source-and-licensing-register)
 
