@@ -10,7 +10,11 @@ from app.calc.ashtakoota import MilanScore, unavailable_milan
 from app.core.config import Settings
 from app.core.permissions import Permission, UserRole, has_permission
 from app.db.models import BirthProfile, ChartSnapshot, User
-from app.services.chart_service import serialize_chart_snapshot
+from app.services.chart_service import (
+    MOON_SNAPSHOT_SCHEMA_VERSION,
+    SNAPSHOT_SCHEMA_VERSION,
+    serialize_chart_snapshot,
+)
 from app.services.milan_eligibility import MilanInputUnavailable, prepare_milan_inputs
 
 
@@ -89,17 +93,25 @@ def compare_milan(
         raise MilanInputUnavailable("same_profile")
     bride, groom, bride_rev, groom_rev = _read_pair(db, owner_id, request)
     bindings = (_binding(bride), _binding(groom))
+    issue: MilanInputUnavailable | MilanSnapshotIntegrityError | None = None
     try:
+        if any(
+            snap.schema_version not in (SNAPSHOT_SCHEMA_VERSION, MOON_SNAPSHOT_SCHEMA_VERSION)
+            for snap in (bride, groom)
+        ):
+            raise MilanInputUnavailable("unsupported_snapshot")
         resolved_bride = serialize_chart_snapshot(bride, bride_rev, app_settings=app_settings)
         resolved_groom = serialize_chart_snapshot(groom, groom_rev, app_settings=app_settings)
+        prepare_milan_inputs(bride=resolved_bride, groom=resolved_groom)
+    except MilanInputUnavailable as exc:
+        issue = exc
     except ValueError:
-        raise MilanSnapshotIntegrityError from None
-    prepare_milan_inputs(bride=resolved_bride, groom=resolved_groom)
-    # The production service has no ruleset injection or configuration switch.
-    result = unavailable_milan()
-    # Use a fresh statement/transaction and a single visibility point for both sides and the owner.
+        issue = MilanSnapshotIntegrityError()
+    # Recheck before returning either a result or a content-derived diagnostic.
     db.rollback()
     live_bride, live_groom, _, _ = _read_pair(db, owner_id, request)
     if (_binding(live_bride), _binding(live_groom)) != bindings:
         raise MilanPairNotFound
-    return result
+    if issue is not None:
+        raise issue from None
+    return unavailable_milan()

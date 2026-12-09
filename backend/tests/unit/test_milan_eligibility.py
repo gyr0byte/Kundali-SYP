@@ -136,7 +136,8 @@ def test_window_preserves_joint_padas():
 
 
 def test_verified_timed_enclosures_feed_the_internal_scoring_contract():
-    groom = _timed(270)
+    # 270° straddles a sign boundary in a saved snapshot and can vary Bhakoot.
+    groom = _timed(271)
     for longitude, expected in ((280.5, "conditional"), (280.888889, "unavailable")):
         inputs = prepare_milan_inputs(
             bride=_timed(longitude, TimeCertainty.APPROXIMATE), groom=groom
@@ -153,6 +154,18 @@ def test_verified_timed_enclosures_feed_the_internal_scoring_contract():
             assert result.total_half_points is not None and yoni.half_points == 2
         else:
             assert result.total_half_points is None and yoni.reason == "ambiguous"
+
+
+def test_groom_on_saved_sign_boundary_can_make_bhakoot_ambiguous():
+    inputs = prepare_milan_inputs(bride=_timed(280.5), groom=_timed(270))
+    result = score_milan(
+        bride=classify_moon(inputs.bride.possible_padas, inputs.bride.longitude_interval),
+        groom=classify_moon(inputs.groom.possible_padas, inputs.groom.longitude_interval),
+        approximate=False,
+        tables=lambda *_: 2,
+    )
+    assert next(part for part in result.components if part.id == "bhakoot").reason == "ambiguous"
+    assert result.total_half_points is None
 
 
 @pytest.mark.parametrize(

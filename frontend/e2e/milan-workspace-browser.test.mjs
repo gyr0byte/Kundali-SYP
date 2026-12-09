@@ -33,8 +33,8 @@ window.renderMilan = (sessionKey, locale) => mount.render(React.createElement(Mi
       const ids = ["varna", "vashya", "tara", "yoni", "graha_maitri", "gana", "bhakoot", "nadi"];
       complete({
         methodology: "fictional-browser-fixture-v1", methodology_revision: "fixture",
-        certainty: unavailable ? "unavailable" : "conditional",
-        total_half_points: unavailable ? null : 72,
+        certainty: "conditional",
+        total_half_points: 72, // The incomplete response deliberately contains a contradictory total.
         components: ids.map((id, index) => ({
           id, status: unavailable && id === "yoni" ? "unavailable" : "established",
           reason: unavailable && id === "yoni" ? "ambiguous" : null,

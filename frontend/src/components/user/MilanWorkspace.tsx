@@ -94,12 +94,20 @@ function Comparison({ result, locale }: { result: MilanResult; locale: Locale })
   const m = messages[locale];
   const t = createTranslator({ locale, messages: m });
   const format = new Intl.NumberFormat(locale === "ne" ? "ne-NP-u-nu-deva" : "en");
+  const total = result.total_half_points;
+  const hasTotal = result.certainty !== "unavailable" && total !== null &&
+    Number.isInteger(total) && total >= 0 && total <= 72 && result.components.length === 8 &&
+    new Set(result.components.map((part) => part.id)).size === 8 &&
+    result.components.every((part) => part.status === "established" && part.reason === null &&
+      part.half_points !== null && Number.isInteger(part.half_points) &&
+      part.half_points >= 0 && part.half_points <= part.max_half_points) &&
+    result.components.reduce((sum, part) => sum + (part.half_points ?? 0), 0) === total;
   return (
     <section className="milan-result" aria-label={m.breakdown}>
-      <h3>{result.total_half_points === null ? m.noTotal : t("total", {
-        score: format.format(result.total_half_points / 2), maximum: format.format(36),
-      })}</h3>
-      {result.certainty === "conditional" && <p className="milan-conditional">{m.conditional}</p>}
+      <h3>{hasTotal ? t("total", {
+        score: format.format(total / 2), maximum: format.format(36),
+      }) : m.noTotal}</h3>
+      {hasTotal && result.certainty === "conditional" && <p className="milan-conditional">{m.conditional}</p>}
       <p title={result.methodology_revision}>{t("method", { name: result.methodology })}</p>
       <table>
         <caption className="milan-visually-hidden">{m.breakdown}</caption>

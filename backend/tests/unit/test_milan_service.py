@@ -75,6 +75,7 @@ def pair(test_settings):
         "groom_delete",
         "account_deactivation",
         "replacement",
+        "invalid_after_revocation",
     ],
 )
 @pytest.mark.anyio
@@ -95,6 +96,8 @@ async def test_private_milan_pair_recheck_and_minimal_response(
         }
     )
     original = milan_service.serialize_chart_snapshot
+    if race == "invalid_after_revocation":
+        groom.payload_enc = bride.payload_enc
 
     def read(row, current_revision, *, app_settings):
         events.append(("decrypt", row.id))
@@ -124,7 +127,12 @@ async def test_private_milan_pair_recheck_and_minimal_response(
                 row = (bride, groom, 2, 1, UserRole.USER)
             elif race == "groom_revision":
                 row = (bride, groom, 1, 2, UserRole.USER)
-            elif race in ("bride_delete", "groom_delete", "account_deactivation"):
+            elif race in (
+                "bride_delete",
+                "groom_delete",
+                "account_deactivation",
+                "invalid_after_revocation",
+            ):
                 row = None
             elif race == "replacement":
                 groom.payload_enc = bride.payload_enc
