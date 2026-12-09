@@ -67,7 +67,7 @@ Only run live commands when explicitly authorized. Verify branch and database in
 
 Exit codes are `0` for ready, `1` for reachable with incomplete schema or extension, `2` for invalid configuration, and `3` for connectivity or inspection failure. The checker needs no JWT or Fernet key.
 
-Readiness requires revision `0012_account_erasure`, installed pgvector, the review, knowledge display approval, transit alert and scheduler checkpoint tables, and the enabled account-erasure trigger.
+Readiness requires revision `0013_transactional_email`, installed pgvector, the review, knowledge display approval, transit alert and scheduler checkpoint tables, the encrypted outbox and current-reset index, and the enabled account-erasure trigger. Revision 0013 needs its own role grants and controlled cutover. [Transactional email migration](transactional-email.md#durable-delivery)
 The checker reports recognized earlier revisions by name. For example,
 `0010_transit_alerts`, `0009_knowledge_publication`, `0008_astrologer_reviews`, `0007_knowledge_embeddings`, `0006_knowledge_corpus`, and
 `0005_resolved_bs_profiles` are recognized and return exit code `1`.

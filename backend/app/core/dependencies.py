@@ -10,7 +10,6 @@ from sqlalchemy.orm import Session
 
 from app.core.clock import Clock, SystemClock
 from app.core.config import Settings, get_settings
-from app.core.mailer import ConsoleMailer, Mailer
 from app.core.permissions import Permission, UserRole, require_permission
 from app.core.rate_limit import InMemoryRateLimiter
 from app.core.security import decode_access_token
@@ -26,7 +25,6 @@ __all__ = [
     "get_current_user",
     "get_db",
     "get_editorial_db",
-    "get_mailer",
     "get_owned_or_404",
     "get_rate_limiter",
     "get_settings",
@@ -43,11 +41,6 @@ _rate_limiter = InMemoryRateLimiter(clock=_system_clock)
 def get_clock() -> Clock:
     """Dependency returning system clock."""
     return _system_clock
-
-
-def get_mailer(settings: Settings = Depends(get_settings)) -> Mailer:
-    """Dependency returning appropriate mailer for the environment."""
-    return ConsoleMailer(environment=settings.ENVIRONMENT)
 
 
 def get_rate_limiter() -> InMemoryRateLimiter:

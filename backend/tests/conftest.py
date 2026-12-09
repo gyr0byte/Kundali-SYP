@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 import pytest
+from cryptography.fernet import Fernet
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
@@ -43,6 +44,9 @@ def test_settings() -> Settings:
         DATABASE_URL="sqlite:///:memory:",
         ENCRYPTION_KEY=TEST_ENCRYPTION_KEY,
         CORS_ALLOWED_ORIGINS=["http://localhost:3000"],
+        MAIL_PROVIDER="console",
+        MAIL_OUTBOX_KEY=Fernet.generate_key().decode("ascii"),
+        KUNDALI_FRONTEND_ORIGIN="http://127.0.0.1:3200",
     )
 
 

@@ -53,7 +53,6 @@ from app.core.dependencies import (
     get_rate_limiter,
     get_settings,
 )
-from app.core.mailer import ConsoleMailer
 from app.core.permissions import UserRole
 from app.core.rate_limit import InMemoryRateLimiter
 from app.core.security import create_access_token, hash_token
@@ -1431,9 +1430,7 @@ def test_waiting_session_revocation_includes_concurrent_refresh_replacement(
     user = user_factory(email=f"rotation-{operation}@example.com")
     user_id = user.id
     _, original = auth_service.create_token_pair(db_session, user, test_clock, test_settings)
-    reset = auth_service.request_password_reset(
-        db_session, user.email, test_clock, ConsoleMailer(environment="test"), test_settings
-    )
+    reset = auth_service.request_password_reset(db_session, user.email, test_clock, test_settings)
     assert reset is not None
 
     def revoke(db: Session) -> None:
@@ -2776,6 +2773,14 @@ def _grant_restricted_test_roles(
     with owner_engine.begin() as conn:
         for stmt in statements:
             conn.execute(text(stmt))
+        if conn.scalar(text("SELECT to_regclass('public.email_outbox') IS NOT NULL")):
+            conn.execute(text(f"GRANT INSERT, DELETE ON public.email_outbox TO {rt}"))
+            conn.execute(
+                text(
+                    "GRANT SELECT (id, user_id, priority, expires_at) "
+                    f"ON public.email_outbox TO {rt}"
+                )
+            )
 
 
 def test_postgres_transit_alert_migration_roundtrip(migrated_database: MigratedDatabase) -> None:

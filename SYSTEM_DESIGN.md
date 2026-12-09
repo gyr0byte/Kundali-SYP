@@ -14,7 +14,7 @@ Milestone 18 evaluates the local Grounded Assistant on the same 284 synthetic mu
 
 | Architecture | API and storage | Access and language |
 | --- | --- | --- |
-| Next.js with an auth BFF, FastAPI with Swiss Ephemeris and local grounded selection, and PostgreSQL with pgvector | **65** mounted backend HTTP operations, including liveness. **18** application tables, with Alembic bookkeeping counted separately. | **3** account roles — user, astrologer and administrator. **2** interface languages — English and Nepali. |
+| Next.js with an auth BFF, FastAPI with Swiss Ephemeris and local grounded selection, and PostgreSQL with pgvector | **67** mounted backend HTTP operations, including liveness. **19** application tables, with Alembic bookkeeping counted separately. | **3** account roles — user, astrologer and administrator. **2** interface languages — English and Nepali. |
 
 | Capability status | At this baseline |
 | --- | --- |
@@ -347,6 +347,7 @@ erDiagram
 | `0010_transit_alerts` | Opt-in ingress subscriptions, stable transit events, and the in-app inbox. |
 | `0011_transit_scheduler` | Station subscriptions and station event constraints, and a singleton scheduler checkpoint. |
 | `0012_account_erasure` | User deletion trigger for scoped review and audit anonymization. No wider runtime table grants. |
+| `0013_transactional_email` | Encrypted email outbox and unique current reset credential. Previously issued unused reset links are revoked during upgrade. |
 
 Migration identity and grants are managed separately from runtime. SQLite variants support offline tests and use JSON for vector and review-evidence fixtures.
 
@@ -408,7 +409,7 @@ sequenceDiagram
 | Author practitioner knowledge entries or view evaluation trends | Planned | Planned knowledge authoring | Planned evaluation dashboard |
 | Manage accounts and astrologer approvals, read audit | No | No | Yes |
 
-- **Identity and session.** Access is an HS256 JWT with a default 15-minute lifetime. FastAPI reads current account status and role. Seven-day refresh tokens and 30-minute one-time reset tokens are stored as hashes. One-device logout revokes that refresh family. Logout-all and password changes or resets revoke account refresh tokens. The mailer is development-oriented and a production delivery path remains open.
+- **Identity and session.** Access is an HS256 JWT with a default 15-minute lifetime. FastAPI reads current account status and role. Seven-day refresh tokens and 30-minute one-time reset tokens are stored as hashes. One-device logout revokes that refresh family. Logout-all and password changes or resets revoke account refresh tokens. Recovery and credential-change mail use an encrypted outbox and a separate worker. [Transactional email](docs/architecture/transactional-email.md)
 - **Browser boundary.** The BFF checks trusted request origin for applicable mutations and sets the refresh cookie `HttpOnly`, `SameSite=Lax`, path `/api/auth`, and `Secure` in production. Access tokens stay in memory. Session refresh is coordinated in the frontend, while replay protection is enforced by the backend.
 - **Transaction boundary.** Administration acquires a PostgreSQL transaction advisory lock before locking the target account and mutating child token records. Account session operations lock the user first. The administrative path rechecks authorisation and protects against self-deactivation and loss of the last active admin. Authorisation mutations and their audit events commit together.
 - **Private data.** Own-record lookups hide foreign resource existence with 404. Birth details and chart payloads are encrypted at rest. The database client requires hostname and certificate verification and channel binding. A DPAPI loader supplies development credentials to a dedicated Windows process. Runtime uses scoped grants with separate credentials for migrations and DDL.
@@ -802,7 +803,7 @@ These links point to explicitly synthetic engine snapshots. A separate builder f
 
 ## 15 Known limitations and future architecture
 
-Several architecture records describe their original milestone. The current service revokes practitioner refresh sessions on suspension, and the queue checks the current account role and approval status. The serving chat route uses local, grounded selection. Password recovery and password change have FastAPI endpoints and a development console mailer. Browser recovery and management screens, production mail, chart PDF/PNG export and a snapshot history picker remain open. [Auth service](backend/app/services/astrologer_service.py) · [Frontend acceptance](docs/architecture/frontend-acceptance-19.4.md)
+Several architecture records describe their original milestone. The current service revokes practitioner refresh sessions on suspension, and the queue checks the current account role and approval status. The serving chat route uses local, grounded selection. Browser recovery and password management are implemented. Production mail setup, chart PDF/PNG export and a snapshot history picker remain open. [Authentication design](docs/architecture/auth-design.md) · [Frontend acceptance](docs/architecture/frontend-acceptance-19.4.md)
 
 | Status | Capability and limit |
 | --- | --- |

@@ -4,12 +4,11 @@ import uuid
 from datetime import timedelta
 
 from email_validator import EmailNotValidError, validate_email
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from app.core.clock import Clock, ensure_utc
 from app.core.config import Settings
-from app.core.mailer import Mailer
 from app.core.permissions import UserRole
 from app.core.security import (
     create_access_token,
@@ -24,6 +23,7 @@ from app.core.security import (
 from app.db.models import PasswordResetToken, RefreshToken, User
 from app.services.account_locks import lock_user
 from app.services.audit_service import log_action
+from app.services.email_outbox import cancel_recovery, enqueue_account_email
 
 
 def normalize_email(email: str) -> str:
@@ -152,7 +152,7 @@ def create_token_pair(
 ) -> tuple[str, str]:
     """Create a new access token and refresh token pair."""
     locked_user = lock_user(db, user.id)
-    if locked_user is None or not locked_user.is_active:
+    if locked_user is None or not locked_user.is_active or locked_user.deleted_at is not None:
         raise ValueError("Invalid email or password")
     user = locked_user
     now = clock.now()
@@ -322,6 +322,7 @@ def change_password(
     new_password: str,
     clock: Clock,
     for_testing: bool = False,
+    settings: Settings | None = None,
 ) -> None:
     """Change user password, verifying old password and revoking all active sessions."""
     locked_user = lock_user(db, user.id)
@@ -336,10 +337,13 @@ def change_password(
         raise ValueError(err or "Invalid new password")
 
     user.password_hash = hash_password(new_password, for_testing=for_testing)
-    user.updated_at = clock.now()
+    now = clock.now()
+    user.updated_at = now
 
-    # Invalidate all user refresh tokens
+    cancel_recovery(db, user.id, now)
     revoke_all_tokens(db, user.id, clock)
+    if settings is not None:
+        enqueue_account_email(db, user=user, now=now, settings=settings)
     log_action(
         db,
         action="auth:password_change",
@@ -354,13 +358,11 @@ def request_password_reset(
     db: Session,
     email: str,
     clock: Clock,
-    mailer: Mailer,
     settings: Settings,
 ) -> str | None:
-    """Initiate password reset.
-
-    Returns token string for dev/testing, but endpoint always responds 202.
-    """
+    """Commit one current credential and its encrypted email. The API discards the result."""
+    if settings.MAIL_PROVIDER == "disabled":
+        return None
     try:
         clean_email = normalize_email(email)
     except ValueError:
@@ -368,27 +370,33 @@ def request_password_reset(
 
     user_id = db.scalar(select(User.id).where(User.email == clean_email))
     user = lock_user(db, user_id) if user_id is not None else None
-    if not user or not user.is_active:
+    if not user or not user.is_active or user.deleted_at is not None:
         return None
 
     now = clock.now()
+    cutoff = now - timedelta(seconds=settings.RESET_REQUEST_ACCOUNT_COOLDOWN_SECONDS)
+    recent = db.scalar(
+        select(PasswordResetToken.id)
+        .where(PasswordResetToken.user_id == user.id, PasswordResetToken.created_at > cutoff)
+        .limit(1)
+    )
+    if recent is not None:
+        return None
+    # Replacing the owner's rows bounds storage and cascades any previous queued recovery.
+    db.execute(delete(PasswordResetToken).where(PasswordResetToken.user_id == user.id))
     raw_token = generate_raw_token()
-    token_hash = hash_token(raw_token)
-
     reset_entity = PasswordResetToken(
         user_id=user.id,
-        token_hash=token_hash,
+        token_hash=hash_token(raw_token),
         expires_at=now + timedelta(minutes=settings.RESET_TOKEN_EXPIRE_MINUTES),
         created_at=now,
     )
     db.add(reset_entity)
-    db.commit()
-
-    # Fragments stay out of the initial request and frontend access logs.
-    reset_url = f"http://localhost:3000/auth/reset-password#token={raw_token}"
-    mailer.send_password_reset_email(
-        to_email=user.email, reset_token=raw_token, reset_url=reset_url
+    db.flush()
+    enqueue_account_email(
+        db, user=user, now=now, settings=settings, reset=reset_entity, raw_token=raw_token
     )
+    db.commit()
     return raw_token
 
 
@@ -398,6 +406,7 @@ def reset_password(
     new_password: str,
     clock: Clock,
     for_testing: bool = False,
+    settings: Settings | None = None,
 ) -> None:
     """Reset password using a valid, unused, unexpired reset token."""
     token_hash = hash_token(raw_reset_token)
@@ -405,7 +414,7 @@ def reset_password(
         select(PasswordResetToken.user_id).where(PasswordResetToken.token_hash == token_hash)
     )
     user = lock_user(db, user_id) if user_id is not None else None
-    if user is None or not user.is_active:
+    if user is None or not user.is_active or user.deleted_at is not None:
         raise ValueError("Invalid or expired reset token")
     now = clock.now()
     token = db.scalar(
@@ -423,10 +432,10 @@ def reset_password(
 
     user.password_hash = hash_password(new_password, for_testing=for_testing)
     user.updated_at = now
-    token.used_at = now
-
-    # Invalidate all active refresh tokens
+    cancel_recovery(db, user.id, now)
     revoke_all_tokens(db, user.id, clock)
+    if settings is not None:
+        enqueue_account_email(db, user=user, now=now, settings=settings)
     log_action(
         db,
         action="auth:password_reset",

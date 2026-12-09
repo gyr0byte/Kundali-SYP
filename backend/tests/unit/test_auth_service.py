@@ -9,7 +9,6 @@ from sqlalchemy.pool import StaticPool
 
 from app.core.clock import FrozenClock, ensure_utc
 from app.core.config import Settings
-from app.core.mailer import ConsoleMailer
 from app.core.permissions import UserRole
 from app.db.base import Base
 from app.db.models import User
@@ -240,7 +239,9 @@ def test_logout_and_logout_all(db_session: Session, clock: FrozenClock, settings
         refresh_tokens(db=db_session, raw_refresh_token=refresh3, clock=clock, settings=settings)
 
 
-def test_password_reset_flow(db_session: Session, clock: FrozenClock, settings: Settings) -> None:
+def test_password_reset_flow(
+    db_session: Session, clock: FrozenClock, test_settings: Settings
+) -> None:
     """Password reset request, execution, single-use enforcement, and token expiry."""
     register_user(
         db=db_session,
@@ -250,14 +251,12 @@ def test_password_reset_flow(db_session: Session, clock: FrozenClock, settings: 
         for_testing=True,
     )
 
-    mailer = ConsoleMailer(environment="test")
     # Request reset
     token = request_password_reset(
         db=db_session,
         email="asha@example.com",
         clock=clock,
-        mailer=mailer,
-        settings=settings,
+        settings=test_settings,
     )
     assert token is not None
 

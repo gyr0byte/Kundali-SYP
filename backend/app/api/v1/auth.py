@@ -1,8 +1,10 @@
 """Authentication and user session endpoints."""
 
+from logging import getLogger
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.api.schemas.auth import (
@@ -22,11 +24,9 @@ from app.core.dependencies import (
     get_clock,
     get_current_user,
     get_db,
-    get_mailer,
     get_rate_limiter,
     get_settings,
 )
-from app.core.mailer import Mailer
 from app.core.rate_limit import InMemoryRateLimiter
 from app.db.models import User
 from app.services.account_locks import lock_user
@@ -180,6 +180,7 @@ def update_password(
             new_password=req.new_password,
             clock=clock,
             for_testing=(settings.ENVIRONMENT == "test"),
+            settings=settings,
         )
         return Response(status_code=status.HTTP_204_NO_CONTENT)
     except ValueError as e:
@@ -192,19 +193,27 @@ def update_password(
 @router.post("/auth/forgot-password", status_code=status.HTTP_202_ACCEPTED)
 def forgot_password(
     req: ForgotPasswordRequest,
+    request: Request,
     db: Session = Depends(get_db),
     clock: Clock = Depends(get_clock),
-    mailer: Mailer = Depends(get_mailer),
+    limiter: InMemoryRateLimiter = Depends(get_rate_limiter),
     settings: Settings = Depends(get_settings),
 ) -> Response:
-    """Request a password reset email. Always returns 202 to avoid leaking user existence."""
-    request_password_reset(
-        db=db,
-        email=req.email,
-        clock=clock,
-        mailer=mailer,
-        settings=settings,
+    """Accept a well-formed request without reporting account or delivery state."""
+    peer = request.client.host if request.client else "unknown"
+    admitted, _ = limiter.check_rate_limit(
+        "recovery:process", settings.RESET_REQUEST_PROCESS_PER_MINUTE, 60
     )
+    if admitted:
+        admitted, _ = limiter.check_rate_limit(
+            f"recovery:peer:{peer}", settings.RESET_REQUEST_PEER_PER_MINUTE, 60
+        )
+    if admitted:
+        try:
+            request_password_reset(db=db, email=req.email, clock=clock, settings=settings)
+        except (SQLAlchemyError, ValueError):
+            db.rollback()
+            getLogger(__name__).warning("recovery_enqueue_unavailable")
     return Response(status_code=status.HTTP_202_ACCEPTED)
 
 
@@ -223,6 +232,7 @@ def reset_pwd(
             new_password=req.new_password,
             clock=clock,
             for_testing=(settings.ENVIRONMENT == "test"),
+            settings=settings,
         )
         return Response(status_code=status.HTTP_204_NO_CONTENT)
     except ValueError as e:

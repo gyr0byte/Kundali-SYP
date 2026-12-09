@@ -12,6 +12,7 @@ from app.db.models import AlertNotification, AlertSubscription, User
 from app.services.account_locks import lock_administration, lock_user, require_active_admin
 from app.services.audit_service import log_action
 from app.services.auth_service import revoke_all_tokens
+from app.services.email_outbox import cancel_recovery
 from app.services.review_cleanup import release_active_reviews_for_user
 
 
@@ -87,6 +88,7 @@ def deactivate_user(
 
     # Revoke all active sessions
     revoke_all_tokens(db, target.id, clock)
+    cancel_recovery(db, target.id, now, cancel_all_mail=True)
 
     owned_subscriptions = AlertSubscription.owner_id == target.id
     db.execute(update(AlertSubscription).where(owned_subscriptions).values(enabled=False))

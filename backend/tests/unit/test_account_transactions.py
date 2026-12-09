@@ -8,7 +8,6 @@ from sqlalchemy.orm import Session
 
 from app.core.clock import FrozenClock
 from app.core.config import Settings
-from app.core.mailer import ConsoleMailer
 from app.core.permissions import UserRole
 from app.core.security import hash_token, verify_password
 from app.db.models import AstrologerProfile, AstrologerStatus, AuditLog, RefreshToken
@@ -65,7 +64,7 @@ def test_failed_audit_rolls_back_entire_mutation(
     user = user_factory(astrologer_status=AstrologerStatus.PENDING)
     _, raw_refresh = auth_service.create_token_pair(db_session, user, test_clock, test_settings)
     raw_reset = auth_service.request_password_reset(
-        db_session, user.email, test_clock, ConsoleMailer(environment="test"), test_settings
+        db_session, user.email, test_clock, test_settings
     )
     assert raw_reset is not None
 

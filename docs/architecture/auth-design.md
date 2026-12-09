@@ -105,20 +105,20 @@ sequenceDiagram
     actor User
     participant API as FastAPI API
     participant AuthSvc as AuthService
-    participant Mailer as Mailer / ConsoleMailer
+    participant Worker as Separate email worker
     participant DB as SQLite / Postgres DB
     participant Audit as AuditService
 
     User->>API: POST /api/v1/auth/forgot-password {email}
     API->>AuthSvc: request_password_reset(email)
     AuthSvc->>DB: SELECT user by email
-    alt User exists and is active
+    alt Admission permits and active account is outside cooldown
         AuthSvc->>AuthSvc: Generate raw reset token (32-byte urlsafe)
         AuthSvc->>DB: INSERT into password_reset_tokens (token_hash=sha256, expires_at=now+30m)
-        AuthSvc->>Mailer: send_password_reset_email(email, token, reset_url)
-        Note over Mailer: ConsoleMailer prints reset URL only in dev environment
+        AuthSvc->>DB: Replace prior credential and commit encrypted email
     end
-    API-->>User: 202 Accepted (constant response prevents user enumeration)
+    API-->>User: 202 Accepted
+    Worker->>DB: Lease pending email and commit before transport I/O
 
     User->>API: POST /api/v1/auth/reset-password {token, new_password}
     API->>AuthSvc: reset_password(token, new_password)
@@ -138,11 +138,11 @@ sequenceDiagram
 
 The browser routes are `/auth/forgot-password`, `/auth/reset-password` and `/privacy/password`. Each posts to its specific same-origin authentication BFF handler with the existing Origin and CSRF checks. Password change also requires the active account's in-memory bearer. For a valid recovery email payload, known/unknown accounts receive an identical empty `202`. The browser reports request acceptance. Production email delivery is a separate capability.
 
-New development links carry the credential in the URL fragment. With a legacy query link the browser can remove the credential from its address, but the original URL can already have reached ingress logs. The recovery surfaces send `Referrer-Policy: no-referrer` and `Cache-Control: private, no-store`, use local assets and retain the reset token in a component ref only until submission succeeds, becomes uncertain or the link is rejected. Visiting the page performs no credential mutation. The three API operations return generic validation errors without reflecting submitted values. The development console mailer is still a direct delivery channel for local operators. Its output must be kept out of retained evidence.
+New links use the configured canonical origin and carry the credential in the URL fragment. A historical query link can still reach ingress logs before the browser removes the credential. Recovery surfaces send `Referrer-Policy: no-referrer` and `Cache-Control: private, no-store`, use local assets and retain the token only in component memory. Visiting the page performs no credential mutation. The three API operations return generic validation errors without reflecting submitted values.
 
 Before password change, the browser refreshes under the shared session lock and verifies that the active cookie still belongs to the account whose form was submitted. On confirmation, the BFF expires its HttpOnly refresh cookie and the session manager discards the in-memory credentials and notifies matching tabs. After public reset, the initiating browser revalidates any current refresh cookie so an unrelated account can stay signed in. Both backend operations revoke the subject's refresh tokens. Already-issued access JWTs can remain valid until expiry. The browser never automatically retries a credential mutation after an ambiguous response.
 
-The login limiter is process-local and keyed by client IP and normalized email. Reset issuance has no dedicated limiter. Each issued reset token remains eligible until its own expiry or use. Before real email delivery, review reset request quotas, single-active-link or older-link invalidation under the account lock, canonical HTTPS origin configuration, and secret-safe provider delivery reporting. The existing `Mailer` protocol is the delivery integration point.
+Recovery has process and peer admission limits and an account-locked cooldown. New issuance replaces old tokens. Reset and password change cancel outstanding links. The worker and Resend adapter run outside the account transaction. The [transactional email policy](transactional-email.md) describes timing limits, retry behavior and provider setup.
 
 ### 2.4 Astrologer Application and Review Workflow
 
@@ -257,7 +257,7 @@ Strict visibility boundaries are defined to protect user privacy and astrologica
 The current authentication and authorization implementation provides a rigorous baseline, with the following intentional limitations and scheduled future enhancements:
 
 1. **In-Memory Rate Limiter**: The current sliding-window rate limiter is stored in process memory. Distributed environments with multiple API replicas will require Redis-backed distributed rate limiting (e.g., via Redis sliding window or token bucket).
-2. **No Email Provider Integration**: Email delivery utilizes a `Mailer` protocol with a `ConsoleMailer` implementation that outputs reset links only when `ENVIRONMENT == "dev"`. Production deployments will integrate a transactional email provider (such as Postmark, Resend, or AWS SES).
+2. **Email rollout pending**. A provider-independent worker, redacted local console sink and mocked Resend adapter are implemented. Live delivery requires the operator setup in the [transactional email runbook](transactional-email.md).
 3. **No Multi-Factor Authentication (MFA)**: MFA (TOTP / WebAuthn) is not yet supported and is planned for high-privilege administrative accounts.
 4. **No Email Verification Flow**: Accounts are currently active immediately upon registration; email verification flows prior to first login are planned.
 5. **No CAPTCHA**: Registration and login endpoints currently rely on rate limiting and password complexity checks; CAPTCHA (e.g., Cloudflare Turnstile) may be introduced if bot abuse is detected.

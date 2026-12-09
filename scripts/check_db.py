@@ -9,14 +9,14 @@ from sqlalchemy.engine import Engine
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
 
-from app.db.connection import (  # noqa: E402
+from app.db.connection import (
     DatabaseConfigurationError,
     DatabaseConnectionError,
     postgres_engine,
     postgres_url,
 )
 
-HEAD = "0012_account_erasure"
+HEAD = "0013_transactional_email"
 
 
 def inspect_database(engine: Engine) -> tuple[str, str]:
@@ -44,6 +44,7 @@ def inspect_database(engine: Engine) -> tuple[str, str]:
                 "0009_knowledge_publication",
                 "0010_transit_alerts",
                 "0011_transit_scheduler",
+                "0012_account_erasure",
                 HEAD,
             }
             detected = revisions.all()
@@ -57,7 +58,9 @@ def inspect_database(engine: Engine) -> tuple[str, str]:
                 "AND to_regclass('public.alert_subscriptions') IS NOT NULL "
                 "AND to_regclass('public.transit_events') IS NOT NULL "
                 "AND to_regclass('public.alert_notifications') IS NOT NULL "
-                "AND to_regclass('public.transit_scheduler_progress') IS NOT NULL"
+                "AND to_regclass('public.transit_scheduler_progress') IS NOT NULL "
+                "AND to_regclass('public.email_outbox') IS NOT NULL "
+                "AND to_regclass('public.uq_password_reset_current_user') IS NOT NULL"
             )
         ):
             revision = f"{HEAD} (incomplete tables)"
@@ -93,7 +96,7 @@ def main() -> int:
     except DatabaseConfigurationError as error:
         print(f"Configuration error: {error}", file=sys.stderr)
         return 2
-    except Exception:
+    except Exception:  # noqa: BLE001 - keep configuration and database values out of CLI output
         print("PostgreSQL connectivity or inspection failed.", file=sys.stderr)
         return 3
     finally:

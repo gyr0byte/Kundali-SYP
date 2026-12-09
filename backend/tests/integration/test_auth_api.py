@@ -10,10 +10,10 @@ from sqlalchemy.orm import Session
 
 from app.core.clock import FrozenClock
 from app.core.config import Settings
-from app.core.dependencies import get_mailer
+from app.core.mailer import EmailMessage
 from app.core.permissions import UserRole
-from app.core.security import hash_token
-from app.db.models import PasswordResetToken
+from app.core.security import decrypt_text, hash_token
+from app.db.models import EmailOutbox, EmailPriority, PasswordResetToken
 
 _EMAIL = "password-workflow@example.com"
 
@@ -190,28 +190,43 @@ def test_forgot_and_reset_password_flow(
 ) -> None:
     old_password, new_password = _password(), _password()
     user_factory(email=_EMAIL, password=old_password)
-    messages: list[tuple[str, str]] = []
+    user_factory(email="inactive@example.com", password=old_password, is_active=False)
+    key = test_settings.MAIL_OUTBOX_KEY
+    assert key is not None
 
-    class TestMailer:
-        def send_password_reset_email(
-            self, to_email: str, reset_token: str, reset_url: str
-        ) -> None:
-            if to_email != _EMAIL:
-                raise AssertionError("Unexpected recovery recipient")
-            messages.append((reset_token, reset_url))
+    def current_link() -> tuple[str, str]:
+        job = db_session.scalars(
+            select(EmailOutbox).where(EmailOutbox.priority == EmailPriority.RECOVERY)
+        ).one()
+        message = EmailMessage.model_validate_json(decrypt_text(job.payload_enc, key))
+        if message.recipient != _EMAIL:
+            raise AssertionError("Unexpected recovery recipient")
+        link = next(line for line in message.text.splitlines() if line.startswith("http"))
+        return parse_qs(urlsplit(link).fragment)["token"][0], link
 
-    client.app.dependency_overrides[get_mailer] = TestMailer
     unknown = client.post(
         "/api/v1/auth/forgot-password", json={"email": "different-user@example.com"}
     )
-    assert not messages
-    known = client.post("/api/v1/auth/forgot-password", json={"email": _EMAIL})
-    assert known.status_code == unknown.status_code == 202
-    assert known.content == unknown.content == b""
+    inactive = client.post("/api/v1/auth/forgot-password", json={"email": "inactive@example.com"})
+    assert db_session.scalar(select(EmailOutbox.id)) is None
+    known = client.post(
+        "/api/v1/auth/forgot-password",
+        json={"email": _EMAIL},
+        headers={"Host": "untrusted.invalid", "X-Forwarded-Host": "untrusted.invalid"},
+    )
+    throttled = client.post("/api/v1/auth/forgot-password", json={"email": _EMAIL.upper()})
+    assert (
+        known.status_code
+        == unknown.status_code
+        == inactive.status_code
+        == throttled.status_code
+        == 202
+    )
+    assert known.content == unknown.content == inactive.content == throttled.content == b""
     assert known.headers["cache-control"] == unknown.headers["cache-control"] == "no-store"
-    assert len(messages) == 1
-    first_token, url = messages[0]
+    first_token, url = current_link()
     parsed = urlsplit(url)
+    assert f"{parsed.scheme}://{parsed.netloc}" == test_settings.KUNDALI_FRONTEND_ORIGIN
     assert parsed.path == "/auth/reset-password"
     assert not parsed.query
     if parse_qs(parsed.fragment).get("token") != [first_token]:
@@ -228,9 +243,14 @@ def test_forgot_and_reset_password_flow(
     assert expired.status_code == 400
 
     assert client.post("/api/v1/auth/forgot-password", json={"email": _EMAIL}).status_code == 202
-    assert len(messages) == 2
-    raw_token = messages[1][0]
+    raw_token, _ = current_link()
     tokens, another_session = _login(client, old_password), _login(client, old_password)
+    exported = client.get(
+        "/api/v1/me/export", headers={"Authorization": f"Bearer {tokens['access_token']}"}
+    )
+    assert exported.status_code == 200
+    if b"email_outbox" in exported.content or raw_token.encode() in exported.content:
+        raise AssertionError("Export included recovery internals")
     rejected = client.post(endpoint, json={"token": raw_token, "new_password": "password123"})
     # This policy rejection must leave the link usable.
     assert rejected.status_code == 400

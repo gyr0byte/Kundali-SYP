@@ -15,7 +15,7 @@ The core idea is "Compute First, Interpret Second". Every planetary position and
 | Practitioner and administration | Application and approval, review assignment and decisions, account and audit management, review oversight, and separate administrator knowledge inspection and publication controls. |
 | Interpretation | Local structured selection and approved citations, with abstention on unsupported questions. Hosted inference experiments are separate from the application serving path. |
 
-The browser still needs password recovery and password change, saved-chart history navigation, and chart PDF/PNG export. The plan's enhanced compatibility, divisional chart, Yoga and Panchang features remain open. Practitioner knowledge authoring, the administration metrics dashboard, production email and push, and independent and deployment verification remain outstanding.
+The browser supports password recovery and password change, with a mocked transactional email foundation awaiting live configuration. Saved-chart history navigation, chart PDF/PNG export, enhanced calculations, practitioner knowledge authoring, administration metrics, push delivery, independent evaluation and deployment verification remain outstanding. [Transactional email architecture](docs/architecture/transactional-email.md)
 
 See the [Milestone 19 frontend acceptance report](docs/architecture/frontend-acceptance-19.4.md), [system design](SYSTEM_DESIGN.md), and [project plan](docs/Kundali_Project_Plan.md).
 

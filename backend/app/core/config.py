@@ -1,13 +1,18 @@
 """Application configuration settings via pydantic-settings."""
 
-from pydantic import Field, field_validator
+from ipaddress import ip_address
+from typing import Literal, Self
+from urllib.parse import urlsplit
+
+from email_validator import EmailNotValidError, validate_email
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from app.core.security import validate_fernet_key
 
 
-class Settings(BaseSettings):
-    """Application settings with environment variable overrides."""
+class MailSettings(BaseSettings):
+    """Envelope and delivery configuration shared by the API and mail worker."""
 
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -17,26 +22,81 @@ class Settings(BaseSettings):
     )
 
     ENVIRONMENT: str = "prod"
+    RESET_TOKEN_EXPIRE_MINUTES: int = Field(default=30, ge=5, le=60)
+
+    MAIL_PROVIDER: Literal["disabled", "console", "resend"] = "disabled"
+    MAIL_FROM: str | None = None
+    MAIL_REPLY_TO: str | None = None
+    MAIL_OUTBOX_KEY: str | None = Field(default=None, repr=False, exclude=True)
+    KUNDALI_FRONTEND_ORIGIN: str | None = None
+    MAIL_TIMEOUT_SECONDS: float = Field(default=5, ge=0.1, le=15)
+    MAIL_MAX_ATTEMPTS: int = Field(default=3, ge=1, le=5)
+    MAIL_RETRY_BASE_SECONDS: int = Field(default=30, ge=1, le=300)
+    MAIL_SEND_INTERVAL_SECONDS: float = Field(default=1, ge=0.1, le=60)
+    MAIL_DRAIN_LIMIT: int = Field(default=20, ge=1, le=100)
+
+    @model_validator(mode="after")
+    def validate_mail_configuration(self) -> Self:
+        local = self.ENVIRONMENT in {"dev", "test"}
+        origin = self.KUNDALI_FRONTEND_ORIGIN
+        if origin is not None:
+            self.KUNDALI_FRONTEND_ORIGIN = _validate_frontend_origin(origin, local=local)
+        if self.MAIL_PROVIDER == "console" and not local:
+            raise ValueError("Console email is limited to development and testing")
+        if self.MAIL_PROVIDER != "disabled":
+            if not self.KUNDALI_FRONTEND_ORIGIN or not self.MAIL_OUTBOX_KEY:
+                raise ValueError("Email requires a canonical frontend origin and an outbox key")
+            self.MAIL_OUTBOX_KEY = validate_fernet_key(self.MAIL_OUTBOX_KEY)
+        if self.MAIL_PROVIDER == "resend":
+            self.MAIL_FROM = _mail_address(self.MAIL_FROM)
+            self.MAIL_REPLY_TO = _mail_address(self.MAIL_REPLY_TO) if self.MAIL_REPLY_TO else None
+        return self
+
+
+class EmailWorkerSettings(MailSettings):
+    KUNDALI_MAIL_DATABASE_URL: str | None = Field(default=None, repr=False, exclude=True)
+    KUNDALI_DB_CA_FILE: str | None = None
+    RESEND_API_KEY: str | None = Field(default=None, repr=False, exclude=True)
+
+    @model_validator(mode="after")
+    def validate_provider_credentials(self) -> Self:
+        key = self.RESEND_API_KEY
+        if self.MAIL_PROVIDER != "disabled" and not self.KUNDALI_MAIL_DATABASE_URL:
+            raise ValueError("Email worker requires a dedicated database connection")
+        if self.MAIL_PROVIDER == "resend" and (
+            not key
+            or not key.startswith("re_")
+            or any(not (33 <= ord(char) <= 126) for char in key)
+        ):
+            raise ValueError("Resend requires a sending API key")
+        return self
+
+
+class Settings(MailSettings):
+    """Application settings with environment variable overrides."""
+
     JWT_SECRET: str = Field(repr=False, exclude=True)
     DATABASE_URL: str = Field(repr=False, exclude=True)
     KUNDALI_EDITORIAL_DATABASE_URL: str | None = Field(default=None, repr=False, exclude=True)
     KUNDALI_DB_CA_FILE: str | None = None
-    # Required 32-byte URL-safe base64 Fernet key for at-rest profile encryption.
-    # IMPORTANT: Must remain stable and securely backed up; losing or changing it
-    # without a controlled migration renders encrypted profile data unrecoverable.
     ENCRYPTION_KEY: str = Field(repr=False, exclude=True)
-
     CORS_ALLOWED_ORIGINS: list[str] = []
-
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
-    RESET_TOKEN_EXPIRE_MINUTES: int = 30
+    RESET_REQUEST_ACCOUNT_COOLDOWN_SECONDS: int = Field(default=300, ge=1, le=3600)
+    RESET_REQUEST_PEER_PER_MINUTE: int = Field(default=30, ge=1, le=600)
+    RESET_REQUEST_PROCESS_PER_MINUTE: int = Field(default=120, ge=1, le=2000)
     LOCKOUT_THRESHOLD: int = 5
     LOCKOUT_MINUTES: int = 15
-
     TRANSIT_SCHEDULER_ENABLED: bool = False
     TRANSIT_SCHEDULER_INTERVAL_SECONDS: int = Field(default=300, ge=30, le=3600)
     TRANSIT_SCHEDULER_CATCH_UP_HOURS: int = Field(default=48, ge=1, le=168)
+
+    @model_validator(mode="after")
+    def validate_separate_outbox_key(self) -> Self:
+        if self.MAIL_OUTBOX_KEY == self.ENCRYPTION_KEY:
+            raise ValueError("Use a separate email outbox key")
+        return self
 
     @field_validator("JWT_SECRET")
     @classmethod
@@ -69,6 +129,49 @@ class Settings(BaseSettings):
             return v
         stripped = v.strip()
         return stripped or None
+
+
+def _validate_frontend_origin(value: str, *, local: bool) -> str:
+    try:
+        parsed = urlsplit(value)
+        host = parsed.hostname
+        port = parsed.port
+        ip = ip_address(host) if host and (":" in host or host.replace(".", "").isdigit()) else None
+        loopback = host == "localhost" or (ip is not None and ip.is_loopback)
+    except ValueError:
+        raise ValueError("Invalid canonical frontend origin") from None
+    if (
+        not host
+        or any(not (33 <= ord(char) <= 126) or char in "\\?#%" for char in value)
+        or parsed.username is not None
+        or parsed.password is not None
+        or parsed.path not in {"", "/"}
+        or (port is not None and not 1 <= port <= 65535)
+        or (
+            ip is None
+            and not all(
+                label
+                and not label.startswith("-")
+                and not label.endswith("-")
+                and all(char.isalnum() or char == "-" for char in label)
+                for label in host.split(".")
+            )
+        )
+        or parsed.netloc.lower()
+        != ((f"[{host}]" if ip and ip.version == 6 else host) + (f":{port}" if port else ""))
+        or (parsed.scheme != "https" and not (local and loopback and parsed.scheme == "http"))
+    ):
+        raise ValueError("Use an HTTPS frontend origin or local loopback HTTP in development/test")
+    return f"{parsed.scheme}://{parsed.netloc.lower()}"
+
+
+def _mail_address(address: str | None) -> str:
+    try:
+        return validate_email(
+            address or "", check_deliverability=False, allow_smtputf8=False
+        ).normalized
+    except EmailNotValidError:
+        raise ValueError("Configure a valid sender or reply-to mailbox") from None
 
 
 # Global settings instance placeholder (can be initialized with environment or overridden)
