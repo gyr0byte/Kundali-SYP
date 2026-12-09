@@ -3,7 +3,7 @@
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import Select, delete, func, select
+from sqlalchemy import Select, delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session
@@ -33,12 +33,14 @@ from app.db.models import (
     AlertSubscription,
     BirthProfile,
     ChartSnapshot,
+    EmailOutbox,
     TransitEvent,
 )
 from app.db.models.alert import BODY_BITS
 from app.services.account_locks import lock_user
 from app.services.audit_service import log_action
 from app.services.chart_service import get_chart_snapshot
+from app.services.email_outbox import enqueue_transit_email, transit_email_expiry
 from app.services.transit_service import (
     NatalTransitReferences,
     TransitSettingsConflictError,
@@ -113,13 +115,19 @@ def _owned_subscription(db: Session, subscription_id: UUID, owner_id: UUID) -> A
     return subscription
 
 
-def serialize_subscription(subscription: AlertSubscription) -> AlertSubscriptionResponse:
+def serialize_subscription(
+    subscription: AlertSubscription, settings: Settings | None = None
+) -> AlertSubscriptionResponse:
     return AlertSubscriptionResponse(
         id=subscription.id,
         snapshot_id=subscription.snapshot_id,
         event_type=subscription.event_type,
         bodies=tuple(body for body, bit in BODY_BITS.items() if subscription.body_mask & bit),
         enabled=subscription.enabled,
+        email_enabled=subscription.email_effective_at is not None,
+        email_availability="simulation"
+        if settings and settings.transit_email_simulation
+        else "unavailable",
         created_at=_utc(subscription.created_at),
         effective_at=_utc(subscription.effective_at),
     )
@@ -157,13 +165,13 @@ def create_subscription(
     )
     db.add(subscription)
     _audit_subscription(db, subscription, "alert:subscribe")
-    result = serialize_subscription(subscription)
+    result = serialize_subscription(subscription, settings)
     db.commit()
     return result
 
 
 def list_subscriptions(
-    db: Session, owner_id: UUID, query: AlertPageQuery
+    db: Session, owner_id: UUID, query: AlertPageQuery, settings: Settings | None = None
 ) -> AlertPage[AlertSubscriptionResponse]:
     _require_active_account(db, owner_id)
     owned = AlertSubscription.owner_id == owner_id
@@ -176,7 +184,7 @@ def list_subscriptions(
         .offset(query.offset)
     )
     return AlertPage[AlertSubscriptionResponse](
-        items=[serialize_subscription(row) for row in rows],
+        items=[serialize_subscription(row, settings) for row in rows],
         total=total,
         limit=query.limit,
         offset=query.offset,
@@ -205,12 +213,45 @@ def update_subscription(
         else subscription.body_mask
     )
     enabled = request.enabled if request.enabled is not None else subscription.enabled
-    if (body_mask, enabled) != (subscription.body_mask, subscription.enabled):
-        if enabled and subscription.snapshot_id is not None:
+    email_enabled = subscription.email_effective_at is not None
+    desired_email = request.email_enabled if request.email_enabled is not None else email_enabled
+    bodies_changed = body_mask != subscription.body_mask
+    if (body_mask, enabled, desired_email) != (
+        subscription.body_mask,
+        subscription.enabled,
+        email_enabled,
+    ):
+        if subscription.snapshot_id is not None and (
+            (enabled and (bodies_changed or not subscription.enabled))
+            or (desired_email and (bodies_changed or not email_enabled))
+        ):
             _current_references(db, subscription.snapshot_id, owner_id, settings)
-        if not enabled:
-            _clear_inbox(db, subscription.id)
-        elif body_mask != subscription.body_mask:
+        if not desired_email and email_enabled:
+            db.execute(
+                delete(EmailOutbox).where(
+                    EmailOutbox.notification_id.in_(
+                        select(AlertNotification.id).where(
+                            AlertNotification.subscription_id == subscription.id
+                        )
+                    )
+                )
+            )
+            db.execute(
+                delete(AlertNotification).where(
+                    AlertNotification.subscription_id == subscription.id,
+                    AlertNotification.in_app.is_(False),
+                )
+            )
+        if not enabled and subscription.enabled:
+            if desired_email:
+                db.execute(
+                    update(AlertNotification)
+                    .where(AlertNotification.subscription_id == subscription.id)
+                    .values(in_app=False, read_at=None)
+                )
+            else:
+                _clear_inbox(db, subscription.id)
+        if bodies_changed:
             removed = [
                 body for body, bit in BODY_BITS.items() if subscription.body_mask & ~body_mask & bit
             ]
@@ -223,11 +264,16 @@ def update_subscription(
                         ),
                     )
                 )
-        subscription.body_mask = body_mask
-        subscription.enabled = enabled
-        subscription.effective_at = _utc(now)
+        if bodies_changed or enabled != subscription.enabled:
+            subscription.body_mask = body_mask
+            subscription.enabled = enabled
+            subscription.effective_at = _utc(now)
+        if desired_email and (not email_enabled or bodies_changed):
+            subscription.email_effective_at = _utc(now)
+        elif not desired_email:
+            subscription.email_effective_at = None
         _audit_subscription(db, subscription, "alert:preferences")
-    result = serialize_subscription(subscription)
+    result = serialize_subscription(subscription, settings)
     db.commit()
     return result
 
@@ -245,7 +291,11 @@ def _inbox_query(owner_id: UUID) -> Select[AlertNotification, TransitEvent, UUID
         select(AlertNotification, TransitEvent, AlertSubscription.snapshot_id)
         .join(AlertSubscription, AlertSubscription.id == AlertNotification.subscription_id)
         .join(TransitEvent, TransitEvent.id == AlertNotification.event_id)
-        .where(AlertSubscription.owner_id == owner_id, AlertSubscription.enabled.is_(True))
+        .where(
+            AlertSubscription.owner_id == owner_id,
+            AlertSubscription.enabled.is_(True),
+            AlertNotification.in_app.is_(True),
+        )
     )
 
 
@@ -342,7 +392,9 @@ def subscription_transit_settings(
             subscription = _owned_subscription(db, subscription_id, owner_id)
         except AlertNotFoundError:
             return None
-        if subscription.enabled and subscription.snapshot_id == snapshot_id:
+        if (subscription.enabled or subscription.email_effective_at is not None) and (
+            subscription.snapshot_id == snapshot_id
+        ):
             refreshed = _references_or_disable(db, subscription, owner_id, snapshot_id, settings)
             return refreshed.settings if refreshed is not None else None
         return None
@@ -360,6 +412,7 @@ def _references_or_disable(
     except AlertConflictError:
         _clear_inbox(db, subscription.id)
         subscription.enabled = False
+        subscription.email_effective_at = None
         _audit_subscription(db, subscription, "alert:evidence_unavailable")
         return None
 
@@ -374,18 +427,25 @@ def record_transit_notification(
     settings: Settings,
 ) -> UUID | None:
     """Attempt one candidate in a caller-owned transaction. Commit between candidates."""
-    if not _lock_active_account(db, owner_id):
+    account = lock_user(db, owner_id)
+    if account is None or not account.is_active or account.deleted_at is not None:
         return None
     try:
         subscription = _owned_subscription(db, subscription_id, owner_id)
     except AlertNotFoundError:
         return None
+    in_app = subscription.enabled and event.at_utc >= _utc(subscription.effective_at)
+    email_at = subscription.email_effective_at
+    email_expiry = transit_email_expiry(settings, event, now)
+    send_email = (
+        email_at is not None and event.at_utc >= _utc(email_at) and email_expiry is not None
+    )
     if (
-        not subscription.enabled
-        or subscription.event_type != event.event_type
+        subscription.event_type != event.event_type
         or not subscription.body_mask & BODY_BITS[event.body]
-        or event.at_utc < _utc(subscription.effective_at)
     ):
+        return None
+    if not (in_app or send_email):
         return None
 
     lagna_house = moon_house = None
@@ -447,7 +507,7 @@ def record_transit_notification(
         )
         .on_conflict_do_nothing(index_elements=[TransitEvent.id])
     )
-    return db.scalar(
+    notification_id = db.scalar(
         insert(AlertNotification)
         .values(
             id=uuid4(),
@@ -456,9 +516,21 @@ def record_transit_notification(
             lagna_house=lagna_house,
             moon_house=moon_house,
             created_at=_utc(now),
+            in_app=in_app,
         )
         .on_conflict_do_nothing(
             index_elements=[AlertNotification.subscription_id, AlertNotification.event_id]
         )
         .returning(AlertNotification.id)
     )
+    if notification_id is not None and send_email and email_expiry is not None:
+        enqueue_transit_email(
+            db,
+            user=account,
+            notification_id=notification_id,
+            event=event,
+            now=_utc(now),
+            expires_at=email_expiry,
+            settings=settings,
+        )
+    return notification_id

@@ -3,13 +3,14 @@
 from app.db.models.alert import (
     AlertNotification,
     AlertSubscription,
+    TransitEmailDelivery,
     TransitEvent,
     TransitSchedulerProgress,
 )
 from app.db.models.astrologer_profile import AstrologerProfile, AstrologerStatus
 from app.db.models.audit_log import AuditLog
 from app.db.models.chart import ChartSnapshot
-from app.db.models.email_outbox import EmailOutbox, EmailPriority
+from app.db.models.email_outbox import EmailOutbox, EmailPriority, EmailProviderCooldown
 from app.db.models.embedding import EmbeddingBuild, KnowledgeChunkVector
 from app.db.models.knowledge import KnowledgeChunk, KnowledgeDisplayApproval, KnowledgeSource
 from app.db.models.password_reset_token import PasswordResetToken
@@ -36,6 +37,7 @@ __all__ = [
     "ChartSnapshot",
     "EmailOutbox",
     "EmailPriority",
+    "EmailProviderCooldown",
     "EmbeddingBuild",
     "InputCalendar",
     "KnowledgeChunk",
@@ -53,6 +55,7 @@ __all__ = [
     "ReviewSubmissionReason",
     "TimeCertainty",
     "TransitEvent",
+    "TransitEmailDelivery",
     "TransitSchedulerProgress",
     "User",
 ]

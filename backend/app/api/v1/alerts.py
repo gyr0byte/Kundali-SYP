@@ -89,9 +89,12 @@ def subscribe(
 
 @router.get("/subscriptions")
 def subscriptions(
-    query: Annotated[AlertPageQuery, Query()], account: _Account, db: _Database
+    query: Annotated[AlertPageQuery, Query()],
+    account: _Account,
+    db: _Database,
+    settings: _Settings,
 ) -> AlertPage[AlertSubscriptionResponse]:
-    return alert_service.list_subscriptions(db, account.id, query)
+    return alert_service.list_subscriptions(db, account.id, query, settings)
 
 
 @router.patch("/subscriptions/{subscription_id}")

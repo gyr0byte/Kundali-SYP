@@ -7,7 +7,7 @@ from datetime import UTC, timedelta
 from threading import Event
 
 from apscheduler.schedulers.blocking import BlockingScheduler  # type: ignore[import-untyped]
-from sqlalchemy import Connection, Engine, select, text
+from sqlalchemy import Connection, Engine, and_, literal, or_, select, text
 from sqlalchemy.orm import Session
 
 from app.calc.ephemeris import CelestialBody
@@ -80,8 +80,14 @@ def _reconcile(
                 )
                 .join(User, AlertSubscription.owner_id == User.id)
                 .where(
-                    AlertSubscription.enabled.is_(True),
-                    AlertSubscription.effective_at < end,
+                    or_(
+                        AlertSubscription.enabled.is_(True)
+                        & (AlertSubscription.effective_at < end),
+                        and_(
+                            literal(settings.transit_email_simulation),
+                            AlertSubscription.email_effective_at < end,
+                        ),
+                    ),
                     User.is_active.is_(True),
                     User.deleted_at.is_(None),
                 )

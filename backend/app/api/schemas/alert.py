@@ -50,6 +50,7 @@ class AlertSubscriptionUpdate(BaseModel):
 
     bodies: AlertBodies | None = None
     enabled: StrictBool | None = None
+    email_enabled: StrictBool | None = None
 
     @model_validator(mode="after")
     def validate_update(self) -> Self:
@@ -72,6 +73,8 @@ class AlertSubscriptionResponse(BaseModel):
     event_type: TransitEventType
     bodies: tuple[CelestialBody, ...]
     enabled: bool
+    email_enabled: bool = False
+    email_availability: Literal["simulation", "unavailable"] = "unavailable"
     created_at: datetime
     effective_at: datetime
 

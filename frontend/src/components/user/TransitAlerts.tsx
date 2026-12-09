@@ -36,7 +36,8 @@ function Confirmation({ title, action, cancel, t, busy, onConfirm }: { title: st
 }
 
 type Edit = { id: string; bodies: TransitBody[] };
-type Change = { id: string; action: "delete" | "enable" | "disable" } | { id: string; action: "bodies"; bodies: TransitBody[] };
+type Change = { id: string; action: "delete" | "enable" | "disable" | "emailOn" | "emailOff" }
+  | { id: string; action: "bodies"; bodies: TransitBody[] };
 
 export function TransitPreferences({ locale, t, config, chart, eligibleChart, inspectChart }: CommonProps & {
   chart: SavedTransitChart | null; eligibleChart: string | null; inspectChart: () => void;
@@ -51,7 +52,7 @@ export function TransitPreferences({ locale, t, config, chart, eligibleChart, in
   const [edit, setEdit] = useState<Edit | null>(null);
   const [confirm, setConfirm] = useState<Change | null>(null);
   const [validation, setValidation] = useState<"anyBody" | "consentRequired" | null>(null);
-  const [notice, setNotice] = useState<"saved" | "removed" | null>(null);
+  const [notice, setNotice] = useState<"saved" | "removed" | "emailSaved" | null>(null);
   const { run: runList } = list;
   const load = useCallback((at: number) => {
     setOffset(at);
@@ -87,13 +88,19 @@ export function TransitPreferences({ locale, t, config, chart, eligibleChart, in
     setNotice(null);
     const ok = await mutation.run(async signal => {
       if (change.action === "delete") await deleteSubscription(config, change.id, signal);
-      else await patchSubscription(config, change.id, change.action === "bodies" ? { bodies: change.bodies } : { enabled: change.action === "enable" }, signal);
+      else if (change.action === "emailOn" || change.action === "emailOff") {
+        await patchSubscription(config, change.id, { email_enabled: change.action === "emailOn" }, signal);
+      } else {
+        await patchSubscription(config, change.id, change.action === "bodies" ?
+          { bodies: change.bodies } : { enabled: change.action === "enable" }, signal);
+      }
       return true;
     });
     if (!ok) return;
     setConfirm(null);
     setEdit(null);
-    setNotice(change.action === "delete" ? "removed" : "saved");
+    setNotice(change.action === "delete" ? "removed" :
+      change.action === "emailOn" || change.action === "emailOff" ? "emailSaved" : "saved");
     load(change.action === "delete" && data?.items.length === 1 ? Math.max(0, offset - alertPageSize) : offset);
   }
 
@@ -140,19 +147,25 @@ export function TransitPreferences({ locale, t, config, chart, eligibleChart, in
           const change = confirm?.id === row.id ? confirm : null;
           const enableBlocked = !row.enabled && row.snapshot_id !== null && row.snapshot_id !== eligibleChart;
           const action = row.enabled ? "disable" : "enable";
+          const emailAction = row.email_enabled ? "emailOff" : "emailOn";
+          const emailEnableBlocked = !row.email_enabled && row.snapshot_id !== null && row.snapshot_id !== eligibleChart;
           return <li className={css.row} key={row.id}>
             <div>
               <div className={css.rowTitle}><strong>{t.events[row.event_type]}</strong><span className={css.pill}>{row.enabled ? t.enabled : t.disabled}</span></div>
               <p className={css.note}>{row.snapshot_id ? `${t.personal} · ${row.snapshot_id === chart?.id ? chart.label : `${t.savedChart} ${row.snapshot_id}`}` : t.general}</p>
               <p className={css.note}>{row.bodies.map(body => bodyLabel(body, locale)).join(" · ")}</p>
               <p className={css.note}>{t.effective} <TransitTime at={row.effective_at} locale={locale} /></p>
-              {enableBlocked && <p className={css.note}>{t.checkAgain}</p>}
+              <p className={css.note}>{row.email_enabled ? t.emailEnabled : t.emailDisabled}</p>
+              <p className={css.note}>{row.email_availability === "simulation" ? t.emailSimulation : t.emailUnavailable}</p>
+              {(enableBlocked || emailEnableBlocked) && <p className={css.note}>{t.checkAgain}</p>}
             </div>
             <div className={css.controls}>
               <button type="button" className={css.action} disabled={busy || confirm !== null}
                 onClick={() => setEdit({ id: row.id, bodies: row.bodies })}>{t.edit}</button>
               <button type="button" className={css.action} disabled={busy || enableBlocked || confirm !== null}
                 onClick={() => setConfirm({ id: row.id, action })}>{t[action]}</button>
+              <button type="button" className={css.action} disabled={busy || emailEnableBlocked || confirm !== null}
+                onClick={() => setConfirm({ id: row.id, action: emailAction })}>{t[emailAction]}</button>
               <button type="button" className={css.danger} disabled={busy || confirm !== null}
                 onClick={() => setConfirm({ id: row.id, action: "delete" })}>{t.delete}</button>
             </div>
@@ -165,7 +178,8 @@ export function TransitPreferences({ locale, t, config, chart, eligibleChart, in
               </div>
             </div>}
             {change && <Confirmation title={change.action === "bodies" ? t.confirmBodies :
-              change.action === "delete" ? t.confirmDelete : change.action === "disable" ? t.confirmDisable : t.confirmEnable}
+              change.action === "emailOn" ? t.confirmEmailOn : change.action === "emailOff" ? t.confirmEmailOff :
+                change.action === "delete" ? t.confirmDelete : change.action === "disable" ? t.confirmDisable : t.confirmEnable}
               action={change.action === "bodies" ? t.save : t[change.action]} cancel={() => setConfirm(null)}
               onConfirm={() => void apply(change)} t={t} busy={busy} />}
           </li>;
@@ -218,6 +232,7 @@ export function TransitInbox({ config, locale, t }: CommonProps) {
           {(["all", "unread", "read"] as const).map(filter => <option key={filter} value={filter}>{t[filter]}</option>)}
         </select></div>
         <Link href="/user/transits" className={css.action}>{t.title}</Link>
+        <Link href="/user/transits#alert-preferences" className={css.action}>{t.manageDelivery}</Link>
       </div>
       <RequestFeedback state={list.state} t={t} blocked={list.blocked} retry={() => load(query.offset, query.filter)} />
       <RequestFeedback state={mutation.state} t={t} blocked={mutation.blocked} />

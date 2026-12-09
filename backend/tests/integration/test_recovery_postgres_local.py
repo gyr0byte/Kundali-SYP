@@ -47,6 +47,7 @@ def pg_factory(test_clock: FrozenClock) -> Iterator[sessionmaker[Session]]:
     )
     initial = import_module("migrations.versions.0001_initial_auth_tables")
     email = import_module("migrations.versions.0013_transactional_email")
+    transit_email = import_module("migrations.versions.0014_transit_email")
     with engine.begin() as connection:
         assert Path(str(connection.scalar(text("SHOW data_directory")))).resolve() == directory
         assert connection.scalar(text("SELECT host(inet_server_addr())")) == "127.0.0.1"
@@ -82,6 +83,14 @@ def pg_factory(test_clock: FrozenClock) -> Iterator[sessionmaker[Session]]:
         email.downgrade()
         assert "email_outbox" not in inspect(connection).get_table_names()
         email.upgrade()
+        for revision in (
+            "0002_birth_profiles_table",
+            "0004_chart_snapshots",
+            "0010_transit_alerts",
+            "0011_transit_scheduler",
+        ):
+            import_module(f"migrations.versions.{revision}").upgrade()
+        transit_email.upgrade()
     try:
         yield factory
     finally:

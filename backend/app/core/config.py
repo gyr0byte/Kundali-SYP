@@ -34,6 +34,20 @@ class MailSettings(BaseSettings):
     MAIL_RETRY_BASE_SECONDS: int = Field(default=30, ge=1, le=300)
     MAIL_SEND_INTERVAL_SECONDS: float = Field(default=1, ge=0.1, le=60)
     MAIL_DRAIN_LIMIT: int = Field(default=20, ge=1, le=100)
+    TRANSIT_EMAIL_ENABLED: bool = False
+    TRANSIT_EMAIL_ACCOUNT_DAILY_LIMIT: int = Field(default=3, ge=1, le=20)
+    TRANSIT_EMAIL_DAILY_LIMIT: int = Field(default=30, ge=1, le=100)
+    TRANSIT_EMAIL_PENDING_LIMIT: int = Field(default=3, ge=1, le=10)
+    TRANSIT_EMAIL_MAX_AGE_HOURS: int = Field(default=12, ge=1, le=24)
+    TRANSIT_EMAIL_DRAIN_LIMIT: int = Field(default=2, ge=0, le=10)
+
+    @property
+    def transit_email_simulation(self) -> bool:
+        return (
+            self.TRANSIT_EMAIL_ENABLED
+            and self.ENVIRONMENT in {"dev", "test"}
+            and self.MAIL_PROVIDER == "console"
+        )
 
     @model_validator(mode="after")
     def validate_mail_configuration(self) -> Self:

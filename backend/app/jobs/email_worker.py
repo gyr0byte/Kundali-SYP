@@ -12,7 +12,7 @@ from app.core.mailer import ConsoleMailer, DeliveryState, Mailer
 from app.core.resend_mailer import ResendMailer
 from app.db.connection import postgres_engine, postgres_url
 from app.services.account_locks import ADVISORY_LOCK_NAMESPACE
-from app.services.email_outbox import deliver_next
+from app.services.email_outbox import TransitDeliveryBudget, deliver_next
 
 _MAIL_WORKER_LOCK_ID = 4
 
@@ -46,8 +46,17 @@ def main() -> int:
             if not guard.scalar(text("SELECT pg_try_advisory_lock(:namespace, :key)"), params):
                 return 0
             try:
+                transit_budget = TransitDeliveryBudget(
+                    min(settings.TRANSIT_EMAIL_DRAIN_LIMIT, settings.MAIL_DRAIN_LIMIT - 1)
+                )
                 for _ in range(settings.MAIL_DRAIN_LIMIT):
-                    result = deliver_next(factory, settings=settings, clock=clock, mailer=mailer)
+                    result = deliver_next(
+                        factory,
+                        settings=settings,
+                        clock=clock,
+                        mailer=mailer,
+                        transit_budget=transit_budget,
+                    )
                     if result is None:
                         break
                     logger.info("transactional_email_%s", result.value)

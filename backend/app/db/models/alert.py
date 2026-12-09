@@ -62,6 +62,12 @@ class AlertSubscription(Base):
         Index("ix_alert_subscription_snapshot", "snapshot_id"),
         Index("ix_alert_subscription_owner", "owner_id", "id"),
         Index(
+            "ix_alert_subscription_email",
+            "id",
+            postgresql_where=text("email_effective_at IS NOT NULL"),
+            sqlite_where=text("email_effective_at IS NOT NULL"),
+        ),
+        Index(
             "ix_alert_subscription_enabled",
             "id",
             postgresql_where=text("enabled"),
@@ -77,6 +83,7 @@ class AlertSubscription(Base):
     event_type: Mapped[TransitEventType] = mapped_column(String(16))
     body_mask: Mapped[int] = mapped_column(SmallInteger)
     enabled: Mapped[bool] = mapped_column(Boolean)
+    email_effective_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     effective_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
@@ -146,6 +153,20 @@ class AlertNotification(Base):
     moon_house: Mapped[int | None] = mapped_column(SmallInteger)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    in_app: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
+
+
+class TransitEmailDelivery(Base):
+    """Durable account-event claim, including after outbox settlement or cancellation."""
+
+    __tablename__ = "transit_email_deliveries"
+    __table_args__ = (Index("ix_transit_email_deliveries_queued", "queued_at"),)
+
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    event_id: Mapped[str] = mapped_column(ForeignKey("transit_events.id"), primary_key=True)
+    queued_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
 class TransitSchedulerProgress(Base):

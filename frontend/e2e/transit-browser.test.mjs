@@ -90,7 +90,8 @@ async function mock(page, { certainty = "exact", historical = false, stableMoon 
     if (pathname.endsWith("/subscribe")) {
       assert.equal(body.opt_in, true);
       const record = { id: uuid(nextId++), bodies: body.bodies, event_type: body.event_type,
-        snapshot_id: body.snapshot_id, enabled: true, effective_at: at, created_at: at };
+        snapshot_id: body.snapshot_id, enabled: true, email_enabled: false,
+        email_availability: "unavailable", effective_at: at, created_at: at };
       subscriptions = [...subscriptions, record];
       return json(record);
     }
@@ -254,6 +255,7 @@ for (const context of [{ certainty: "exact" }, { certainty: "approximate" }, { c
 
 test("station preferences, withdrawal and paged inbox read state", { timeout: 120_000 }, () => withPage(async page => {
   const en = label("en");
+  const { userWorkspace } = label("en", "en");
   const api = await mock(page);
   await page.goto(`${origin}/user/transits`, { waitUntil: "domcontentloaded", timeout: 60_000 });
   await page.getByRole("button", { name: en.alerts, exact: true }).click();
@@ -266,6 +268,12 @@ test("station preferences, withdrawal and paged inbox read state", { timeout: 12
   await page.getByRole("button", { name: en.create }).click();
   const subscriptions = page.getByRole("region", { name: en.subscriptions });
   await subscriptions.getByText(en.events.station_retro, { exact: true }).waitFor();
+  await subscriptions.getByText(en.emailUnavailable, { exact: true }).waitFor();
+  await subscriptions.getByRole("button", { name: en.emailOn, exact: true }).click();
+  await subscriptions.getByRole("alertdialog").getByRole("button", { name: en.emailOn, exact: true }).click();
+  await subscriptions.getByText(en.emailSaved, { exact: true }).waitFor();
+  await subscriptions.getByText(en.emailEnabled, { exact: true }).waitFor();
+  await checkWidths(page, "transit-email-en");
   await subscriptions.getByRole("button", { name: en.edit }).click();
   await subscriptions.locator('input[name="bodies"][value="jupiter"]').uncheck();
   await subscriptions.getByRole("button", { name: en.save, exact: true }).click();
@@ -275,18 +283,26 @@ test("station preferences, withdrawal and paged inbox read state", { timeout: 12
   await confirm.waitFor({ state: "hidden" });
   await subscriptions.getByRole("button", { name: en.save, exact: true }).click();
   await confirm.getByRole("button", { name: en.save, exact: true }).click();
-  const change = (action, status) => async () => {
-    await subscriptions.getByRole("button", { name: action, exact: true }).click();
-    await confirm.getByRole("button", { name: action, exact: true }).click();
-    await subscriptions.getByText(status, { exact: true }).waitFor();
+  const change = async (scope, action, status) => {
+    await scope.getByRole("button", { name: action, exact: true }).click();
+    await scope.getByRole("alertdialog").getByRole("button", { name: action, exact: true }).click();
+    await scope.getByText(status, { exact: true }).waitFor();
   };
-  await change(en.disable, en.disabled)();
-  await change(en.enable, en.enabled)();
-  await change(en.delete, en.noSubscriptions)();
+  await change(subscriptions, en.disable, en.disabled);
+  await subscriptions.getByText(en.emailEnabled, { exact: true }).waitFor();
+  await change(subscriptions, en.enable, en.enabled);
+  await change(subscriptions, en.emailOff, en.emailDisabled);
   assert.deepEqual(api.calls.filter(call => call.method === "PATCH").map(call => call.body),
-    [{ bodies: ["saturn"] }, { enabled: false }, { enabled: true }]);
+    [{ email_enabled: true }, { bodies: ["saturn"] }, { enabled: false },
+      { enabled: true }, { email_enabled: false }]);
 
-  await page.getByRole("link", { name: en.inbox, exact: true }).click();
+  const menu = page.getByRole("button", { name: userWorkspace.navigationToggle, exact: true });
+  const navigation = page.getByRole("navigation", { name: userWorkspace.workspaceNavigation });
+  assert.equal(await menu.getAttribute("aria-expanded"), "false");
+  assert.equal(await navigation.isVisible(), false);
+  await menu.click();
+  assert.equal(await menu.getAttribute("aria-expanded"), "true");
+  await navigation.getByRole("link", { name: en.inbox, exact: true }).click();
   await page.getByText(en.noNotifications).waitFor();
   api.populateInbox();
   await page.reload({ waitUntil: "domcontentloaded" });
@@ -308,4 +324,10 @@ test("station preferences, withdrawal and paged inbox read state", { timeout: 12
   assert.equal(await page.locator("html").getAttribute("lang"), "ne");
   await page.getByText(ne.personal, { exact: true }).first().waitFor();
   await checkWidths(page, "notifications-ne");
+  await page.getByRole("link", { name: ne.manageDelivery, exact: true }).click();
+  await page.getByRole("heading", { name: ne.subscriptions, exact: true }).waitFor();
+  const nepaliSubscriptions = page.getByRole("region", { name: ne.subscriptions });
+  await change(nepaliSubscriptions, ne.emailOn, ne.emailEnabled);
+  await checkWidths(page, "transit-email-ne");
+  await change(nepaliSubscriptions, ne.delete, ne.noSubscriptions);
 }));

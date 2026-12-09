@@ -105,7 +105,11 @@ export function TransitWorkspace({ locale, t, config, chart }: Props) {
 
   useEffect(() => {
     let cancelled = false;
-    queueMicrotask(() => { if (!cancelled) void loadCurrent(); });
+    queueMicrotask(() => {
+      if (cancelled) return;
+      if (window.location.hash === "#alert-preferences") setView("alerts");
+      else void loadCurrent();
+    });
     return () => { cancelled = true; };
   }, [loadCurrent]);
 

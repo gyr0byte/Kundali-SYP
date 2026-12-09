@@ -54,6 +54,7 @@ export type TransitOverlay = TransitPositions & {
 export type AlertSubscription = {
   id: string; snapshot_id: string | null; event_type: AlertEventType; bodies: TransitBody[];
   enabled: boolean; created_at: string; effective_at: string;
+  email_enabled: boolean; email_availability: "simulation" | "unavailable";
 };
 export type AlertNotification = {
   id: string; subscription_id: string; event: EventFields & { event_type: AlertEventType; settings: TransitSettings };
@@ -118,6 +119,7 @@ export const isSubscription = (v: unknown): v is AlertSubscription => obj(v) && 
   (v.snapshot_id === null || isSnapshotId(v.snapshot_id)) && member(v.event_type, alertEventTypes) &&
   Array.isArray(v.bodies) && v.bodies.length >= 1 && v.bodies.length <= 9 &&
   v.bodies.every(b => member(b, transitBodies)) && distinct(v.bodies) && typeof v.enabled === "boolean" &&
+  typeof v.email_enabled === "boolean" && (v.email_availability === "simulation" || v.email_availability === "unavailable") &&
   stamp(v.created_at) && stamp(v.effective_at);
 const notificationEvent = (v: unknown): v is AlertNotification["event"] => obj(v) && eventFields(v) &&
   settings(v.settings) && member(v.event_type, alertEventTypes) && (v.event_type === "ingress" ? crossing(v) :
@@ -157,8 +159,9 @@ export function listNotifications(config: ApiClientConfig, offset: number, state
 export function subscribeTransit(config: ApiClientConfig, body: { bodies: TransitBody[]; event_type: AlertEventType; snapshot_id: string | null; opt_in: true }, signal: AbortSignal) {
   return checked("/alerts/subscribe", isSubscription, config, signal, { method: "POST", body });
 }
-export function patchSubscription(config: ApiClientConfig, id: string, body: { bodies: TransitBody[] } | { enabled: boolean }, signal: AbortSignal) {
-  return checked(`/alerts/subscriptions/${encodeURIComponent(id)}`, (v): v is AlertSubscription => isSubscription(v) && v.id === id,
+export function patchSubscription(config: ApiClientConfig, id: string, body: { bodies: TransitBody[] } | { enabled: boolean } | { email_enabled: boolean }, signal: AbortSignal) {
+  return checked(`/alerts/subscriptions/${encodeURIComponent(id)}`, (v): v is AlertSubscription => isSubscription(v) && v.id === id &&
+    (!("email_enabled" in body) || v.email_enabled === body.email_enabled),
     config, signal, { method: "PATCH", body });
 }
 export function deleteSubscription(config: ApiClientConfig, id: string, signal: AbortSignal) {

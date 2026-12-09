@@ -170,7 +170,11 @@ def _read_export(
         .select_from(AlertNotification)
         .join(AlertSubscription, AlertNotification.subscription_id == AlertSubscription.id)
         .join(TransitEvent, AlertNotification.event_id == TransitEvent.id)
-        .where(AlertSubscription.owner_id == owner_id, AlertSubscription.enabled.is_(True))
+        .where(
+            AlertSubscription.owner_id == owner_id,
+            AlertSubscription.enabled.is_(True),
+            AlertNotification.in_app.is_(True),
+        )
     )
     activity = select(AuditLog.action, AuditLog.created_at).where(
         AuditLog.actor_id == owner_id, AuditLog.action.in_(_PORTABLE_ACTIVITY)

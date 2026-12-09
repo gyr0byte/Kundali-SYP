@@ -17,6 +17,7 @@ from app.db.models import (
     AlertSubscription,
     AuditLog,
     ChartSnapshot,
+    EmailOutbox,
     TransitEvent,
 )
 from app.services.alert_service import record_transit_notification
@@ -254,7 +255,14 @@ def test_profile_and_account_lifecycle_clears_inbox(
     profile_id, snapshot_id = _saved_snapshot(client, headers)
     sub_id = _subscribe(client, headers, snapshot_id=snapshot_id)
     event = sample_ingress(test_clock.now() + timedelta(days=1))
+    test_settings.TRANSIT_EMAIL_ENABLED = True
+    test_clock.set_time(event.at_utc)
+    response = client.patch(
+        f"{SUBSCRIPTIONS}/{sub_id}", headers=headers, json={"email_enabled": True}
+    )
+    assert response.status_code == 200
     assert _record(db_session, owner_id, sub_id, event, test_clock, test_settings) is not None
+    assert db_session.scalar(select(func.count()).select_from(EmailOutbox)) == 1
     path = f"/api/v1/profiles/{profile_id}"
     if action == "edit":
         assert (
@@ -291,11 +299,13 @@ def test_profile_and_account_lifecycle_clears_inbox(
     assert _record(db_session, owner_id, sub_id, event, test_clock, test_settings) is None
     assert client.get(INBOX, headers=headers).json()["total"] == 0
     assert db_session.scalar(select(func.count()).select_from(AlertNotification)) == 0
+    assert db_session.scalar(select(func.count()).select_from(EmailOutbox)) == 0
     subscription = db_session.get(AlertSubscription, sub_id)
     if action in {"edit", "delete"}:
         assert subscription is None
     else:
         assert subscription is not None and not subscription.enabled
+        assert subscription.email_effective_at is None
 
 
 def test_sqlite_schema_rejects_direct_duplicate_and_invalid_evidence(

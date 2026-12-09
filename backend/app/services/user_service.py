@@ -91,7 +91,11 @@ def deactivate_user(
     cancel_recovery(db, target.id, now, cancel_all_mail=True)
 
     owned_subscriptions = AlertSubscription.owner_id == target.id
-    db.execute(update(AlertSubscription).where(owned_subscriptions).values(enabled=False))
+    db.execute(
+        update(AlertSubscription)
+        .where(owned_subscriptions)
+        .values(enabled=False, email_effective_at=None)
+    )
     db.execute(
         delete(AlertNotification).where(
             AlertNotification.subscription_id.in_(

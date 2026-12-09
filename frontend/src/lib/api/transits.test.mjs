@@ -38,9 +38,11 @@ test("transit validators enforce eligible evidence, motion and stable shapes", (
   assert.ok(!isNotification({ ...alert, event: { ...alert.event, to_sign_index: 11 } }));
   assert.ok(!isNotification({ ...alert, lagna_house: 13 }));
   assert.ok(isSubscription({ id, snapshot_id: null, event_type: "station_direct", enabled: true,
-    created_at: at, effective_at: at, bodies: ["saturn"] }));
+    email_enabled: false, email_availability: "unavailable", created_at: at, effective_at: at, bodies: ["saturn"] }));
   assert.ok(!isSubscription({ id, snapshot_id: null, event_type: "ingress", enabled: true,
-    created_at: at, effective_at: at, bodies: ["saturn", "saturn"] }));
+    email_enabled: false, email_availability: "unavailable", created_at: at, effective_at: at, bodies: ["saturn", "saturn"] }));
+  assert.ok(!isSubscription({ id, snapshot_id: null, event_type: "ingress", enabled: true,
+    email_enabled: true, email_availability: "live", created_at: at, effective_at: at, bodies: ["saturn"] }));
 });
 
 test("checked requests respect Retry-After and reject mismatched pagination", async () => {
