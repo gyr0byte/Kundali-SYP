@@ -17,6 +17,10 @@ from app.api.schemas.chart import (
     ChartCalculationResponse,
     ChartConflictErrorCode,
     ChartFactUnits,
+    ChartHistoryItem,
+    ChartHistoryMetadata,
+    ChartHistoryPage,
+    ChartHistoryQuery,
     ChartSnapshotResponse,
     MoonCalculationResponse,
     MoonSnapshotResponse,
@@ -28,7 +32,7 @@ from app.calc.facts import ChartSettings, compute_chart_facts
 from app.calc.moon_window import MoonDateRangeError, calculate_moon_window
 from app.calc.timeconv import TimeConversionError, TimeInput
 from app.core.config import Settings
-from app.core.security import decrypt_text, encrypt_text
+from app.core.security import DecryptionError, decrypt_text, encrypt_text
 from app.db.models.chart import ChartSnapshot
 from app.db.models.profile import BirthProfile, InputCalendar, TimeCertainty
 from app.db.models.user import User
@@ -373,7 +377,7 @@ def get_snapshot_read_access(
         select(User.is_active, owned.c.saved_revision, owned.c.current_revision)
         .select_from(User)
         .outerjoin(owned, true())
-        .where(User.id == owner_id)
+        .where(User.id == owner_id, User.deleted_at.is_(None))
     ).one_or_none()
     if row is None or not row.is_active:
         return False, None
@@ -381,6 +385,126 @@ def get_snapshot_read_access(
         (row.saved_revision, row.current_revision) if row.saved_revision is not None else None
     )
     return True, revisions
+
+
+class ChartHistoryAccessError(LookupError):
+    """The account or requested profile is unavailable."""
+
+
+class ChartHistoryChangedError(ValueError):
+    """A selected snapshot or its profile changed while assembling the page."""
+
+
+def _history_access(db: Session, owner_id: uuid.UUID, profile_id: uuid.UUID | None) -> None:
+    if (
+        db.scalar(
+            select(User.id).where(
+                User.id == owner_id, User.is_active.is_(True), User.deleted_at.is_(None)
+            )
+        )
+        is None
+    ):
+        raise ChartHistoryAccessError
+    if (
+        profile_id is not None
+        and db.scalar(
+            select(BirthProfile.id).where(
+                BirthProfile.id == profile_id, BirthProfile.owner_id == owner_id
+            )
+        )
+        is None
+    ):
+        raise ChartHistoryAccessError
+
+
+def _history_metadata(result: SnapshotResponse) -> ChartHistoryMetadata:
+    if isinstance(result, MoonSnapshotResponse):
+        return ChartHistoryMetadata(
+            time_certainty=result.time_certainty,
+            ayanamsha=result.moon.ayanamsha,
+            engine=result.moon.method,
+            ephemeris_source=result.moon.ephemeris_source,
+        )
+    settings = result.chart.settings
+    return ChartHistoryMetadata(
+        time_certainty=result.time_certainty,
+        ayanamsha=settings.ayanamsha,
+        node_type=settings.node_type,
+        house_system=settings.house_system,
+        year_days=settings.year_days,
+        preset=settings.preset,
+        engine=result.chart.engine_version,
+        ephemeris_source=result.chart.metadata.ephemeris_source,
+    )
+
+
+def list_chart_history(
+    db: Session, query: ChartHistoryQuery, *, owner_id: uuid.UUID, app_settings: Settings
+) -> ChartHistoryPage:
+    _history_access(db, owner_id, query.profile_id)
+    owned_profiles = BirthProfile.owner_id == owner_id
+    if query.profile_id is not None:
+        owned_profiles = owned_profiles & (BirthProfile.id == query.profile_id)
+    statement = (
+        select(ChartSnapshot, BirthProfile.revision)
+        .join(BirthProfile, ChartSnapshot.profile_id == BirthProfile.id)
+        .where(owned_profiles)
+        .options(undefer(ChartSnapshot.payload_enc))
+        .order_by(ChartSnapshot.created_at.desc(), ChartSnapshot.id.desc())
+        .offset(query.offset)
+        .limit(query.limit + 1)
+    )
+    rows = db.execute(statement).all()
+    items = []
+    for snapshot, revision in rows[: query.limit]:
+        try:
+            metadata = _history_metadata(
+                serialize_chart_snapshot(snapshot, revision, app_settings=app_settings)
+            )
+        except (ValueError, DecryptionError):
+            metadata = None
+        items.append(
+            ChartHistoryItem(
+                snapshot_id=snapshot.id,
+                profile_id=snapshot.profile_id,
+                profile_revision=snapshot.profile_revision,
+                schema_version=snapshot.schema_version,
+                is_current_profile_revision=snapshot.profile_revision == revision,
+                created_at=snapshot.created_at.replace(tzinfo=datetime.UTC)
+                if snapshot.created_at.tzinfo is None
+                else snapshot.created_at,
+                metadata=metadata,
+            )
+        )
+    # Take a fresh view before releasing private metadata. No payload is needed here.
+    db.rollback()
+    _history_access(db, owner_id, query.profile_id)
+    if items:
+        current = {
+            snapshot_id: revision
+            for snapshot_id, revision in db.execute(
+                select(ChartSnapshot.id, BirthProfile.revision)
+                .join(BirthProfile, ChartSnapshot.profile_id == BirthProfile.id)
+                .join(User, BirthProfile.owner_id == User.id)
+                .where(
+                    owned_profiles,
+                    User.is_active.is_(True),
+                    User.deleted_at.is_(None),
+                    ChartSnapshot.id.in_([item.snapshot_id for item in items]),
+                )
+            )
+        }
+        if len(current) != len(items):
+            raise ChartHistoryChangedError
+        for item in items:
+            item.is_current_profile_revision = current[item.snapshot_id] == item.profile_revision
+    next_offset = query.offset + query.limit
+    return ChartHistoryPage(
+        items=items,
+        offset=query.offset,
+        limit=query.limit,
+        next_offset=next_offset if len(rows) > query.limit and next_offset <= 10_000 else None,
+    )
 
 
 def get_chart_snapshot(

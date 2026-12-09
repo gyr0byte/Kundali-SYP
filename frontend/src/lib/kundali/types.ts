@@ -118,6 +118,42 @@ export type ChartCalculationResponse = NatalCalculationResponse | (CalculationPr
   moon: MoonWindow;
 });
 
+export type ChartSnapshot = ChartCalculationResponse & {
+  snapshot_id: string;
+  schema_version: number;
+  profile_revision: number;
+  is_current_profile_revision: boolean;
+  created_at: string;
+};
+
+export interface ChartHistoryMetadata {
+  time_certainty: TimeCertainty;
+  ayanamsha: string;
+  node_type: string | null;
+  house_system: string | null;
+  preset: string | null;
+  year_days: number | null;
+  engine: string;
+  ephemeris_source: string | null;
+}
+
+export interface ChartHistoryItem {
+  snapshot_id: string;
+  profile_id: string;
+  profile_revision: number;
+  schema_version: number;
+  is_current_profile_revision: boolean;
+  created_at: string;
+  metadata: ChartHistoryMetadata | null;
+}
+
+export interface ChartHistoryPage {
+  items: ChartHistoryItem[];
+  limit: number;
+  offset: number;
+  next_offset: number | null;
+}
+
 export type BsConversionStatus = "resolved" | "awaiting_bs_conversion";
 
 export type AccessTokenProvider = () => string | null | Promise<string | null>;

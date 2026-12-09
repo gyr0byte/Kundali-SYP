@@ -1,6 +1,6 @@
 const DEFAULT_POST_LOGIN_PATH = "/user";
 
-const PERMITTED_POST_LOGIN_EXACT_PATHS = new Set<string>(["/", "/user", "/user/assistant", "/user/reviews", "/user/transits", "/user/notifications", "/admin", "/astrologer", "/privacy", "/privacy/password"]);
+const PERMITTED_POST_LOGIN_EXACT_PATHS = new Set<string>(["/", "/user", "/user/assistant", "/user/reviews", "/user/transits", "/user/notifications", "/user/history", "/admin", "/astrologer", "/privacy", "/privacy/password"]);
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { NAKSHATRA_NE, ZODIAC_SIGNS } from "@/lib/kundali/constants";
 import type { Locale, MoonValues, MoonWindow } from "@/lib/kundali/types";
 
@@ -21,6 +22,7 @@ export interface MoonWindowLabels {
 export function MoonWindowPanel({
   result, labels, locale,
 }: { result: MoonWindow | null; labels: MoonWindowLabels; locale: Locale }) {
+  const headingId = useId();
   const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 4 });
   const mansion = (name: string) => locale === "ne" ? (NAKSHATRA_NE[name] ?? name) : name;
   const rows: { label: string; category: MoonValues<unknown>; names: string[] }[] = result ? [
@@ -40,9 +42,9 @@ export function MoonWindowPanel({
   ] : [];
 
   return (
-    <section aria-labelledby="moon-window-heading"
+    <section aria-labelledby={headingId}
       className="space-y-3 rounded border border-[var(--kundali-border)] bg-[var(--kundali-surface)] p-4">
-      <h2 id="moon-window-heading" className="font-semibold text-[var(--kundali-navy)]">{labels.title}</h2>
+      <h2 id={headingId} className="font-semibold text-[var(--kundali-navy)]">{labels.title}</h2>
       <p className="text-sm leading-relaxed text-[var(--kundali-muted)]">{labels.explanation}</p>
       {result && (
         <>

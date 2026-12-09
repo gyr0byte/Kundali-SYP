@@ -15,6 +15,8 @@ from app.api.schemas.chart import (
     CalculationResponse,
     ChartCalculationRequest,
     ChartConflictErrorResponse,
+    ChartHistoryPage,
+    ChartHistoryQuery,
     ChartSnapshotResponse,
     SnapshotResponse,
 )
@@ -25,10 +27,14 @@ from app.core.permissions import Permission, require_permission
 from app.db.models import BirthProfile, User
 from app.services.chart_service import (
     ChartCalculationFailureError,
+    ChartHistoryAccessError,
+    ChartHistoryChangedError,
     ChartProfileConflictError,
     ChartTimeInputError,
     calculate_profile_chart,
     get_chart_snapshot,
+    get_snapshot_read_access,
+    list_chart_history,
     persist_chart_snapshot,
 )
 from app.services.dasha_service import derive_snapshot_dasha
@@ -171,6 +177,38 @@ def read_chart_dasha(
         return JSONResponse(status_code=500, content={"detail": "Unable to derive Dasha schedule"})
 
 
+@router.get("/charts", response_model=ChartHistoryPage)
+def read_chart_history(
+    query: Annotated[ChartHistoryQuery, Query()],
+    response: Response,
+    current_user: User = Depends(require_permission(Permission.CHART_READ_OWN)),
+    db: Session = Depends(get_db),
+    app_settings: Settings = Depends(get_settings),
+) -> ChartHistoryPage | Response:
+    try:
+        result = list_chart_history(db, query, owner_id=current_user.id, app_settings=app_settings)
+    except ChartHistoryAccessError:
+        return JSONResponse(
+            status_code=404, content={"detail": "Item not found"}, headers=_NO_STORE_HEADERS
+        )
+    except ChartHistoryChangedError:
+        return JSONResponse(
+            status_code=409,
+            content={"detail": "Chart history changed. Retry."},
+            headers=_NO_STORE_HEADERS,
+        )
+    except Exception:
+        db.rollback()
+        logger.error("Chart history read failed")
+        return JSONResponse(
+            status_code=500,
+            content={"detail": "Unable to read chart history"},
+            headers=_NO_STORE_HEADERS,
+        )
+    response.headers["Cache-Control"] = "no-store"
+    return result
+
+
 @router.get("/charts/{snapshot_id}", response_model=SnapshotResponse)
 def read_chart_snapshot(
     snapshot_id: uuid.UUID,
@@ -180,10 +218,16 @@ def read_chart_snapshot(
     app_settings: Settings = Depends(get_settings),
 ) -> SnapshotResponse | Response:
     """Retrieve an owned immutable result by its opaque resource ID."""
+    owner_id = current_user.id
     try:
-        result = get_chart_snapshot(
-            db, snapshot_id, owner_id=current_user.id, app_settings=app_settings
-        )
+        result = get_chart_snapshot(db, snapshot_id, owner_id=owner_id, app_settings=app_settings)
+        if result is not None:
+            db.rollback()
+            active, revisions = get_snapshot_read_access(db, snapshot_id, owner_id=owner_id)
+            if not active or revisions is None or revisions[0] != result.profile_revision:
+                result = None
+            else:
+                result.is_current_profile_revision = revisions[0] == revisions[1]
     except Exception:
         db.rollback()
         logger.error("Chart snapshot read failed")

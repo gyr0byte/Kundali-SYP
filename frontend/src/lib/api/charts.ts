@@ -1,4 +1,4 @@
-import type { BirthProfile, ChartCalculationResponse, ChartSettings } from "../kundali/types.ts";
+import type { BirthProfile, ChartCalculationResponse, ChartHistoryPage, ChartSettings, ChartSnapshot } from "../kundali/types.ts";
 import { ApiClientError, apiRequest, type ApiClientConfig } from "./client.ts";
 
 export function calculateChart(
@@ -46,6 +46,24 @@ export function matchesChartProfile(result: ChartCalculationResponse, profile: B
     result.profile_updated_at === profile.updated_at &&
     result.input_calendar === profile.input_calendar &&
     result.time_certainty === profile.time_certainty;
+}
+
+export function listChartHistory(
+  config: ApiClientConfig, profileId: string | null, offset: number, signal: AbortSignal,
+): Promise<ChartHistoryPage> {
+  const query = new URLSearchParams({ offset: String(offset) });
+  if (profileId) query.set("profile_id", profileId);
+  return apiRequest<ChartHistoryPage>(`/charts?${query}`, { config, signal });
+}
+
+export async function readChartSnapshot(
+  config: ApiClientConfig, id: string, signal: AbortSignal,
+): Promise<ChartSnapshot> {
+  const result = await apiRequest<ChartSnapshot>(`/charts/${encodeURIComponent(id)}`, { config, signal });
+  if (!result || result.snapshot_id !== id) {
+    throw new ApiClientError({ code: "HTTP_ERROR", status: 502, message: "Unexpected saved chart." });
+  }
+  return result;
 }
 
 export type ChartIssue =

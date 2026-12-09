@@ -72,6 +72,92 @@ def _create_profile(
     return dict(resp.json())
 
 
+def test_saved_history_lists_only_owned_metadata_and_reopens_prior_result(
+    client: TestClient,
+    user_factory: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    user_factory(email="history-owner@example.com")
+    user_factory(email="history-other@example.com")
+    owner = _auth_headers(client, "history-owner@example.com")
+    other = _auth_headers(client, "history-other@example.com")
+    profile = _create_profile(client, owner)
+    url = f"/api/v1/profiles/{profile['id']}"
+    first = client.post(url + "/chart", headers=owner)
+    assert first.status_code == 200
+    original = first.json()["chart"]
+    assert client.patch(url, headers=owner, json={"time_local": "02:20"}).status_code == 200
+    second = client.post(url + "/chart", headers=owner, json={"ayanamsha": "raman"})
+    assert second.status_code == 200
+    unknown = _create_profile(client, owner, time_certainty="unknown", time_local=None)
+    moon = client.post(f"/api/v1/profiles/{unknown['id']}/chart", headers=owner)
+    assert moon.status_code == 200
+
+    response = client.get(
+        "/api/v1/charts",
+        headers=owner,
+        params={
+            "profile_id": profile["id"],
+            "limit": 1,
+        },
+    )
+    assert response.status_code == 200 and response.headers["cache-control"] == "no-store"
+    page = response.json()
+    assert page["next_offset"] == 1
+    (newest,) = page["items"]
+    assert newest["snapshot_id"] == second.headers["location"].rsplit("/", 1)[1]
+    assert newest["is_current_profile_revision"]
+    assert newest["metadata"]["ayanamsha"] == "raman"
+    assert set(newest) == {
+        "snapshot_id",
+        "profile_id",
+        "profile_revision",
+        "schema_version",
+        "is_current_profile_revision",
+        "created_at",
+        "metadata",
+    }
+    historic = client.get(
+        "/api/v1/charts",
+        headers=owner,
+        params={
+            "profile_id": profile["id"],
+            "limit": 1,
+            "offset": 1,
+        },
+    ).json()["items"][0]
+    assert not historic["is_current_profile_revision"]
+    limited = client.get("/api/v1/charts", headers=owner, params={"profile_id": unknown["id"]})
+    assert limited.json()["items"][0]["metadata"]["time_certainty"] == "unknown"
+    assert limited.json()["items"][0]["metadata"]["house_system"] is None
+    assert client.get("/api/v1/charts", headers=other).json()["items"] == []
+    assert (
+        client.get(
+            "/api/v1/charts", headers=other, params={"profile_id": profile["id"]}
+        ).status_code
+        == 404
+    )
+    assert client.get(first.headers["location"], headers=other).status_code == 404
+    assert client.get("/api/v1/charts", headers=owner, params={"limit": 25}).status_code == 422
+
+    def no_recalculation(*args: object, **kwargs: object) -> None:
+        pytest.fail("Reopening must use the saved result")
+
+    monkeypatch.setattr(chart_service_mod, "compute_chart_facts", no_recalculation)
+    reopened = client.get(first.headers["location"], headers=owner)
+    assert reopened.json()["chart"] == original
+    assert reopened.json()["profile_revision"] == historic["profile_revision"]
+    assert not reopened.json()["is_current_profile_revision"]
+    assert client.delete(url, headers=owner).status_code == 204
+    assert client.get(first.headers["location"], headers=owner).status_code == 404
+    assert (
+        client.get(
+            "/api/v1/charts", headers=owner, params={"profile_id": profile["id"]}
+        ).status_code
+        == 404
+    )
+
+
 @pytest.mark.parametrize("year_days", [360, 365.2425, 365.25])
 def test_dasha_uses_saved_settings_and_exact_transition(
     client: TestClient, user_factory: Any, monkeypatch: pytest.MonkeyPatch, year_days: float

@@ -76,6 +76,7 @@ import { GroundedChat, type ChatMessages } from "./GroundedChat";
 import { UserReviewsPanel, type UserReviewMessages } from "./UserReviewsPanel";
 import { TransitWorkspace } from "./TransitWorkspace";
 import { TransitInbox } from "./TransitAlerts";
+import { ChartHistory, historyMessages } from "./ChartHistory";
 import { TransitHeading, transitMessages } from "./TransitCommon";
 import type { ReviewCommonMessages } from "../reviews/ReviewEvidenceView";
 import enDefault from "@/i18n/en.json";
@@ -347,6 +348,7 @@ export function UserChartWorkspace({
   const reviewsPage = pathname === "/user/reviews";
   const transitPage = pathname === "/user/transits";
   const inboxPage = pathname === "/user/notifications";
+  const historyPage = pathname === "/user/history";
   const session = useOptionalAuthSession();
   const hasExplicitTokenProp = getAccessToken !== undefined;
   const effectiveGetAccessToken = hasExplicitTokenProp
@@ -393,7 +395,7 @@ export function UserChartWorkspace({
   const [showDashaNotice, setShowDashaNotice] = useState(false);
   const [chartStyle, setChartStyle] = useState<ChartStyle>("north");
   const [workspacePage, setPage] = useState<WorkspacePage>("chart");
-  const page = assistantPage ? "assistant" : reviewsPage ? "reviews" : transitPage ? "transits" : inboxPage ? "notifications" : workspacePage;
+  const page = assistantPage ? "assistant" : reviewsPage ? "reviews" : transitPage ? "transits" : inboxPage ? "notifications" : historyPage ? "history" : workspacePage;
   const [navigationOpen, setNavigationOpen] = useState(false);
   const accountMenuRef = useRef<HTMLDetailsElement>(null);
   const logoutCancelRef = useRef<HTMLButtonElement>(null);
@@ -425,6 +427,7 @@ export function UserChartWorkspace({
     reviews: { title: reviewMessages.title, description: reviewMessages.intro },
     transits: { title: transit.title, description: transit.description },
     notifications: { title: transit.inbox, description: transit.inboxIntro },
+    history: { title: historyMessages[locale].title, description: historyMessages[locale].intro },
   };
   const isAuthenticated = authStatus === "authenticated";
   const displayedProfileState =
@@ -714,7 +717,7 @@ export function UserChartWorkspace({
     setNavigationOpen(false);
     setSettingsOpen(false);
     setConfirmDeleteId(null);
-    if (assistantPage || reviewsPage || transitPage || inboxPage) router.push("/user");
+    if (assistantPage || reviewsPage || transitPage || inboxPage || historyPage) router.push("/user");
     workspaceMainRef.current?.focus();
   }
 
@@ -1157,7 +1160,7 @@ export function UserChartWorkspace({
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {page !== "chart" && (
-          <Link href={assistantPage || reviewsPage || transitPage || inboxPage
+          <Link href={assistantPage || reviewsPage || transitPage || inboxPage || historyPage
             ? "/login?redirect=" + pathname + (locale === "ne" ? "&lang=ne" : "")
             : locale === "ne" ? "/login?lang=ne" : "/login"}
             className="inline-flex min-h-11 items-center rounded bg-[var(--kundali-navy)] px-3 py-1.5 text-xs font-semibold text-[var(--kundali-cream)] hover:bg-[var(--kundali-navy-hover)]">
@@ -1255,7 +1258,8 @@ export function UserChartWorkspace({
                   {pageLabels[section].title}
                 </button>
               ))}
-              {([{ href: "/user/transits", active: transitPage, label: transit.title },
+              {([{ href: "/user/history", active: historyPage, label: historyMessages[locale].title },
+                { href: "/user/transits", active: transitPage, label: transit.title },
                 { href: "/user/notifications", active: inboxPage, label: transit.inbox }] as const).map(item => (
                 <Link key={item.href} href={item.href} aria-current={item.active ? "page" : undefined}
                   onClick={() => { setNavigationOpen(false); workspaceMainRef.current?.focus(); }}
@@ -1473,6 +1477,11 @@ export function UserChartWorkspace({
                 common={reviewCommon}
                 apiBaseUrl={apiBaseUrl}
               />
+            ) : null
+          ) : page === "history" ? (
+            isAuthenticated && session?.user && !isSigningOut && !isSigningOutAll ? (
+              <ChartHistory key={session.user.id} config={transitConfig}
+                profiles={displayedProfileState.savedProfiles} locale={locale} />
             ) : null
           ) : page === "transits" || page === "notifications" ? (
             isAuthenticated && session?.user && !isSigningOut && !isSigningOutAll ? (

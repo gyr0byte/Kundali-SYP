@@ -24,6 +24,10 @@ Retention below describes current behavior unless explicitly labelled as propose
 
 Ordinary chat prompts, session conversation history and browser access tokens have no application database table. Review evidence is the persisted exception for a consented projection. Email delivery, server or proxy logs, backups and operator verification artifacts have separate infrastructure lifecycles. Client copies of downloaded exports remain under the recipient's control.
 
+## Saved chart history
+
+`GET /api/v1/charts` is a separate owner-scoped history view. It orders by save time and snapshot UUID, bounds page size and offset, and optionally filters by an owned birth profile. It decrypts and verifies only the selected page to project calculation settings and provenance. The response carries metadata only. Snapshot reopening uses the existing owned detail route and verifies account and profile access again before release. History and comparison data remain in the account-keyed browser view. The view leaves the active chart used by the Assistant, reviews and alerts in place.
+
 ## `GET /api/v1/me/export`
 
 The active bearer account requests its own export without supplying a user identifier. The endpoint returns a JSON attachment named `kundali-account-export.json` with `Cache-Control: no-store`. Schema version `1` contains `generated_at`, `account`, nullable `astrologer_application`, `birth_profiles`, `chart_snapshots`, `submitted_reviews`, `authored_review_decisions`, `transit_subscriptions`, `transit_notifications` and `activity`. An empty account receives empty collections. Existing birth, chart and transit view contracts preserve conventions, timestamps and provenance. The service builds the response in memory without storing or logging decrypted data.

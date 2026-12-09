@@ -150,6 +150,7 @@ flowchart TB
 | `/user/reviews` | User review status list, decision inspection, pending cancellation, and post-decision consent withdrawal with evidence erasure notices. |
 | `/user/transits` | Sidereal positions, bounded ingress searches, Whole Sign overlays for the workspace’s saved chart, and independent in-app and transit email preferences for ingresses and stations. |
 | `/user/notifications` | Paginated in-app events with read and unread state, local timestamps, established natal house context when available, and a link to delivery preferences. |
+| `/user/history` | Owner-scoped saved calculations with birth-profile filtering, reopening and comparison within the same birth profile. |
 | `/astrologer`, `/admin` | Role-appropriate workspaces with server-authorised records and actions. The practitioner queue, evidence and decisions are in `/astrologer`. The administrator can inspect that queue read-only and use `/admin` for users, applications, audits, review oversight and assignment release, and knowledge library controls. |
 | `/privacy` | Bilingual account data and retention information, owner JSON export and password-confirmed account erasure for users, astrologers and administrators. |
 | `/account-deleted` | Public confirmation gated by a short-lived receipt from a committed erasure. |

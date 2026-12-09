@@ -159,3 +159,39 @@ class MoonSnapshotResponse(MoonCalculationResponse):
 
 
 SnapshotResponse = ChartSnapshotResponse | MoonSnapshotResponse
+
+
+class ChartHistoryQuery(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    profile_id: uuid.UUID | None = None
+    limit: int = Field(default=12, ge=1, le=24)
+    offset: int = Field(default=0, ge=0, le=10_000)
+
+
+class ChartHistoryMetadata(BaseModel):
+    time_certainty: TimeCertainty
+    ayanamsha: str
+    node_type: str | None = None
+    house_system: str | None = None
+    year_days: float | None = None
+    preset: str | None = None
+    engine: str
+    ephemeris_source: str | None
+
+
+class ChartHistoryItem(BaseModel):
+    snapshot_id: uuid.UUID
+    profile_id: uuid.UUID
+    profile_revision: int
+    schema_version: int
+    is_current_profile_revision: bool
+    created_at: datetime.datetime
+    metadata: ChartHistoryMetadata | None
+
+
+class ChartHistoryPage(BaseModel):
+    items: list[ChartHistoryItem]
+    limit: int
+    offset: int
+    next_offset: int | None
