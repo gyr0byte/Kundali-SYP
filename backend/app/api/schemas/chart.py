@@ -9,6 +9,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.calc.ayanamsha import AyanamshaMode
+from app.calc.dignity import Dignity
 from app.calc.ephemeris import NodeType
 from app.calc.facts import (
     CALCULATION_PRESETS,
@@ -195,3 +196,16 @@ class ChartHistoryPage(BaseModel):
     limit: int
     offset: int
     next_offset: int | None
+
+
+class PlanetaryDignity(BaseModel):
+    planet: str
+    classification: Dignity | None
+    status: Literal["established", "conditional", "unsupported"]
+
+
+class ChartDignityResponse(BaseModel):
+    snapshot_id: uuid.UUID
+    rule_set: Literal["parashara-ch3-v1"]
+    time_certainty: TimeCertainty
+    placements: list[PlanetaryDignity]

@@ -70,7 +70,8 @@ import { BirthProfileForm } from "./BirthProfileForm";
 import { CalculationSettingsPopover } from "./CalculationSettingsPopover";
 import { MoonWindowPanel, type MoonWindowLabels } from "./MoonWindowPanel";
 import { KundaliChartPlaceholder, KundaliSvgChart } from "./KundaliSvgChart";
-import { PlanetaryTable, PlanetaryTableSkeleton } from "./PlanetaryTable";
+import { PlanetaryTable, PlanetaryTableSkeleton, dignityMessages } from "./PlanetaryTable";
+import { useSnapshotDignity } from "./useSnapshotDignity";
 import { WorkspacePlacement } from "./WorkspacePlacement";
 import { GroundedChat, type ChatMessages } from "./GroundedChat";
 import { UserReviewsPanel, type UserReviewMessages } from "./UserReviewsPanel";
@@ -476,6 +477,7 @@ export function UserChartWorkspace({
   const chart = result && result.time_certainty !== "unknown" ? result.chart : samplePreview.chart;
   const natal = result && result.time_certainty !== "unknown" ? result.chart : null;
   const snapshotId = chartRun.status === "success" ? chartRun.snapshotId : null;
+  const dignity = useSnapshotDignity(natal ? snapshotId : null, transitConfig);
   const dashaNeedsRecalculation = natal !== null && natal.settings.year_days !== appliedSettings.year_days;
   const calcState = result ? "ready" : samplePreview.state;
   const resolvedSettings = chart?.settings ?? appliedSettings;
@@ -1744,9 +1746,10 @@ export function UserChartWorkspace({
               ) : null}
 
 
-              {unknownTimeMode ? (
+              {unknownTimeMode ? (<>
                 <MoonWindowPanel result={moon} labels={t.moonWindow} locale={locale} />
-              ) : (
+                <p className="text-sm">{dignityMessages[locale].unknown}</p>
+              </>) : (
               <div className="workspace-chart-stack">
                 <section
                   aria-label={t.chartSectionTitle}
@@ -1835,6 +1838,7 @@ export function UserChartWorkspace({
 
                   {isCalculating ? <PlanetaryTableSkeleton /> : (
                     <PlanetaryTable
+                      dignity={dignity}
                       chart={chart}
                       locale={locale}
                       unknownTimeMode={unknownTimeMode}

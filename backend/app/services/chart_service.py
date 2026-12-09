@@ -16,6 +16,7 @@ from app.api.schemas.chart import (
     CalculationResponse,
     ChartCalculationResponse,
     ChartConflictErrorCode,
+    ChartDignityResponse,
     ChartFactUnits,
     ChartHistoryItem,
     ChartHistoryMetadata,
@@ -24,11 +25,13 @@ from app.api.schemas.chart import (
     ChartSnapshotResponse,
     MoonCalculationResponse,
     MoonSnapshotResponse,
+    PlanetaryDignity,
     SnapshotResponse,
 )
 from app.calc.ayanamsha import CalculationError
+from app.calc.dignity import RULESET, classify_dignity
 from app.calc.ephemeris import EphemerisDateRangeError
-from app.calc.facts import ChartSettings, compute_chart_facts
+from app.calc.facts import ChartFactPlacement, ChartSettings, compute_chart_facts
 from app.calc.moon_window import MoonDateRangeError, calculate_moon_window
 from app.calc.timeconv import TimeConversionError, TimeInput
 from app.core.config import Settings
@@ -519,6 +522,33 @@ def get_chart_snapshot(
 
     snapshot, current_revision = row
     return serialize_chart_snapshot(snapshot, current_revision, app_settings=app_settings)
+
+
+def derive_snapshot_dignity(snapshot: SnapshotResponse) -> ChartDignityResponse:
+    """Derive a separate view of saved placements, without mutating the snapshot."""
+    placements = []
+    if isinstance(snapshot, ChartSnapshotResponse):
+        for fact in snapshot.chart.facts:
+            if not isinstance(fact, ChartFactPlacement):
+                continue
+            classification = classify_dignity(fact.planet, fact.sign_index, fact.degree)
+            placements.append(
+                PlanetaryDignity(
+                    planet=fact.planet,
+                    classification=classification,
+                    status="unsupported"
+                    if classification is None
+                    else "conditional"
+                    if snapshot.time_certainty == TimeCertainty.APPROXIMATE
+                    else "established",
+                )
+            )
+    return ChartDignityResponse(
+        snapshot_id=snapshot.snapshot_id,
+        rule_set=RULESET,
+        time_certainty=snapshot.time_certainty,
+        placements=placements,
+    )
 
 
 def serialize_chart_snapshot(

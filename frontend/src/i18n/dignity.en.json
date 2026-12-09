@@ -1,0 +1,18 @@
+{
+  "title": "Planetary dignity",
+  "rule": "Traditional sign classifications follow Brihat Parashara Hora Shastra, chapter 3, rules v1.",
+  "scope": "These labels describe a traditional convention. They provide no prediction or measured strength.",
+  "unavailable": "Dignity unavailable",
+  "loading": "Loading dignity…",
+  "conditional": "At the estimated time",
+  "unknown": "Dignity is unavailable when only a Moon window is known.",
+  "labels": {
+    "exalted": "Exalted",
+    "debilitated": "Debilitated",
+    "moolatrikona": "Moolatrikona",
+    "own_sign": "Own sign",
+    "friend": "Friend’s sign",
+    "neutral": "Neutral sign",
+    "enemy": "Enemy’s sign"
+  }
+}

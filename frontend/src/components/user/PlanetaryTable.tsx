@@ -4,6 +4,11 @@ import React from "react";
 import { formatDegreeInSign, getLagnaFact, getPlacementFacts } from "@/lib/kundali/chart-helpers";
 import { NAKSHATRA_NE, PLANET_LABELS, ZODIAC_SIGNS } from "@/lib/kundali/constants";
 import type { ChartFacts, Locale } from "@/lib/kundali/types";
+import enDignity from "@/i18n/dignity.en.json";
+import neDignity from "@/i18n/dignity.ne.json";
+import type { DignityView } from "./useSnapshotDignity";
+
+export const dignityMessages = { en: enDignity, ne: neDignity };
 
 interface PlanetaryTableProps {
   chart: ChartFacts | null;
@@ -11,6 +16,7 @@ interface PlanetaryTableProps {
   unknownTimeMode: boolean;
   highlightedFactId: string | null;
   onSelectFact: (factId: string | null) => void;
+  dignity?: DignityView;
   labels: {
     caption: string;
     colBody: string;
@@ -48,6 +54,7 @@ export function PlanetaryTable({
   unknownTimeMode,
   highlightedFactId,
   onSelectFact,
+  dignity,
   labels,
 }: PlanetaryTableProps) {
   if (unknownTimeMode || !chart) {
@@ -60,9 +67,17 @@ export function PlanetaryTable({
 
   const lagna = getLagnaFact(chart);
   const placements = getPlacementFacts(chart);
+  const d = dignityMessages[locale];
+  const dignityCaption = (planet: string) => {
+    if (dignity?.phase !== "ready") return dignity?.phase === "loading" ? d.loading : d.unavailable;
+    const item = dignity.value.placements.find(row => row.planet === planet);
+    if (!item?.classification) return d.unavailable;
+    return `${d.labels[item.classification]}${item.status === "conditional" ? ` · ${d.conditional}` : ""}`;
+  };
 
   return (
     <div>
+      {dignity && <p className="mb-2 text-xs text-[var(--kundali-muted)]">{d.rule} {d.scope}</p>}
       {/* Mobile-friendly accessible list (<640px) so no columns clip */}
       <div className="space-y-2 sm:hidden">
         {lagna ? (
@@ -149,6 +164,7 @@ export function PlanetaryTable({
                   <span>{labels.directLabel}</span>
                 )}
               </div>
+              {dignity && <p className="mt-1 text-[11px]">{d.title} · {dignityCaption(p.planet)}</p>}
             </button>
           );
         })}
@@ -178,6 +194,7 @@ export function PlanetaryTable({
             <th scope="col" className="px-2 py-2 font-semibold">
               {labels.colMotion}
             </th>
+            {dignity && <th scope="col" className="px-2 py-2 font-semibold">{d.title}</th>}
             <th scope="col" className="px-2 py-2 font-semibold">
               {labels.colFactId}
             </th>
@@ -216,6 +233,7 @@ export function PlanetaryTable({
                 · {labels.padaWord} {lagna.pada}
               </td>
               <td className="px-2 py-2 text-[var(--kundali-muted)]">—</td>
+              {dignity && <td className="px-2 py-2">—</td>}
               <td className="px-2 py-2 font-mono text-[11px] text-[var(--kundali-emerald)]">
                 {lagna.id}
               </td>
@@ -264,6 +282,7 @@ export function PlanetaryTable({
                     <span className="text-[var(--kundali-muted)]">{labels.directLabel}</span>
                   )}
                 </td>
+                {dignity && <td className="px-2 py-2">{dignityCaption(p.planet)}</td>}
                 <td className="px-2 py-2 font-mono text-[11px] text-[var(--kundali-emerald)]">
                   {p.id}
                 </td>

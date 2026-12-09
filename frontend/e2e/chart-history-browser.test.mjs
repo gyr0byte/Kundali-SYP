@@ -38,6 +38,12 @@ test("saved chart history, read-only reopening, comparison and responsive Nepali
         const offset = Number(searchParams.get("offset") ?? 0);
         return json({ items: rows.slice(offset, offset + 1), limit: 1, offset, next_offset: offset === 0 ? 1 : null });
       }
+      if (pathname.endsWith("/dignity")) {
+        return json({
+          snapshot_id: pathname.split("/").at(-2), rule_set: "parashara-ch3-v1", time_certainty: "exact",
+          placements: [{ planet: "Sun", classification: "exalted", status: "established" }],
+        });
+      }
       const row = rows.find(item => pathname.endsWith(item.snapshot_id));
       if (!row || missing) return json({ detail: "Item not found" }, 404);
       const { metadata, ...snapshot } = row;
@@ -55,6 +61,7 @@ test("saved chart history, read-only reopening, comparison and responsive Nepali
     await main.getByText("Historical revision", { exact: false }).waitFor();
     await main.getByRole("button", { name: "Reopen" }).click();
     await main.getByRole("heading", { name: "Saved calculation", exact: true }).waitFor();
+    await main.getByRole("cell", { name: "Exalted", exact: true }).waitFor();
     await main.getByText(/keeps the current workspace chart/).waitFor();
     await main.getByRole("button", { name: "Back to saved charts" }).click();
     await main.getByRole("button", { name: "Select for comparison" }).click();
@@ -67,6 +74,7 @@ test("saved chart history, read-only reopening, comparison and responsive Nepali
     await page.setViewportSize({ width: 375, height: 812 });
     await page.getByRole("button", { name: "नेपाली", exact: true }).click();
     await main.getByRole("heading", { name: "गणनाको तुलना" }).waitFor();
+    await main.getByText("ग्रहको राशि स्थिति · उच्च", { exact: true }).first().waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     if (process.env.KUNDALI_HISTORY_SCREENSHOTS) {
       await page.screenshot({ path: resolve(process.env.KUNDALI_HISTORY_SCREENSHOTS, "history-compare-ne.png"), fullPage: true });

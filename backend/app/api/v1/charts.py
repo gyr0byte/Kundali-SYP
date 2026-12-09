@@ -15,6 +15,7 @@ from app.api.schemas.chart import (
     CalculationResponse,
     ChartCalculationRequest,
     ChartConflictErrorResponse,
+    ChartDignityResponse,
     ChartHistoryPage,
     ChartHistoryQuery,
     ChartSnapshotResponse,
@@ -32,6 +33,7 @@ from app.services.chart_service import (
     ChartProfileConflictError,
     ChartTimeInputError,
     calculate_profile_chart,
+    derive_snapshot_dignity,
     get_chart_snapshot,
     get_snapshot_read_access,
     list_chart_history,
@@ -242,3 +244,17 @@ def read_chart_snapshot(
         )
     response.headers["Cache-Control"] = "no-store"
     return result
+
+
+@router.get("/charts/{snapshot_id}/dignity", response_model=ChartDignityResponse)
+def read_chart_dignity(
+    snapshot_id: uuid.UUID,
+    response: Response,
+    current_user: User = Depends(require_permission(Permission.CHART_READ_OWN)),
+    db: Session = Depends(get_db),
+    app_settings: Settings = Depends(get_settings),
+) -> ChartDignityResponse | Response:
+    snapshot = read_chart_snapshot(snapshot_id, response, current_user, db, app_settings)
+    if isinstance(snapshot, Response):
+        return snapshot
+    return derive_snapshot_dignity(snapshot)

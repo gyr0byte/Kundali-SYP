@@ -12,8 +12,9 @@ import en from "@/i18n/history.en.json";
 import ne from "@/i18n/history.ne.json";
 import { KundaliSvgChart } from "./KundaliSvgChart";
 import { MoonWindowPanel } from "./MoonWindowPanel";
-import { PlanetaryTable } from "./PlanetaryTable";
+import { PlanetaryTable, dignityMessages } from "./PlanetaryTable";
 import { useTransitRequest } from "./TransitCommon";
+import { useSnapshotDignity } from "./useSnapshotDignity";
 
 const copy = { en, ne };
 export const historyMessages = copy;
@@ -25,12 +26,15 @@ function savedDate(value: string, locale: Locale) {
   return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 }
 
-function HistoricalChart({ result, locale, heading }: { result: ChartSnapshot; locale: Locale; heading: string }) {
+function HistoricalChart({ result, locale, heading, config }: {
+  result: ChartSnapshot; locale: Locale; heading: string; config: ApiClientConfig;
+}) {
   const labels = workspace[locale];
   const t = copy[locale];
   const [selected, setSelected] = useState<string | null>(null);
   const [style, setStyle] = useState<ChartStyle>("north");
   const chart = result.time_certainty === "unknown" ? null : result.chart;
+  const dignity = useSnapshotDignity(chart ? result.snapshot_id : null, config);
   const settings = chart?.settings;
   const engine = result.time_certainty === "unknown" ? result.moon.method : result.chart.engine_version;
   const source = result.time_certainty === "unknown" ? result.moon.ephemeris_source : result.chart.metadata.ephemeris_source;
@@ -47,7 +51,10 @@ function HistoricalChart({ result, locale, heading }: { result: ChartSnapshot; l
       <div><dt className="font-semibold">{t.provenance}</dt><dd className="break-words">{engine} · {source ?? t.unavailable}</dd></div>
     </dl>
     {result.time_certainty === "approximate" && <p className="text-sm">{t.approximateNote}</p>}
-    {result.time_certainty === "unknown" ? <MoonWindowPanel result={result.moon} labels={labels.moonWindow} locale={locale} /> : <>
+    {result.time_certainty === "unknown" ? <>
+      <MoonWindowPanel result={result.moon} labels={labels.moonWindow} locale={locale} />
+      <p className="text-sm">{dignityMessages[locale].unknown}</p>
+    </> : <>
       <div role="group" aria-label={labels.chartSectionTitle} className="flex flex-wrap gap-2">
         <button className={action} type="button" aria-pressed={style === "north"} onClick={() => setStyle("north")}>{labels.northLabel}</button>
         <button className={action} type="button" aria-pressed={style === "south"} onClick={() => setStyle("south")}>{labels.southLabel}</button>
@@ -59,7 +66,7 @@ function HistoricalChart({ result, locale, heading }: { result: ChartSnapshot; l
             unknownTimeNoticeTitle: labels.unknownTimeBannerTitle, unknownTimeNoticeBody: labels.unknownTimeBannerBody,
             unavailableTitle: labels.chartEmpty, houseWord: labels.houseWord, lagnaShort: labels.lagnaShort }} />
       </div>
-      <PlanetaryTable chart={chart} locale={locale} unknownTimeMode={false} highlightedFactId={selected}
+      <PlanetaryTable dignity={dignity} chart={chart} locale={locale} unknownTimeMode={false} highlightedFactId={selected}
         onSelectFact={setSelected} labels={{ ...labels, caption: labels.tableCaption, emptyNotice: labels.tableEmptyNotice }} />
     </>}
   </article>;
@@ -133,7 +140,7 @@ export function ChartHistory({ config, profiles, locale }: {
       {opened.value.length === 2 && <section><h2 className="text-xl font-semibold">{t.comparison}</h2><p>{t.comparisonNote}</p></section>}
       <div className={opened.value.length === 2 ? "grid gap-4 xl:grid-cols-2" : ""}>
         {opened.value.map((result, index) => <HistoricalChart key={result.snapshot_id} result={result}
-          locale={locale} heading={opened.value.length === 1 ? t.details : index === 0 ? t.a : t.b} />)}
+          locale={locale} config={config} heading={opened.value.length === 1 ? t.details : index === 0 ? t.a : t.b} />)}
       </div>
       {opened.value.length === 2 && <Comparison a={opened.value[0]} b={opened.value[1]} locale={locale} />}
     </>}

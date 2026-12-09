@@ -154,6 +154,14 @@ export interface ChartHistoryPage {
   next_offset: number | null;
 }
 
+export type DignityKind = "exalted" | "debilitated" | "moolatrikona" | "own_sign" | "friend" | "neutral" | "enemy";
+export interface ChartDignity {
+  snapshot_id: string;
+  rule_set: "parashara-ch3-v1";
+  time_certainty: TimeCertainty;
+  placements: { planet: string; classification: DignityKind | null; status: "established" | "conditional" | "unsupported" }[];
+}
+
 export type BsConversionStatus = "resolved" | "awaiting_bs_conversion";
 
 export type AccessTokenProvider = () => string | null | Promise<string | null>;

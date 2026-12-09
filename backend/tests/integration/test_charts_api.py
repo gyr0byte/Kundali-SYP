@@ -72,6 +72,47 @@ def _create_profile(
     return dict(resp.json())
 
 
+@pytest.mark.parametrize("certainty", ["exact", "approximate", "unknown"])
+def test_saved_dignity_is_a_separate_owner_only_derivation(
+    client: TestClient, user_factory: Any, monkeypatch: pytest.MonkeyPatch, certainty: str
+) -> None:
+    user_factory(email="dignity@example.com")
+    user_factory(email="dignity-other@example.com")
+    owner = _auth_headers(client, "dignity@example.com")
+    other = _auth_headers(client, "dignity-other@example.com")
+    options: dict[str, object] = {"time_certainty": certainty}
+    if certainty == "unknown":
+        options["time_local"] = None
+    profile = _create_profile(client, owner, **options)
+    calculated = client.post(f"/api/v1/profiles/{profile['id']}/chart", headers=owner)
+    assert calculated.status_code == 200
+    path = calculated.headers["location"]
+
+    def no_calculation(*args: object, **kwargs: object) -> None:
+        pytest.fail("Dignity must use the original saved placements")
+
+    monkeypatch.setattr(chart_service_mod, "compute_chart_facts", no_calculation)
+    response = client.get(path + "/dignity", headers=owner)
+    assert response.status_code == 200
+    assert response.headers["cache-control"] == "no-store"
+    assert response.content == client.get(path + "/dignity", headers=owner).content
+    data = response.json()
+    assert data["rule_set"] == "parashara-ch3-v1"
+    assert data["time_certainty"] == certainty
+    if certainty == "unknown":
+        assert data["placements"] == []
+    else:
+        placements = {p["planet"]: p for p in data["placements"]}
+        assert len(placements) == 9
+        assert placements["Rahu"]["classification"] is None
+        assert placements["Ketu"]["status"] == "unsupported"
+        status = "conditional" if certainty == "approximate" else "established"
+        assert placements["Sun"]["status"] == status
+    original = client.get(path, headers=owner).json()
+    assert "placements" not in original
+    assert client.get(path + "/dignity", headers=other).status_code == 404
+
+
 def test_saved_history_lists_only_owned_metadata_and_reopens_prior_result(
     client: TestClient,
     user_factory: Any,
