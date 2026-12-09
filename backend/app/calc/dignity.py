@@ -7,6 +7,7 @@ RULESET: Final = "parashara-ch3-v1"
 Dignity = Literal[
     "exalted", "debilitated", "moolatrikona", "own_sign", "friend", "neutral", "enemy"
 ]
+NaturalRelationship = Literal["friend", "neutral", "enemy"]
 
 
 @dataclass(frozen=True)
@@ -54,6 +55,21 @@ _RELATIONSHIPS: dict[str, tuple[frozenset[str], frozenset[str]]] = {
 }
 
 
+def sign_lord(sign: int) -> str:
+    """Return the classical ruler of a validated zero-based sign."""
+    return _SIGN_LORDS[sign]
+
+
+def natural_relationship(planet: str, other: str) -> NaturalRelationship:
+    """Look up one directed relationship between classical rulers."""
+    friends, enemies = _RELATIONSHIPS[planet]
+    if other in friends:
+        return "friend"
+    if other in enemies:
+        return "enemy"
+    return "neutral"
+
+
 def classify_dignity(planet: str, sign: int, degree: float) -> Dignity | None:
     """Classify a stored sidereal placement. Unsupported bodies and values return None."""
     rule = _RULES.get(planet)
@@ -67,10 +83,4 @@ def classify_dignity(planet: str, sign: int, degree: float) -> Dignity | None:
         return "moolatrikona"
     if sign in rule.own:
         return "own_sign"
-    friends, enemies = _RELATIONSHIPS[planet]
-    ruler = _SIGN_LORDS[sign]
-    if ruler in friends:
-        return "friend"
-    if ruler in enemies:
-        return "enemy"
-    return "neutral"
+    return natural_relationship(planet, sign_lord(sign))

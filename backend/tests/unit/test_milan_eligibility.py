@@ -7,8 +7,10 @@ from uuid import uuid4
 import pytest
 
 from app.api.schemas.chart import ChartFactUnits, ChartSnapshotResponse, MoonSnapshotResponse
+from app.calc.ashtakoota import score_milan
 from app.calc.ayanamsha import AyanamshaMode
 from app.calc.facts import ChartFactPlacement, ChartFacts, ChartMetadata, ChartSettings
+from app.calc.milan_geometry import classify_moon
 from app.calc.moon_window import CivilInterval, LunarPada, MoonValues, MoonWindow
 from app.core.config import Settings
 from app.core.security import encrypt_text
@@ -131,6 +133,26 @@ def test_window_preserves_joint_padas():
     assert result.bride.sign_nakshatra_pairs == ((3, 8), (4, 9))
     assert result.bride.longitude_interval is None
     assert result.bride.time_certainty == TimeCertainty.UNKNOWN
+
+
+def test_verified_timed_enclosures_feed_the_internal_scoring_contract():
+    groom = _timed(270)
+    for longitude, expected in ((280.5, "conditional"), (280.888889, "unavailable")):
+        inputs = prepare_milan_inputs(
+            bride=_timed(longitude, TimeCertainty.APPROXIMATE), groom=groom
+        )
+        result = score_milan(
+            bride=classify_moon(inputs.bride.possible_padas, inputs.bride.longitude_interval),
+            groom=classify_moon(inputs.groom.possible_padas, inputs.groom.longitude_interval),
+            approximate=inputs.bride.time_certainty == TimeCertainty.APPROXIMATE,
+            tables=lambda component, _groom, bride: 2 * (bride % 2) if component == "yoni" else 2,
+        )
+        assert result.certainty == expected
+        yoni = next(part for part in result.components if part.id == "yoni")
+        if expected == "conditional":
+            assert result.total_half_points is not None and yoni.half_points == 2
+        else:
+            assert result.total_half_points is None and yoni.reason == "ambiguous"
 
 
 @pytest.mark.parametrize(
