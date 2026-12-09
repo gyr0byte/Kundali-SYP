@@ -27,6 +27,52 @@ motifs are descriptions of selected source imagery, without a claim that
 the person has the traits or that a strength threshold has been measured.
 Pada and Vimshottari interpretation remain out of the corpus.
 
+## Knowledge Base Expansion
+
+The [project plan §§9–10](../Kundali_Project_Plan.md#9-the-interpretation-engine-grounded-rag)
+defines the source tiers, typed retrieval, grounding and review requirements.
+No dedicated expansion milestone number is recorded. Commits 12.2 and 15.4A–C
+established ingestion and the first publication. The [15.4C record](knowledge-shortlist-review-15.4c.md)
+documents two releases and nine approved English paraphrases for controlled
+academic demonstration in Nepal with Singapore-hosted storage. The other 26
+candidate passages remain outside that approved release set. This audit
+checked the local manifests against the recorded fingerprints. Live corpus
+state was outside its verification scope.
+
+| Implemented calculation or product concept | Coverage in the documented releases |
+| --- | --- |
+| Grahas, Rashis and Bhavas | General entries for Rahu and Ketu, Aries and Taurus, and houses 4, 5 and 10. Seven further Graha candidates and ten further Rashi candidates await review. The other nine houses have no candidates in these manifests. |
+| Lagna, Nakshatra and Pada | No Lagna passage or typed Lagna topic. Aries and Taurus entries describe sign divisions. The four pending Moon–Nakshatra motifs have a Moon-strength prerequisite the current facts do not establish. Pada has typed applicability with no approved interpretation. |
+| Planetary dignity | Two sign-specific references cover Sun–Aries and Moon–Taurus exaltation. The engine classifies dignity independently. Existing passage applicability matches planet and sign, so even a matching citation cannot assert degree-specific dignity or broader strength. |
+| Vimshottari Dasha and transits | Active Dasha facts can answer supported factual questions. Typed Dasha applicability has no approved passages. Transits and ingresses have no approved passages or typed transit applicability. Iyer’s Jātaka period chapter is not a Vimshottari source. |
+| Natal Yoga, D9 and D10 | Natal Yoga detection remains a stub. D9 and D10 calculations and their workspace are available. The accepted divisional scope excludes assistant interpretation. |
+| General principles and uncertainty | The assistant’s English and Nepali templates supply traditional framing and uncertainty. The release contains no Nepali passages and no broad interpretive framework. Milan and Panchang remain future knowledge categories with incomplete calculation support. |
+
+Current manifests and rows already track stable edition and release identity,
+source language and tradition, typed applicability, locators down to
+page/canvas/verse, and a separate checksum for exact passage text. Publication,
+supersession, withdrawal and distinct display approvals cover serving state.
+The bilingual administrator manages this workflow. Practitioner review of
+individual readings is implemented. Credential-bound Tier 1 authorship and
+consented promotion are pending. The vector build interfaces and pgvector
+storage exist. The documented release had no vectors or third-party processing
+grant, and the current assistant uses local approved keyword retrieval.
+
+Prioritize a forward release from the existing Wellcome witnesses, beginning
+with Gemini and Leo sign divisions and the Mars–Capricorn source note. These
+are pending candidates that fit existing typed applicability. Retain the
+edition, translator, exact page, Wellcome credit and Kundali paraphrase credit.
+Record scoped reuse permission and secure human editorial and exact-text
+display approvals for the forward release before serving it. The existing
+clearance does not cover worldwide publication, additional passages or hosted
+embedding. The ancient Sanskrit original, Iyer’s English translation and the
+digital surrogate have separate rights evidence. Keep the GRETIL transcription
+and unresolved modern translations outside the active corpus. Consider
+rights-cleared original Nepali explanations for Lagna, uncertainty and
+Vimshottari first when contributor terms and review are available.
+[Edition and rights decisions](knowledge-corpus-design.md#source-decisions) ·
+[Candidate applicability and passage review](knowledge-candidate-review-15.4c.md)
+
 ## Schema and import
 
 Revision `0006_knowledge_corpus` follows `0005_resolved_bs_profiles`. It
@@ -48,7 +94,14 @@ With the project environment loaded, run from `backend`:
 
 Use `--artifact <local IIIF manifest>` to verify the optional pin against
 locally acquired bytes. Page-image pins support manual reproduction of
-editorial verification. The CLI always runs a dry validation. An authorized
+editorial verification. The dry run prints the canonical manifest SHA-256
+used by admin preview and draft import. Pass `--expected-manifest-sha256` with
+the [recorded release fingerprint](knowledge-shortlist-review-15.4c.md#published-v1-manifest-digests)
+to distinguish the approved shortlist from the research drafts that share its
+source IDs and versions. A mismatch exits with code 2. The digest identifies
+the manifest after canonicalization. Human clearance and live serving
+status require the publication records. Admin preview and transactional import
+share the same stored-lineage checks. An authorized
 operator workflow can call `parse_manifest(bytes)` followed by
 `import_manifest(session, manifest)` with a fresh session and the approved
 database target. The import owns one transaction and validates digests,

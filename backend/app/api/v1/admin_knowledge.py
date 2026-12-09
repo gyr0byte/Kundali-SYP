@@ -52,7 +52,6 @@ from app.db.connection import (
 )
 from app.db.models import KnowledgeDisplayApproval, KnowledgeSource, User
 from app.knowledge.chunking import Topic
-from app.knowledge.provenance import canonical_bytes, sha256
 from app.services.knowledge_admin_service import (
     KnowledgeAdminValidationError,
     ServingStateFilter,
@@ -389,10 +388,7 @@ def import_manifest_endpoint(
             actor_id=current_user.id,
             raw_json=payload.manifest_json,
         )
-        serialized = manifest.model_dump(mode="json")
-        serialized["source"]["rights"]["permitted_uses"].sort()
-        digest = sha256(canonical_bytes(serialized))
-        if not hmac.compare_digest(digest, payload.expected_manifest_sha256):
+        if not hmac.compare_digest(preview.manifest_sha256, payload.expected_manifest_sha256):
             raise KnowledgeAdminValidationError(
                 "Manifest digest does not match validated preview",
                 code="digest_mismatch",

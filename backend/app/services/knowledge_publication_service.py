@@ -18,8 +18,14 @@ from app.core.permissions import Permission, has_permission
 from app.db.models.knowledge import KnowledgeChunk, KnowledgeDisplayApproval, KnowledgeSource
 from app.db.models.user import User
 from app.knowledge.chunking import Applicability
-from app.knowledge.ingestion import ImportResult, Manifest, ManifestConflict, _insert_release
-from app.knowledge.provenance import CLEARED, SERVING_USES, Rights, canonical_bytes, sha256
+from app.knowledge.ingestion import (
+    ImportResult,
+    Manifest,
+    ManifestConflict,
+    _insert_release,
+    manifest_digest,
+)
+from app.knowledge.provenance import CLEARED, SERVING_USES, Rights, sha256
 from app.services.account_locks import (
     AdministrativeAuthorizationError,
     lock_administration,
@@ -146,9 +152,7 @@ def _lock_source_lineage(db: Session, source_id: str) -> list[KnowledgeSource]:
     )
 
 
-def _lock_chunk_and_source(
-    db: Session, citation_id: str
-) -> tuple[KnowledgeChunk, KnowledgeSource]:
+def _lock_chunk_and_source(db: Session, citation_id: str) -> tuple[KnowledgeChunk, KnowledgeSource]:
     """Lock KnowledgeSource first (L4.5), then KnowledgeChunk (L4.6) to keep lock order acyclic."""
     ref = db.execute(
         select(KnowledgeChunk.source_id, KnowledgeChunk.source_version).where(
@@ -262,9 +266,7 @@ def ingest_draft_manifest(
     """Ingest a validated manifest strictly as a disabled, pending-clearance draft release."""
     if manifest.source.collection == "test" and not allow_test:
         raise KnowledgeValidationError("Test manifests require explicit test-mode import")
-    serialized = manifest.model_dump(mode="json")
-    serialized["source"]["rights"]["permitted_uses"].sort()
-    digest = sha256(canonical_bytes(serialized))
+    digest = manifest_digest(manifest)
 
     try:
         _authorize_publication_actor(db, actor_id)
@@ -318,9 +320,8 @@ def clear_source_rights(
     try:
         _authorize_publication_actor(db, actor_id)
         source = _lock_source(db, source_id, version)
-        if (
-            expected_manifest_sha256 is not None
-            and not hmac.compare_digest(source.manifest_sha256, expected_manifest_sha256)
+        if expected_manifest_sha256 is not None and not hmac.compare_digest(
+            source.manifest_sha256, expected_manifest_sha256
         ):
             raise KnowledgeValidationError("Source manifest digest does not match expected digest")
         _validate_clearable_rights(source)
@@ -448,9 +449,8 @@ def approve_chunk_editorial(
         computed_digest = sha256(chunk.content.encode("utf-8"))
         if not hmac.compare_digest(computed_digest, chunk.content_sha256):
             raise KnowledgeValidationError("Stored chunk content digest does not match content")
-        if (
-            expected_content_sha256 is not None
-            and not hmac.compare_digest(chunk.content_sha256, expected_content_sha256)
+        if expected_content_sha256 is not None and not hmac.compare_digest(
+            chunk.content_sha256, expected_content_sha256
         ):
             raise KnowledgeValidationError("Chunk content digest does not match expected digest")
 
@@ -790,8 +790,7 @@ def publish_source_release(
         if target.enabled:
             raise KnowledgeStateConflictError("Source release is already enabled")
         if any(
-            sibling.version > version and sibling.published_at is not None
-            for sibling in lineage
+            sibling.version > version and sibling.published_at is not None for sibling in lineage
         ):
             raise KnowledgeStateConflictError(
                 "Cannot publish an older release after a newer version has been published"

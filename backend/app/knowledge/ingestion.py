@@ -54,6 +54,13 @@ def content_digest(chunks: tuple[Chunk, ...]) -> str:
     return sha256(canonical_bytes(entries))
 
 
+def manifest_digest(manifest: Manifest) -> str:
+    """Fingerprint the full release with stable chunk and permitted-use ordering."""
+    serialized = manifest.model_dump(mode="json")
+    serialized["source"]["rights"]["permitted_uses"].sort()
+    return sha256(canonical_bytes(serialized))
+
+
 def citation_id(source: Source, chunk: Chunk) -> str:
     return f"{source.source_id}@{source.version}/{chunk.key}@{chunk.revision}"
 
@@ -91,9 +98,7 @@ def import_manifest(
     source = manifest.source
     if source.collection == "test" and not allow_test:
         raise ValueError("Test manifests require explicit test-mode import")
-    serialized = manifest.model_dump(mode="json")
-    serialized["source"]["rights"]["permitted_uses"].sort()
-    digest = sha256(canonical_bytes(serialized))
+    digest = manifest_digest(manifest)
     # A racing identical import can win the INSERT. Retry after its commit.
     for attempt in range(2):
         try:
@@ -105,45 +110,51 @@ def import_manifest(
     raise AssertionError("Import retry exhausted")
 
 
-def _insert_release(session: Session, manifest: Manifest, digest: str) -> ImportResult:
+def identical_release_exists(session: Session, manifest: Manifest, digest: str) -> bool:
+    """Check stored lineage before importing, or raise on an immutable revision conflict."""
     source = manifest.source
-    result = ImportResult(source.source_id, source.version, len(manifest.chunks), False)
     existing = session.get(KnowledgeSource, (source.source_id, source.version))
     if existing is not None:
         if existing.manifest_sha256 != digest:
             raise ManifestConflict("Release already exists with different immutable content")
-        return result
-    earlier = None
-    if source.supersedes_version is not None:
-        earlier = session.get(KnowledgeSource, (source.source_id, source.supersedes_version))
-        if earlier is None:
-            raise ManifestConflict("Superseded release does not exist")
-    if earlier is not None:
-        previous: dict[str, KnowledgeChunk] = {}
-        for previous_chunk in session.scalars(
-            select(KnowledgeChunk)
-            .where(
-                KnowledgeChunk.source_id == source.source_id,
-                KnowledgeChunk.source_version < source.version,
-            )
-            .order_by(KnowledgeChunk.source_version.desc())
-        ):
-            previous.setdefault(previous_chunk.chunk_key, previous_chunk)
-        for chunk in manifest.chunks:
-            prior = previous.get(chunk.key)
-            if prior is not None and (
-                chunk.revision < prior.revision
-                or (
-                    chunk.revision == prior.revision
-                    and (
-                        chunk.content_sha256 != prior.content_sha256
-                        or chunk.locator.model_dump(mode="json", exclude_none=True) != prior.locator
-                        or chunk.applicability.model_dump(mode="json", exclude_none=True)
-                        != prior.applicability
-                    )
+        return True
+    if source.supersedes_version is None:
+        return False
+    if session.get(KnowledgeSource, (source.source_id, source.supersedes_version)) is None:
+        raise ManifestConflict("Superseded release does not exist")
+
+    previous: dict[str, KnowledgeChunk] = {}
+    for previous_chunk in session.scalars(
+        select(KnowledgeChunk)
+        .where(
+            KnowledgeChunk.source_id == source.source_id,
+            KnowledgeChunk.source_version < source.version,
+        )
+        .order_by(KnowledgeChunk.source_version.desc())
+    ):
+        previous.setdefault(previous_chunk.chunk_key, previous_chunk)
+    for chunk in manifest.chunks:
+        prior = previous.get(chunk.key)
+        if prior is not None and (
+            chunk.revision < prior.revision
+            or (
+                chunk.revision == prior.revision
+                and (
+                    chunk.content_sha256 != prior.content_sha256
+                    or chunk.locator.model_dump(mode="json", exclude_none=True) != prior.locator
+                    or chunk.applicability.model_dump(mode="json", exclude_none=True)
+                    != prior.applicability
                 )
-            ):
-                raise ManifestConflict("Changed chunk requires a new logical revision")
+            )
+        ):
+            raise ManifestConflict("Changed chunk requires a new logical revision")
+    return False
+
+
+def _insert_release(session: Session, manifest: Manifest, digest: str) -> ImportResult:
+    source = manifest.source
+    if identical_release_exists(session, manifest, digest):
+        return ImportResult(source.source_id, source.version, len(manifest.chunks), False)
     bibliography = source.model_dump(mode="json", exclude={"rights"})
     rights = source.rights.model_dump(mode="json")
     rights["permitted_uses"].sort()
@@ -189,12 +200,20 @@ if __name__ == "__main__":
     parser = ArgumentParser(description="Dry-run a knowledge manifest without a database")
     parser.add_argument("manifest", type=Path)
     parser.add_argument("--artifact", type=Path)
+    parser.add_argument(
+        "--expected-manifest-sha256",
+        help="Require the canonical digest of the intended release",
+    )
     args = parser.parse_args()
     validated = parse_manifest(
         args.manifest.read_bytes(),
         artifact=args.artifact.read_bytes() if args.artifact else None,
     )
+    digest = manifest_digest(validated)
+    if args.expected_manifest_sha256 is not None and digest != args.expected_manifest_sha256:
+        parser.error("Canonical manifest SHA-256 does not match the expected release")
     print(
         f"Validated {validated.source.source_id}@{validated.source.version}: "
         f"{len(validated.chunks)} chunks. No writes."
     )
+    print(f"Canonical manifest SHA-256: {digest}")

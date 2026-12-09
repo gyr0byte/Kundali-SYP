@@ -30,8 +30,15 @@ from app.api.schemas.knowledge import (
 from app.core.permissions import Permission, has_permission
 from app.db.models.knowledge import KnowledgeChunk, KnowledgeDisplayApproval, KnowledgeSource
 from app.db.models.user import User
-from app.knowledge.ingestion import Manifest, ManifestConflict, citation_id, parse_manifest
-from app.knowledge.provenance import canonical_bytes, sha256
+from app.knowledge.ingestion import (
+    Manifest,
+    ManifestConflict,
+    citation_id,
+    identical_release_exists,
+    manifest_digest,
+    parse_manifest,
+)
+from app.knowledge.provenance import sha256
 from app.knowledge.retrieval import verify_display_approval
 from app.services.knowledge_publication_service import (
     KnowledgeAuthorizationError,
@@ -504,9 +511,7 @@ def list_source_chunks(
             continue
         safety_passed = passage_is_safe(chunk.content)
         retrieval_eligible = bool(
-            active is not None
-            and verify_display_approval(chunk, source, active)
-            and safety_passed
+            active is not None and verify_display_approval(chunk, source, active) and safety_passed
         )
         filtered.append(
             KnowledgeChunkSummary(
@@ -528,9 +533,7 @@ def list_source_chunks(
                 editorial_reviewed_at=chunk.editorial_reviewed_at,
                 has_active_display_approval=has_active,
                 display_approval_status=(
-                    "active"
-                    if has_active
-                    else latest_status_by_cid.get(chunk.citation_id)  # type: ignore[arg-type]
+                    "active" if has_active else latest_status_by_cid.get(chunk.citation_id)  # type: ignore[arg-type]
                 ),
                 retrieval_eligible=retrieval_eligible,
                 safety_passed=safety_passed,
@@ -699,53 +702,6 @@ def resolve_chunk_for_action(
     return chunk
 
 
-def _manifest_digest(manifest: Manifest) -> str:
-    serialized = manifest.model_dump(mode="json")
-    serialized["source"]["rights"]["permitted_uses"].sort()
-    return sha256(canonical_bytes(serialized))
-
-
-def _check_manifest_lineage_read_only(
-    db: Session, manifest: Manifest, digest: str
-) -> tuple[bool, str | None]:
-    src = manifest.source
-    existing = db.get(KnowledgeSource, (src.source_id, src.version))
-    if existing is not None:
-        if existing.manifest_sha256 != digest:
-            return False, "Release already exists with different immutable content"
-        return True, None
-    if src.supersedes_version is not None:
-        earlier = db.get(KnowledgeSource, (src.source_id, src.supersedes_version))
-        if earlier is None:
-            return False, "Superseded release does not exist"
-        previous: dict[str, KnowledgeChunk] = {}
-        for prev_chunk in db.scalars(
-            select(KnowledgeChunk)
-            .where(
-                KnowledgeChunk.source_id == src.source_id,
-                KnowledgeChunk.source_version < src.version,
-            )
-            .order_by(KnowledgeChunk.source_version.desc())
-        ):
-            previous.setdefault(prev_chunk.chunk_key, prev_chunk)
-        for chunk in manifest.chunks:
-            prior = previous.get(chunk.key)
-            if prior is not None and (
-                chunk.revision < prior.revision
-                or (
-                    chunk.revision == prior.revision
-                    and (
-                        chunk.content_sha256 != prior.content_sha256
-                        or chunk.locator.model_dump(mode="json", exclude_none=True) != prior.locator
-                        or chunk.applicability.model_dump(mode="json", exclude_none=True)
-                        != prior.applicability
-                    )
-                )
-            ):
-                return False, "Changed chunk requires a new logical revision"
-    return False, None
-
-
 def validate_manifest_upload(
     db: Session,
     *,
@@ -809,9 +765,10 @@ def validate_manifest_upload(
             code="test_collection_forbidden",
         )
 
-    digest = _manifest_digest(manifest)
+    digest = manifest_digest(manifest)
+    conflict_reason = None
     try:
-        identical_exists, conflict_reason = _check_manifest_lineage_read_only(db, manifest, digest)
+        identical_exists = identical_release_exists(db, manifest, digest)
     except ManifestConflict as exc:
         identical_exists, conflict_reason = False, str(exc)
 
