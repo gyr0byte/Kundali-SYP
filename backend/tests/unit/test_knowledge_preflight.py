@@ -19,8 +19,9 @@ from app.knowledge.ingestion import (
     import_manifest,
     manifest_digest,
     parse_manifest,
+    verify_offline_lineage,
 )
-from app.knowledge.provenance import canonical_bytes
+from app.knowledge.provenance import canonical_bytes, sha256
 from app.knowledge.retrieval import Search, approved_current_matches, resolve_citation
 from app.services.knowledge_admin_service import (
     KnowledgeAdminValidationError,
@@ -30,6 +31,29 @@ from app.services.knowledge_publication_service import KnowledgeAuthorizationErr
 from tests.knowledge_fixtures import payload
 
 ARCHITECTURE = Path(__file__).resolve().parents[3] / "docs" / "architecture"
+
+
+def test_offline_forward_release_preserves_revision_of_a_reintroduced_fictional_chunk():
+    first = parse_manifest(canonical_bytes(payload()))
+    second_raw = payload(version=2)
+    omitted = second_raw["chunks"].pop(1)
+    assert omitted["key"] == "moon-fifth"
+    second_raw["source"]["content_sha256"] = sha256(
+        canonical_bytes(sorted([chunk["key"], chunk["text"]] for chunk in second_raw["chunks"]))
+    )
+    second = parse_manifest(canonical_bytes(second_raw))
+    ancestors = ((first, manifest_digest(first)), (second, manifest_digest(second)))
+    changed = parse_manifest(canonical_bytes(payload(version=3, text="Changed fictional passage.")))
+    with pytest.raises(ManifestConflict, match="new logical revision"):
+        verify_offline_lineage(changed, ancestors)
+    revised = parse_manifest(
+        canonical_bytes(payload(version=3, revision=2, text="Changed fictional passage."))
+    )
+    verify_offline_lineage(revised, ancestors)
+    with pytest.raises(ManifestConflict, match="complete preceding release chain"):
+        verify_offline_lineage(revised, ancestors[1:])
+    with pytest.raises(ManifestConflict, match="does not match"):
+        verify_offline_lineage(revised, ((first, "0" * 64), ancestors[1]))
 
 
 @pytest.mark.parametrize(

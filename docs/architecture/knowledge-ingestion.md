@@ -110,6 +110,13 @@ existing review and publication state intact. Source and chunk content
 are immutable at the importer boundary. Corrections use new versions
 and changing a conceptual chunk requires a new logical revision.
 
+For a forward release, repeat `--prior-release <manifest> <canonical-sha256>`
+once per earlier version, in order. The dry run can then verify the complete
+local lineage against recorded fingerprints and enforce revisions even when a
+chunk reappears after being omitted. This check reads the supplied files.
+Stored lineage, rights and approvals are verified separately by the
+authorized publication workflow.
+
 All imports create disabled releases and pending chunks. A separate
 editorial workflow must record approval before enabling production results.
 The database enforces required review references and publication checks.

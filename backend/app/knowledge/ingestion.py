@@ -133,22 +133,47 @@ def identical_release_exists(session: Session, manifest: Manifest, digest: str) 
         .order_by(KnowledgeChunk.source_version.desc())
     ):
         previous.setdefault(previous_chunk.chunk_key, previous_chunk)
+    _verify_revisions(manifest, previous)
+    return False
+
+
+def _verify_revisions(
+    manifest: Manifest, previous: dict[str, KnowledgeChunk] | dict[str, Chunk]
+) -> None:
     for chunk in manifest.chunks:
         prior = previous.get(chunk.key)
-        if prior is not None and (
+        if prior is None or chunk.revision > prior.revision:
+            continue
+        if isinstance(prior, Chunk):
+            locator = prior.locator.model_dump(mode="json", exclude_none=True)
+            applicability = prior.applicability.model_dump(mode="json", exclude_none=True)
+        else:
+            locator, applicability = prior.locator, prior.applicability
+        if (
             chunk.revision < prior.revision
-            or (
-                chunk.revision == prior.revision
-                and (
-                    chunk.content_sha256 != prior.content_sha256
-                    or chunk.locator.model_dump(mode="json", exclude_none=True) != prior.locator
-                    or chunk.applicability.model_dump(mode="json", exclude_none=True)
-                    != prior.applicability
-                )
-            )
+            or chunk.content_sha256 != prior.content_sha256
+            or chunk.locator.model_dump(mode="json", exclude_none=True) != locator
+            or chunk.applicability.model_dump(mode="json", exclude_none=True) != applicability
         ):
             raise ManifestConflict("Changed chunk requires a new logical revision")
-    return False
+
+
+def verify_offline_lineage(manifest: Manifest, ancestors: tuple[tuple[Manifest, str], ...]) -> None:
+    """Check a forward manifest against every earlier, independently pinned release."""
+    if len(ancestors) + 1 != manifest.source.version:
+        raise ManifestConflict("Provide the complete preceding release chain")
+    previous: dict[str, Chunk] = {}
+    for version, (ancestor, digest) in enumerate(ancestors, 1):
+        if (
+            ancestor.source.source_id != manifest.source.source_id
+            or ancestor.source.version != version
+        ):
+            raise ManifestConflict("Preceding releases must be ordered and in the same lineage")
+        if manifest_digest(ancestor) != digest:
+            raise ManifestConflict("Preceding manifest SHA-256 does not match the expected release")
+        _verify_revisions(ancestor, previous)
+        previous.update((chunk.key, chunk) for chunk in ancestor.chunks)
+    _verify_revisions(manifest, previous)
 
 
 def _insert_release(session: Session, manifest: Manifest, digest: str) -> ImportResult:
@@ -204,6 +229,13 @@ if __name__ == "__main__":
         "--expected-manifest-sha256",
         help="Require the canonical digest of the intended release",
     )
+    parser.add_argument(
+        "--prior-release",
+        nargs=2,
+        action="append",
+        metavar=("MANIFEST", "SHA256"),
+        help="Check all prior manifests against their known pins, in increasing version order",
+    )
     args = parser.parse_args()
     validated = parse_manifest(
         args.manifest.read_bytes(),
@@ -212,6 +244,18 @@ if __name__ == "__main__":
     digest = manifest_digest(validated)
     if args.expected_manifest_sha256 is not None and digest != args.expected_manifest_sha256:
         parser.error("Canonical manifest SHA-256 does not match the expected release")
+    if args.prior_release is not None:
+        try:
+            verify_offline_lineage(
+                validated,
+                tuple(
+                    (parse_manifest(Path(path).read_bytes()), pin)
+                    for path, pin in args.prior_release
+                ),
+            )
+        except (OSError, ValueError) as exc:
+            parser.error(str(exc))
+        print("Pinned preceding release chain verified.")
     print(
         f"Validated {validated.source.source_id}@{validated.source.version}: "
         f"{len(validated.chunks)} chunks. No writes."
