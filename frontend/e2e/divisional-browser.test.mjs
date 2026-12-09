@@ -94,11 +94,14 @@ test(`${engineName}: saved divisional charts, localized layouts, natal export is
         const selector = main.getByRole("group", { name: t.chartType });
         await selector.getByRole("button", { name: t.d1 }).waitFor();
         await page.addScriptTag({ path: createRequire(import.meta.url).resolve("axe-core/axe.min.js") });
-        for (const division of divisions) {
+        for (const [index, division] of divisions.entries()) {
           await selector.getByRole("button", { name: t[division], exact: true }).click();
           const region = main.getByRole("region", { name: t[division], exact: true });
           const layout = region.getByRole("group", { name: t.layout });
           const stack = region.locator("..");
+          if (index > 0) {
+            assert.equal(await layout.getByRole("button", { name: labels.southLabel }).getAttribute("aria-pressed"), "true");
+          }
           for (const [style, name] of [["north", labels.northLabel], ["south", labels.southLabel]]) {
             await layout.getByRole("button", { name, exact: true }).click();
             const svg = region.getByRole("group", { name: `${t[division]} — ${name}`, exact: true });
@@ -117,6 +120,19 @@ test(`${engineName}: saved divisional charts, localized layouts, natal export is
           })).violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target) })));
           assert.deepEqual(findings, []);
           assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true);
+        }
+        if (locale === "ne") {
+          await page.setViewportSize({ width: 320, height: 900 });
+          assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true);
+          await page.setViewportSize({ width: 390, height: 960 });
+        }
+        if (engineName === "chromium" && locale === "en") {
+          await main.locator('a[href="/user/assistant"]').click();
+          const chartContext = main.locator("#chat-chart");
+          await chartContext.waitFor();
+          assert.deepEqual(await chartContext.locator("option").evaluateAll(options =>
+            options.map(option => option.value)), ["", snapshot.split("/").at(-1)]);
+          await page.goBack();
         }
 
         await selector.getByRole("button", { name: t.d1, exact: true }).click();

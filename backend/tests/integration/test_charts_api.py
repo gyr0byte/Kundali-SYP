@@ -114,8 +114,13 @@ def test_saved_dignity_is_a_separate_owner_only_derivation(
 
 
 @pytest.mark.parametrize("certainty", ["exact", "approximate", "unknown"])
-def test_saved_d9_preserves_provenance_ownership_and_history(
-    client: TestClient, user_factory: Any, monkeypatch: pytest.MonkeyPatch, certainty: str
+@pytest.mark.parametrize("division", ["d9", "d10"])
+def test_saved_division_preserves_provenance_ownership_and_history(
+    client: TestClient,
+    user_factory: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    certainty: str,
+    division: str,
 ) -> None:
     user_factory(email="division@example.com")
     user_factory(email="division-other@example.com")
@@ -132,7 +137,7 @@ def test_saved_d9_preserves_provenance_ownership_and_history(
     calculated = client.post(profile_path + "/chart", headers=owner, json=settings)
     assert calculated.status_code == 200
     path = calculated.headers["location"]
-    division_path = path + "/divisions/d9"
+    division_path = path + f"/divisions/{division}"
     original = client.get(path, headers=owner).json()
 
     def no_calculation(*args: object, **kwargs: object) -> None:
@@ -145,7 +150,7 @@ def test_saved_d9_preserves_provenance_ownership_and_history(
     assert response.headers["cache-control"] == "no-store"
     assert response.content == client.get(division_path, headers=owner).content
     data = response.json()
-    assert data["method"] == "parashara-d9-v1"
+    assert data["method"] == f"parashara-{division}-v1"
     assert data["house_system"] == "whole_sign"
     assert data["snapshot_id"] == original["snapshot_id"]
     assert data["profile_revision"] == original["profile_revision"]
@@ -161,7 +166,7 @@ def test_saved_d9_preserves_provenance_ownership_and_history(
         assert data["lagna"] is data["node_type"] is None
         assert [position["body"] for position in data["placements"]] == ["moon"]
         assert data["placements"][0]["house"] is None
-        assert data["placements"][0]["status"] in {"uncertain", "unavailable", "conditional"}
+        assert data["placements"][0]["status"] in {"uncertain", "unavailable"}
     else:
         assert data["mode"] == "timed"
         assert data["chart_id"] == original["chart"]["chart_id"]
@@ -182,7 +187,7 @@ def test_saved_d9_preserves_provenance_ownership_and_history(
         )
 
     assert client.get(path, headers=owner).json() == original
-    missing = client.get(f"/api/v1/charts/{uuid.uuid4()}/divisions/d9", headers=owner)
+    missing = client.get(f"/api/v1/charts/{uuid.uuid4()}/divisions/{division}", headers=owner)
     denied = client.get(division_path, headers=other)
     assert denied.status_code == missing.status_code == 404
     assert denied.json() == missing.json()
@@ -198,8 +203,13 @@ def test_saved_d9_preserves_provenance_ownership_and_history(
     assert client.get(division_path, headers=owner).status_code == 404
 
 
-def test_saved_d9_retains_body_signs_but_withholds_houses_at_lagna_boundary(
-    client: TestClient, user_factory: Any, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize(("division", "longitude"), [("d9", 3.333333), ("d10", 3.0)])
+def test_saved_division_retains_body_signs_but_withholds_houses_at_lagna_boundary(
+    client: TestClient,
+    user_factory: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    division: str,
+    longitude: float,
 ) -> None:
     user_factory(email="division-boundary@example.com")
     owner = _auth_headers(client, "division-boundary@example.com")
@@ -209,13 +219,13 @@ def test_saved_d9_retains_body_signs_but_withholds_houses_at_lagna_boundary(
         chart = compute_chart_facts(*args, **kwargs)
         for fact in chart.facts:
             if isinstance(fact, ChartFactLagna):
-                fact.longitude = 3.333333
+                fact.longitude = longitude
         return chart
 
     monkeypatch.setattr(chart_service_mod, "compute_chart_facts", saved_boundary)
     calculated = client.post(f"/api/v1/profiles/{profile['id']}/chart", headers=owner)
     assert calculated.status_code == 200
-    response = client.get(calculated.headers["location"] + "/divisions/d9", headers=owner)
+    response = client.get(calculated.headers["location"] + f"/divisions/{division}", headers=owner)
     assert response.status_code == 200
     data = response.json()
     assert data["lagna"]["sign_index"] is None

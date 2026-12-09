@@ -66,12 +66,15 @@ for (const division of Object.keys(divisionMethods)) {
       ...makeTimed(division),
       chart_id: lunar.moon.chart_id, ayanamsha: "raman", node_type: null, time_certainty: "unknown",
       source_version: lunar.moon.method, ephemeris_source: "moshier", mode: "moon_only", lagna: null,
-      placements: [moon],
+      placements: [division === "d9" ? moon : {
+        ...moon, status: "uncertain", sign_index: null, possible_signs: [2, 3], reason: "moon_window_uncertain",
+      }],
     };
     assert.equal(isSavedDivision(output, id, division, lunar), true);
     assert.equal(isSavedDivision({ ...output, lagna: position(2) }, id, division, lunar), false);
     assert.equal(isSavedDivision({ ...output, placements: [{ ...moon, house: 1 }] }, id, division, lunar), false);
     assert.equal(isSavedDivision({ ...output, placements: [{ ...moon, body: "venus" }] }, id, division, lunar), false);
+    if (division === "d10") assert.equal(isSavedDivision({ ...output, placements: [moon] }, id, division, lunar), false);
   });
 }
 

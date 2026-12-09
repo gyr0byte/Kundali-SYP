@@ -9,6 +9,7 @@ from typing import Final
 
 class Division(StrEnum):
     D9 = "d9"
+    D10 = "d10"
 
 
 @dataclass(frozen=True)
@@ -23,6 +24,12 @@ _RULES: Final = {
         "parashara-d9-v1",
         9,
         tuple((sign + (0, 8, 4)[sign % 3]) % 12 for sign in range(12)),
+    ),
+    Division.D10: DivisionRule(
+        "parashara-d10-v1",
+        10,
+        # Aries is sign index zero, so an odd natal sign has an even index.
+        tuple((sign + 8 * (sign % 2)) % 12 for sign in range(12)),
     ),
 }
 _MICRODEGREES: Final = 1_000_000

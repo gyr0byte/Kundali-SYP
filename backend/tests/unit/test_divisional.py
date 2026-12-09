@@ -13,6 +13,7 @@ from app.calc.divisional import (
 )
 
 D9_STARTS = (0, 9, 6, 3, 0, 9, 6, 3, 0, 9, 6, 3)
+D10_STARTS = (0, 9, 2, 11, 4, 1, 6, 3, 8, 5, 10, 7)
 
 
 @pytest.mark.parametrize("natal_sign,start", tuple(enumerate(D9_STARTS)))
@@ -58,3 +59,42 @@ def test_d9_stored_precision_and_lunar_padas():
         assert signs_for_lunar_padas(Division.D9, (pada,)) == (pada % 12,)
     assert signs_for_lunar_padas(Division.D9, (0, 12)) == (0,)
     assert signs_for_lunar_padas(Division.D9, (107, 0)) == (0, 11)
+
+
+@pytest.mark.parametrize("natal_sign,start", tuple(enumerate(D10_STARTS)))
+def test_d10_every_sign_and_subdivision_edge(natal_sign, start):
+    offset = Fraction(1, 36_000)
+    for part in range(10):
+        edge = 30 * natal_sign + 3 * part
+        expected = (start + part) % 12
+        previous = (start + part - 1) % 12 if part else (D10_STARTS[(natal_sign - 1) % 12] + 9) % 12
+        assert divisional_sign(Division.D10, edge - offset) == previous
+        assert divisional_sign(Division.D10, edge) == expected
+        assert divisional_sign(Division.D10, edge + offset) == expected
+
+
+def test_d10_published_and_constructed_examples():
+    # Rao, Vedic Astrology: An Integrated Approach, section 6.2.10, example 17.
+    assert divisional_sign(Division.D10, 70) == 5
+    assert divisional_sign(Division.D10, 229) == 9
+    assert divisional_sign(Division.D10, 94) == 0
+    assert divisional_sign(Division.D10, 79) == 8
+    # Independently sourced natal inputs use the same placement rule for each body.
+    assert divisional_sign(Division.D10, 39.5) == 0
+    assert divisional_sign(Division.D10, 219.5) == 6
+    assert divisional_sign(Division.D10, 360) == 0
+    assert divisional_sign(Division.D10, -1) == 4
+
+
+def test_d10_stored_precision_and_full_lunar_pada_bounds():
+    assert divide_stored_longitude(Division.D10, 3).possible_signs == (0, 1)
+    assert divide_stored_longitude(Division.D10, 2.999999).possible_signs == (0,)
+    assert divide_stored_longitude(Division.D10, 3.000001).possible_signs == (1,)
+    assert divide_stored_longitude(Division.D10, 0).possible_signs == (0, 4)
+    for pada in range(108):
+        lower = Fraction(10 * pada, 3)
+        upper = Fraction(10 * (pada + 1), 3)
+        boundaries = [edge for edge in range(0, 360, 3) if lower < edge < upper]
+        expected = {divisional_sign(Division.D10, point) for point in [lower, *boundaries]}
+        assert len(expected) >= 2
+        assert set(signs_for_lunar_padas(Division.D10, (pada,))) == expected

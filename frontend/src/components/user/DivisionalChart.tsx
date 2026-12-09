@@ -181,15 +181,15 @@ function DivisionPlacements({ value, locale, selected, onSelect }: {
           {rows.map(({ id, name, position, house }) => (
             <tr key={id} data-selected={selected === id ? "true" : undefined}
               className="border-t border-[var(--kundali-border-subtle)] data-[selected=true]:bg-[var(--kundali-strip)]">
-              <th scope="row" className="py-2 pr-2 align-top font-medium">
+              <th scope="row" className="py-2 pr-2 align-middle font-medium">
                 {onSelect && house !== null ? <button type="button" className="min-h-11 text-left underline underline-offset-4"
                   aria-pressed={selected === id} onClick={() => onSelect(id)}>{name}</button> : name}
               </th>
-              <td className="py-2 pr-2 align-top">
+              <td className="py-2 pr-2 align-middle">
                 {signText(position)}
                 {position.reason && <p className="mt-1 text-xs">{t[position.reason]}</p>}
               </td>
-              {!moonOnly && <td className="py-2 align-top tabular-nums">
+              {!moonOnly && <td className="py-2 align-middle tabular-nums">
                 {house === null ? t.unavailable : number.format(house)}
               </td>}
             </tr>

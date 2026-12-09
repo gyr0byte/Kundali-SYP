@@ -6,8 +6,11 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 const isSign = (value: unknown): value is number =>
   typeof value === "number" && Number.isInteger(value) && value >= 0 && value < 12;
+const maxBoundaryDistance: Record<Division, number> = { d9: 5 / 3, d10: 3 / 2 };
 
-function validPosition(value: unknown, certainty: ChartCalculationResponse["time_certainty"]): boolean {
+function validPosition(
+  value: unknown, certainty: ChartCalculationResponse["time_certainty"], division: Division,
+): boolean {
   if (!isRecord(value) || !Array.isArray(value.possible_signs) ||
       !value.possible_signs.every(isSign) ||
       new Set(value.possible_signs).size !== value.possible_signs.length) return false;
@@ -22,7 +25,7 @@ function validPosition(value: unknown, certainty: ChartCalculationResponse["time
   if (certainty === "unknown") {
     if (distance !== null) return false;
   } else if (!Array.isArray(distance) || distance.length !== 2 ||
-      !distance.every(n => typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= 5 / 3) ||
+      !distance.every(n => typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= maxBoundaryDistance[division]) ||
       distance[0] > distance[1]) {
     return false;
   }
@@ -30,6 +33,7 @@ function validPosition(value: unknown, certainty: ChartCalculationResponse["time
     return index === null && signs.length > 1 &&
       reason === (certainty === "unknown" ? "moon_window_uncertain" : "rounded_boundary");
   }
+  if (certainty === "unknown" && division === "d10") return false;
   return status === expectedStatus && isSign(index) && signs.length === 1 && signs[0] === index && reason === null;
 }
 
@@ -47,7 +51,7 @@ export function isSavedDivision(
     if (value.mode !== "moon_only" || value.lagna !== null || value.chart_id !== source.moon.chart_id ||
         value.ayanamsha !== source.moon.ayanamsha || value.source_version !== source.moon.method ||
         value.node_type !== null || value.ephemeris_source !== source.moon.ephemeris_source) return false;
-  } else if (value.mode !== "timed" || !isRecord(value.lagna) || !validPosition(value.lagna, source.time_certainty) ||
+  } else if (value.mode !== "timed" || !isRecord(value.lagna) || !validPosition(value.lagna, source.time_certainty, division) ||
       value.chart_id !== source.chart.chart_id || value.source_version !== source.chart.engine_version ||
       value.ayanamsha !== source.chart.settings.ayanamsha || value.node_type !== source.chart.settings.node_type ||
       value.ephemeris_source !== source.chart.metadata.ephemeris_source) return false;
@@ -56,7 +60,7 @@ export function isSavedDivision(
   const asc = isRecord(value.lagna) ? value.lagna.sign_index : null;
   for (const position of value.placements) {
     if (!isRecord(position) || typeof position.body !== "string" || !expected.delete(position.body) ||
-        !validPosition(position, source.time_certainty)) return false;
+        !validPosition(position, source.time_certainty, division)) return false;
     const sign = position.sign_index;
     const house = isSign(asc) && isSign(sign) ? ((sign - asc + 12) % 12) + 1 : null;
     if (position.house !== house) return false;

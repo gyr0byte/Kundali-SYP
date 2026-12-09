@@ -2,6 +2,7 @@
   "chartType": "Chart type",
   "d1": "D1 · Natal",
   "d9": "D9 · Navamsa",
+  "d10": "D10 · Dashamsa",
   "layout": "Chart layout",
   "loading": "Loading divisional placements…",
   "loadError": "Unable to load divisional placements. Try again.",
