@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createRequire } from "node:module";
@@ -45,7 +46,7 @@ async function mockApi(page, savedProfile = profile) {
     return { authenticated: true, user: account, expires_at: exp * 1000,
       access_token: `${encode({ alg: "HS256" })}.${encode({ sub: account.id, exp })}.sig` };
   };
-  const controls = { requests, respond: null };
+  const controls = { requests, respond: null, reviews: [] };
   await page.route(/^https?:/, (route) => new URL(route.request().url()).origin === origin
     ? route.continue() : route.abort("blockedbyclient"));
   await page.route("**/api/auth/**", (route) => {
@@ -82,8 +83,21 @@ async function mockApi(page, savedProfile = profile) {
           metadata: { datetime_utc_iso: "2015-04-25T13:01:09Z", ephemeris_source: "swieph" },
         } }) },
     });
-    if (path.endsWith("/dasha")) return route.fulfill({ headers, json: {} });
+    if (path.endsWith("/dasha") || path.endsWith("/dignity")) return route.fulfill({ headers, json: {} });
+    if (path === "/api/v1/reviews" && request.method() === "POST") {
+      const body = request.postDataJSON();
+      controls.reviews.push(body);
+      return route.fulfill({ headers, status: 201, json: {
+        review_id: `00000000-0000-0000-0000-00000000000${controls.reviews.length}`,
+        submission_reason: body.submission_reason, status: "submitted", language: body.language,
+        evidence_scope: body.snapshot_id ? "chart" : "general", snapshot_id: body.snapshot_id,
+        evidence_schema_version: 1, evidence_sha256: "a".repeat(64), consent_granted_at: user.created_at,
+        consent_withdrawn_at: null, evidence_purged_at: null, created_at: user.created_at,
+        completed_at: null, cancelled_at: null, decision: null,
+      } });
+    }
     assert.equal(path, "/api/v1/chat");
+    assert.equal(new URL(request.url()).searchParams.get("format"), "parts-v1");
     assert.equal(request.method(), "POST");
     assert.ok(request.headers().authorization);
     const body = request.postDataJSON();
@@ -101,6 +115,108 @@ async function mockApi(page, savedProfile = profile) {
     } });
   });
   return controls;
+}
+
+for (const locale of ["en", "ne"]) {
+  test(`compound assistant and selected reviews (${locale})`, { timeout: 90_000 }, async () => {
+    const { groundedChat: chat, userWorkspace: workspace, userReviews: reviews } = labels(locale);
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+      const controls = await mockApi(page);
+      const source = (target, passage, id) => ({
+        ...citation, citation_id: id, applicability: target,
+        content_sha256: createHash("sha256").update(passage).digest("hex"),
+      });
+      const generalTarget = { topic: "planet_general", planet: "Moon" };
+      const chartTarget = { topic: "planet_in_house", planet: "Moon", house: 5 };
+      const houseSource = "browser-house@1/moon@1";
+      const generalText = locale === "en" ? "Traditional explanation" : "परम्परागत व्याख्या";
+      const chartPassage = "A separate synthetic passage with  two spaces.";
+      const generalReview = { kind: "general_explanation", target: generalTarget, citation_id: fixtureId };
+      const chartReview = { kind: "conditional_interpretation", citation_id: houseSource,
+        basis: { kind: "chart_fact", fact_id: "f_moon", target: chartTarget, certainty: "approximate" } };
+      const missingText = locale === "en" ? "No suitable passage." : "उपयुक्त स्रोत भेटिएन।";
+      const payload = {
+        format: "parts-v1", language: locale, outcome: "partial", disclaimer: chat.disclaimer,
+        fallback_code: null, message: null,
+        parts: [
+          { id: "part-1", disposition: "supported", snapshot: null, evaluated_at: null,
+            claim: { ...generalReview, text: generalText, conditional: false },
+            citation: source(generalTarget, approvedPassage, fixtureId), approved_passage: approvedPassage,
+            reviewable_claim: generalReview },
+          { id: "part-2", disposition: "supported", evaluated_at: null,
+            snapshot: { snapshot_id: snapshotId, time_certainty: "approximate", is_current_profile_revision: false },
+            claim: { kind: chartReview.kind, target: chartTarget, text: answer[locale], conditional: true, citation_id: houseSource },
+            citation: source(chartTarget, chartPassage, houseSource), approved_passage: chartPassage,
+            reviewable_claim: chartReview },
+          { id: "part-3", disposition: "unavailable", reason: "insufficient_knowledge", message: missingText },
+        ],
+      };
+      controls.respond = route => route.fulfill({ headers, json: payload });
+      await page.goto(`${origin}/user?lang=${locale}`, { waitUntil: "domcontentloaded" });
+      const picker = await openAssistantFromChart(page, workspace, chat);
+      const composer = page.getByLabel(chat.question, { exact: true });
+      await composer.fill(locale === "en" ? "What is Moon? What does my Moon house mean? What is Venus?" :
+        "चन्द्रमा के हो? मेरो Moon भावको अर्थ के हो? शुक्र के हो?");
+      await composer.press("Enter");
+      const parts = page.getByRole("list", { name: chat.answerParts, exact: true });
+      await parts.waitFor();
+      assert.equal(await parts.locator(":scope > li").count(), 3);
+      await page.getByRole("heading", { name: chat.partialAnswer, exact: true }).waitFor();
+      const cited = parts.locator('[data-disposition="supported"]');
+      await parts.getByText(missingText, { exact: true }).waitFor();
+      assert.equal(await parts.locator('[data-disposition="unavailable"] button').count(), 0);
+      for (const [index, text] of [approvedPassage, chartPassage].entries()) {
+        const part = cited.nth(index);
+        await part.getByText(chat.sources, { exact: true }).press("Enter");
+        const excerpt = part.locator('.chat-passage p:last-child[lang="en"]');
+        assert.equal(await excerpt.textContent(), text);
+        await part.getByText(chat.sourceLanguages.en, { exact: true }).waitFor();
+      }
+      await cited.nth(1).getByText(chat.conditional, { exact: true }).waitFor();
+      await cited.nth(1).getByText(chat.historical, { exact: true }).waitFor();
+      assert.equal(await cited.nth(0).getByText(chat.historical, { exact: true }).count(), 0);
+      if (shots) await parts.screenshot({ path: resolve(shots, `compound-${locale}-1440.png`) });
+      await page.setViewportSize({ width: 320, height: 900 });
+      await page.evaluate(() => document.fonts.ready);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await page.addScriptTag({ path: axePath });
+      const violations = await page.evaluate(async () => (await window.axe.run(".grounded-chat", {
+        runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21aa"] },
+      })).violations.map(({ id, nodes }) => ({ id, targets: nodes.map(({ target }) => target) })));
+      assert.deepEqual(violations, []);
+      if (shots) await parts.screenshot({ path: resolve(shots, `compound-${locale}-320.png`) });
+
+      for (const index of [1, 0]) {
+        const part = cited.nth(index);
+        const trigger = part.getByRole("button", { name: reviews.requestReview, exact: true });
+        await trigger.press("Enter");
+        const form = part.getByRole("group", { name: reviews.submitTitle });
+        assert.equal(await form.getByRole("heading").evaluate(node => document.activeElement === node), true);
+        const submit = form.getByRole("button", { name: reviews.submitButton, exact: true });
+        assert.equal(await submit.isDisabled(), true);
+        await form.getByRole("checkbox").press("Space");
+        await submit.press("Enter");
+        const receipt = part.getByRole("status").filter({ hasText: reviews.submittedSuccess });
+        await receipt.waitFor();
+        assert.equal(await receipt.evaluate(node => document.activeElement === node), true);
+        assert.equal(await trigger.count(), 0);
+      }
+      assert.deepEqual(controls.reviews.map(({ snapshot_id, claim }) => ({ snapshot_id, claim })), [
+        { snapshot_id: snapshotId, claim: chartReview }, { snapshot_id: null, claim: generalReview },
+      ]);
+      await composer.fill("What is Moon? What does my Moon house mean?");
+      await composer.press("Enter");
+      const latest = page.locator(".chat-reply").last();
+      const chartTrigger = latest.locator('[data-disposition="supported"]').nth(1)
+        .getByRole("button", { name: reviews.requestReview });
+      await chartTrigger.click();
+      await picker.selectOption("");
+      assert.equal(await chartTrigger.count(), 0);
+      assert.equal(await latest.getByRole("group", { name: reviews.submitTitle }).count(), 0);
+    } finally { await browser.close(); }
+  });
 }
 
 async function openAssistantFromChart(page, workspace, chat) {
@@ -230,12 +346,12 @@ test("pending context, rate limit, network failure, timeout, and account isolati
     await page.getByRole("button", { name: chat.sending, exact: true }).waitFor();
     await composer.press("Enter");
     await picker.selectOption("");
-    release.resolve();
-    await settled.promise;
     await composer.fill("What is the Moon?");
     controls.respond = (route) => route.fulfill({ status: 429, headers, json: { detail: "hidden detail" } });
     await composer.press("Enter");
     await page.getByRole("alert").filter({ hasText: chat.errors.rateLimit }).waitFor();
+    release.resolve();
+    await settled.promise;
     assert.equal(controls.requests.length, 2);
     assert.equal(await page.getByText("Stale reply", { exact: true }).count(), 0);
     assert.equal(await composer.inputValue(), "What is the Moon?");
@@ -285,6 +401,27 @@ test("pending context, rate limit, network failure, timeout, and account isolati
     assert.equal(await page.getByText(logged.en, { exact: true }).count(), 0);
     assert.equal(await page.evaluate((needle) => [localStorage, sessionStorage].some((store) =>
       Object.values(store).some((value) => value.includes(needle) || value.includes("What is the Moon?"))), older), false);
+
+    const leavingStarted = Promise.withResolvers();
+    const leavingRelease = Promise.withResolvers();
+    controls.respond = async (route) => {
+      leavingStarted.resolve();
+      await leavingRelease.promise;
+      await route.fulfill({ headers, json: {
+        format: "parts-v1", language: "en", outcome: "unavailable", fallback_code: null, message: null,
+        disclaimer: chat.disclaimer,
+        parts: [{ id: "part-1", disposition: "unavailable", reason: "insufficient_knowledge", message: "Reply after leaving" }],
+      } }).catch(() => {});
+    };
+    await composer.fill("What is Venus?");
+    await composer.press("Enter");
+    await leavingStarted.promise;
+    await page.getByRole("link", { name: chat.addChart, exact: true }).click();
+    await composer.waitFor({ state: "detached" });
+    leavingRelease.resolve();
+    await page.goto(origin + "/user/assistant", { waitUntil: "domcontentloaded" });
+    await composer.waitFor();
+    assert.equal(await page.getByText("Reply after leaving", { exact: true }).count(), 0);
   } finally {
     await browser.close();
   }
@@ -407,9 +544,8 @@ test("native 200 percent browser zoom in both assistant locales", { timeout: 60_
   } finally { await context.close(); }
 });
 
-test("Firefox and WebKit assistant smoke and direct-route transfer", { timeout: 90_000, skip: !evidence }, async () => {
-  const results = [];
-  for (const engine of [chromium, firefox, webkit]) {
+for (const engine of [chromium, firefox, webkit]) {
+  test(`${engine.name()} assistant smoke and direct-route transfer`, { timeout: 45_000, skip: !evidence }, async () => {
     const browser = await engine.launch();
     try {
       const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
@@ -426,11 +562,11 @@ test("Firefox and WebKit assistant smoke and direct-route transfer", { timeout: 
       assert.ok(metrics.documentWidth <= metrics.width);
       assert.equal(metrics.saturnRequested, false);
       assert.equal(metrics.motion, "none");
-      results.push({ engine: engine.name(), ...metrics });
+      writeFileSync(resolve(evidence, `assistant-${engine.name()}-transfer.json`),
+        JSON.stringify({ engine: engine.name(), ...metrics }, null, 2));
     } finally { await browser.close(); }
-  }
-  writeFileSync(resolve(evidence, "assistant-engines.json"), JSON.stringify(results, null, 2));
-});
+  });
+}
 
 test("unknown-time chart offers general suggestions and preserves backend abstentions", { timeout: 60_000 }, async () => {
   const { groundedChat: chat, userWorkspace: workspace } = labels("ne");
@@ -438,8 +574,7 @@ test("unknown-time chart offers general suggestions and preserves backend absten
   try {
     const page = await browser.newPage({ viewport: { width: 375, height: 812 }, hasTouch: true });
     const controls = await mockApi(page, { ...profile, time_certainty: "unknown", time_local: null });
-    await page.goto(origin + "/user", { waitUntil: "domcontentloaded" });
-    await page.getByRole("button", { name: "नेपाली", exact: true }).click();
+    await page.goto(origin + "/user?lang=ne", { waitUntil: "domcontentloaded" });
     await openAssistantFromChart(page, workspace, chat);
     await page.getByText(chat.tipsUnknown, { exact: true }).waitFor();
     assert.equal(await page.getByRole("button", { name: chat.chartQuestions[0], exact: true }).count(), 0);

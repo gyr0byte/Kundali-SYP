@@ -6,7 +6,8 @@ import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { div as MotionDiv, li as MotionItem } from "motion/react-m";
 import { useAuthSession } from "@/components/auth/AuthSessionProvider";
 import { HeritageMotionProvider, useHeritageMotion } from "@/components/design/HeritageMotionProvider";
-import { askGroundedChat, chatIssue, CHAT_QUESTION_LIMIT, type ChatClaimKind, type ChatOutcome, type ChatResponse } from "@/lib/api/chat";
+import { askCompoundChat, chatIssue, CHAT_QUESTION_LIMIT, type ChatClaimKind, type ChatOutcome, type ChatResponse, type MultipartChatResponse } from "@/lib/api/chat";
+import { PLANET_LABELS, ZODIAC_SIGNS } from "@/lib/kundali/constants";
 import {
   createScopedAuthConfig,
   REVIEW_SUBMISSION_REASONS,
@@ -40,6 +41,11 @@ export interface ChatMessages {
   chartQuestions: string[];
   generalQuestions: string[];
   conversation: string;
+  answerParts: string;
+  houseSubject: string;
+  partialAnswer: string;
+  unavailableAnswer: string;
+  compoundHint: string;
   you: string;
   assistant: string;
   clear: string;
@@ -82,7 +88,7 @@ interface ChatChart {
 interface Turn {
   question: string;
   context: ChatChart | null;
-  response: ChatResponse;
+  response: ChatResponse | MultipartChatResponse;
 }
 
 interface Pending {
@@ -94,8 +100,35 @@ interface Pending {
 
 const action = "chat-action";
 
+function replyParts(response: ChatResponse | MultipartChatResponse): { id: string; response: ChatResponse }[] {
+  if (!("format" in response)) return [{ id: "legacy", response }];
+  const base = { language: response.language, disclaimer: response.disclaimer, snapshot: null, evaluated_at: null };
+  if (response.outcome === "fallback" && response.fallback_code && response.message) {
+    return [{ id: "fallback", response: {
+      ...base, outcome: response.fallback_code, answer: response.message, claims: [], citations: [],
+    } }];
+  }
+  return response.parts.map((part) => ({
+    id: part.id,
+    response: part.disposition === "supported" ? {
+      ...base, outcome: "answered", answer: part.claim.text, claims: [part.claim],
+      citations: part.citation ? [part.citation] : [], approved_passage: part.approved_passage,
+      snapshot: part.snapshot, evaluated_at: part.evaluated_at, reviewable_claim: part.reviewable_claim,
+    } : { ...base, outcome: part.reason, answer: part.message, claims: [], citations: [] },
+  }));
+}
+
+function generalSubject(claim: ChatResponse["claims"][number] | undefined, locale: Locale, t: ChatMessages) {
+  const target = claim?.target;
+  switch (target?.topic) {
+    case "planet_general": return PLANET_LABELS[target.planet][locale];
+    case "sign_general": return ZODIAC_SIGNS.find((sign) => sign.en === target.sign)?.[locale];
+    case "house_general": return t.houseSubject.replace("{house}", new Intl.NumberFormat(locale === "ne" ? "ne-NP" : "en").format(target.house));
+  }
+}
+
 interface TurnReviewDraft {
-  turnIndex: number;
+  partKey: string;
   reason: ReviewSubmissionReason;
   consentGranted: boolean;
   submitting: boolean;
@@ -121,20 +154,29 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
   const [selected, setSelected] = useState(chart?.id ?? null);
   const context = chart?.id === selected ? chart : null;
   const activeId = context?.id ?? null;
+  const [previousContext, setPreviousContext] = useState(activeId);
   const [draft, setDraft] = useState("");
   const [turns, setTurns] = useState<Turn[]>([]);
   const [pending, setPending] = useState<Pending | null>(null);
   const [issue, setIssue] = useState<ReturnType<typeof chatIssue> | "timeout" | null>(null);
   const [notice, setNotice] = useState("");
   const [reviewDraft, setReviewDraft] = useState<TurnReviewDraft | null>(null);
-  const [submittedReviews, setSubmittedReviews] = useState<Record<number, SubmitterReviewView>>({});
+  const [submittedReviews, setSubmittedReviews] = useState<Record<string, SubmitterReviewView>>({});
   const request = useRef<Pending | null>(null);
   const reviewCtrl = useRef<AbortController | null>(null);
   const textarea = useRef<HTMLTextAreaElement>(null);
-  const focusAfterReview = useRef<{ index: number; target: "trigger" | "receipt" } | null>(null);
-  const reviewIndex = reviewDraft?.turnIndex;
+  const focusAfterReview = useRef<{ partKey: string; target: "trigger" | "receipt" } | null>(null);
+  const reviewKey = reviewDraft?.partKey;
   const isPending = pending !== null && pending.chartId === activeId;
   const enter = useHeritageMotion("evidenceDisclosure");
+
+  // The parent can replace the saved chart while this workspace stays mounted.
+  if (previousContext !== activeId) {
+    setPreviousContext(activeId);
+    setPending(null);
+    setReviewDraft(null);
+    setIssue(null);
+  }
 
   useLayoutEffect(() => () => {
     if (request.current) {
@@ -147,14 +189,14 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
   }, [owner, activeId]);
 
   useLayoutEffect(() => {
-    if (reviewIndex !== undefined) {
-      document.getElementById(`chat-review-heading-${reviewIndex}`)?.focus();
+    if (reviewKey !== undefined) {
+      document.getElementById(`chat-review-heading-${reviewKey}`)?.focus();
     } else if (focusAfterReview.current) {
-      const { index, target } = focusAfterReview.current;
+      const { partKey, target } = focusAfterReview.current;
       focusAfterReview.current = null;
-      document.getElementById(`chat-review-${target}-${index}`)?.focus();
+      document.getElementById(`chat-review-${target}-${partKey}`)?.focus();
     }
-  }, [reviewIndex]);
+  }, [reviewKey]);
 
   function invalidate() {
     if (request.current) {
@@ -184,13 +226,19 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
     textarea.current?.focus();
   }
 
-  async function submitTurnReview(turnIndex: number, response: ChatResponse) {
+  function stillOwner() {
+    const live = session.getSnapshot();
+    return live.isAuthenticated && live.user?.id === owner;
+  }
+
+  async function submitTurnReview(partKey: string, response: ChatResponse) {
     const claim = response.reviewable_claim;
-    if (!claim || reviewCtrl.current) return;
-    if (claim.kind !== "general_explanation" && !response.snapshot?.snapshot_id) return;
-    if (!reviewDraft || reviewDraft.turnIndex !== turnIndex) return;
+    if (!claim || reviewCtrl.current || !stillOwner()) return;
+    if (claim.kind !== "general_explanation" && response.snapshot?.snapshot_id !== activeId) return;
+    if (!reviewDraft || reviewDraft.partKey !== partKey || !reviewDraft.consentGranted) return;
     const ctrl = new AbortController();
     reviewCtrl.current = ctrl;
+    const active = () => reviewCtrl.current === ctrl && !ctrl.signal.aborted && stillOwner();
     setReviewDraft({ ...reviewDraft, submitting: true, error: null });
     try {
       const cfg = createScopedAuthConfig(session, owner, ctrl.signal);
@@ -205,15 +253,15 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
         },
         ctrl.signal,
       );
-      if (!ctrl.signal.aborted) {
-        focusAfterReview.current = { index: turnIndex, target: "receipt" };
-        setSubmittedReviews((prev) => ({ ...prev, [turnIndex]: created }));
+      if (active()) {
+        focusAfterReview.current = { partKey, target: "receipt" };
+        setSubmittedReviews((prev) => ({ ...prev, [partKey]: created }));
         setReviewDraft(null);
       }
     } catch (err: unknown) {
-      if (!ctrl.signal.aborted) {
+      if (active()) {
         setReviewDraft((prev) =>
-          prev && prev.turnIndex === turnIndex
+          prev && prev.partKey === partKey
             ? { ...prev, submitting: false, error: reviewIssue(err) }
             : prev,
         );
@@ -226,10 +274,6 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const question = draft.trim();
-    const stillOwner = () => {
-      const live = session.getSnapshot();
-      return live.isAuthenticated && live.user?.id === owner;
-    };
     if (!question || question.length > CHAT_QUESTION_LIMIT || request.current || !stillOwner()) return;
     const controller = new AbortController();
     const current: Pending = { question, chartId: activeId, controller, timer: 0 };
@@ -256,7 +300,7 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
       return active() && !controller.signal.aborted ? token : null;
     }
     try {
-      const response = await askGroundedChat({
+      const response = await askCompoundChat({
         getAccessToken: () => scopedToken(session.getAccessToken),
         onUnauthorizedRefresh: (token) => scopedToken(() => session.onUnauthorizedRefresh(token)),
       }, { question, language: locale, ...(activeId ? { snapshot_id: activeId } : {}) }, controller.signal);
@@ -327,7 +371,7 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
           <label htmlFor="chat-question" className="block text-sm font-semibold text-[var(--kundali-navy)]">{t.question}</label>
           <textarea ref={textarea} id="chat-question" name="question" rows={2} maxLength={CHAT_QUESTION_LIMIT}
             value={draft} readOnly={isPending} placeholder={context && context.certainty !== "unknown" ? t.chartPlaceholder : t.placeholder}
-            aria-invalid={issue === "invalid" || undefined} aria-describedby={issue ? "chat-keyboard chat-issue" : "chat-keyboard"}
+            aria-invalid={issue === "invalid" || undefined} aria-describedby={issue ? "chat-compound-hint chat-keyboard chat-issue" : "chat-compound-hint chat-keyboard"}
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
@@ -337,6 +381,7 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
             }}
             className="chat-input"
           />
+          <p id="chat-compound-hint" className="chat-answer-note">{t.compoundHint}</p>
           {issue ? <p id="chat-issue" role="alert" className="chat-error">
             {t.errors[issue]}
             {issue === "session" ? <Link href="/login?redirect=/user/assistant" className="ms-2 inline-flex min-h-11 items-center underline">{t.errors.sessionLink}</Link> : null}
@@ -361,42 +406,36 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
         </div>
         {(!showEmpty) && (
           <ol aria-label={t.conversation} aria-live="polite" aria-relevant="additions" className="chat-thread">
-            {turns.map(({ question, response, context }, index) => (
-              <MotionItem {...enter} key={index} id={`chat-turn-${index}`} tabIndex={-1} className="chat-turn">
-                <div className="chat-question">
-                  <div className="chat-question-meta"><strong>{t.you}</strong>
-                    <span>{context ? `${context.label} · ${t.certainty[context.certainty]}` : t.general}</span>
-                  </div>
-                  <p className="whitespace-pre-wrap wrap-anywhere">{question}</p>
-                </div>
-                <div lang={response.language} className="chat-reply" data-outcome={response.outcome} data-claim={response.claims[0]?.kind}>
-                  <ReplyContent response={response} t={t} locale={locale} dateTime={dateTime} />
-                  {response.outcome === "answered" && response.reviewable_claim && (response.reviewable_claim.kind === "general_explanation" || response.snapshot?.snapshot_id) ? (
+            {turns.map(({ question, response: turnResponse, context }, index) => {
+              const responses = replyParts(turnResponse);
+              const multipart = "format" in turnResponse;
+              const grouped = multipart && (responses.length > 1 || turnResponse.outcome === "partial" || turnResponse.outcome === "unavailable");
+              const renderPart = (response: ChatResponse, partKey: string) => {
+                const claim = response.reviewable_claim;
+                const ReviewHeading = grouped ? "h5" : "h3";
+                const canReview = claim && (claim.kind === "general_explanation" ||
+                  (activeId !== null && response.snapshot?.snapshot_id === activeId));
+                return <>
+                  <ReplyContent response={response} t={t} locale={locale} dateTime={dateTime} nested={grouped} />
+                  {canReview ? (
                     <div className="mt-3 border-t border-[var(--kundali-border-subtle)] pt-3">
-                      {submittedReviews[index] ? (
-                        <div
-                          role="status" id={`chat-review-receipt-${index}`} tabIndex={-1} className="chat-receipt"
-                        >
+                      {submittedReviews[partKey] ? (
+                        <div role="status" id={`chat-review-receipt-${partKey}`} tabIndex={-1} className="chat-receipt">
                           <span className="font-semibold">
-                            {rt.submittedSuccess} ({rc.statuses[submittedReviews[index].status]})
+                            {rt.submittedSuccess} ({rc.statuses[submittedReviews[partKey].status]})
                           </span>
                           <Link href={locale === "ne" ? "/user/reviews?lang=ne" : "/user/reviews"} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
                             {rt.viewInMyReviews}
                           </Link>
                         </div>
-                      ) : reviewDraft?.turnIndex === index ? (
-                        <MotionDiv {...enter} className="chat-review-form" role="group" aria-labelledby={`chat-review-heading-${index}`}>
+                      ) : reviewDraft?.partKey === partKey ? (
+                        <MotionDiv {...enter} className="chat-review-form" role="group" aria-labelledby={`chat-review-heading-${partKey}`}>
                           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--kundali-border-subtle)] pb-2">
-                            <h3 id={`chat-review-heading-${index}`} tabIndex={-1}>{rt.submitTitle}</h3>
-                            <button
-                              type="button"
-                              disabled={reviewDraft.submitting}
-                              onClick={() => {
-                                focusAfterReview.current = { index, target: "trigger" };
-                                setReviewDraft(null);
-                              }}
-                              className={action}
-                            >
+                            <ReviewHeading id={`chat-review-heading-${partKey}`} tabIndex={-1}>{rt.submitTitle}</ReviewHeading>
+                            <button type="button" disabled={reviewDraft.submitting} onClick={() => {
+                              focusAfterReview.current = { partKey, target: "trigger" };
+                              setReviewDraft(null);
+                            }} className={action}>
                               {rt.closeForm}
                             </button>
                           </div>
@@ -407,41 +446,22 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
                           </div>
                           <div className="grid gap-2.5 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] sm:items-start">
                             <div>
-                              <label htmlFor={`review-reason-${index}`} className="block text-xs font-semibold text-[var(--kundali-navy)]">
+                              <label htmlFor={`review-reason-${partKey}`} className="block text-xs font-semibold text-[var(--kundali-navy)]">
                                 {rt.reasonLabel}
                               </label>
-                              <select
-                                id={`review-reason-${index}`}
-                                value={reviewDraft.reason}
-                                disabled={reviewDraft.submitting}
-                                onChange={(event) =>
-                                  setReviewDraft({
-                                    ...reviewDraft,
-                                    reason: event.target.value as ReviewSubmissionReason,
-                                  })
-                                }
+                              <select id={`review-reason-${partKey}`} value={reviewDraft.reason} disabled={reviewDraft.submitting}
+                                onChange={(event) => setReviewDraft({ ...reviewDraft, reason: event.target.value as ReviewSubmissionReason })}
                                 className="mt-1 min-h-11 w-full rounded border border-[var(--kundali-border)] bg-white px-2 text-sm"
                               >
                                 {REVIEW_SUBMISSION_REASONS.map((reason) => (
-                                  <option key={reason} value={reason}>
-                                    {rc.submissionReasons[reason]}
-                                  </option>
+                                  <option key={reason} value={reason}>{rc.submissionReasons[reason]}</option>
                                 ))}
                               </select>
                             </div>
                             <div className="space-y-1 sm:pt-1">
                               <label className="flex items-start gap-2.5 text-xs leading-relaxed text-[var(--kundali-ink)]">
-                                <input
-                                  type="checkbox"
-                                  checked={reviewDraft.consentGranted}
-                                  disabled={reviewDraft.submitting}
-                                  onChange={(event) =>
-                                    setReviewDraft({
-                                      ...reviewDraft,
-                                      consentGranted: event.target.checked,
-                                      error: null,
-                                    })
-                                  }
+                                <input type="checkbox" checked={reviewDraft.consentGranted} disabled={reviewDraft.submitting}
+                                  onChange={(event) => setReviewDraft({ ...reviewDraft, consentGranted: event.target.checked, error: null })}
                                   className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--kundali-navy)]"
                                 />
                                 <span>{rt.consentLabel}</span>
@@ -449,17 +469,13 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
                               <p className="ps-7 text-xs text-[var(--kundali-muted)]">{rt.consentHint}</p>
                             </div>
                           </div>
-                          {reviewDraft.error ? (
-                            <p role="alert" className="text-xs font-medium text-[var(--kundali-crimson)]">
-                              {rc.errors[reviewDraft.error]}
-                            </p>
-                          ) : null}
+                          {reviewDraft.error && <p role="alert" className="text-xs font-medium text-[var(--kundali-crimson)]">
+                            {rc.errors[reviewDraft.error]}
+                          </p>}
                           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--kundali-border-subtle)] pt-2">
                             <p className="max-w-[54ch] text-xs leading-relaxed text-[var(--kundali-muted)]">{rc.honestFraming}</p>
-                            <button
-                              type="button"
-                              disabled={!reviewDraft.consentGranted || reviewDraft.submitting}
-                              onClick={() => void submitTurnReview(index, response)}
+                            <button type="button" disabled={!reviewDraft.consentGranted || reviewDraft.submitting}
+                              onClick={() => void submitTurnReview(partKey, response)}
                               className="min-h-11 shrink-0 rounded bg-[var(--kundali-navy)] px-4 text-sm font-semibold text-white hover:bg-[var(--kundali-navy-hover)] disabled:opacity-60"
                             >
                               {reviewDraft.submitting ? rt.submittingButton : rt.submitButton}
@@ -467,28 +483,48 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
                           </div>
                         </MotionDiv>
                       ) : (
-                        <button
-                          id={`chat-review-trigger-${index}`}
-                          type="button"
-                          onClick={() =>
-                            setReviewDraft({
-                              turnIndex: index,
-                              reason: "user_requested",
-                              consentGranted: false,
-                              submitting: false,
-                              error: null,
-                            })
-                          }
+                        <button id={`chat-review-trigger-${partKey}`} type="button" disabled={reviewDraft?.submitting}
+                          aria-describedby={grouped ? `chat-part-claim-${partKey}` : undefined}
+                          onClick={() => setReviewDraft({ partKey, reason: "user_requested", consentGranted: false, submitting: false, error: null })}
                           className={action}
-                        >
-                          {rt.requestReview}
-                        </button>
+                        >{rt.requestReview}</button>
                       )}
                     </div>
                   ) : null}
+                </>;
+              };
+              const first = responses[0].response;
+              return (
+              <MotionItem {...enter} key={index} id={`chat-turn-${index}`} tabIndex={-1} className="chat-turn">
+                <div className="chat-question">
+                  <div className="chat-question-meta"><strong>{t.you}</strong>
+                    <span>{context ? `${context.label} · ${t.certainty[context.certainty]}` : t.general}</span>
+                  </div>
+                  <p className="whitespace-pre-wrap wrap-anywhere">{question}</p>
+                </div>
+                <div lang={turnResponse.language} className="chat-reply" data-outcome={grouped ? turnResponse.outcome : first.outcome} data-claim={grouped ? undefined : first.claims[0]?.kind}>
+                  {grouped ? <>
+                    <div className="chat-reply-header" lang={locale}>
+                      <span>{t.assistant}</span>
+                      <h3>{turnResponse.outcome === "partial" ? t.partialAnswer : turnResponse.outcome === "unavailable" ? t.unavailableAnswer : t.answerParts}</h3>
+                    </div>
+                    <ol className="chat-answer-parts" role="list" aria-label={t.answerParts}>
+                      {responses.map(({ id, response }) => <li key={id} className="chat-answer-part"
+                        data-disposition={response.outcome === "answered" ? "supported" : "unavailable"}>
+                        <div id={`chat-part-claim-${index}-${id}`} className="sr-only">
+                          {response.claims[0] && <>
+                            {t.claimKinds[response.claims[0].kind]} · {generalSubject(response.claims[0], locale, t) ?? response.claims[0].text}
+                          </>}
+                        </div>
+                        {renderPart(response, `${index}-${id}`)}
+                      </li>)}
+                    </ol>
+                  </> : renderPart(first, String(index))}
+                  {multipart && turnResponse.disclaimer && <p className="chat-answer-note">{turnResponse.disclaimer}</p>}
                 </div>
               </MotionItem>
-            ))}
+              );
+            })}
             {isPending ? <li className="chat-question chat-pending">
               <p className="text-sm font-semibold text-[var(--kundali-navy)]">{t.you}</p>
               <p className="mt-1 whitespace-pre-wrap wrap-anywhere leading-relaxed">{pending.question}</p>
@@ -502,11 +538,12 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
   );
 }
 
-function ReplyContent({ response, t, locale, dateTime }: {
+function ReplyContent({ response, t, locale, dateTime, nested }: {
   response: ChatResponse;
   t: ChatMessages;
   locale: Locale;
   dateTime: Intl.DateTimeFormat;
+  nested: boolean;
 }) {
   const claim = response.claims[0];
   const reviewable = response.reviewable_claim;
@@ -514,12 +551,15 @@ function ReplyContent({ response, t, locale, dateTime }: {
   const heading = response.outcome === "answered" ? t.claimKinds[claim.kind] : t.outcomes[response.outcome];
   const nextStep = response.outcome === "snapshot_required" || response.outcome === "insufficient_knowledge" ||
     response.outcome === "unsupported_request" ? t.nextSteps[response.outcome] : null;
+  const Heading = nested ? "h4" : "h3";
+  const CitationHeading = nested ? "h5" : "h4";
+  const subject = nested ? generalSubject(claim, locale, t) : undefined;
   return <>
     <div className="chat-reply-header" lang={locale}>
-      <span>{t.assistant}</span>
-      <h3>{heading}</h3>
+      {!nested && <span>{t.assistant}</span>}
+      <Heading>{heading}</Heading>
     </div>
-    <p className="chat-answer">{response.approved_passage ? claim.text : response.answer}</p>
+    <p className="chat-answer">{subject ?? (response.approved_passage ? claim.text : response.answer)}</p>
     {nextStep && <p className="chat-answer-note" lang={locale}>{nextStep}</p>}
     {claim?.conditional && <p className="chat-conditional" lang={locale}>{t.conditional}</p>}
     {response.snapshot && !response.snapshot.is_current_profile_revision && (
@@ -536,7 +576,7 @@ function ReplyContent({ response, t, locale, dateTime }: {
       <summary lang={locale}>{t.sources}</summary>
       <ul>
         {response.citations.map(citation => <li key={citation.citation_id}>
-          <h4 lang={citation.language}>{citation.title}</h4>
+          <CitationHeading lang={citation.language}>{citation.title}</CitationHeading>
           <p>{[citation.author, citation.edition, citation.chapter && `${t.chapter} ${citation.chapter}`,
             citation.page && `${t.page} ${citation.page}`, citation.verse && `${t.verse} ${citation.verse}`]
             .filter(Boolean).join(" · ")}</p>

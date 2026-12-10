@@ -10,7 +10,7 @@ This reference includes hosted development privacy verification through Commit 1
 
 Milestone 18 evaluates the local Grounded Assistant on the same 284 synthetic multilingual cases as the 18.1 baseline. Held-out intent improved from 79/152 to 122/152, exact disposition from 86/152 to 125/152 and judged retrieval reach from 4/12 to 9/12. The serving path keeps canonical keyword ranking and skips reference-only passages for interpretation. Semantic adequacy of approved prose and independent annotation remain open. [Final comparative evaluation](docs/architecture/milestone-18-final-evaluation.md)
 
-The Advanced Grounded Assistant foundation adds offline compound planning and strengthens claim consistency and safety checks. The public `/api/v1/chat` contract still serves one locally selected claim. [Serving and evaluation status](docs/architecture/grounded-chat-api.md#advanced-grounded-assistant-foundation)
+The Grounded Assistant workspace uses `POST /api/v1/chat?format=parts-v1` to serve up to three explicitly requested, independently grounded parts. It displays each cited passage and allows review of each selected supported claim. `POST /api/v1/chat` without the selector keeps its original single-claim response. The compound knowledge path requires an editorial explanation attestation as well as live applicability, publication and exact-text approval. [Serving and release contract](docs/architecture/grounded-chat-api.md#opt-in-compound-response)
 
 The hybrid retrieval qualification adds an offline display-approved comparison pool, vector archive validation and Reciprocal Rank Fusion. The active chat ranker uses canonical keywords. Qualification requires compatible real vectors and independently adjudicated test labels. [Hybrid protocol and results](docs/architecture/knowledge-retrieval-evaluation.md#hybrid-qualification-protocol)
 
@@ -566,7 +566,7 @@ flowchart TD
     G -->|"No"| X
 ```
 
-The versioned reading contract validates typed chart, Dasha, general, interpretive and conditional claims or an explicit abstention. The public chat DTO returns at most one claim, approved public provenance when present and snapshot context when applicable. Checks cover authorised fact IDs, snapshot and Dasha evaluation identity, rule applicability, confidence and citation membership. A citation ID alone cannot establish grounding. The validator establishes structured consistency. It cannot prove semantic entailment, translation quality or the scientific validity of an interpretation.
+The versioned reading contract validates typed chart, Dasha, general, interpretive and conditional claims or an explicit abstention. The opt-in public chat envelope carries up to three parts with claim-specific provenance and authorized context. General explanations receive no private chart context. Checks cover authorised fact IDs, snapshot and Dasha evaluation identity, rule applicability, confidence, citation membership and whole-answer consistency. One release transaction coordinates current account, snapshot and publication visibility under the account and knowledge lifecycle locks. The validator establishes structured consistency. It cannot prove semantic entailment, translation quality or the scientific validity of an interpretation.
 
 ```mermaid
 flowchart TD

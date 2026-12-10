@@ -254,3 +254,24 @@ All review routes live in [`backend/app/api/v1/reviews.py`](../../backend/app/ap
 - Read-only PostgreSQL verification confirmed persistent review evidence removal and expected decision-note redaction after consent withdrawal, cancellation, and profile deletion. The synthetic birth profile and chart snapshot were absent.
 - Administrator audit timestamps reuse the Nepali review timestamp formatter and preserve the machine-readable timestamp. Interface switching synchronises the document language and retains `lang="en"` and exact text on approved English passages. The affected admin Playwright suite, two bilingual Grounded Assistant checks, TypeScript, ESLint, and Git whitespace checks passed.
 - All 29 inventoried synthetic accounts were inactive after cleanup. The two astrologers were suspended before deactivation, and 21 accounts were newly deactivated. All 23 operations succeeded. An existing practitioner session received HTTP `403` on the queue after suspension and HTTP `401` on the user endpoint after deactivation. Two historical review records and 25 sampled audit entries remained accessible to the administrator. All 23 cleanup audit entries were confirmed.
+
+## Claim selection from compound chat
+
+Each supported part has its own review action, consent state and receipt
+within the conversation. The action submits the selected part's
+`reviewable_claim`, answer language, reason, consent and snapshot binding to
+the existing singular `POST /api/v1/reviews`. General claims submit a null
+snapshot. A chart action is available while its original snapshot is selected.
+Changing chart or account cancels in-flight UI work. The browser checks the
+selected part's target, certainty, evaluation and citation relationships
+before enabling review.
+
+The review service independently authorizes the account and snapshot, rebuilds
+publication and fact evidence and validates the selected claim. A citation for
+a different target cannot carry the review. Unavailable parts offer no review
+action. Existing consent withdrawal, rights withdrawal redaction and reviewer
+authorization apply. The workspace prevents repeat dispatch while a submission
+is pending and replaces that part's action with a receipt after success. The
+existing server accepts distinct submission requests for equivalent evidence
+from other turns or clients. This change adds no review table or conversation
+identity.

@@ -79,7 +79,8 @@ their typed metadata alone supplied canonical keyword overlap.
 | Typed applicability | The rule matches the requested concept or authorized computed fact. |
 | Specificity | The rule concerns the exact placement or Dasha context when the narrower rule is available. |
 | Passage sufficiency | A reviewer attests that this exact passage explains this typed concept, and the existing reference-only and safety guards still apply. |
-| Semantic relevance and entailment | Human judgment about whether the actual prose answers the question and warrants any inference. Deterministic checks establish neither. |
+| Semantic relevance | Whether the actual prose addresses the user's question. The attestation is an editorial judgment about the typed concept. |
+| Semantic entailment | Whether a conclusion follows from the actual passage. The system serves the exact excerpt and does not attempt to prove entailment. |
 
 For `parts-v1`, the display-approval action accepts an optional typed
 `explanation_for` rule. An authorized publisher supplies it after reviewing
@@ -117,7 +118,10 @@ demonstrates the admission rule and its coverage cost. The data provide no
 estimate of ranking quality on a purpose-reviewed corpus. Fresh synthetic API
 regressions exercise two separately attested passages with distinct citations,
 an unattested same-topic editorial passage, absent evidence, a wrong target,
-and withdrawal or mutation before release. The two valid passages remain
-selectable, including English passages in the Nepali interface. These are
+and withdrawal or mutation before release. Both purpose-reviewed passages in
+the mixed chart/general case were selected (2/2, with 0/2 false abstentions).
+The distinct chart interpretation case also selected both intended passages
+(2/2), each against its own placement. The mixed response served exact English
+passages in the Nepali interface. These are
 developer-authored engineering checks. Independent review of purpose and
 semantic relevance remains open. [Baseline evaluation](knowledge-retrieval-evaluation.md#hybrid-qualification-protocol)

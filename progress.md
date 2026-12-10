@@ -1,5 +1,64 @@
 # Kundali — Comprehensive Project Progress Report
 
+## 2026-12-10 Grounded Assistant update
+
+The authenticated workspace supports up to three explicit parts with independent
+fact or citation grounding, localized unavailable states and claim-specific
+practitioner review. The opt-in public API keeps the prior single-claim contract
+available. Compound interpretations require a reviewed explanation purpose in
+the exact-text display approval. Existing unqualified approvals need editorial
+review before they contribute to the compound path. This stage has offline
+engineering verification. PostgreSQL release concurrency, hosted acceptance and
+independent semantic evaluation remain open. The scope of Milan, Panchang and
+knowledge-base expansion is unchanged. [API contract](docs/architecture/grounded-chat-api.md#opt-in-compound-response) ·
+[Evidence replay](docs/architecture/evidence-adequacy-18.3.1.md#offline-replay-and-coverage-cost)
+
+Offline backend verification used the installed virtual environment from `backend`.
+
+```powershell
+.\.venv\Scripts\python.exe -B -m pytest -q --tb=short -p no:cacheprovider tests/unit/test_response_planning_evaluation.py tests/unit/test_evidence_adequacy.py tests/unit/test_grounding.py tests/unit/test_generation.py tests/unit/test_hybrid_retrieval.py tests/unit/test_knowledge.py tests/unit/test_knowledge_publication.py tests/unit/test_chart_service.py tests/unit/test_dasha.py tests/unit/test_review_service.py tests/integration/test_chat_api.py tests/integration/test_review_api.py tests/integration/test_admin_knowledge_api.py
+.\.venv\Scripts\python.exe -B -m pytest -q --tb=short -p no:cacheprovider tests/integration/test_charts_api.py
+.\.venv\Scripts\mypy.exe --no-incremental app
+.\.venv\Scripts\lint-imports.exe --no-cache
+```
+
+The focused run passed 398 cases, with a further 38 chart API cases run in
+isolation. Both test runs reported the existing Starlette TestClient/httpx
+deprecation. The initial combined run saw intermittent Argon2 allocation
+failures and chart log-capture failures. The focused and isolated final runs
+passed. Mypy checked 147 source files and both calculation import contracts
+passed. Ruff lint, Ruff formatting and `git diff --check` passed on the changed
+files. The citation and snapshot race tests used synthetic in-memory SQLite
+data and exercised the before-release checks. PostgreSQL lock behavior was
+reviewed against the existing transaction contract and remains unverified
+for this chat path.
+
+Frontend verification used the installed tools from `frontend` and a local
+production server bound to `127.0.0.1:3114`.
+
+```powershell
+node.exe --test src/lib/api/chat.test.mjs src/lib/api/reviews.test.mjs
+.\node_modules\.bin\eslint.cmd src/components/user/GroundedChat.tsx src/lib/api/chat.ts src/lib/api/chat.test.mjs e2e/chat-browser.test.mjs
+.\node_modules\.bin\tsc.cmd --noEmit
+node.exe node_modules/next/dist/bin/next build
+node.exe node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3114
+node.exe --test e2e/chat-browser.test.mjs
+```
+
+The API client suite passed 14 tests. ESLint, TypeScript and the Next.js
+production build passed. Node reported its ES module package-type warning.
+The synthetic Chromium acceptance covered English and Nepali at desktop and
+320 px, native 200% zoom, the existing single-claim contract, partial and
+unavailable responses, exact and separately bound evidence, keyboard focus,
+approximate and historical context, both review actions and account, request
+and snapshot isolation. Scoped axe checks found no violations. The Chromium
+and WebKit direct-route smoke checks passed. The full run passed 10 of 11
+tests. Firefox launched, then its page process crashed even on `about:blank`
+in this workspace. Browser artifacts are under
+`.playwright-cli/compound-assistant/browser/` on D:.
+
+## Prior report
+
 - **Repository:** `D:\SYP\Kundali` (Remote `origin`: `https://github.com/gyr0byte/Kundali-SYP.git`)
 - **Report Date:** 2026-11-26 (`+05:45`)
 - **Git Branch / HEAD:** `main` at `6c80f737ea834da5e7eed3b94c1c7ca23d1ea9ad` (`origin/main` synchronized at `6c80f737ea834da5e7eed3b94c1c7ca23d1ea9ad`)

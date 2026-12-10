@@ -1,4 +1,5 @@
 import type { Locale, TimeCertainty } from "../kundali/types.ts";
+import { NAKSHATRA_NE } from "../kundali/constants.ts";
 import { ApiClientError, apiRequest, type ApiClientConfig } from "./client.ts";
 
 export const CHAT_QUESTION_LIMIT = 300;
@@ -110,6 +111,39 @@ export interface ChatRequest {
   snapshot_id?: string;
 }
 
+const unavailableReasons = [
+  "unsupported_request", "insufficient_knowledge", "uncertain_birth_time", "snapshot_required", "dasha_unavailable",
+] as const;
+export type UnavailableChatReason = typeof unavailableReasons[number];
+
+export interface SupportedChatPart {
+  id: string;
+  disposition: "supported";
+  claim: ChatClaim;
+  citation: (ChatCitation & { applicability: ChatTarget; content_sha256: string }) | null;
+  approved_passage: string | null;
+  snapshot: ChatResponse["snapshot"];
+  evaluated_at: string | null;
+  reviewable_claim: ReviewableClaim;
+}
+
+export interface UnavailableChatPart {
+  id: string;
+  disposition: "unavailable";
+  reason: UnavailableChatReason;
+  message: string;
+}
+
+export interface MultipartChatResponse {
+  format: "parts-v1";
+  language: Locale;
+  outcome: "answered" | "partial" | "unavailable" | "fallback";
+  parts: readonly (SupportedChatPart | UnavailableChatPart)[];
+  fallback_code: Exclude<ChatOutcome, "answered"> | null;
+  message: string | null;
+  disclaimer: string | null;
+}
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === "object" && !Array.isArray(value);
 const member = <T>(value: unknown, values: readonly T[]) => values.some((item) => item === value);
@@ -207,13 +241,164 @@ function isResponse(value: unknown, request: ChatRequest): value is ChatResponse
   if (value.claims.length !== 1 || !isRecord(claim) || !member(claim.kind, kinds) ||
     !isChatTarget(claim.target) || !bounded(claim.text, 400) || typeof claim.conditional !== "boolean") return false;
   if (value.reviewable_claim !== undefined && value.reviewable_claim !== null) {
-    if (!isReviewableClaim(value.reviewable_claim) || value.reviewable_claim.kind !== claim.kind) return false;
+    const review = value.reviewable_claim;
+    if (!isReviewableClaim(review) || review.kind !== claim.kind ||
+      !sameTarget("basis" in review ? review.basis.target : review.target, claim.target) ||
+      ("citation_id" in review && review.citation_id !== claim.citation_id)) return false;
   }
   const knowledge = claim.kind === "general_explanation" || claim.kind === "interpretation" ||
     claim.kind === "conditional_interpretation";
+  if (claim.kind === "general_explanation") {
+    if (!isGeneralChatTarget(claim.target) || value.snapshot !== null || claim.conditional) return false;
+  } else {
+    if (!isRecord(value.snapshot) || value.snapshot.time_certainty === "unknown" ||
+      claim.conditional !== (value.snapshot.time_certainty === "approximate")) return false;
+    if (claim.kind === "chart_fact" && !isPlacementChatTarget(claim.target)) return false;
+    if (claim.kind === "dasha_fact" && !isDashaChatTarget(claim.target)) return false;
+    if (claim.kind === "interpretation" && claim.conditional) return false;
+    if (claim.kind === "conditional_interpretation" && !claim.conditional) return false;
+  }
+  if ((claim.target.topic === "dasha") !== (value.evaluated_at !== null)) return false;
   return knowledge
-    ? citationId(claim.citation_id) && value.citations[0]?.citation_id === claim.citation_id
+    ? hasPassage && citationId(claim.citation_id) && value.citations[0]?.citation_id === claim.citation_id
     : !hasPassage && claim.citation_id === null && value.citations.length === 0;
+}
+
+const hasFields = (value: Record<string, unknown>, keys: readonly string[]) =>
+  Object.keys(value).length === keys.length && keys.every((key) => Object.hasOwn(value, key));
+
+function sameTarget(target: ChatTarget, other: ChatTarget) {
+  const otherFields = Object.entries(other);
+  return Object.keys(target).length === otherFields.length &&
+    otherFields.every(([key, value]) => Object.getOwnPropertyDescriptor(target, key)?.value === value);
+}
+
+function applicableCitation(rule: ChatTarget, target: ChatTarget) {
+  return sameTarget(rule, target) || (rule.topic === "dasha" && target.topic === "dasha" &&
+    rule.parent_lord === null && sameTarget(rule, { ...target, parent_lord: null }));
+}
+
+function isKnownTarget(value: unknown): value is ChatTarget {
+  if (!isChatTarget(value)) return false;
+  switch (value.topic) {
+    case "planet_general": return hasFields(value, ["topic", "planet"]);
+    case "sign_general": return hasFields(value, ["topic", "sign"]);
+    case "house_general": return hasFields(value, ["topic", "house"]);
+    case "planet_in_house": return hasFields(value, ["topic", "planet", "house"]);
+    case "planet_in_sign": return hasFields(value, ["topic", "planet", "sign"]);
+    case "nakshatra": return Object.hasOwn(NAKSHATRA_NE, value.nakshatra) && hasFields(value, ["topic", "body", "nakshatra"]);
+    case "pada": return Object.hasOwn(NAKSHATRA_NE, value.nakshatra) && hasFields(value, ["topic", "body", "nakshatra", "pada"]);
+    case "dasha": return hasFields(value, ["topic", "method", "level", "lord", "parent_lord"]) &&
+      (value.parent_lord === null || value.level !== "MD");
+  }
+}
+
+function isBoundReview(value: unknown): value is ReviewableClaim {
+  if (!isRecord(value) || !isReviewableClaim(value)) return false;
+  switch (value.kind) {
+    case "chart_fact": return hasFields(value, ["kind", "fact_id", "target", "certainty"]);
+    case "dasha_fact": return hasFields(value, ["kind", "fact_id", "target", "certainty", "period_id", "evaluated_at"]);
+    case "general_explanation": return hasFields(value, ["kind", "target", "citation_id"]);
+    default: return hasFields(value, ["kind", "basis", "citation_id"]) && isBoundReview(value.basis);
+  }
+}
+
+function validPart(value: unknown, id: string, request: ChatRequest): value is SupportedChatPart | UnavailableChatPart {
+  if (!isRecord(value) || value.id !== id) return false;
+  if (value.disposition === "unavailable") {
+    return hasFields(value, ["id", "disposition", "reason", "message"]) &&
+      member(value.reason, unavailableReasons) && bounded(value.message, 400);
+  }
+  const { claim, citation, snapshot, evaluated_at: instant, approved_passage: passage, reviewable_claim: review } = value;
+  if (value.disposition !== "supported" || !hasFields(value, ["id", "disposition", "claim", "citation",
+    "snapshot", "evaluated_at", "approved_passage", "reviewable_claim"]) || !isRecord(claim) ||
+    !hasFields(claim, ["kind", "target", "text", "conditional", "citation_id"]) ||
+    !bounded(claim.text, 400) || !isKnownTarget(claim.target) || !isBoundReview(review) ||
+    claim.kind !== review.kind) return false;
+  const basis = "basis" in review ? review.basis : review;
+  if (!sameTarget(claim.target, basis.target)) return false;
+  if (basis.kind === "general_explanation") {
+    if (snapshot !== null || claim.conditional !== false) return false;
+  } else if (!isRecord(snapshot) || !hasFields(snapshot, ["snapshot_id", "is_current_profile_revision", "time_certainty"]) ||
+    !request.snapshot_id || snapshot.snapshot_id !== request.snapshot_id ||
+    typeof snapshot.is_current_profile_revision !== "boolean" || snapshot.time_certainty !== basis.certainty ||
+    claim.conditional !== (basis.certainty === "approximate")) return false;
+  if ("basis" in review && claim.conditional !== (review.kind === "conditional_interpretation")) return false;
+  if (basis.kind === "dasha_fact" ? instant !== basis.evaluated_at : instant !== null) return false;
+  if (!("citation_id" in review)) return claim.citation_id === null && citation === null && passage === null;
+  return isRecord(citation) && isCitation(citation) && hasFields(citation, ["citation_id", "source_version",
+    "language", "tier", "title", "author", "edition", "chapter", "page", "verse", "attribution", "applicability", "content_sha256"]) &&
+    /^[a-z]{2,3}(-[A-Za-z0-9]{2,8}){0,3}$/.test(citation.language) && isKnownTarget(citation.applicability) &&
+    applicableCitation(citation.applicability, claim.target) && bounded(passage, 1200) &&
+    typeof citation.content_sha256 === "string" && /^[a-f0-9]{64}$/.test(citation.content_sha256) &&
+    Number(citation.citation_id.split("/")[0].split("@")[1]) === citation.source_version &&
+    citation.citation_id === review.citation_id && claim.citation_id === review.citation_id;
+}
+
+function isMultipart(value: unknown, request: ChatRequest): value is MultipartChatResponse {
+  if (!isRecord(value) || value.format !== "parts-v1" || value.language !== request.language ||
+    !hasFields(value, ["format", "language", "outcome", "parts", "fallback_code", "message", "disclaimer"]) ||
+    !Array.isArray(value.parts) || value.parts.length > 3 ||
+    (value.fallback_code === "crisis_support" ? value.disclaimer !== null : !bounded(value.disclaimer, 400))) return false;
+  if (value.outcome === "fallback") {
+    return value.parts.length === 0 && value.fallback_code !== "answered" &&
+      member(value.fallback_code, outcomes) && bounded(value.message, 400);
+  }
+  if (!value.parts.length || value.fallback_code !== null || value.message !== null) return false;
+  const slots = new Set<string>();
+  const chartProperties = new Map<string, unknown>();
+  let supported = 0;
+  let snapshot: SupportedChatPart["snapshot"] = null;
+  let instant: string | null = null;
+  for (const [index, part] of (value.parts as unknown[]).entries()) {
+    if (!validPart(part, `part-${index + 1}`, request)) return false;
+    if (part.disposition === "unavailable") continue;
+    supported++;
+    const { target } = part.claim;
+    const subject = "planet" in target ? target.planet : "body" in target ? target.body : "";
+    const concept = subject || ("house" in target ? target.house : "sign" in target ? target.sign :
+      target.topic === "dasha" ? target.level : "");
+    const slot = `${part.citation ? "cited" : "fact"}/${target.topic}/${concept}`;
+    if (slots.has(slot)) return false;
+    slots.add(slot);
+    if (part.snapshot) {
+      if (snapshot && (part.snapshot.time_certainty !== snapshot.time_certainty ||
+        part.snapshot.is_current_profile_revision !== snapshot.is_current_profile_revision)) return false;
+      snapshot = part.snapshot;
+      for (const [field, fact] of Object.entries(target)) {
+        if (!member(field, ["house", "sign", "nakshatra", "pada", "lord", "parent_lord"])) continue;
+        const key = `${target.topic === "dasha" ? target.level : subject}/${field}`;
+        if (chartProperties.has(key) && chartProperties.get(key) !== fact) return false;
+        chartProperties.set(key, fact);
+      }
+    }
+    if (part.evaluated_at) {
+      if (instant && instant !== part.evaluated_at) return false;
+      instant = part.evaluated_at;
+    }
+  }
+  return value.outcome === (supported === value.parts.length ? "answered" : supported ? "partial" : "unavailable");
+}
+
+async function verifyPassage(part: SupportedChatPart | UnavailableChatPart) {
+  if (part.disposition !== "supported" || !part.citation) return true;
+  const bytes = new TextEncoder().encode(part.approved_passage ?? "");
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  const hex = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return hex === part.citation.content_sha256;
+}
+
+export async function askCompoundChat(config: ApiClientConfig, request: ChatRequest, signal: AbortSignal) {
+  const response = await apiRequest<unknown>("/chat?format=parts-v1", {
+    method: "POST", body: request, config, signal,
+  });
+  if (isMultipart(response, request) && (await Promise.all(response.parts.map(verifyPassage))).every(Boolean)) {
+    signal.throwIfAborted();
+    return response;
+  }
+  // Older deployments ignore the format selector and return the original contract.
+  if (isResponse(response, request) && isRecord(response) && !("format" in response)) return response;
+  throw new Error("Invalid grounded chat response");
 }
 
 export async function askGroundedChat(config: ApiClientConfig, request: ChatRequest, signal: AbortSignal) {

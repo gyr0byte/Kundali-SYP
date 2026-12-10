@@ -161,7 +161,10 @@
   .chat-reply:is([data-outcome="provider_failure"], [data-outcome="provider_timeout"]) { --reply-accent: var(--heritage-neutral); background: var(--heritage-surface-subtle); }
   .chat-reply-header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; color: var(--heritage-burgundy); }
   .chat-reply-header > span { font-size: .75rem; font-weight: 750; }
-  .chat-reply-header h3 { font-weight: 650; font-size: 1rem; }
+  .chat-reply-header :is(h3, h4) { font-weight: 650; font-size: 1rem; }
+  .chat-answer-parts { margin: 12px 0 0; padding: 0; }
+  .chat-answer-part { min-width: 0; list-style: none; padding-block: 12px; border-top: 1px solid var(--heritage-line); }
+  .chat-answer-part[data-disposition="unavailable"] .chat-reply-header { color: var(--heritage-warning); }
   .chat-answer { max-width: 68ch; margin-top: 8px; white-space: pre-wrap; font-size: clamp(1rem, 1.7vw, 1.16rem); line-height: 1.65; }
   .chat-answer-note, .chat-pending-status { margin-top: 8px; color: var(--heritage-text-muted); font-size: .875rem; }
   .chat-conditional { margin-top: 10px; width: fit-content; }
@@ -172,13 +175,13 @@
   .chat-evidence summary { min-height: 44px; align-content: center; cursor: pointer; color: var(--heritage-burgundy); font-weight: 700; }
   .chat-evidence summary::marker { color: var(--heritage-action); }
   .chat-evidence summary:hover { text-decoration: underline; }
-  .chat-evidence h4 { font-size: 1rem; font-weight: 700; }
+  .chat-evidence :is(h4, h5) { font-size: 1rem; font-weight: 700; }
   .chat-evidence li > p { font-size: .875rem; color: var(--heritage-text-muted); }
   .chat-passage { margin-top: 12px; padding: 10px 12px; border-inline-start: 2px solid var(--heritage-brass); background: var(--heritage-ivory); }
   .chat-passage p:first-child { font-size: .8125rem; font-weight: 700; color: var(--heritage-text-muted); }
   .chat-passage p:last-child { white-space: pre-wrap; margin-top: 5px; }
   .chat-review-form { display: grid; gap: 10px; padding: 12px; background: var(--heritage-surface-subtle); font-size: .875rem; }
-  .chat-review-form h3 { color: var(--heritage-burgundy); font-weight: 700; }
+  .chat-review-form :is(h3, h5) { color: var(--heritage-burgundy); font-weight: 700; }
   .chat-receipt { padding: 7px 12px; color: var(--heritage-success); background: var(--heritage-success-bg); font-size: .875rem; }
   @media (min-width: 1050px) {
     :scope { grid-template-columns: minmax(0, 1fr) minmax(14rem, 17rem); }

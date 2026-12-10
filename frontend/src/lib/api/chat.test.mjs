@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { askGroundedChat, chatIssue } from "./chat.ts";
+import { askCompoundChat, askGroundedChat, chatIssue } from "./chat.ts";
 import { resolveSafePostLoginRedirect } from "../auth/navigation.ts";
 
 const id = "00000000-0000-0000-0000-000000000009";
@@ -125,4 +126,54 @@ test("localized controls have parity and assistant and reviews are allowed sign-
   assert.deepEqual(keys(labels("en")), keys(labels("ne")));
   assert.equal(resolveSafePostLoginRedirect("/user/assistant"), "/user/assistant");
   assert.equal(resolveSafePostLoginRedirect("/user/reviews"), "/user/reviews");
+});
+
+test("negotiates parts-v1 and rejects contradictory claims, changed text and neighboring citations", async () => {
+  const basePart = { disposition: "supported", snapshot: null, evaluated_at: null };
+  const text = "A synthetic two-line passage.\nExact  wording.";
+  const makePart = (planet, number) => {
+    const target = { topic: "planet_general", planet };
+    const citation_id = `source-${number}@1/concept@1`;
+    const reviewable_claim = { kind: "general_explanation", target, citation_id };
+    return {
+      ...basePart, id: `part-${number}`, approved_passage: text, reviewable_claim,
+      claim: { ...reviewable_claim, text: "Traditional explanation", conditional: false },
+      citation: { citation_id, applicability: target, content_sha256: createHash("sha256").update(text).digest("hex"),
+        source_version: 1, language: "en", tier: 2, title: "Synthetic source", attribution: "Synthetic fixture",
+        author: null, edition: null, chapter: null, page: null, verse: null },
+    };
+  };
+  const first = makePart("Moon", 1);
+  const second = makePart("Venus", 2);
+  const unavailable = { id: "part-3", disposition: "unavailable", reason: "insufficient_knowledge", message: "Unavailable" };
+  const response = { format: "parts-v1", language: "en", outcome: "partial", parts: [first, second, unavailable],
+    disclaimer: "Traditional reflection only.", message: null, fallback_code: null };
+  const get = (payload) => askCompoundChat({
+    getAccessToken: async () => "synthetic",
+    fetchImpl: async (url, init) => {
+      assert.match(url, /\/chat\?format=parts-v1$/);
+      assert.deepEqual(JSON.parse(init.body), input);
+      return Response.json(payload);
+    },
+  }, input, new AbortController().signal);
+  assert.deepEqual(await get(response), response);
+  assert.deepEqual(await get(body), body);
+  for (const bad of [
+    { ...response, outcome: "answered" },
+    { ...response, parts: [first, { ...first, id: "part-2" }, unavailable] },
+    { ...response, parts: [{ ...first, approved_passage: text + " " }, second, unavailable] },
+    { ...response, parts: [{ ...first, snapshot: body.snapshot }, second, unavailable] },
+    { ...response, parts: [{ ...first, citation: { ...first.citation, applicability: second.claim.target } }, second, unavailable] },
+    { ...response, parts: [{ ...first, reviewable_claim: second.reviewable_claim }, second, unavailable] },
+    { ...response, parts: [first, second, { ...unavailable, citation: first.citation }] },
+  ]) {
+    await assert.rejects(get(bad), /Invalid grounded chat response/);
+  }
+  const fact = (number, house) => {
+    const claim = { ...body.claims[0], target: { ...body.claims[0].target, house } };
+    return { ...basePart, id: `part-${number}`, claim, citation: null, approved_passage: null,
+      snapshot: body.snapshot, reviewable_claim: { kind: claim.kind, target: claim.target, certainty: "exact", fact_id: "f_moon" } };
+  };
+  await assert.rejects(get({ ...response, outcome: "answered", parts: [fact(1, 5), fact(2, 6)] }),
+    /Invalid grounded chat response/);
 });
