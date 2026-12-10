@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict
 
 from app.api.schemas.alert import AlertNotificationResponse, AlertSubscriptionResponse
 from app.api.schemas.chart import SnapshotResponse
+from app.api.schemas.contributions import ContributionView, RevisionView
 from app.api.schemas.conversation import ExportConversation
 from app.api.schemas.moderation import ReportView
 from app.api.schemas.profile import BirthProfileResponse
@@ -68,6 +69,10 @@ class ExportBirthProfile(BirthProfileResponse):
     revision: int
 
 
+class ExportContributionRevision(RevisionView):
+    contribution_id: UUID
+
+
 class AccountExportV1(BaseModel):
     schema_version: Literal[1] = 1
     generated_at: datetime
@@ -81,4 +86,6 @@ class AccountExportV1(BaseModel):
     transit_notifications: list[AlertNotificationResponse]
     conversations: list[ExportConversation]
     moderation_reports: list[ReportView]
+    knowledge_contributions: list[ContributionView]
+    knowledge_contribution_revisions: list[ExportContributionRevision]
     activity: list[ExportActivity]

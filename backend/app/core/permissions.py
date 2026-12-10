@@ -29,6 +29,7 @@ class Permission(StrEnum):
     MODERATION_READ = "moderation:read"
     MODERATION_DECIDE = "moderation:decide"
     KNOWLEDGE_AUTHOR = "knowledge:author"
+    KNOWLEDGE_EDIT_CONTRIBUTIONS = "knowledge:edit_contributions"
     KNOWLEDGE_PUBLISH = "knowledge:publish"
     ADMIN_ASTROLOGERS_MANAGE = "admin:astrologers_manage"
     ADMIN_USERS_MANAGE = "admin:users_manage"

@@ -163,33 +163,34 @@ def test_checker_reports_known_statuses(checker: ModuleType) -> None:
 @pytest.mark.parametrize(
     ("revisions", "missing_table", "trigger_enabled", "vector_installed", "reported", "exit_code"),
     [
-        (["0016_assistant_moderation"], None, True, True, "0016_assistant_moderation", 0),
+        (["0017_knowledge_contributions"], None, True, True, "0017_knowledge_contributions", 0),
         (
-            ["0016_assistant_moderation"],
-            "moderation_reports",
+            ["0017_knowledge_contributions"],
+            "knowledge_contributions",
             True,
             True,
-            "0016_assistant_moderation (incomplete tables)",
+            "0017_knowledge_contributions (incomplete tables)",
             1,
         ),
         (
-            ["0016_assistant_moderation"],
-            "moderation_report_evidence",
+            ["0017_knowledge_contributions"],
+            "knowledge_contribution_revisions",
             True,
             True,
-            "0016_assistant_moderation (incomplete tables)",
+            "0017_knowledge_contributions (incomplete tables)",
             1,
         ),
         (
-            ["0016_assistant_moderation"],
+            ["0017_knowledge_contributions"],
             None,
             False,
             True,
-            "0016_assistant_moderation (missing erasure trigger)",
+            "0017_knowledge_contributions (missing erasure trigger)",
             1,
         ),
-        (["0016_assistant_moderation"], None, True, False, "0016_assistant_moderation", 1),
+        (["0017_knowledge_contributions"], None, True, False, "0017_knowledge_contributions", 1),
         (["0015_assistant_conversations"], None, True, True, "0015_assistant_conversations", 1),
+        (["0016_assistant_moderation"], None, True, True, "0016_assistant_moderation", 1),
         (["0014_transit_email"], None, True, True, "0014_transit_email", 1),
         (["0011_transit_scheduler"], None, True, True, "0011_transit_scheduler", 1),
         (["0010_transit_alerts"], None, True, True, "0010_transit_alerts", 1),
@@ -200,7 +201,7 @@ def test_checker_reports_known_statuses(checker: ModuleType) -> None:
         (["0005_resolved_bs_profiles"], None, True, True, "0005_resolved_bs_profiles", 1),
         (["unrecognized_revision"], None, True, True, "unknown", 1),
         (
-            ["0016_assistant_moderation", "0015_assistant_conversations"],
+            ["0017_knowledge_contributions", "0015_assistant_conversations"],
             None,
             True,
             True,
@@ -251,7 +252,7 @@ def test_checker_readiness_by_revision(
     monkeypatch.setattr(checker, "postgres_engine", lambda _: engine)
 
     assert checker.main() == exit_code
-    if revisions == ["0016_assistant_moderation"]:
+    if revisions == ["0017_knowledge_contributions"]:
         readiness_sql = str(connection.scalar.call_args_list[2].args[0])
         assert "public.assistant_conversations" in readiness_sql
         assert "public.assistant_conversation_turns" in readiness_sql

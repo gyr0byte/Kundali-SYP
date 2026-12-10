@@ -10,6 +10,7 @@ from app.db.models.alert import (
 from app.db.models.astrologer_profile import AstrologerProfile, AstrologerStatus
 from app.db.models.audit_log import AuditLog
 from app.db.models.chart import ChartSnapshot
+from app.db.models.contribution import KnowledgeContribution, KnowledgeContributionRevision
 from app.db.models.conversation import Conversation, ConversationTurn
 from app.db.models.email_outbox import EmailOutbox, EmailPriority, EmailProviderCooldown
 from app.db.models.embedding import EmbeddingBuild, KnowledgeChunkVector
@@ -48,6 +49,8 @@ __all__ = [
     "ModerationReport",
     "KnowledgeChunk",
     "KnowledgeChunkVector",
+    "KnowledgeContribution",
+    "KnowledgeContributionRevision",
     "KnowledgeDisplayApproval",
     "KnowledgeSource",
     "PasswordResetToken",

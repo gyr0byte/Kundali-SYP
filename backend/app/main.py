@@ -22,6 +22,8 @@ from app.api.v1.birthplaces import router as birthplaces_router
 from app.api.v1.charts import router as charts_router
 from app.api.v1.chat import CHAT_PATH
 from app.api.v1.chat import router as chat_router
+from app.api.v1.contributions import CONTRIBUTION_PATHS
+from app.api.v1.contributions import router as contributions_router
 from app.api.v1.conversations import CONVERSATIONS_PATH
 from app.api.v1.conversations import router as conversations_router
 from app.api.v1.moderation import MODERATION_PATH, REPORTS_PATH
@@ -110,6 +112,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api_v1.include_router(charts_router)
     api_v1.include_router(chat_router)
     api_v1.include_router(conversations_router)
+    api_v1.include_router(contributions_router)
     api_v1.include_router(moderation_router)
     api_v1.include_router(reviews_router)
     api_v1.include_router(transits_router)
@@ -142,6 +145,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     "/api/v1/admin/knowledge",
                     REPORTS_PATH,
                     MODERATION_PATH,
+                    *CONTRIBUTION_PATHS,
                 )
             )
         ):
@@ -153,6 +157,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         request: Request, exc: RequestValidationError
     ) -> Response:
         """Keep sensitive submitted inputs out of validation errors."""
+        if request.url.path.startswith(CONTRIBUTION_PATHS):
+            return JSONResponse(
+                status_code=422,
+                content={"code": "contribution_invalid", "detail": "Invalid contribution request"},
+            )
         if request.url.path.rstrip("/") in _PASSWORD_MANAGEMENT_PATHS:
             return JSONResponse(
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,

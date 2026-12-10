@@ -1,6 +1,8 @@
 # Account data and privacy lifecycle
 
-## Persisted inventory and erasure at revision `0016_assistant_moderation`
+## Persisted inventory and erasure at revision `0017_knowledge_contributions`
+
+`knowledge_contributions` and `knowledge_contribution_revisions` are private authoring records. The export includes owned drafts, submitted versions, declarations and received editorial feedback. Withdrawal revokes attribution consent and removes editorial access while retaining the submitted record for the owner. Deactivation bars access and holds submissions from review. Hard account deletion cascades through both tables. The editor's account deletion clears its internal decision reference. General decision audit records contain the action without a contribution link or submitted text. [Contribution lifecycle](practitioner-contributions.md)
 
 Retention below describes application behavior unless explicitly labelled as proposed. Token expiry controls use. Saved Assistant expiry is enforced on reads and can be swept by the isolated scheduler when enabled.
 
@@ -39,7 +41,7 @@ Download generation uses the rendered chart and in-memory facts. It uses no exte
 
 ## `GET /api/v1/me/export`
 
-The active bearer account requests its own export without supplying a user identifier. The endpoint returns a JSON attachment named `kundali-account-export.json` with `Cache-Control: no-store`. Schema version `1` contains `generated_at`, `account`, nullable `astrologer_application`, `birth_profiles`, `chart_snapshots`, `submitted_reviews`, `authored_review_decisions`, `transit_subscriptions`, `transit_notifications`, `conversations` and `activity`. An empty account receives empty collections. Existing birth, chart and transit view contracts preserve conventions, timestamps and provenance. The service builds the response in memory without storing or logging decrypted data.
+The active bearer account requests its own export without supplying a user identifier. The endpoint returns a JSON attachment named `kundali-account-export.json` with `Cache-Control: no-store`. Schema version `1` contains `generated_at`, `account`, nullable `astrologer_application`, `birth_profiles`, `chart_snapshots`, `submitted_reviews`, `authored_review_decisions`, `transit_subscriptions`, `transit_notifications`, `conversations`, `moderation_reports`, `knowledge_contributions`, `knowledge_contribution_revisions` and `activity`. An empty account receives empty collections. Existing birth, chart and transit view contracts preserve conventions, timestamps and provenance. The service builds the response in memory without storing or logging decrypted data.
 
 The existing access token establishes identity. Its `iat` is also issued on refresh, so it does not establish recent credential entry. Version 1 relies on the configured short bearer lifetime and live account checks. Adding recent-authentication assurance requires an actual credential-verification flow and a refresh-independent claim. Account erasure separately verifies the current password.
 

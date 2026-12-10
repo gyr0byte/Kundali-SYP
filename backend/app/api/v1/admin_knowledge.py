@@ -147,8 +147,10 @@ def _map_knowledge_error(exc: Exception) -> HTTPException:
     raise exc
 
 
-class _BoundedKnowledgeRoute(APIRoute):
+class BoundedKnowledgeRoute(APIRoute):
     """Bound incoming editorial request payloads before FastAPI buffers JSON."""
+
+    action_body_limit = MAX_KNOWLEDGE_ACTION_BODY_BYTES
 
     def get_route_handler(self) -> Callable[[Request], Coroutine[Any, Any, Response]]:
         handler = super().get_route_handler()
@@ -157,9 +159,7 @@ class _BoundedKnowledgeRoute(APIRoute):
             is_manifest = request.url.path.rstrip("/").endswith(
                 ("/manifests/validate", "/manifests/import")
             )
-            limit_bytes = (
-                MAX_MANIFEST_HTTP_BODY_BYTES if is_manifest else MAX_KNOWLEDGE_ACTION_BODY_BYTES
-            )
+            limit_bytes = MAX_MANIFEST_HTTP_BODY_BYTES if is_manifest else self.action_body_limit
             declared = request.headers.get("content-length")
             if declared is not None:
                 if not declared.isascii() or not declared.isdecimal():
@@ -202,7 +202,7 @@ class _BoundedKnowledgeRoute(APIRoute):
 router = APIRouter(
     prefix="/admin/knowledge",
     tags=["admin-knowledge"],
-    route_class=_BoundedKnowledgeRoute,
+    route_class=BoundedKnowledgeRoute,
 )
 
 

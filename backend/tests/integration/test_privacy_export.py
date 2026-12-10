@@ -98,6 +98,8 @@ def test_empty_export_and_authentication(
         "transit_notifications",
         "conversations",
         "moderation_reports",
+        "knowledge_contributions",
+        "knowledge_contribution_revisions",
         "activity",
     }
     assert all(

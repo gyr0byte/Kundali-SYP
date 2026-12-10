@@ -4,9 +4,10 @@ from collections.abc import Callable
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import Select, func, select, text
+from sqlalchemy import Select, Text, cast, func, select, text
 from sqlalchemy.orm import Session, defer, undefer
 
+from app.api.schemas.contributions import ContributionView
 from app.api.schemas.privacy import (
     AccountExportV1,
     ExportAccount,
@@ -14,6 +15,7 @@ from app.api.schemas.privacy import (
     ExportAstrologerApplication,
     ExportAuthoredDecision,
     ExportBirthProfile,
+    ExportContributionRevision,
     ExportReceivedDecision,
     ExportReview,
 )
@@ -29,6 +31,8 @@ from app.db.models import (
     ChartSnapshot,
     Conversation,
     ConversationTurn,
+    KnowledgeContribution,
+    KnowledgeContributionRevision,
     ModerationEvidence,
     ModerationReport,
     ReviewDecision,
@@ -39,6 +43,7 @@ from app.db.models import (
 from app.services.account_locks import lock_knowledge_shared
 from app.services.alert_service import serialize_notification, serialize_subscription
 from app.services.chart_service import serialize_chart_snapshot
+from app.services.contribution_service import export_owned, export_revisions
 from app.services.conversation_service import active_conversations, export_conversations
 from app.services.moderation_service import export_reports
 from app.services.profile_service import serialize_profile
@@ -151,6 +156,33 @@ def _review_view(item: ReviewItem, decision: ReviewDecision | None) -> ExportRev
     )
 
 
+def _contribution_export(
+    db: Session, owner_id: UUID, budget: _Budget
+) -> tuple[list[ContributionView], list[ExportContributionRevision]]:
+    entry = KnowledgeContribution
+    revision = KnowledgeContributionRevision
+    budget.check(
+        db,
+        select(func.coalesce(func.length(cast(entry.draft, Text)), 1)).where(
+            entry.owner_id == owner_id
+        ),
+    )
+    budget.check(
+        db,
+        select(
+            func.length(cast(revision.content, Text))
+            + func.length(cast(revision.rights, Text))
+            + func.coalesce(func.length(revision.reason), 0)
+        )
+        .join(entry)
+        .where(entry.owner_id == owner_id),
+    )
+    return export_owned(db, owner_id), [
+        ExportContributionRevision(contribution_id=entry_id, **row.model_dump())
+        for entry_id, row in export_revisions(db, owner_id)
+    ]
+
+
 def _read_export(
     db: Session, account: ExportAccount, settings: Settings, now: datetime
 ) -> AccountExportV1:
@@ -230,6 +262,7 @@ def _read_export(
         .outerjoin(ModerationEvidence)
         .where(ModerationReport.owner_id == owner_id, ModerationReport.expires_at > now),
     )
+    contributions, contribution_revisions = _contribution_export(db, owner_id, budget)
 
     astrologer = db.scalar(application)
     export = AccountExportV1(
@@ -275,6 +308,8 @@ def _read_export(
         if include_conversations
         else [],
         moderation_reports=export_reports(db, owner_id, settings, now),
+        knowledge_contributions=contributions,
+        knowledge_contribution_revisions=contribution_revisions,
         activity=[
             ExportActivity.model_validate(row)
             for row in db.execute(activity.order_by(AuditLog.created_at, AuditLog.id)).mappings()
@@ -373,6 +408,11 @@ def export_account(
         ):
             raise ExportChanged
         if export_reports(db, owner_id, settings, cutoff) != export.moderation_reports:
+            raise ExportChanged
+        if _contribution_export(db, owner_id, _Budget()) != (
+            export.knowledge_contributions,
+            export.knowledge_contribution_revisions,
+        ):
             raise ExportChanged
         if _read_account(db, owner_id, role) != export.account:
             raise ExportChanged
