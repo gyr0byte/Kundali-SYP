@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { askCompoundChat, askGroundedChat, chatIssue } from "./chat.ts";
+import { createSaved, readSavedTurns, savedError, sendSaved } from "./conversations.ts";
 import { resolveSafePostLoginRedirect } from "../auth/navigation.ts";
 
 const id = "00000000-0000-0000-0000-000000000009";
@@ -176,4 +177,42 @@ test("negotiates parts-v1 and rejects contradictory claims, changed text and nei
   };
   await assert.rejects(get({ ...response, outcome: "answered", parts: [fact(1, 5), fact(2, 6)] }),
     /Invalid grounded chat response/);
+});
+
+test("saved creation requires explicit scope and consent with no shared HTTP caching", async () => {
+  const base = { id, title: "Synthetic title", scope: "general", snapshot_id: null, snapshot_revision: null,
+    is_current_profile_revision: null, time_certainty: null, revision: 1, turn_count: 0,
+    expires_at: "2026-12-31T12:00:00Z" };
+  const start = (data) => createSaved({
+    signal: new AbortController().signal,
+    config: { getAccessToken: async () => "synthetic", fetchImpl: async (url, init) => {
+      assert.match(url, /\/conversations$/);
+      assert.equal(init.cache, "no-store");
+      assert.deepEqual(JSON.parse(init.body), { title: base.title, scope: "general", snapshot_id: null, confirm_storage: true });
+      return Response.json(data);
+    } },
+  }, base.title, null);
+  assert.deepEqual(await start(base), base);
+  await assert.rejects(start({ ...base, snapshot_id: id }), /Invalid saved conversation response/);
+});
+
+test("saved history and replay retain withheld answers and reject inconsistent receipts", async () => {
+  const conversation = { id, title: "Synthetic title", scope: "general", snapshot_id: null, snapshot_revision: null,
+    is_current_profile_revision: null, time_certainty: null, revision: 2, turn_count: 1,
+    expires_at: "2026-12-31T12:00:00Z" };
+  const item = { id, position: 1, question: "What is Moon?", language: "en", follow_up: false, response: null };
+  const call = (data, status = 200) => ({ signal: new AbortController().signal,
+    config: { getAccessToken: async () => "synthetic", fetchImpl: async (url, init) => {
+      assert.match(url, new RegExp(`/conversations/${id}/turns$`));
+      assert.equal(init.cache, "no-store");
+      return Response.json(data, { status });
+    } },
+  });
+  assert.deepEqual((await readSavedTurns(call({ conversation, items: [item], before: null }), id)).items, [item]);
+  await assert.rejects(readSavedTurns(call({ conversation, items: [item, item], before: null }), id));
+  const submit = { request_id: id, expected_revision: 1, language: "en", question: item.question };
+  assert.equal((await sendSaved(call({ conversation, turn: item, transient_response: null }), id, submit)).item.response, null);
+  await assert.rejects(sendSaved(call({ conversation, turn: { ...item, question: "Other" }, transient_response: null }), id, submit));
+  await assert.rejects(sendSaved(call({ detail: "follow_up_unavailable" }, 409), id, submit),
+    (error) => savedError(error) === "followUpUnavailable");
 });

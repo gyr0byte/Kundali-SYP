@@ -392,12 +392,16 @@ export async function askCompoundChat(config: ApiClientConfig, request: ChatRequ
   const response = await apiRequest<unknown>("/chat?format=parts-v1", {
     method: "POST", body: request, config, signal,
   });
-  if (isMultipart(response, request) && (await Promise.all(response.parts.map(verifyPassage))).every(Boolean)) {
-    signal.throwIfAborted();
-    return response;
-  }
   // Older deployments ignore the format selector and return the original contract.
   if (isResponse(response, request) && isRecord(response) && !("format" in response)) return response;
+  return parseCompoundChat(response, request, signal);
+}
+
+export async function parseCompoundChat(value: unknown, request: ChatRequest, signal: AbortSignal) {
+  if (isMultipart(value, request) && (await Promise.all(value.parts.map(verifyPassage))).every(Boolean)) {
+    signal.throwIfAborted();
+    return value;
+  }
   throw new Error("Invalid grounded chat response");
 }
 

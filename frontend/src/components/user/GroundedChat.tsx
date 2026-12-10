@@ -7,7 +7,10 @@ import { div as MotionDiv, li as MotionItem } from "motion/react-m";
 import { useAuthSession } from "@/components/auth/AuthSessionProvider";
 import { HeritageMotionProvider, useHeritageMotion } from "@/components/design/HeritageMotionProvider";
 import { askCompoundChat, chatIssue, CHAT_QUESTION_LIMIT, type ChatClaimKind, type ChatOutcome, type ChatResponse, type MultipartChatResponse } from "@/lib/api/chat";
+import { createSaved, deleteSaved, listSaved, readSavedTurns, renameSaved, savedError, sendSaved,
+  type FollowUp, type SavedConversation, type SavedTurn, type TurnSubmission } from "@/lib/api/conversations";
 import { PLANET_LABELS, ZODIAC_SIGNS } from "@/lib/kundali/constants";
+import { formatReviewNumber, formatReviewTimestamp } from "@/lib/reviews/format";
 import {
   createScopedAuthConfig,
   REVIEW_SUBMISSION_REASONS,
@@ -77,6 +80,14 @@ export interface ChatMessages {
   claimKinds: Record<ChatClaimKind, string>;
   outcomes: Record<Exclude<ChatOutcome, "answered">, string>;
   errors: Record<ReturnType<typeof chatIssue> | "timeout" | "sessionLink", string>;
+  saved: {
+    history: string; new: string; stateless: string; statelessMode: string; empty: string; loading: string;
+    storage: string; consent: string; title: string; scope: string; chart: string;
+    create: string; cancel: string; rename: string; saveName: string; remove: string;
+    confirmRemove: string; removed: string; expires: string; revision: string; older: string;
+    unavailableAnswer: string; followUp: string; followUpQuestion: string; transient: string;
+    refresh: string; errors: Record<ReturnType<typeof savedError>, string>;
+  };
 }
 
 interface ChatChart {
@@ -86,9 +97,13 @@ interface ChatChart {
 }
 
 interface Turn {
+  id?: string;
+  position?: number;
   question: string;
   context: ChatChart | null;
-  response: ChatResponse | MultipartChatResponse;
+  response: ChatResponse | MultipartChatResponse | null;
+  transient?: boolean;
+  followUp?: boolean;
 }
 
 interface Pending {
@@ -123,7 +138,7 @@ function generalSubject(claim: ChatResponse["claims"][number] | undefined, local
   switch (target?.topic) {
     case "planet_general": return PLANET_LABELS[target.planet][locale];
     case "sign_general": return ZODIAC_SIGNS.find((sign) => sign.en === target.sign)?.[locale];
-    case "house_general": return t.houseSubject.replace("{house}", new Intl.NumberFormat(locale === "ne" ? "ne-NP" : "en").format(target.house));
+    case "house_general": return t.houseSubject.replace("{house}", formatReviewNumber(target.house, locale));
   }
 }
 
@@ -152,8 +167,26 @@ export function GroundedChat(props: GroundedChatProps) {
 function AssistantConversation({ locale, messages: t, reviewMessages: rt, reviewCommon: rc, owner, chart, backToChart }: GroundedChatProps) {
   const session = useAuthSession();
   const [selected, setSelected] = useState(chart?.id ?? null);
-  const context = chart?.id === selected ? chart : null;
-  const activeId = context?.id ?? null;
+  const [saved, setSaved] = useState<SavedConversation | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [savedItems, setSavedItems] = useState<SavedConversation[]>([]);
+  const [retention, setRetention] = useState<number | null>(null);
+  const [historyBefore, setHistoryBefore] = useState<number | null>(null);
+  const [historyBusy, setHistoryBusy] = useState(false);
+  const [historyError, setHistoryError] = useState<ReturnType<typeof savedError> | null>(null);
+  const [editMode, setEditMode] = useState<"create" | "rename" | "delete" | null>(null);
+  const [title, setTitle] = useState("");
+  const [createSnapshotId, setCreateSnapshotId] = useState("");
+  const [consent, setConsent] = useState(false);
+  const historyRequest = useRef<AbortController | null>(null);
+  const retry = useRef<{ id: string; signature: string; body: TurnSubmission } | null>(null);
+  const titleField = useRef<HTMLInputElement>(null);
+  const deleteHeading = useRef<HTMLParagraphElement>(null);
+  const historyButton = useRef<HTMLButtonElement>(null);
+  const activeId = saved ? saved.snapshot_id : (chart?.id === selected ? chart.id : null);
+  const context = activeId ? (chart?.id === activeId ? chart : saved?.time_certainty ? {
+    id: activeId, label: t.saved.chart, certainty: saved.time_certainty,
+  } : null) : null;
   const [previousContext, setPreviousContext] = useState(activeId);
   const [draft, setDraft] = useState("");
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -198,6 +231,13 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
     }
   }, [reviewKey]);
 
+  useLayoutEffect(() => () => historyRequest.current?.abort(), [owner]);
+
+  useLayoutEffect(() => {
+    if (editMode === "delete") deleteHeading.current?.focus();
+    if (editMode === "create" || editMode === "rename") titleField.current?.focus();
+  }, [editMode]);
+
   function invalidate() {
     if (request.current) {
       request.current.controller.abort();
@@ -226,9 +266,125 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
     textarea.current?.focus();
   }
 
+  function resetTranscript() {
+    invalidate();
+    retry.current = null;
+    setTurns([]);
+    setSubmittedReviews({});
+    setDraft("");
+    setNotice("");
+  }
+
   function stillOwner() {
     const live = session.getSnapshot();
     return live.isAuthenticated && live.user?.id === owner;
+  }
+
+  function upsertSaved(item: SavedConversation) {
+    setSavedItems((previous) => [item, ...previous.filter((old) => old.id !== item.id)].slice(0, 8));
+  }
+
+  function unselectSaved() {
+    resetTranscript();
+    setSaved(null);
+    setHistoryBefore(null);
+    setEditMode(null);
+  }
+
+  function handleSavedFailure(error: unknown, targetId?: string) {
+    const code = savedError(error);
+    if (code === "access") {
+      setSavedItems([]);
+      unselectSaved();
+    } else if (code === "expired" && targetId) {
+      setSavedItems((previous) => previous.filter((item) => item.id !== targetId));
+      if (saved?.id === targetId) unselectSaved();
+    }
+    setHistoryError(code);
+  }
+
+  async function withHistory(work: (call: Parameters<typeof listSaved>[0]) => Promise<void>, targetId?: string) {
+    if (historyRequest.current || request.current || !stillOwner()) return;
+    const controller = new AbortController();
+    historyRequest.current = controller;
+    setHistoryBusy(true);
+    setHistoryError(null);
+    try {
+      await work({ config: createScopedAuthConfig(session, owner, controller.signal), signal: controller.signal });
+    } catch (error) {
+      if (!controller.signal.aborted && stillOwner()) handleSavedFailure(error, targetId);
+    } finally {
+      if (historyRequest.current === controller) {
+        historyRequest.current = null;
+        if (stillOwner()) setHistoryBusy(false);
+      }
+    }
+  }
+
+  function asTurn(item: SavedTurn, binding: SavedConversation): Turn {
+    return { id: item.id, position: item.position, question: item.question, response: item.response,
+      followUp: item.follow_up, context: binding.snapshot_id && binding.time_certainty ? {
+        id: binding.snapshot_id, label: t.saved.chart, certainty: binding.time_certainty,
+      } : null };
+  }
+
+  function refreshHistory(openId?: string, before?: number) {
+    void withHistory(async (call) => {
+      if (openId) {
+        if (!before && saved?.id !== openId) unselectSaved();
+        const page = await readSavedTurns(call, openId, before);
+        if (!stillOwner() || call.signal.aborted) return;
+        const items = page.items.map((item) => asTurn(item, page.conversation));
+        if (before) {
+          setTurns((previous) => [...items, ...previous.filter((turn) => !items.some((item) => item.id === turn.id))]);
+        } else {
+          resetTranscript();
+          setTurns(items);
+          setEditMode(null);
+          textarea.current?.focus();
+        }
+        setSaved(page.conversation);
+        setHistoryBefore(page.before);
+      }
+      if (!before) {
+        const list = await listSaved(call);
+        if (!stillOwner() || call.signal.aborted) return;
+        setSavedItems(list.items);
+        setRetention(list.retention);
+      }
+    }, openId);
+  }
+
+  function saveDetails(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!title.trim() || (editMode === "create" && (!consent || retention === null ||
+      (createSnapshotId && createSnapshotId !== chart?.id)))) return;
+    void withHistory(async (call) => {
+      const item = editMode === "rename" && saved
+        ? await renameSaved(call, saved, title.trim())
+        : await createSaved(call, title.trim(), createSnapshotId || null);
+      if (!stillOwner() || call.signal.aborted) return;
+      if (editMode === "create") {
+        resetTranscript();
+        setHistoryBefore(null);
+      }
+      setSaved(item);
+      upsertSaved(item);
+      setEditMode(null);
+      textarea.current?.focus();
+    }, editMode === "rename" ? saved?.id : undefined);
+  }
+
+  function removeSaved() {
+    if (!saved) return;
+    void withHistory(async (call) => {
+      await deleteSaved(call, saved.id);
+      if (!stillOwner() || call.signal.aborted) return;
+      setSavedItems((previous) => previous.filter((item) => item.id !== saved.id));
+      unselectSaved();
+      setNotice(t.saved.removed);
+      historyButton.current?.focus();
+    }, saved.id);
   }
 
   async function submitTurnReview(partKey: string, response: ChatResponse) {
@@ -273,8 +429,12 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
 
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const question = draft.trim();
-    if (!question || question.length > CHAT_QUESTION_LIMIT || request.current || !stillOwner()) return;
+    await sendQuestion(draft.trim());
+  }
+
+  async function sendQuestion(question: string, followUp?: FollowUp) {
+    if ((!followUp && (!question || question.length > CHAT_QUESTION_LIMIT)) || request.current ||
+      historyRequest.current || !stillOwner()) return;
     const controller = new AbortController();
     const current: Pending = { question, chartId: activeId, controller, timer: 0 };
     const active = () => request.current === current && stillOwner();
@@ -292,6 +452,7 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
     request.current = current;
     setPending(current);
     setIssue(null);
+    setHistoryError(null);
     setNotice("");
     // A token obtained after an identity change must never carry this question.
     async function scopedToken(getToken: () => Promise<string | null>) {
@@ -300,16 +461,45 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
       return active() && !controller.signal.aborted ? token : null;
     }
     try {
-      const response = await askCompoundChat({
+      const config = {
         getAccessToken: () => scopedToken(session.getAccessToken),
-        onUnauthorizedRefresh: (token) => scopedToken(() => session.onUnauthorizedRefresh(token)),
-      }, { question, language: locale, ...(activeId ? { snapshot_id: activeId } : {}) }, controller.signal);
+        onUnauthorizedRefresh: (token?: string) => scopedToken(() => session.onUnauthorizedRefresh(token)),
+      };
+      if (saved) {
+        const input = followUp ? { follow_up: followUp } : { question };
+        const signature = JSON.stringify({ ...input, language: locale });
+        if (retry.current?.id !== saved.id || retry.current.signature !== signature) {
+          retry.current = { id: saved.id, signature, body: {
+            ...input, language: locale, expected_revision: saved.revision, request_id: crypto.randomUUID(),
+          } };
+        }
+        const receipt = await sendSaved({ config, signal: controller.signal }, saved.id, retry.current.body);
+        if (!active()) return;
+        retry.current = null;
+        setSaved(receipt.conversation);
+        upsertSaved(receipt.conversation);
+        if (receipt.item) {
+          const next = asTurn(receipt.item, receipt.conversation);
+          setTurns((previous) => [...previous.filter((turn) => turn.id !== next.id), next]
+            .sort((a, b) => (a.position ?? Infinity) - (b.position ?? Infinity)));
+        } else if (receipt.transient) {
+          const response = receipt.transient;
+          setTurns((previous) => [...previous, { question, context, response, transient: true, followUp: !!followUp }]);
+        }
+        if (!followUp) setDraft("");
+        return;
+      }
+      const response = await askCompoundChat(config,
+        { question, language: locale, ...(activeId ? { snapshot_id: activeId } : {}) }, controller.signal);
       if (active()) {
         setTurns((previous) => [...previous, { question, context, response }]);
         setDraft("");
       }
     } catch (error) {
-      if (active() && !controller.signal.aborted) setIssue(chatIssue(error));
+      if (active() && !controller.signal.aborted) {
+        if (saved) handleSavedFailure(error, saved.id);
+        else setIssue(chatIssue(error));
+      }
     } finally {
       if (active()) finish();
     }
@@ -317,12 +507,106 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
 
   const suggestions = context && context.certainty !== "unknown" ? t.chartQuestions : t.generalQuestions;
   const showEmpty = !turns.length && !isPending;
-  const dateTime = new Intl.DateTimeFormat(locale === "ne" ? "ne-NP" : "en", {
-    dateStyle: "medium", timeStyle: "short", timeZone: "UTC",
-  });
+  const savedMsg = t.saved;
+  const buttonsBusy = historyBusy || isPending;
   return (
     <div className="grounded-chat">
       <aside className="chat-context">
+        <div className="chat-saved">
+          <button ref={historyButton} type="button" className={action} aria-expanded={historyOpen}
+            aria-controls="chat-saved-panel" onClick={() => {
+              setHistoryOpen(!historyOpen);
+              if (!historyOpen) refreshHistory();
+            }}>{savedMsg.history}</button>
+          {!saved && <p className="chat-answer-note">{savedMsg.statelessMode}</p>}
+          <div id="chat-saved-panel" hidden={!historyOpen}>
+            <div className="chat-saved-actions">
+              <button type="button" className={action} disabled={buttonsBusy} onClick={() => {
+                setTitle("");
+                setCreateSnapshotId("");
+                setConsent(false);
+                setEditMode("create");
+                setHistoryError(null);
+                if (retention === null) refreshHistory();
+              }}>{savedMsg.new}</button>
+              <button type="button" className={action} disabled={buttonsBusy || !saved} onClick={() => {
+                unselectSaved();
+                setHistoryError(null);
+                textarea.current?.focus();
+              }}>{savedMsg.stateless}</button>
+              <button type="button" className={action} disabled={buttonsBusy}
+                onClick={() => refreshHistory(saved?.id)}>{savedMsg.refresh}</button>
+            </div>
+            {historyBusy ? <p role="status" className="chat-answer-note">{savedMsg.loading}</p> : null}
+            {retention !== null && !savedItems.length && !historyBusy ? <p className="chat-answer-note">{savedMsg.empty}</p> : null}
+            {savedItems.length > 0 && <ul className="chat-saved-list" aria-label={savedMsg.history}>
+              {savedItems.map((item) => <li key={item.id}>
+                <button type="button" aria-current={saved?.id === item.id ? "true" : undefined} disabled={buttonsBusy}
+                  onClick={() => refreshHistory(item.id)}>
+                  <span>{item.title}</span><small>{item.scope === "chart" ? savedMsg.chart : t.general}</small>
+                </button>
+              </li>)}
+            </ul>}
+          </div>
+          {historyError && <p role="alert" className="chat-error">{savedMsg.errors[historyError]}</p>}
+          {saved && <div className="chat-saved-current">
+            <strong className="wrap-anywhere">{saved.title}</strong>
+            <small>{saved.scope === "chart" ? savedMsg.chart : t.general}</small>
+            {saved.snapshot_revision !== null && <small>{savedMsg.revision.replace("{revision}", formatReviewNumber(saved.snapshot_revision, locale))}</small>}
+            {saved.is_current_profile_revision === false && <small>{t.historical}</small>}
+            <small>{savedMsg.expires.replace("{date}", formatReviewTimestamp(saved.expires_at, locale, "—", false, "UTC"))}</small>
+            <div className="chat-saved-actions">
+              <button type="button" className={action} disabled={buttonsBusy} onClick={() => {
+                setTitle(saved.title);
+                setEditMode("rename");
+                setHistoryError(null);
+              }}>{savedMsg.rename}</button>
+              <button type="button" className={action} disabled={buttonsBusy} onClick={() => {
+                setEditMode("delete");
+                setHistoryError(null);
+              }}>{savedMsg.remove}</button>
+            </div>
+          </div>}
+          {editMode === "delete" && <div className="chat-saved-form" role="group" aria-labelledby="chat-delete-heading">
+            <p ref={deleteHeading} id="chat-delete-heading" tabIndex={-1}>{savedMsg.confirmRemove}</p>
+            <div className="chat-saved-actions">
+              <button type="button" className={action} disabled={buttonsBusy} onClick={() => {
+                setEditMode(null);
+                historyButton.current?.focus();
+              }}>{savedMsg.cancel}</button>
+              <button type="button" className="chat-primary" disabled={buttonsBusy} onClick={removeSaved}>{savedMsg.remove}</button>
+            </div>
+          </div>}
+          {(editMode === "create" || editMode === "rename") && <form className="chat-saved-form" onSubmit={saveDetails}>
+            <label htmlFor="chat-saved-title">{savedMsg.title}</label>
+            <input ref={titleField} id="chat-saved-title" maxLength={80} required value={title}
+              onChange={(event) => setTitle(event.target.value)} />
+            {editMode === "create" && <>
+              <label htmlFor="chat-save-scope">{savedMsg.scope}</label>
+              <select id="chat-save-scope" value={createSnapshotId} onChange={(event) => setCreateSnapshotId(event.target.value)}>
+                <option value="">{t.general}</option>
+                {chart && <option value={chart.id}>{savedMsg.chart} · {chart.label}</option>}
+                {createSnapshotId && createSnapshotId !== chart?.id && <option value={createSnapshotId}>{savedMsg.errors.expired}</option>}
+              </select>
+              {retention !== null && <p id="chat-storage" className="chat-answer-note">{savedMsg.storage.replace("{days}", formatReviewNumber(retention, locale))}</p>}
+              <label className="chat-storage-check">
+                <input type="checkbox" checked={consent} aria-describedby={retention === null ? undefined : "chat-storage"}
+                  onChange={(event) => setConsent(event.target.checked)} />{savedMsg.consent}
+              </label>
+            </>}
+            <div className="chat-saved-actions">
+              <button type="button" className={action} disabled={buttonsBusy} onClick={() => {
+                setEditMode(null);
+                historyButton.current?.focus();
+              }}>{savedMsg.cancel}</button>
+              <button type="submit" className="chat-primary" disabled={buttonsBusy || !title.trim() ||
+                (editMode === "create" && (!consent || retention === null || (!!createSnapshotId && createSnapshotId !== chart?.id)))}>
+                {editMode === "create" ? savedMsg.create : savedMsg.saveName}
+              </button>
+            </div>
+          </form>}
+        </div>
+        {!saved && <>
         <div className="chat-context-top">
           <label htmlFor="chat-chart">{t.context}</label>
           <select id="chat-chart" value={activeId ?? ""} onChange={(event) => changeContext(event.target.value)}>
@@ -337,6 +621,7 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
           </>}
           <p>{context?.certainty === "unknown" ? t.tipsUnknown : context?.certainty === "approximate" ? t.approximate : context ? t.tipsChart : t.tipsGeneral}</p>
         </MotionDiv>
+        </>}
         <Link href={locale === "ne" ? "/user?lang=ne" : "/user"} onClick={backToChart} className="chat-chart-link">
           {chart ? t.viewChart : t.addChart} <span aria-hidden="true">↗</span>
         </Link>
@@ -390,33 +675,40 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
             <p id="chat-keyboard" className="text-xs leading-relaxed text-[var(--kundali-muted)]">{t.keyboard}</p>
             <div className="chat-send-tools">
               <span className="chat-count" aria-hidden="true">{draft.length} / {CHAT_QUESTION_LIMIT}</span>
-              <button type="submit" disabled={!draft.trim() || isPending} className="chat-primary">
+              <button type="submit" disabled={!draft.trim() || buttonsBusy} className="chat-primary">
                 {isPending ? t.sending : t.send} <span aria-hidden="true">↑</span>
               </button>
             </div>
           </div>
           <p role="status" className="sr-only">{isPending ? t.sending : ""}</p>
-          {turns.length > 0 && <a className="chat-latest" href={`#chat-turn-${turns.length - 1}`}>{t.latestReply} <span aria-hidden="true">↓</span></a>}
+          {turns.length > 0 && <a className="chat-latest" href={`#chat-turn-${turns.at(-1)?.id ?? turns.length - 1}`}>{t.latestReply} <span aria-hidden="true">↓</span></a>}
           <p className="mt-3 text-xs leading-relaxed text-[var(--kundali-muted)]">{t.disclaimer}</p>
         </form>
         <div className="chat-thread-heading">
-          <div><h2>{t.conversation}</h2><p>{t.independent}</p></div>
-          <button className={action} type="button" onClick={clearConversation}
-            disabled={!turns.length && !isPending && !draft}>{t.clear}</button>
+          <div><h2>{t.conversation}</h2>{!saved && <p>{t.independent}</p>}</div>
+          {!saved && <button className={action} type="button" onClick={clearConversation}
+            disabled={!turns.length && !isPending && !draft}>{t.clear}</button>}
+          {saved && historyBefore !== null && <button className={action} type="button" disabled={buttonsBusy}
+            onClick={() => refreshHistory(saved.id, historyBefore)}>{savedMsg.older}</button>}
         </div>
         {(!showEmpty) && (
           <ol aria-label={t.conversation} aria-live="polite" aria-relevant="additions" className="chat-thread">
-            {turns.map(({ question, response: turnResponse, context }, index) => {
-              const responses = replyParts(turnResponse);
-              const multipart = "format" in turnResponse;
-              const grouped = multipart && (responses.length > 1 || turnResponse.outcome === "partial" || turnResponse.outcome === "unavailable");
-              const renderPart = (response: ChatResponse, partKey: string) => {
+            {turns.map(({ id, question, response: turnResponse, context, transient, followUp }, index) => {
+              const key = id ?? index;
+              const responses = turnResponse ? replyParts(turnResponse) : [];
+              const multipart = turnResponse && "format" in turnResponse;
+              const grouped = !!(multipart && (responses.length > 1 || turnResponse.outcome === "partial" || turnResponse.outcome === "unavailable"));
+              const renderPart = (response: ChatResponse, partKey: string, partId: string) => {
                 const claim = response.reviewable_claim;
                 const ReviewHeading = grouped ? "h5" : "h3";
                 const canReview = claim && (claim.kind === "general_explanation" ||
                   (activeId !== null && response.snapshot?.snapshot_id === activeId));
                 return <>
-                  <ReplyContent response={response} t={t} locale={locale} dateTime={dateTime} nested={grouped} />
+                  <ReplyContent response={response} t={t} locale={locale} nested={grouped} />
+                  {saved && id && claim?.kind === "general_explanation" && <button type="button" className={action}
+                    disabled={buttonsBusy} onClick={() => void sendQuestion(savedMsg.followUpQuestion, { turn_id: id, part_id: partId })}>
+                    {savedMsg.followUp}
+                  </button>}
                   {canReview ? (
                     <div className="mt-3 border-t border-[var(--kundali-border-subtle)] pt-3">
                       {submittedReviews[partKey] ? (
@@ -493,17 +785,20 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
                   ) : null}
                 </>;
               };
-              const first = responses[0].response;
+              const first = responses[0]?.response;
               return (
-              <MotionItem {...enter} key={index} id={`chat-turn-${index}`} tabIndex={-1} className="chat-turn">
+              <MotionItem {...enter} key={key} id={`chat-turn-${key}`} tabIndex={-1} className="chat-turn">
                 <div className="chat-question">
                   <div className="chat-question-meta"><strong>{t.you}</strong>
                     <span>{context ? `${context.label} · ${t.certainty[context.certainty]}` : t.general}</span>
                   </div>
-                  <p className="whitespace-pre-wrap wrap-anywhere">{question}</p>
+                  <p className="whitespace-pre-wrap wrap-anywhere">{followUp && !transient
+                    ? generalSubject(first?.claims[0], locale, t) ?? savedMsg.followUpQuestion : question}</p>
+                  {transient && <small>{savedMsg.transient}</small>}
+                  {followUp && !transient && first?.claims[0] && <small>{savedMsg.followUpQuestion}</small>}
                 </div>
-                <div lang={turnResponse.language} className="chat-reply" data-outcome={grouped ? turnResponse.outcome : first.outcome} data-claim={grouped ? undefined : first.claims[0]?.kind}>
-                  {grouped ? <>
+                <div lang={turnResponse?.language ?? locale} className="chat-reply" data-outcome={grouped ? turnResponse?.outcome : first?.outcome} data-claim={grouped ? undefined : first?.claims[0]?.kind}>
+                  {!turnResponse || !first ? <p lang={locale}>{savedMsg.unavailableAnswer}</p> : grouped ? <>
                     <div className="chat-reply-header" lang={locale}>
                       <span>{t.assistant}</span>
                       <h3>{turnResponse.outcome === "partial" ? t.partialAnswer : turnResponse.outcome === "unavailable" ? t.unavailableAnswer : t.answerParts}</h3>
@@ -511,15 +806,15 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
                     <ol className="chat-answer-parts" role="list" aria-label={t.answerParts}>
                       {responses.map(({ id, response }) => <li key={id} className="chat-answer-part"
                         data-disposition={response.outcome === "answered" ? "supported" : "unavailable"}>
-                        <div id={`chat-part-claim-${index}-${id}`} className="sr-only">
+                        <div id={`chat-part-claim-${key}-${id}`} className="sr-only">
                           {response.claims[0] && <>
                             {t.claimKinds[response.claims[0].kind]} · {generalSubject(response.claims[0], locale, t) ?? response.claims[0].text}
                           </>}
                         </div>
-                        {renderPart(response, `${index}-${id}`)}
+                        {renderPart(response, `${key}-${id}`, id)}
                       </li>)}
                     </ol>
-                  </> : renderPart(first, String(index))}
+                  </> : renderPart(first, String(key), responses[0].id)}
                   {multipart && turnResponse.disclaimer && <p className="chat-answer-note">{turnResponse.disclaimer}</p>}
                 </div>
               </MotionItem>
@@ -538,11 +833,10 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
   );
 }
 
-function ReplyContent({ response, t, locale, dateTime, nested }: {
+function ReplyContent({ response, t, locale, nested }: {
   response: ChatResponse;
   t: ChatMessages;
   locale: Locale;
-  dateTime: Intl.DateTimeFormat;
   nested: boolean;
 }) {
   const claim = response.claims[0];
@@ -569,7 +863,7 @@ function ReplyContent({ response, t, locale, dateTime, nested }: {
       {basis && "fact_id" in basis && <div><dt>{t.factReference}</dt><dd><code>{basis.fact_id}</code></dd></div>}
       {basis && "period_id" in basis && <div><dt>{t.periodReference}</dt><dd><code>{basis.period_id}</code></dd></div>}
       {response.evaluated_at && <div><dt>{t.evaluatedAt}</dt><dd>
-        <time dateTime={response.evaluated_at}>{dateTime.format(new Date(response.evaluated_at))} UTC</time>
+        <time dateTime={response.evaluated_at}>{formatReviewTimestamp(response.evaluated_at, locale, "—", false, "UTC")} UTC</time>
       </dd></div>}
     </dl>}
     {response.citations.length > 0 && <details className="chat-evidence">

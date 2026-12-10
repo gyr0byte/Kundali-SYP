@@ -1,5 +1,43 @@
 {
   "groundedChat": {
+    "saved": {
+      "history": "Saved conversations",
+      "new": "New saved conversation",
+      "stateless": "Use unsaved chat",
+      "statelessMode": "Unsaved chat",
+      "empty": "You have no saved conversations.",
+      "loading": "Loading saved conversations…",
+      "storage": "Kundali encrypts the title, saved questions and the claim details used to rebuild answers. Only grounded turns are saved. Crisis and restricted messages are answered without saving them. Saved conversations expire {days} days after your last saved turn or rename. You can delete them sooner.",
+      "consent": "Save this conversation to my account.",
+      "title": "Conversation title",
+      "scope": "Conversation scope",
+      "chart": "Saved chart",
+      "create": "Save new conversation",
+      "cancel": "Cancel",
+      "rename": "Rename",
+      "saveName": "Save title",
+      "remove": "Delete conversation",
+      "confirmRemove": "Permanently delete this conversation and its saved turns? Any practitioner review you submitted separately remains in My Reviews.",
+      "removed": "Conversation deleted.",
+      "expires": "Expires {date} UTC",
+      "revision": "Saved profile revision {revision}",
+      "older": "Load earlier turns",
+      "unavailableAnswer": "This earlier answer is unavailable because its evidence could not be verified.",
+      "followUp": "Ask about this concept again",
+      "followUpQuestion": "Follow-up on a saved concept",
+      "transient": "This turn was not saved.",
+      "refresh": "Refresh",
+      "errors": {
+        "expired": "This conversation or its saved chart has expired or is unavailable. Refresh your history.",
+        "access": "Your access changed. Sign in again to open your saved conversations.",
+        "stale": "This conversation changed. Refresh it before trying again.",
+        "followUpUnavailable": "This concept is no longer available for a follow-up. Enter the concept as a new question.",
+        "conversationLimit": "You can keep up to eight saved conversations. Delete one to save another.",
+        "turnLimit": "This conversation has reached its turn limit. Start a new conversation to continue.",
+        "rateLimit": "Too many Assistant requests. Wait a moment and try again.",
+        "unavailable": "Saved conversations are temporarily unavailable. Try again."
+      }
+    },
     "nextSteps": {
       "snapshot_required": "For a chart-specific question, calculate the intended profile in My Kundali and return here.",
       "unsupported_request": "Try one question about a planet, sign or house, or use a suggested question for the selected chart.",

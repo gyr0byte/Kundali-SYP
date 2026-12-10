@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createRequire } from "node:module";
@@ -28,7 +28,7 @@ const citation = { citation_id: fixtureId, source_version: 1, language: "en", ti
 const headers = {
   "access-control-allow-origin": origin,
   "access-control-allow-headers": "Authorization, Content-Type",
-  "access-control-allow-methods": "GET, POST, OPTIONS",
+  "access-control-allow-methods": "GET, POST, PATCH, DELETE, OPTIONS",
   "access-control-expose-headers": "Location",
 };
 
@@ -95,6 +95,9 @@ async function mockApi(page, savedProfile = profile) {
         consent_withdrawn_at: null, evidence_purged_at: null, created_at: user.created_at,
         completed_at: null, cancelled_at: null, decision: null,
       } });
+    }
+    if (path.startsWith("/api/v1/conversations") && controls.conversations) {
+      return controls.conversations(route, account.id, path);
     }
     assert.equal(path, "/api/v1/chat");
     assert.equal(new URL(request.url()).searchParams.get("format"), "parts-v1");
@@ -227,6 +230,190 @@ async function openAssistantFromChart(page, workspace, chat) {
   await picker.waitFor();
   assert.equal(await picker.inputValue(), snapshotId);
   return picker;
+}
+
+for (const engine of [chromium, webkit]) {
+  for (const locale of ["en", "ne"]) {
+    test(`saved conversations ${engine.name()} ${locale}`, { timeout: 90_000 }, async () => {
+      const { groundedChat: chat, userWorkspace: workspace, userReviews: reviews } = labels(locale);
+      const t = chat.saved;
+      const browser = await engine.launch();
+      try {
+        const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+        const controls = await mockApi(page);
+        const items = new Map();
+        const creation = [];
+        const submissions = [];
+        const initialTime = "2026-12-10T10:10:00Z";
+        const target = { topic: "planet_general", planet: "Moon" };
+        const claim = { kind: "general_explanation", target, citation_id: fixtureId };
+        const question = locale === "ne" ? "चन्द्रमा के हो?" : "What is Moon?";
+        const title = locale === "ne" ? "परीक्षणको संवाद" : "Synthetic private conversation";
+        const chartTitle = locale === "ne" ? "परीक्षणको कुण्डली" : "Synthetic historical chart";
+        const renamed = locale === "ne" ? "बदलिएको शीर्षक" : "Renamed synthetic conversation";
+        let withdrawn = false;
+        let delayRead = null;
+        controls.conversations = async (route, accountId, path) => {
+          const request = route.request();
+          assert.ok(request.headers().authorization);
+          const method = request.method();
+          const [, , , , id, leaf] = path.split("/");
+          const fulfill = (json, status = 200) => route.fulfill({ headers, json, status });
+          if (!id && method === "GET") {
+            return fulfill({ items: accountId === user.id ? Array.from(items.values(), ({ metadata }) => metadata) : [],
+              next_offset: null, retention_days: 30 });
+          }
+          assert.equal(accountId, user.id);
+          if (!id && method === "POST") {
+            const body = request.postDataJSON();
+            creation.push(body);
+            const metadata = { id: randomUUID(), title: body.title, scope: body.scope, snapshot_id: body.snapshot_id,
+              snapshot_revision: body.snapshot_id ? 2 : null, time_certainty: body.snapshot_id ? "approximate" : null,
+              is_current_profile_revision: body.snapshot_id ? false : null, revision: 1, turn_count: 0,
+              created_at: initialTime, updated_at: initialTime, expires_at: "2027-01-09T10:10:00Z" };
+            items.set(metadata.id, { metadata, history: [] });
+            return fulfill(metadata, 201);
+          }
+          const entry = items.get(id);
+          if (!entry) return fulfill({ detail: "Item not found" }, 404);
+          if (leaf === "turns" && method === "GET") {
+            if (delayRead) {
+              const { started, release } = delayRead;
+              started.resolve();
+              await release.promise;
+            }
+            return fulfill({ conversation: entry.metadata, before: null,
+              items: entry.history.map((turn) => ({ ...turn, response: withdrawn ? null : turn.response })) }).catch(() => {});
+          }
+          if (leaf === "turns" && method === "POST") {
+            const body = request.postDataJSON();
+            assert.equal(body.expected_revision, entry.metadata.revision);
+            assert.match(body.request_id, /^[0-9a-f-]{36}$/);
+            submissions.push(body);
+            entry.metadata.revision++;
+            entry.metadata.turn_count++;
+            const turn = { id: randomUUID(), position: entry.metadata.turn_count, created_at: initialTime,
+              question: body.question ?? "What is Moon?", language: body.language, follow_up: !!body.follow_up,
+              response: { format: "parts-v1", language: body.language, outcome: "answered", disclaimer: chat.disclaimer,
+                message: null, fallback_code: null, parts: [{ id: "part-1", disposition: "supported", snapshot: null,
+                  evaluated_at: null, claim: { ...claim, text: "Synthetic explanation", conditional: false },
+                  citation: { ...citation, applicability: target, content_sha256: createHash("sha256").update(approvedPassage).digest("hex") },
+                  approved_passage: approvedPassage, reviewable_claim: claim }] } };
+            entry.history.push(turn);
+            return fulfill({ conversation: entry.metadata, turn, transient_response: null });
+          }
+          if (method === "PATCH") {
+            const body = request.postDataJSON();
+            assert.equal(body.expected_revision, entry.metadata.revision);
+            entry.metadata.title = body.title;
+            entry.metadata.revision++;
+            return fulfill(entry.metadata);
+          }
+          assert.equal(method, "DELETE");
+          items.delete(id);
+          return route.fulfill({ status: 204, headers });
+        };
+
+        await page.goto(`${origin}/user?lang=${locale}`, { waitUntil: "domcontentloaded" });
+        const statelessChart = await openAssistantFromChart(page, workspace, chat);
+        const composer = page.getByLabel(chat.question, { exact: true });
+        const button = (name) => page.getByRole("button", { name, exact: true });
+        const conversation = (name) => page.locator(".chat-saved-list button").filter({ hasText: name });
+        await button(t.history).press("Enter");
+        await page.getByText(t.empty, { exact: true }).waitFor();
+        const titleInput = page.getByLabel(t.title, { exact: true });
+        const scope = page.getByLabel(t.scope, { exact: true });
+        const checkbox = page.getByRole("checkbox", { name: t.consent, exact: true });
+        async function create(title, selected = "") {
+          await button(t.new).press("Enter");
+          assert.equal(await titleInput.evaluate((field) => field === document.activeElement), true);
+          await titleInput.fill(title);
+          assert.equal(await button(t.create).isDisabled(), true);
+          await scope.selectOption(selected);
+          await checkbox.press("Space");
+          await button(t.create).press("Enter");
+          await conversation(title).waitFor();
+          assert.equal(await conversation(title).getAttribute("aria-current"), "true");
+        }
+        await create(title);
+        assert.deepEqual(creation[0], { title, scope: "general", snapshot_id: null, confirm_storage: true });
+        assert.equal(await statelessChart.count(), 0);
+        await composer.fill(question);
+        await composer.press("Enter");
+        await button(t.followUp).first().waitFor();
+        await page.getByText(chat.sources, { exact: true }).press("Enter");
+        assert.equal(await page.locator('.chat-passage p:last-child[lang="en"]').textContent(), approvedPassage);
+        await button(reviews.requestReview).waitFor();
+        await button(t.followUp).first().press("Enter");
+        await page.locator(".chat-turn").nth(1).waitFor();
+        const [general] = items.values();
+        assert.deepEqual(submissions[1].follow_up, { turn_id: general.history[0].id, part_id: "part-1" });
+        assert.equal("question" in submissions[1], false);
+        await button(t.rename).press("Enter");
+        await titleInput.fill(renamed);
+        await button(t.saveName).press("Enter");
+        await conversation(renamed).waitFor();
+
+        await create(chartTitle, snapshotId);
+        assert.equal(creation[1].snapshot_id, snapshotId);
+        assert.equal(creation[1].scope, "chart");
+        await page.getByText(chat.historical, { exact: true }).waitFor();
+        withdrawn = true;
+        await conversation(renamed).press("Enter");
+        await page.getByText(t.unavailableAnswer, { exact: true }).first().waitFor();
+        assert.equal(await page.getByText(approvedPassage, { exact: true }).count(), 0);
+        assert.equal(await button(t.followUp).count(), 0);
+        if (locale === "ne") assert.match(await page.locator(".chat-saved-current").textContent(), /जनवरी.*२०२७|२०२७.*जनवरी/);
+        const capture = async (viewport) => {
+          if (!shots) return;
+          const path = resolve(shots, `saved-${engine.name()}-${locale}-${viewport}.png`);
+          if (engine === webkit) await page.screenshot({ path, fullPage: true });
+          else await page.locator(".grounded-chat").screenshot({ path });
+        };
+        await capture("desktop");
+
+        const scale = await page.evaluate(() => innerWidth);
+        await page.setViewportSize({ width: Math.round(320 * 1440 / scale), height: 900 });
+        await page.evaluate(() => document.fonts.ready);
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= Math.ceil(visualViewport.width) + 1));
+        await page.addScriptTag({ path: axePath });
+        const violations = await page.evaluate(async () => (await window.axe.run(".grounded-chat", {
+          runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21aa"] },
+        })).violations.map(({ id }) => id));
+        assert.deepEqual(violations, []);
+        await capture("mobile");
+
+        await button(t.remove).press("Enter");
+        const confirmation = page.getByRole("group", { name: t.confirmRemove });
+        await confirmation.waitFor();
+        assert.equal(await confirmation.locator("p").evaluate((field) => field === document.activeElement), true);
+        await confirmation.getByRole("button", { name: t.remove }).press("Enter");
+        await conversation(renamed).waitFor({ state: "detached" });
+        await statelessChart.waitFor();
+
+        // Switch identities with a delayed history response in flight.
+        delayRead = { started: Promise.withResolvers(), release: Promise.withResolvers() };
+        await conversation(chartTitle).press("Enter");
+        await delayRead.started.promise;
+        await page.locator("summary").filter({ hasText: workspace.accountMenu }).click();
+        await button(workspace.signOutButton).click();
+        await composer.waitFor({ state: "detached" });
+        delayRead.release.resolve();
+        await page.locator('main a[href*="/login?"]').click();
+        await page.locator("#login-email").fill("second-chat-browser@example.com");
+        await page.locator("#login-password").fill("synthetic-password");
+        await page.locator("form button[type=submit]").click();
+        await composer.waitFor();
+        if (!(await button(t.history).count())) await page.goto(`${origin}/user/assistant?lang=${locale}`);
+        await button(t.history).press("Enter");
+        await page.getByText(t.empty, { exact: true }).waitFor();
+        assert.equal(await conversation(chartTitle).count(), 0);
+        assert.equal(await page.locator(".chat-turn").count(), 0);
+        assert.equal(await page.evaluate((privateTitle) => [localStorage, sessionStorage].some((store) =>
+          Object.values(store).some((value) => value.includes(privateTitle))), chartTitle), false);
+      } finally { await browser.close(); }
+    });
+  }
 }
 
 for (const locale of ["en", "ne"]) {

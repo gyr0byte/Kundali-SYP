@@ -1470,7 +1470,7 @@ export function UserChartWorkspace({
           {authStatus === "checking" && !awaitingChartProfiles ? <p role="status" className="py-4 text-sm">{t.sessionCheckingHeaderLabel}</p> : null}
           {page === "assistant" ? (
             isAuthenticated && session?.user && !isSigningOut && !isSigningOutAll ? (
-              <GroundedChat key={session.user.id} owner={session.user.id} locale={locale}
+              <GroundedChat key={`${session.user.id}:${session.user.role}`} owner={session.user.id} locale={locale}
                 messages={chat} reviewMessages={reviewMessages} reviewCommon={reviewCommon}
                 chart={result && snapshotId && chartProfile
                   ? { id: snapshotId, label: chartProfile.label, certainty: result.time_certainty }
