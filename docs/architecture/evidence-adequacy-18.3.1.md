@@ -125,3 +125,9 @@ The distinct chart interpretation case also selected both intended passages
 passages in the Nepali interface. These are
 developer-authored engineering checks. Independent review of purpose and
 semantic relevance remains open. [Baseline evaluation](knowledge-retrieval-evaluation.md#hybrid-qualification-protocol)
+
+### Existing-approval lifecycle check
+
+Five independently seeded synthetic chat fixtures exercised the transition on existing display approvals. Two were relevant explanations for the requested typed concept. Three called for abstention: irrelevant complete prose with applicable metadata, an index entry, and unsafe complete prose. Before review, `parts-v1` withheld all five. Correct abstention was 3/3 and false abstention was 2/2. The two relevant passages remained answerable in the legacy format.
+
+Both relevant passages produced the intended citations after attestation (2/2, false abstention 0/2). The index entry and unsafe prose failed review validation (2/2 withheld). The test deliberately applied a mistaken synthetic attestation to the irrelevant sentence. Its valid binding let it through, for 2/3 correct abstentions and 2/3 relevant citation selections across the five cases after the attempted transitions. These are developer-labelled checks of the eligibility and release contract. Independent semantic evaluation requires independently reviewed scope, relevance and entailment judgments. [Administrative review workflow](knowledge-ingestion.md#explanation-purpose-review-of-display-approved-passages)

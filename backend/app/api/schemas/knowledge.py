@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, HttpUrl
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl, field_validator
 
 from app.knowledge.chunking import Applicability, Topic
 from app.knowledge.provenance import Digest, Key, Language, Version
@@ -19,6 +19,7 @@ MAX_MANIFEST_UPLOAD_CHUNKS = 200
 RightsClearanceStatus = Literal["pending", "cleared", "rejected", "withdrawn"]
 EditorialStatus = Literal["pending", "approved", "rejected"]
 DisplayApprovalStatus = Literal["active", "revoked", "superseded"]
+ExplanationReviewStatus = Literal["ineligible", "pending", "reviewed"]
 SourceCollection = Literal["production", "test"]
 
 
@@ -81,6 +82,27 @@ class DisplayRevokeRequest(BaseModel):
 
     citation_id: str = Field(min_length=3, max_length=200)
     reason: str = Field(min_length=3, max_length=500)
+
+
+class ExplanationReviewRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    citation_id: str = Field(min_length=3, max_length=200)
+    expected_approval_id: uuid.UUID
+    expected_content_sha256: Digest
+    expected_language: Language
+    expected_source_version: Version
+    expected_applicability: Applicability
+    decision: Literal["attest", "remove"]
+    confirmed: Literal[True]
+    review_reference: str = Field(min_length=3, max_length=500)
+
+    @field_validator("confirmed", mode="before")
+    @classmethod
+    def require_explicit_confirmation(cls, value: object) -> object:
+        if value is not True:
+            raise ValueError("Explicit review confirmation is required")
+        return value
 
 
 class SourcePublishRequest(BaseModel):
@@ -198,6 +220,7 @@ class DisplayApprovalRecord(BaseModel):
     approved_by: uuid.UUID | None
     approved_at: datetime
     review_reference: str
+    explanation_review_reference: str | None
     revoked_by: uuid.UUID | None
     revoked_at: datetime | None
     revocation_reason: str | None
@@ -230,6 +253,7 @@ class KnowledgeChunkSummary(BaseModel):
     has_active_display_approval: bool
     display_approval_status: DisplayApprovalStatus | None
     retrieval_eligible: bool
+    explanation_status: ExplanationReviewStatus
     safety_passed: bool
 
 
@@ -260,6 +284,7 @@ class KnowledgeChunkDetail(BaseModel):
     safety_passed: bool
     active_display_approval: DisplayApprovalRecord | None
     retrieval_eligible: bool
+    explanation_status: ExplanationReviewStatus
 
 
 class ManifestChunkPreview(BaseModel):

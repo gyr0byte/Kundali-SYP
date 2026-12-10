@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import uuid
 from collections.abc import Generator
 from datetime import timedelta
 from typing import Any
@@ -39,6 +40,7 @@ from app.db.models import (
 from app.db.models.review import ReviewSubmissionReason
 from app.main import create_app
 from app.services.chat_service import ChatRequest, respond_to_chat
+from app.services.knowledge_publication_service import withdraw_source_release
 from app.services.review_contracts import ReviewSubmissionRequest
 from app.services.review_service import submit_review
 from tests.conftest import TEST_ENCRYPTION_KEY
@@ -71,6 +73,160 @@ def _manifest_json(
     return json.dumps(
         payload(source_id=source_id, collection=collection, version=version, text=text)
     )
+
+
+def test_existing_display_approval_explanation_review_api(
+    client, db_session, test_clock, test_settings, user_factory
+):
+    admin = user_factory(email="explanation-admin@example.test", role=UserRole.ADMIN)
+    reader = user_factory(email="explanation-reader@example.test")
+    admin_headers = _auth_header(admin, test_settings)
+    client.app.dependency_overrides[get_editorial_db] = lambda: db_session
+    release = "/api/v1/admin/knowledge/sources/ed-api-source/1"
+    path = f"{release}/chunks/moon-general"
+    manifest_json = _manifest_json()
+    root = "/api/v1/admin/knowledge/manifests"
+
+    def post(url, body, *, headers=admin_headers):
+        response = client.post(url, json=body, headers=headers)
+        assert response.headers["cache-control"] == "no-store"
+        return response
+
+    preview = post(f"{root}/validate", {"manifest_json": manifest_json}).json()
+    manifest_binding = {"expected_manifest_sha256": preview["manifest_sha256"]}
+    assert post(f"{root}/import", {"manifest_json": manifest_json, **manifest_binding}).is_success
+    assert post(
+        f"{release}/rights/clear", {"review_reference": "RIGHTS", **manifest_binding}
+    ).is_success
+    chunk = client.get(path, headers=admin_headers).json()
+    exact_text = {
+        "citation_id": chunk["citation_id"],
+        "expected_content_sha256": chunk["content_sha256"],
+    }
+    assert post(
+        f"{path}/editorial/approve", {**exact_text, "review_reference": "ED-REVIEW"}
+    ).is_success
+    binding = {
+        **exact_text,
+        "expected_language": chunk["language"],
+        "expected_source_version": chunk["source_version"],
+    }
+    original = post(f"{path}/display/approve", {**binding, "review_reference": "DISPLAY"}).json()
+    assert (
+        post(
+            f"{path}/display/approve", {**binding, "review_reference": "DISPLAY AGAIN"}
+        ).status_code
+        == 409
+    )
+    review = {
+        **binding,
+        "expected_approval_id": original["id"],
+        "expected_applicability": chunk["applicability"],
+        "decision": "attest",
+        "confirmed": True,
+        "review_reference": "SYNTHETIC-EXPLANATION",
+    }
+    endpoint = f"{path}/explanation/review"
+    assert client.get(path, headers=admin_headers).json()["explanation_status"] == "ineligible"
+    assert post(endpoint, review).status_code == 409  # Staged display approval only.
+    assert post(
+        f"{release}/publish", {"publication_review": "PUBLISH", **manifest_binding}
+    ).is_success
+    pending = client.get(path, headers=admin_headers).json()
+    assert pending["explanation_status"] == "pending" and pending["retrieval_eligible"]
+    assert pending["active_display_approval"]["id"] == original["id"]
+    assert post(endpoint, review, headers={}).status_code == 401
+    assert post(endpoint, review, headers=_auth_header(reader, test_settings)).status_code == 403
+
+    for changed in (
+        {"expected_approval_id": str(uuid.uuid4())},
+        {"expected_content_sha256": "0" * 64},
+        {"expected_language": "ne"},
+        {"expected_source_version": 2},
+        {"expected_applicability": {"topic": "planet_general", "planet": "Venus"}},
+    ):
+        stale = post(endpoint, {**review, **changed})
+        assert stale.status_code == 409 and stale.json()["detail"]["code"] == "conflict"
+    for invalid in (
+        {"confirmed": False},
+        {"confirmed": 1},
+        {"extra_field": "unexpected"},
+        {"review_reference": "assistant-explanation-v1:" + "0" * 64 + " forged"},
+    ):
+        assert post(endpoint, {**review, **invalid}).status_code == 422
+
+    reviewed = post(endpoint, review)
+    assert reviewed.status_code == 200, reviewed.text
+    new_approval = reviewed.json()
+    assert new_approval["id"] != original["id"]
+    assert new_approval["approved_by"] == str(admin.id)
+    assert new_approval["explanation_review_reference"] == review["review_reference"]
+    assert client.get(path, headers=admin_headers).json()["explanation_status"] == "reviewed"
+    items = client.get(f"{release}/chunks", headers=admin_headers).json()["items"]
+    assert (
+        next(item for item in items if item["citation_id"] == chunk["citation_id"])[
+            "explanation_status"
+        ]
+        == "reviewed"
+    )
+    assert post(endpoint, review).status_code == 409
+    assert post(endpoint, {**review, "decision": "remove"}).status_code == 409
+    removal = post(
+        endpoint,
+        {
+            **review,
+            "decision": "remove",
+            "expected_approval_id": new_approval["id"],
+            "review_reference": "SYNTHETIC-REMOVE",
+        },
+    )
+    assert removal.status_code == 200, removal.text
+    after = client.get(path, headers=admin_headers).json()
+    assert after["explanation_status"] == "pending" and after["retrieval_eligible"]
+    assert after["active_display_approval"]["id"] == removal.json()["id"]
+    assert after["active_display_approval"]["explanation_review_reference"] is None
+    history = {
+        row["id"]: row
+        for row in client.get(f"{release}/approvals", headers=admin_headers).json()["items"]
+    }
+    assert len(history) == 3
+    assert (
+        history[original["id"]]["status"] == history[new_approval["id"]]["status"] == "superseded"
+    )
+    assert history[original["id"]]["review_reference"] == "DISPLAY"
+    assert history[new_approval["id"]]["explanation_review_reference"] == review["review_reference"]
+
+    logs = {
+        row.action: row
+        for row in db_session.scalars(
+            select(AuditLog).where(
+                AuditLog.action.in_(
+                    ("knowledge:explanation_attest", "knowledge:explanation_remove")
+                )
+            )
+        )
+    }
+    for action, prev, current in (
+        ("knowledge:explanation_attest", original, new_approval),
+        ("knowledge:explanation_remove", new_approval, removal.json()),
+    ):
+        assert logs[action].actor_id == admin.id
+        assert logs[action].target_id == current["id"]
+        assert logs[action].event_metadata["previous_approval_id"] == prev["id"]
+        assert "review_reference" not in logs[action].event_metadata
+
+    withdraw_source_release(
+        db_session,
+        source_id="ed-api-source",
+        version=1,
+        actor_id=admin.id,
+        reason="Synthetic withdrawal",
+        clock=test_clock,
+    )
+    assert (
+        post(endpoint, {**review, "expected_approval_id": removal.json()["id"]}).status_code == 409
+    )
+    assert client.get(path, headers=admin_headers).json()["explanation_status"] == "ineligible"
 
 
 def test_missing_and_invalid_editorial_config_return_503_while_ordinary_routes_work(
@@ -307,8 +463,7 @@ def test_separate_runtime_and_editorial_sessions_and_lifecycle_workflow(
                                 "manifest_schema_version": 1,
                                 "source": payload("too-many-chunks")["source"],
                                 "chunks": [
-                                    {"key": f"k-{i}"}
-                                    for i in range(MAX_MANIFEST_UPLOAD_CHUNKS + 1)
+                                    {"key": f"k-{i}"} for i in range(MAX_MANIFEST_UPLOAD_CHUNKS + 1)
                                 ],
                             }
                         )
@@ -649,14 +804,11 @@ def test_supersession_via_editorial_api(
                 json={"manifest_json": m_json},
             )
             d = val.json()["manifest_sha256"]
-            assert (
-                tc.post(
-                    "/api/v1/admin/knowledge/manifests/import",
-                    headers=hdr,
-                    json={"manifest_json": m_json, "expected_manifest_sha256": d},
-                ).status_code
-                in (200, 201)
-            )
+            assert tc.post(
+                "/api/v1/admin/knowledge/manifests/import",
+                headers=hdr,
+                json={"manifest_json": m_json, "expected_manifest_sha256": d},
+            ).status_code in (200, 201)
             assert (
                 tc.post(
                     f"/api/v1/admin/knowledge/sources/sup-src/{ver}/rights/clear",

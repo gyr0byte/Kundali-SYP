@@ -9,7 +9,7 @@ from uuid import UUID, uuid4
 
 import httpx
 import pytest
-from sqlalchemy import text
+from sqlalchemy import select, text
 from sqlalchemy.exc import SQLAlchemyError
 
 import app.services.chat_service as chat_service
@@ -17,11 +17,18 @@ from app.ai import response_planning
 from app.ai.local_selector import LocalSelector
 from app.ai.rendering import PassageApproval
 from app.core.dependencies import get_clock
+from app.core.permissions import UserRole
 from app.db.models import BirthProfile, ChartSnapshot, User
 from app.db.models.knowledge import KnowledgeChunk, KnowledgeDisplayApproval, KnowledgeSource
+from app.knowledge.chunking import PlanetGeneral
 from app.knowledge.evidence_purpose import explanation_reference
 from app.knowledge.ingestion import import_manifest, parse_manifest
 from app.knowledge.provenance import canonical_bytes, sha256
+from app.knowledge.retrieval import Search, approved_current_matches
+from app.services.knowledge_publication_service import (
+    KnowledgeValidationError,
+    review_passage_explanation,
+)
 from tests.integration.test_charts_api import _auth_headers, _create_profile
 from tests.knowledge_fixtures import payload
 
@@ -55,6 +62,72 @@ def _ask_parts(client, headers, question, **fields):
     )
     assert response.headers["cache-control"] == "no-store"
     return response
+
+
+@pytest.mark.parametrize(
+    ("passage", "review_allowed", "relevant"),
+    [
+        ("In this synthetic glossary, the Moon symbolizes reflection.", True, True),
+        ("In this synthetic tradition, the Moon represents the passage of time.", True, True),
+        ("The Moon glossary was printed on recycled stationery.", True, False),
+        ("Index: Moon page 12.", False, False),
+        ("The Moon says you will get cancer.", False, False),
+    ],
+    ids=["definition", "symbolism", "irrelevant-prose", "index", "unsafe-prose"],
+)
+def test_explanation_attestation_evaluation(
+    client, headers, db_session, test_clock, user_factory, passage, review_allowed, relevant
+):
+    """An intentionally mistaken synthetic attestation demonstrates the semantic limit."""
+    original = _publish(db_session, text=passage)
+    reviewer = user_factory(email="synthetic-editor@example.test", role=UserRole.ADMIN)
+    prior = db_session.scalar(select(KnowledgeDisplayApproval))
+    rule = PlanetGeneral(topic="planet_general", planet="Moon")
+    search = Search(
+        query="What is Moon?", topics=("planet_general",), languages=("en",), targets=(rule,)
+    )
+
+    def eligible():
+        return tuple(approved_current_matches(db_session, search, require_explanation=True))
+
+    def parts():
+        reply = _ask_parts(client, headers, "What is Moon?", language="ne")
+        assert reply.status_code == 200
+        assert "SYNTHETIC-REVIEW" not in reply.text
+        return reply.json()["parts"]
+
+    assert not eligible()
+    assert parts()[0]["disposition"] == "unavailable"
+    if relevant:
+        assert _ask(client, headers).json()["outcome"] == "answered"
+
+    request = {
+        "citation_id": original.citation_id,
+        "expected_approval_id": prior.id,
+        "expected_content_sha256": original.content_sha256,
+        "expected_language": "en",
+        "expected_source_version": 1,
+        "expected_applicability": rule,
+        "attest": True,
+        "actor_id": reviewer.id,
+        "review_reference": "SYNTHETIC-REVIEW",
+        "clock": test_clock,
+    }
+    if not review_allowed:
+        with pytest.raises(KnowledgeValidationError, match="ineligible"):
+            review_passage_explanation(db_session, **request)
+        assert not eligible()
+        assert parts()[0]["disposition"] == "unavailable"
+        return
+
+    active = review_passage_explanation(db_session, **request)
+    assert [match.display_approval_id for match in eligible()] == [active.id]
+    [answer] = parts()
+    assert answer["disposition"] == "supported"
+    assert answer["snapshot"] is None
+    assert answer["approved_passage"] == passage
+    assert answer["citation"]["language"] == "en"
+    assert answer["citation"]["citation_id"] == original.citation_id
 
 
 @pytest.mark.parametrize(
@@ -326,6 +399,7 @@ def test_compound_opaque_404_and_general_never_decrypts(client, headers, user_fa
         "metadata",
         "supersede",
         "approval",
+        "remove_explanation",
         "delete",
         "replace_snapshot_content",
         "deactivate",
@@ -334,7 +408,7 @@ def test_compound_opaque_404_and_general_never_decrypts(client, headers, user_fa
     ],
 )
 def test_compound_rechecks_entire_response_after_planning(
-    client, headers, db_session, monkeypatch, mutation
+    client, headers, db_session, monkeypatch, mutation, user_factory, test_clock
 ):
     profile, path, _ = _chart(client, headers)
     moon = _publish(
@@ -350,6 +424,11 @@ def test_compound_rechecks_entire_response_after_planning(
         explanation_reviewed=True,
     )
     plan = chat_service.plan_resolved_response
+    admin = (
+        user_factory(email="synthetic-release-reviewer@example.test", role=UserRole.ADMIN)
+        if mutation == "remove_explanation"
+        else None
+    )
 
     async def after_planning(*args, **kwargs):
         result = await plan(*args, **kwargs)
@@ -357,6 +436,22 @@ def test_compound_rechecks_entire_response_after_planning(
         first, second, fact = result.parts
         if mutation == "neighbor":
             return replace(result, parts=(replace(first, match=second.match), second, fact))
+        if admin is not None:
+            assert first.match is not None and first.match.display_approval_id is not None
+            review_passage_explanation(
+                db_session,
+                citation_id=moon.citation_id,
+                expected_approval_id=first.match.display_approval_id,
+                expected_content_sha256=moon.content_sha256,
+                expected_language=moon.language,
+                expected_source_version=1,
+                expected_applicability=first.match.applicability,
+                attest=False,
+                actor_id=admin.id,
+                review_reference="SYNTHETIC-RELEASE-REMOVAL",
+                clock=test_clock,
+            )
+            return result
         with db_session.begin():
             old = db_session.get(KnowledgeSource, ("chat-fixture", 1))
             if mutation == "withdraw":

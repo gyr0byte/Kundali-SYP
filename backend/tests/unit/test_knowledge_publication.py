@@ -55,6 +55,7 @@ from app.services.knowledge_publication_service import (
     reconcile_withdrawn_source_review_evidence,
     reject_chunk_editorial,
     reject_source_rights,
+    review_passage_explanation,
     revoke_passage_display,
     withdraw_source_release,
 )
@@ -516,6 +517,21 @@ def test_publication_supersession_and_withdrawal_lifecycle_and_audit(
         select(KnowledgeDisplayApproval).where(KnowledgeDisplayApproval.citation_id == v1_cid)
     )
     assert v1_approval is not None and v1_approval.status == "superseded"
+
+    with pytest.raises(KnowledgeStateConflictError, match="newer version"):
+        review_passage_explanation(
+            db_session,
+            citation_id=v1_cid,
+            expected_approval_id=v1_approval.id,
+            expected_content_sha256=v1_approval.content_sha256,
+            expected_language="en",
+            expected_source_version=1,
+            expected_applicability=PlanetGeneral(topic="planet_general", planet="Moon"),
+            attest=True,
+            actor_id=admin.id,
+            review_reference="Synthetic review of obsolete edition",
+            clock=test_clock,
+        )
 
     # Cannot re-publish or grant new display approval to superseded version 1.
     with pytest.raises(KnowledgeStateConflictError):

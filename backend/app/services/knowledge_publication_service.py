@@ -14,12 +14,18 @@ from sqlalchemy.orm import Session
 
 from app.ai.evidence_adequacy import is_reference_only
 from app.ai.guardrails import passage_is_safe
+from app.api.schemas.chat import MAX_CHAT_PASSAGE_CHARS
 from app.core.clock import Clock
 from app.core.permissions import Permission, has_permission
 from app.db.models.knowledge import KnowledgeChunk, KnowledgeDisplayApproval, KnowledgeSource
 from app.db.models.user import User
 from app.knowledge.chunking import Applicability
-from app.knowledge.evidence_purpose import EXPLANATION_PREFIX, explanation_reference
+from app.knowledge.evidence_purpose import (
+    EXPLANATION_PREFIX,
+    explains_rule,
+    explanation_reference,
+    parse_explanation_rule,
+)
 from app.knowledge.ingestion import (
     ImportResult,
     Manifest,
@@ -28,6 +34,7 @@ from app.knowledge.ingestion import (
     manifest_digest,
 )
 from app.knowledge.provenance import CLEARED, SERVING_USES, Rights, sha256
+from app.knowledge.retrieval import validated_citation, verify_display_approval
 from app.services.account_locks import (
     AdministrativeAuthorizationError,
     lock_administration,
@@ -239,15 +246,7 @@ def _revoke_active_approval_for_chunk(
     now: datetime,
     reason: str,
 ) -> KnowledgeDisplayApproval | None:
-    approval = db.scalar(
-        select(KnowledgeDisplayApproval)
-        .where(
-            KnowledgeDisplayApproval.citation_id == citation_id,
-            KnowledgeDisplayApproval.status == "active",
-        )
-        .with_for_update()
-        .execution_options(populate_existing=True)
-    )
+    approval = _lock_active_display(db, citation_id)
     if approval is None:
         return None
     approval.status = "revoked"
@@ -548,6 +547,49 @@ def reject_chunk_editorial(
         raise
 
 
+def _lock_display_target(db: Session, citation_id: str) -> tuple[KnowledgeChunk, KnowledgeSource]:
+    """Lock the source lineage before locking the passage, and exclude superseded releases."""
+    ref = db.execute(
+        select(KnowledgeChunk.source_id, KnowledgeChunk.source_version).where(
+            KnowledgeChunk.citation_id == citation_id
+        )
+    ).one_or_none()
+    if ref is None:
+        raise KnowledgeNotFoundError("Knowledge chunk not found")
+    source_id, source_version = ref
+    lineage = _lock_source_lineage(db, source_id)
+    source = next((row for row in lineage if row.version == source_version), None)
+    if source is None:
+        raise KnowledgeNotFoundError("Knowledge source release not found")
+    chunk = db.scalar(
+        select(KnowledgeChunk)
+        .where(KnowledgeChunk.citation_id == citation_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if chunk is None:
+        raise KnowledgeNotFoundError("Knowledge chunk not found")
+    if any(
+        sibling.version > source.version and sibling.published_at is not None for sibling in lineage
+    ):
+        raise KnowledgeStateConflictError(
+            "A newer version of this source has already been published"
+        )
+    return chunk, source
+
+
+def _lock_active_display(db: Session, citation_id: str) -> KnowledgeDisplayApproval | None:
+    return db.scalar(
+        select(KnowledgeDisplayApproval)
+        .where(
+            KnowledgeDisplayApproval.citation_id == citation_id,
+            KnowledgeDisplayApproval.status == "active",
+        )
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+
+
 def approve_passage_display(
     db: Session,
     *,
@@ -569,33 +611,7 @@ def approve_passage_display(
 
     try:
         _authorize_publication_actor(db, actor_id)
-        ref = db.execute(
-            select(KnowledgeChunk.source_id, KnowledgeChunk.source_version).where(
-                KnowledgeChunk.citation_id == citation_id
-            )
-        ).one_or_none()
-        if ref is None:
-            raise KnowledgeNotFoundError("Knowledge chunk not found")
-        source_id, source_version = ref
-        lineage = _lock_source_lineage(db, source_id)
-        source = next((row for row in lineage if row.version == source_version), None)
-        if source is None:
-            raise KnowledgeNotFoundError("Knowledge source release not found")
-        chunk = db.scalar(
-            select(KnowledgeChunk)
-            .where(KnowledgeChunk.citation_id == citation_id)
-            .with_for_update()
-            .execution_options(populate_existing=True)
-        )
-        if chunk is None:
-            raise KnowledgeNotFoundError("Knowledge chunk not found")
-        if any(
-            sibling.version > source.version and sibling.published_at is not None
-            for sibling in lineage
-        ):
-            raise KnowledgeStateConflictError(
-                "A newer version of this source has already been published"
-            )
+        chunk, source = _lock_display_target(db, citation_id)
 
         rights = _validate_clearable_rights(source)
         if (
@@ -634,11 +650,8 @@ def approve_passage_display(
         if not passage_is_safe(chunk.content):
             raise KnowledgeValidationError("Chunk text failed display safety screening")
         if explanation_for is not None:
-            if explanation_for.model_dump(
-                mode="json", exclude_none=True
-            ) != _RULE_ADAPTER.validate_python(chunk.applicability).model_dump(
-                mode="json", exclude_none=True
-            ) or is_reference_only(chunk.content, explanation_for):
+            rule = parse_explanation_rule(chunk.applicability, topic=chunk.topic)
+            if rule != explanation_for or is_reference_only(chunk.content, explanation_for):
                 raise KnowledgeValidationError("Explanation purpose does not match the passage")
             cleaned_ref = explanation_reference(explanation_for, cleaned_ref)
         if (
@@ -649,15 +662,7 @@ def approve_passage_display(
                 "Source citation labels failed public display validation"
             )
 
-        existing_active = db.scalar(
-            select(KnowledgeDisplayApproval)
-            .where(
-                KnowledgeDisplayApproval.citation_id == chunk.citation_id,
-                KnowledgeDisplayApproval.status == "active",
-            )
-            .with_for_update()
-            .execution_options(populate_existing=True)
-        )
+        existing_active = _lock_active_display(db, chunk.citation_id)
         if existing_active is not None:
             raise KnowledgeStateConflictError(
                 "An active display approval already exists for this citation"
@@ -695,6 +700,125 @@ def approve_passage_display(
         db.commit()
         db.refresh(approval)
         return approval
+    except Exception:
+        db.rollback()
+        raise
+
+
+def explanation_review_rule(
+    chunk: KnowledgeChunk, source: KnowledgeSource, approval: KnowledgeDisplayApproval
+) -> Applicability | None:
+    """Return the typed rule only when active evidence is fit to present for human review."""
+    rule = parse_explanation_rule(chunk.applicability, topic=chunk.topic)
+    if rule is None or not verify_display_approval(chunk, source, approval):
+        return None
+    citation = validated_citation(chunk, source)
+    if (
+        citation is None
+        or not SERVING_USES.issubset(citation.rights.permitted_uses)
+        or _safe_public_label(citation.bibliography.get("title")) is None
+        or _safe_public_label(citation.rights.attribution) is None
+        or len(chunk.content) > MAX_CHAT_PASSAGE_CHARS
+        or not passage_is_safe(chunk.content)
+        or is_reference_only(chunk.content, rule)
+    ):
+        return None
+    return rule
+
+
+def review_passage_explanation(
+    db: Session,
+    *,
+    citation_id: str,
+    expected_approval_id: uuid.UUID,
+    expected_content_sha256: str,
+    expected_language: str,
+    expected_source_version: int,
+    expected_applicability: Applicability,
+    attest: bool,
+    actor_id: uuid.UUID,
+    review_reference: str,
+    clock: Clock,
+    ip: str | None = None,
+) -> KnowledgeDisplayApproval:
+    """Replace an inspected approval atomically, retaining its original decision and history."""
+    cleaned_ref = _clean_text(review_reference, field_name="review_reference")
+    if cleaned_ref.startswith(EXPLANATION_PREFIX):
+        raise KnowledgeValidationError("Enter a review reference without an attestation marker")
+
+    try:
+        _authorize_publication_actor(db, actor_id)
+        chunk, source = _lock_display_target(db, citation_id)
+        current = _lock_active_display(db, citation_id)
+        if current is None or current.id != expected_approval_id:
+            raise KnowledgeStateConflictError(
+                "The inspected display approval has changed. Refresh and inspect the passage again."
+            )
+        if (
+            source.version != expected_source_version
+            or chunk.language != expected_language
+            or not hmac.compare_digest(chunk.content_sha256, expected_content_sha256)
+            or parse_explanation_rule(chunk.applicability, topic=chunk.topic)
+            != expected_applicability
+        ):
+            raise KnowledgeStateConflictError(
+                "The inspected passage binding has changed. Refresh and inspect the passage again."
+            )
+        if not verify_display_approval(chunk, source, current):
+            raise KnowledgeStateConflictError(
+                "The inspected display approval is no longer valid for the published passage"
+            )
+
+        rule = explanation_review_rule(chunk, source, current)
+        if rule is None:
+            raise KnowledgeValidationError("Passage is ineligible for explanation review")
+        if explains_rule(rule, current.review_reference) == attest:
+            raise KnowledgeStateConflictError(
+                "This explanation decision is already in effect. Refresh the passage."
+            )
+
+        now = _utc_now(clock)
+        current.status = "superseded"
+        current.revoked_by = actor_id
+        current.revoked_at = now
+        current.revocation_reason = (
+            "Replaced by explanation attestation" if attest else "Explanation eligibility removed"
+        )
+        # Flush the old active row first to satisfy the partial unique index.
+        # Both writes and the audit record commit together under the same locks.
+        db.flush()
+        replacement = KnowledgeDisplayApproval(
+            citation_id=current.citation_id,
+            source_id=current.source_id,
+            source_version=current.source_version,
+            content_sha256=current.content_sha256,
+            language=current.language,
+            status="active",
+            approved_by=actor_id,
+            approved_at=now,
+            review_reference=explanation_reference(rule, cleaned_ref) if attest else cleaned_ref,
+        )
+        db.add(replacement)
+        db.flush()
+        log_knowledge_action(
+            db,
+            action="knowledge:explanation_attest" if attest else "knowledge:explanation_remove",
+            actor_id=actor_id,
+            target_type="knowledge_display_approval",
+            target_id=str(replacement.id),
+            ip=ip,
+            metadata={
+                "source_id": replacement.source_id,
+                "source_version": replacement.source_version,
+                "citation_id": replacement.citation_id,
+                "language": replacement.language,
+                "approval_status": replacement.status,
+                "previous_approval_id": str(current.id),
+            },
+        )
+        db.commit()
+        db.refresh(replacement)
+        return replacement
     except Exception:
         db.rollback()
         raise
@@ -1076,6 +1200,7 @@ __all__ = [
     "reconcile_withdrawn_source_review_evidence",
     "reject_chunk_editorial",
     "reject_source_rights",
+    "review_passage_explanation",
     "revoke_passage_display",
     "withdraw_source_release",
 ]

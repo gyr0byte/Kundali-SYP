@@ -26,6 +26,7 @@ from app.api.schemas.knowledge import (
     DisplayApproveRequest,
     DisplayRevokeRequest,
     EditorialStatus,
+    ExplanationReviewRequest,
     KnowledgeChunkDetail,
     KnowledgeChunkListResponse,
     KnowledgeSourceDetail,
@@ -50,11 +51,12 @@ from app.db.connection import (
     DatabaseConnectionError,
     EditorialDatabaseUnavailableError,
 )
-from app.db.models import KnowledgeDisplayApproval, KnowledgeSource, User
+from app.db.models import KnowledgeSource, User
 from app.knowledge.chunking import Topic
 from app.services.knowledge_admin_service import (
     KnowledgeAdminValidationError,
     ServingStateFilter,
+    _to_approval_record,
     assert_source_manifest_digest,
     build_source_detail,
     get_knowledge_source_detail,
@@ -79,6 +81,7 @@ from app.services.knowledge_publication_service import (
     publish_source_release,
     reject_chunk_editorial,
     reject_source_rights,
+    review_passage_explanation,
     revoke_passage_display,
     withdraw_source_release,
 )
@@ -201,24 +204,6 @@ router = APIRouter(
     tags=["admin-knowledge"],
     route_class=_BoundedKnowledgeRoute,
 )
-
-
-def _to_approval_record(approval: KnowledgeDisplayApproval) -> DisplayApprovalRecord:
-    return DisplayApprovalRecord(
-        id=approval.id,
-        citation_id=approval.citation_id,
-        source_id=approval.source_id,
-        source_version=approval.source_version,
-        content_sha256=approval.content_sha256,
-        language=approval.language,
-        status=approval.status,  # type: ignore[arg-type]
-        approved_by=approval.approved_by,
-        approved_at=approval.approved_at,
-        review_reference=approval.review_reference,
-        revoked_by=approval.revoked_by,
-        revoked_at=approval.revoked_at,
-        revocation_reason=approval.revocation_reason,
-    )
 
 
 @router.get("/sources", response_model=KnowledgeSourceListResponse)
@@ -610,6 +595,49 @@ def approve_passage_display_endpoint(
             actor_id=current_user.id,
             review_reference=payload.review_reference,
             explanation_for=payload.explanation_for,
+            clock=clock,
+            ip=_client_ip(request),
+        )
+        return _to_approval_record(approval)
+    except Exception as exc:
+        raise _map_knowledge_error(exc) from None
+
+
+@router.post(
+    "/sources/{source_id}/{version}/chunks/{chunk_key}/explanation/review",
+    response_model=DisplayApprovalRecord,
+)
+def review_passage_explanation_endpoint(
+    source_id: str,
+    version: int,
+    chunk_key: str,
+    payload: ExplanationReviewRequest,
+    request: Request,
+    current_user: User = Depends(require_permission(Permission.KNOWLEDGE_PUBLISH)),
+    db: Session = Depends(get_editorial_db),
+    clock: Clock = Depends(get_clock),
+) -> DisplayApprovalRecord:
+    """Attest or remove explanation purpose on the exact display approval inspected."""
+    try:
+        verify_active_editorial_admin(db, current_user.id)
+        resolve_chunk_for_action(
+            db,
+            source_id=source_id,
+            version=version,
+            chunk_key=chunk_key,
+            expected_citation_id=payload.citation_id,
+        )
+        approval = review_passage_explanation(
+            db,
+            citation_id=payload.citation_id,
+            expected_approval_id=payload.expected_approval_id,
+            expected_content_sha256=payload.expected_content_sha256,
+            expected_language=payload.expected_language,
+            expected_source_version=payload.expected_source_version,
+            expected_applicability=payload.expected_applicability,
+            attest=payload.decision == "attest",
+            actor_id=current_user.id,
+            review_reference=payload.review_reference,
             clock=clock,
             ip=_client_ip(request),
         )

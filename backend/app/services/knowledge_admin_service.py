@@ -17,6 +17,7 @@ from app.api.schemas.knowledge import (
     MAX_MANIFEST_UPLOAD_CHUNKS,
     DisplayApprovalListResponse,
     DisplayApprovalRecord,
+    ExplanationReviewStatus,
     KnowledgeChunkDetail,
     KnowledgeChunkListResponse,
     KnowledgeChunkSummary,
@@ -30,6 +31,7 @@ from app.api.schemas.knowledge import (
 from app.core.permissions import Permission, has_permission
 from app.db.models.knowledge import KnowledgeChunk, KnowledgeDisplayApproval, KnowledgeSource
 from app.db.models.user import User
+from app.knowledge.evidence_purpose import explains_rule, explanation_review_reference
 from app.knowledge.ingestion import (
     Manifest,
     ManifestConflict,
@@ -45,6 +47,7 @@ from app.services.knowledge_publication_service import (
     KnowledgeNotFoundError,
     KnowledgeValidationError,
     _validate_clearable_rights,
+    explanation_review_rule,
 )
 
 ServingStateFilter = Literal["serving", "enabled_empty", "draft", "withdrawn"]
@@ -112,10 +115,22 @@ def _to_approval_record(row: KnowledgeDisplayApproval) -> DisplayApprovalRecord:
         approved_by=row.approved_by,
         approved_at=row.approved_at,
         review_reference=row.review_reference,
+        explanation_review_reference=explanation_review_reference(row.review_reference),
         revoked_by=row.revoked_by,
         revoked_at=row.revoked_at,
         revocation_reason=row.revocation_reason,
     )
+
+
+def _explanation_status(
+    chunk: KnowledgeChunk, source: KnowledgeSource, approval: KnowledgeDisplayApproval | None
+) -> ExplanationReviewStatus:
+    if approval is None:
+        return "ineligible"
+    rule = explanation_review_rule(chunk, source, approval)
+    if rule is None:
+        return "ineligible"
+    return "reviewed" if explains_rule(rule, approval.review_reference) else "pending"
 
 
 def _compute_readiness(
@@ -536,6 +551,7 @@ def list_source_chunks(
                     "active" if has_active else latest_status_by_cid.get(chunk.citation_id)  # type: ignore[arg-type]
                 ),
                 retrieval_eligible=retrieval_eligible,
+                explanation_status=_explanation_status(chunk, source, active),
                 safety_passed=safety_passed,
             )
         )
@@ -600,6 +616,7 @@ def get_source_chunk_detail(
         safety_passed=safety_passed,
         active_display_approval=_to_approval_record(active) if active is not None else None,
         retrieval_eligible=retrieval_eligible,
+        explanation_status=_explanation_status(chunk, source, active),
     )
 
 

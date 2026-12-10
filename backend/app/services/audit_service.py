@@ -169,6 +169,7 @@ ALLOWED_KNOWLEDGE_AUDIT_KEYS: frozenset[str] = frozenset(
         "rights_clearance_status",
         "editorial_status",
         "approval_status",
+        "previous_approval_id",
         "rights_withdrawn",
         "revoked_approval_count",
         "purged_review_count",
@@ -184,6 +185,8 @@ ALLOWED_KNOWLEDGE_ACTIONS: frozenset[str] = frozenset(
         "knowledge:chunk_reject",
         "knowledge:display_approve",
         "knowledge:display_revoke",
+        "knowledge:explanation_attest",
+        "knowledge:explanation_remove",
         "knowledge:source_publish",
         "knowledge:source_supersede",
         "knowledge:source_withdraw",
@@ -340,6 +343,13 @@ def sanitize_knowledge_metadata(meta: Mapping[str, Any] | None) -> dict[str, Any
             stripped = raw_val.strip()
             if 1 <= len(stripped) <= 200:
                 cleaned[str_field] = stripped
+
+    previous_id = meta.get("previous_approval_id")
+    if isinstance(previous_id, str):
+        try:
+            cleaned["previous_approval_id"] = str(uuid.UUID(previous_id))
+        except ValueError:
+            pass
 
     enum_allowlists: tuple[tuple[str, frozenset[str]], ...] = (
         ("collection", _ALLOWED_KNOWLEDGE_COLLECTIONS),
