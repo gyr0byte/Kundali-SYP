@@ -11,7 +11,7 @@ import type { Locale } from "@/lib/kundali/types";
 import { formatReviewTimestamp } from "@/lib/reviews/format";
 
 export type AdminMessages = typeof en;
-export type AdminSection = "overview" | "users" | "astrologers" | "reviews" | "knowledgeLibrary" | "audit" | "planned";
+export type AdminSection = "overview" | "users" | "astrologers" | "reviews" | "knowledgeLibrary" | "calculationQuality" | "audit" | "planned";
 type AccessIssue = Extract<AdminIssue, "expired" | "forbidden">;
 type Action = { action: AdminAction; id: string; label: string; expected: string };
 const limit = 20;
@@ -112,7 +112,7 @@ function Confirmation({ target, busy, t, cancel, confirm }: {
 }
 
 export function AdminDataView({ section, t, locale, actorId, onDenied }: {
-  section: Exclude<AdminSection, "planned" | "reviews" | "knowledgeLibrary">;
+  section: Exclude<AdminSection, "planned" | "reviews" | "knowledgeLibrary" | "calculationQuality">;
   t: AdminMessages;
   locale: Locale;
   actorId: string;

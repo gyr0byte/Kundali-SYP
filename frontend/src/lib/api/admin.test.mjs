@@ -2,10 +2,37 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { adminIssue, fetchAdminRecords, fetchAdminTotals, submitAdminAction } from "./admin.ts";
+import { getCalculationQuality, parseCalculationQuality } from "./calculation-quality.ts";
 
 const id = "11111111-1111-4111-8111-111111111111";
 const config = (fetchImpl) => ({ getAccessToken: () => "test-access", fetchImpl, baseUrl: "http://admin.test" });
 const page = (items = [], total = 0, limit = 20, offset = 0) => ({ items, total, limit, offset });
+
+test("calculation quality reads one fixed private report endpoint", async () => {
+  for (const status of ["missing", "invalid", "unsupported_version"]) {
+    const expected = { status, report: null, stale_reasons: [] };
+    const result = await getCalculationQuality(config((url, init) => {
+      assert.equal(url, "http://admin.test/admin/calculation-quality");
+      assert.equal(init.method, "GET");
+      assert.equal(init.cache, "no-store");
+      return Response.json(expected);
+    }), new AbortController().signal);
+    assert.deepEqual(result, expected);
+  }
+  assert.throws(() => parseCalculationQuality({ status: "stale", report: null, stale_reasons: [] }));
+  assert.throws(() => parseCalculationQuality({ status: "missing", report: {}, stale_reasons: ["invalid code"] }));
+});
+
+test("calculations validate generated evidence and reject incoherent denominators", {
+  skip: !process.env.KUNDALI_QUALITY_ARTIFACT,
+}, async () => {
+  const { report } = JSON.parse(await readFile(process.env.KUNDALI_QUALITY_ARTIFACT, "utf8"));
+  assert.equal(parseCalculationQuality({ status: "current", report, stale_reasons: [] }).report, report);
+  assert.equal(parseCalculationQuality({ status: "stale", report, stale_reasons: ["fixture"] }).status, "stale");
+  const invalid = structuredClone(report);
+  invalid.evidence.summaries[0].comparable++;
+  assert.throws(() => parseCalculationQuality({ status: "current", report: invalid, stale_reasons: [] }));
+});
 
 test("sends only supported filters and pagination on each collection", async () => {
   const cases = [

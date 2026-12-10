@@ -215,8 +215,9 @@ try {
     await page.setViewportSize({ width: 375, height: 812 });
     await button(page, "Console menu").click();
     await button(page, "Planned features").click();
-    await text(page, "Calculation analytics");
-    assert.equal(await page.getByText("Unavailable", { exact: true }).count(), 3);
+    assert.equal(await page.getByText("Unavailable", { exact: true }).count(), 2);
+    await button(page, "Console menu").click();
+    await button(page, "Calculation quality").waitFor();
     assert.deepEqual(await page.evaluate(() => Object.keys(localStorage)), []);
   });
   console.log("Admin Playwright checks passed with mocked authentication and API routes.");

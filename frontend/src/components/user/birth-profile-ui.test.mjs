@@ -76,7 +76,7 @@ registerHooks({
           "import React from 'react'; export default function Link({href, children, prefetch, ...rest}){ return React.createElement('a', {href: typeof href === 'string' ? href : String(href), ...rest}, children); }",
       };
     }
-    if (url.startsWith("file:") && url.endsWith("/grounded-chat.css")) {
+    if (url.startsWith("file:") && ["/grounded-chat.css", "/calculation-quality.css"].some((name) => url.endsWith(name))) {
       return { format: "module", shortCircuit: true, source: "export {};" };
     }
     if (url.startsWith("file:") && url.endsWith(".json")) {
@@ -105,6 +105,23 @@ registerHooks({
 
 const React = await import("react");
 const { renderToStaticMarkup } = await import("react-dom/server");
+
+it("renders the generated quality report and accessible metric table in both locales", {
+  skip: !process.env.KUNDALI_QUALITY_ARTIFACT,
+}, async () => {
+  const { QualityEvidence } = await import("../admin/AdminCalculationQuality.tsx");
+  const { report } = JSON.parse(readFileSync(process.env.KUNDALI_QUALITY_ARTIFACT, "utf8"));
+  for (const locale of ["en", "ne"]) {
+    const t = JSON.parse(readFileSync(path.join(SRC_ROOT, `i18n/calculation-quality.${locale}.json`), "utf8"));
+    const html = renderToStaticMarkup(React.createElement(QualityEvidence, { report, locale, t, fresh: locale === "en" }));
+    assert.ok(html.includes(t.overview));
+    assert.ok(html.includes(t.conditions.current) === (locale === "en"));
+    assert.ok(html.includes(t.outcomes.unqualified));
+    assert.ok(html.includes(t.details.panchang_pending));
+    assert.match(html, /<th scope="row">/);
+    assert.match(html, /<meter aria-label=/);
+  }
+});
 const enMessages = JSON.parse(readFileSync(path.join(SRC_ROOT, "i18n/en.json"), "utf8"));
 const neMessages = JSON.parse(readFileSync(path.join(SRC_ROOT, "i18n/ne.json"), "utf8"));
 const { AuthSessionProvider } = await import("../auth/AuthSessionProvider.tsx");
