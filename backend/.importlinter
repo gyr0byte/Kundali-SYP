@@ -44,3 +44,13 @@ source_modules =
 forbidden_modules =
     app.ai
     app.db
+
+[importlinter:contract:ai-quality-report-reader]
+name = AI quality report serving must remain independent of evaluation and account records
+type = forbidden
+source_modules =
+    app.ai_quality.report_store
+forbidden_modules =
+    app.ai_quality.runner
+    app.ai
+    app.db

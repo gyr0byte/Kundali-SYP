@@ -8,7 +8,7 @@ import pytest
 
 from app.ai.intent import AuthorizedEvidence, project_authorized_evidence
 from app.ai.rendering import FallbackCode, PassageApproval, disclaimer_text, passage_approval
-from app.ai.response_planning import PlannedClaim, UnavailablePart, plan_response
+from app.ai.response_planning import PlannedClaim, ResponsePlan, UnavailablePart, plan_response
 from app.ai.schemas import ActiveDashaClaim, ClaimKind, GeneralExplanation, Interpretation, Locale
 from app.api.schemas.chart import MoonSnapshotResponse, SnapshotResponse
 from app.api.schemas.dasha import DashaActivePeriodFact
@@ -279,8 +279,7 @@ def _corpus(
     return tuple(matches), frozenset(approvals)
 
 
-@pytest.mark.parametrize("case", CASES, ids=lambda case: case.name)
-def test_fresh_planning_case(case: Case) -> None:
+def plan_case(case: Case) -> tuple[ResponsePlan, tuple[Match, ...], frozenset[PassageApproval]]:
     snapshot = _chart(case)
     matches, approvals = _corpus(case, snapshot)
     dasha = None
@@ -301,6 +300,17 @@ def test_fresh_planning_case(case: Case) -> None:
             current_at=AT,
         )
     )
+    return plan, matches, approvals
+
+
+def assert_plan(
+    case: Case,
+    plan: ResponsePlan,
+    matches: tuple[Match, ...],
+    approvals: frozenset[PassageApproval],
+) -> None:
+    snapshot = _chart(case)
+    dasha = derive_snapshot_dasha(snapshot, AT) if case.use_dasha and snapshot is not None else None
     assert plan.language == case.language
     if isinstance(case.expected, FallbackCode):
         assert plan.fallback == case.expected and not plan.parts
@@ -354,3 +364,8 @@ def test_fresh_planning_case(case: Case) -> None:
             )
         )
     assert tuple(actual) == case.expected
+
+
+@pytest.mark.parametrize("case", CASES, ids=lambda case: case.name)
+def test_fresh_planning_case(case: Case) -> None:
+    assert_plan(case, *plan_case(case))

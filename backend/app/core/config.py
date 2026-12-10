@@ -96,6 +96,7 @@ class Settings(MailSettings):
     ENCRYPTION_KEY: str = Field(repr=False, exclude=True)
     CONVERSATION_RETENTION_DAYS: int = Field(default=30, ge=1, le=90)
     CALCULATION_QUALITY_REPORT_DIR: str | None = Field(default=None, repr=False, exclude=True)
+    AI_QUALITY_REPORT_DIR: str | None = Field(default=None, repr=False, exclude=True)
     CORS_ALLOWED_ORIGINS: list[str] = []
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7

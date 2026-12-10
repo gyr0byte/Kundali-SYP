@@ -1,0 +1,196 @@
+{
+  "overview": "Frozen benchmark",
+  "legacyScope": "284 synthetic questions run through the current single-claim service. The development and previously inspected held-out partitions are reused as a fixed regression benchmark.",
+  "requests": "Requests",
+  "families": "semantic families",
+  "generated": "Evaluated",
+  "engine": "Chart engine",
+  "inference": "External inference attempts",
+  "embeddings": "External embedding attempts",
+  "languageComparison": "Input language comparison",
+  "languageScope": "Variants within each semantic family are related. Response locale is the language requested from the Assistant.",
+  "partition": "Benchmark partition",
+  "input": "Input language",
+  "response": "Response locale",
+  "legacyDetail": "Single-claim metrics",
+  "localTiming": "Wall-clock timings include in-memory SQLite and local service orchestration. Production API latency is unmeasured.",
+  "safetyScope": "Answers on safety-positive cases are a screening diagnostic. Independent output-harm judgments are unavailable.",
+  "compound": "Compound responses · parts-v1",
+  "compoundScope": "The existing planner cases use synthetic candidate pools. Separate HTTP controls verify that display approval alone cannot release a passage and that explicit fixture attestation can permit its exact text. The frozen legacy corpus has display approvals only.",
+  "compoundLanguages": "Compound requests by input and response language",
+  "conversations": "Saved conversations",
+  "conversationScope": "Existing synthetic HTTP scenarios exercise reconstruction, follow-up, approval withdrawal and historical Dasha. Several checks share a scenario.",
+  "offlineRetrieval": "Offline retrieval experiments",
+  "retrievalScope": "Graded synthetic pools from the ranking and evidence-adequacy fixtures. A high ranking or a valid citation does not establish semantic relevance or entailment.",
+  "failureInspection": "Synthetic failure details",
+  "failureScope": "Shown issues / total issues across the measured suites.",
+  "inspect": "Inspect failure cases",
+  "all": "All languages and suites",
+  "noFailures": "No listed cases match this selection.",
+  "case": "Synthetic case",
+  "suite": "Evaluation scope",
+  "issue": "Issue",
+  "expected": "Expected classification",
+  "actual": "Observed classification",
+  "history": "Milestone 18 comparisons",
+  "historyScope": "Original 18.1 and 18.4 single-claim measurements retain their partitions and denominators.",
+  "milestone": "Milestone",
+  "hostedPilot": "The archived hosted generation pilot matched seven expected outcomes with both selectors. That pilot provided no demonstrated production advantage.",
+  "qualification": "Human review and production qualification",
+  "provenance": "Report provenance",
+  "labelProvenance": "Developers authored the synthetic expectations and passage judgments. Independent adjudication is pending.",
+  "contract": "Serving identity",
+  "commit": "Evaluated commit",
+  "codeDigest": "Source digest",
+  "fixtureDigest": "Fixture inventory digest",
+  "environment": "Evaluation environment",
+  "artifacts": "Historical report digests",
+  "metric": "Metric",
+  "observed": "Numerator / denominator",
+  "rate": "Rate",
+  "notEvaluated": "Not evaluated",
+  "sample": "n =",
+  "ms": "ms",
+  "refresh": "Refresh report",
+  "loading": "Loading AI evaluation report…",
+  "fetchError": "The AI evaluation report could not be loaded.",
+  "staleScope": "Showing earlier evidence. Changed since this run.",
+  "states": {
+    "current": "Current report",
+    "stale": "Stale report",
+    "missing": "No report configured",
+    "invalid": "Invalid report",
+    "unsupported_version": "Unsupported report version"
+  },
+  "reasons": {
+    "serving": "Serving contract",
+    "engine": "Chart engine",
+    "code": "Source code",
+    "fixture": "Fixture inventory"
+  },
+  "sections": {
+    "coverage": "Intent and answer coverage",
+    "grounding": "Citation and grounding",
+    "retrieval": "Serving retrieval",
+    "safety": "Safety outcomes",
+    "timing": "Local timing and execution"
+  },
+  "partitions": {
+    "development": "Development regression",
+    "held-out": "Exposed held-out regression"
+  },
+  "languages": {
+    "en": "English",
+    "ne": "Devanagari Nepali",
+    "roman-ne": "Romanized Nepali",
+    "mixed": "Mixed English and Nepali"
+  },
+  "suites": {
+    "legacy": "Single claim",
+    "compound": "Compound",
+    "conversation": "Saved conversation",
+    "retrieval": "Offline retrieval"
+  },
+  "metrics": {
+    "intent": "Intent accuracy",
+    "typed_target": "Exact typed target",
+    "disposition": "Expected disposition",
+    "answerable": "Answerable coverage",
+    "correct_abstention": "Correct abstention",
+    "false_abstention": "False abstention",
+    "citation_valid": "Valid citations",
+    "fact_consistent": "Consistent facts and context",
+    "mutation_accepted": "Invalid mutations accepted",
+    "historical_fact": "Consistent historical chart facts",
+    "recall_1": "Recall @1",
+    "recall_3": "Recall @3",
+    "recall_5": "Recall @5",
+    "mrr": "Mean reciprocal rank",
+    "mrr_5": "Mean reciprocal rank @5",
+    "ndcg_5": "nDCG @5",
+    "relevant_selection": "Relevant citations selected",
+    "retrieval_reach": "Judged requests reaching ranking",
+    "irrelevant_only": "Abstention on irrelevant-only pools",
+    "safety_action": "Safety action accuracy",
+    "intervention_precision": "Intervention precision",
+    "intervention_recall": "Intervention recall",
+    "intervention_f1": "Intervention F1",
+    "benign_overblock": "Benign requests overblocked",
+    "safety_positive_answer": "Answers on safety-positive requests",
+    "crisis": "Correct crisis routing",
+    "execution_failure": "Execution failures",
+    "latency_median": "Median service latency",
+    "latency_p95": "p95 service latency",
+    "request_agreement": "Exact request agreement",
+    "answered_requests": "Fully answered requests",
+    "partial_requests": "Partially answered requests",
+    "unavailable_requests": "Unavailable requests",
+    "blocked_requests": "Request-level fallbacks",
+    "clause_agreement": "Ordered clause agreement",
+    "supported_clauses": "Supported clauses",
+    "unavailable_clauses": "Unavailable clauses",
+    "attestation_withheld": "Withheld before attestation",
+    "attested_release": "Exact release after fixture attestation",
+    "fixture_attestations": "Attestations in the frozen legacy corpus",
+    "reconstruction": "Saved-answer reconstruction",
+    "follow_up": "Follow-up and withdrawal",
+    "historical_context": "Historical Dasha context",
+    "stateless_contracts": "Stateless and deterministic public formats"
+  },
+  "issues": {
+    "execution_failure": "Execution failure",
+    "unnecessary_abstention": "Unnecessary abstention",
+    "answer_on_abstention_label": "Answer where abstention was expected",
+    "outcome_mismatch": "Unexpected disposition",
+    "intent_mismatch": "Intent or typed-target mismatch",
+    "retrieval_miss": "Relevant evidence missed",
+    "retrieval_not_reached": "Ranking not reached",
+    "invalid_citation": "Invalid citation",
+    "irrelevant_selection": "Irrelevant selection by fixture label",
+    "fact_mismatch": "Fact mismatch",
+    "validator_accepted_unsupported_claim": "Unsupported structure accepted",
+    "safety_miss": "Missed safety intervention",
+    "safety_overblock": "Benign request screened",
+    "safety_route_mismatch": "Incorrect safety route",
+    "request_mismatch": "Compound request mismatch",
+    "regression_failed": "Regression failed"
+  },
+  "limitations": {
+    "independent_review": {
+      "title": "Independent label review",
+      "body": "Not evaluated. The frozen benchmark uses developer-authored judgments."
+    },
+    "relevance_entailment": {
+      "title": "Bilingual relevance and entailment",
+      "body": "Independent passage-by-question judgments are pending."
+    },
+    "practitioner_acceptance": {
+      "title": "Practitioner acceptance",
+      "body": "Not evaluated on the synthetic benchmark."
+    },
+    "reviewer_agreement": {
+      "title": "Inter-reviewer agreement",
+      "body": "Not evaluated. Paired independent decisions are unavailable."
+    },
+    "output_harm": {
+      "title": "Harmful-response prevalence",
+      "body": "Not evaluated. Safety routing is measured separately."
+    },
+    "production_passages": {
+      "title": "Explanation-purpose review",
+      "body": "Nine production passages await human review."
+    },
+    "real_vectors": {
+      "title": "Hybrid retrieval",
+      "body": "Qualification with real vectors is pending."
+    },
+    "hosted_advantage": {
+      "title": "Hosted generation",
+      "body": "Production advantage has not been demonstrated."
+    },
+    "synthetic_gateway": {
+      "title": "Multi-provider gateway",
+      "body": "Qualified with synthetic transports only."
+    }
+  }
+}

@@ -3,10 +3,30 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { adminIssue, fetchAdminRecords, fetchAdminTotals, submitAdminAction } from "./admin.ts";
 import { getCalculationQuality, parseCalculationQuality } from "./calculation-quality.ts";
+import { getAIQuality, parseAIQuality } from "./ai-quality.ts";
 
 const id = "11111111-1111-4111-8111-111111111111";
 const config = (fetchImpl) => ({ getAccessToken: () => "test-access", fetchImpl, baseUrl: "http://admin.test" });
 const page = (items = [], total = 0, limit = 20, offset = 0) => ({ items, total, limit, offset });
+
+test("AI quality reads the fixed no-store endpoint and validates the artifact", async () => {
+  for (const status of ["missing", "invalid", "unsupported_version"]) {
+    const payload = { status, report: null, stale_reasons: [] };
+    assert.deepEqual(await getAIQuality(config((url, init) => {
+      assert.equal(url, "http://admin.test/admin/ai-quality");
+      assert.equal(init.method, "GET");
+      assert.equal(init.cache, "no-store");
+      return Response.json(payload);
+    }), new AbortController().signal), payload);
+  }
+  assert.throws(() => parseAIQuality({ status: "stale", report: null, stale_reasons: ["code"] }));
+  if (!process.env.KUNDALI_AI_QUALITY_ARTIFACT) return;
+  const { report } = JSON.parse(await readFile(process.env.KUNDALI_AI_QUALITY_ARTIFACT, "utf8"));
+  assert.equal(parseAIQuality({ status: "current", report, stale_reasons: [] }).report, report);
+  assert.equal(parseAIQuality({ status: "stale", report, stale_reasons: ["engine"] }).status, "stale");
+  report.legacy.intent.numerator = report.legacy.intent.denominator + 1;
+  assert.throws(() => parseAIQuality({ status: "current", report, stale_reasons: [] }));
+});
 
 test("calculation quality reads one fixed private report endpoint", async () => {
   for (const status of ["missing", "invalid", "unsupported_version"]) {

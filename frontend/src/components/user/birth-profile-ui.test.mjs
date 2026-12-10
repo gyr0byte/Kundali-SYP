@@ -122,6 +122,21 @@ it("renders the generated quality report and accessible metric table in both loc
     assert.match(html, /<meter aria-label=/);
   }
 });
+it("renders generated AI evidence and accessible language meters in both locales", {
+  skip: !process.env.KUNDALI_AI_QUALITY_ARTIFACT,
+}, async () => {
+  const { AIQualityEvidence } = await import("../admin/AdminAIQuality.tsx");
+  const { report } = JSON.parse(readFileSync(process.env.KUNDALI_AI_QUALITY_ARTIFACT, "utf8"));
+  for (const locale of ["en", "ne"]) {
+    const t = JSON.parse(readFileSync(path.join(SRC_ROOT, `i18n/ai-quality.${locale}.json`), "utf8"));
+    const html = renderToStaticMarkup(React.createElement(AIQualityEvidence, { report, locale }));
+    assert.ok(html.includes(t.languageComparison));
+    assert.ok(html.includes(t.languages.mixed));
+    assert.ok(html.includes(t.limitations.independent_review.title));
+    assert.match(html, /<th scope="row">/);
+    assert.match(html, /<meter [^>]*aria-label=/);
+  }
+});
 const enMessages = JSON.parse(readFileSync(path.join(SRC_ROOT, "i18n/en.json"), "utf8"));
 const neMessages = JSON.parse(readFileSync(path.join(SRC_ROOT, "i18n/ne.json"), "utf8"));
 const { AuthSessionProvider } = await import("../auth/AuthSessionProvider.tsx");

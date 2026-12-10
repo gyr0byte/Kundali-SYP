@@ -32,6 +32,7 @@ class Permission(StrEnum):
     ADMIN_AUDIT_READ = "admin:audit_read"
     ADMIN_METRICS_READ = "admin:metrics_read"
     ADMIN_CALCULATION_QUALITY_READ = "admin:calculation_quality_read"
+    ADMIN_AI_QUALITY_READ = "admin:ai_quality_read"
 
 
 # Complete mapping of roles to sets of allowed permissions

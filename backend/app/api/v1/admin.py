@@ -8,6 +8,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.ai_quality.models import View as AIQualityView
+from app.ai_quality.report_store import load_report as load_ai_report
 from app.api.schemas.audit import AuditLogListResponse, AuditLogResponse
 from app.api.schemas.user import (
     AstrologerListResponse,
@@ -36,6 +38,7 @@ router = APIRouter(
 )
 
 CALCULATION_QUALITY_PATH = "/api/v1/admin/calculation-quality"
+AI_QUALITY_PATH = "/api/v1/admin/ai-quality"
 _QUALITY_READ_SLOTS = BoundedSemaphore(4)
 
 
@@ -48,6 +51,19 @@ def get_calculation_quality(settings: Settings = Depends(get_settings)) -> Quali
         raise HTTPException(503, "Calculation quality report is busy", headers={"Retry-After": "1"})
     try:
         return load_report(settings.CALCULATION_QUALITY_REPORT_DIR)
+    finally:
+        _QUALITY_READ_SLOTS.release()
+
+
+@router.get(
+    "/ai-quality",
+    dependencies=[Depends(require_permission(Permission.ADMIN_AI_QUALITY_READ))],
+)
+def get_ai_quality(settings: Settings = Depends(get_settings)) -> AIQualityView:
+    if not _QUALITY_READ_SLOTS.acquire(blocking=False):
+        raise HTTPException(503, "AI quality report is busy", headers={"Retry-After": "1"})
+    try:
+        return load_ai_report(settings.AI_QUALITY_REPORT_DIR)
     finally:
         _QUALITY_READ_SLOTS.release()
 
