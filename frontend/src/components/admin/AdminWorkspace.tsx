@@ -12,6 +12,9 @@ import { AdminReviewsPanel } from "./AdminReviewsPanel";
 import { AdminCalculationQuality } from "./AdminCalculationQuality";
 import { AdminAIQuality } from "./AdminAIQuality";
 import { ReportCollection } from "../moderation/ReportCollection";
+import { ContributionWorkspace } from "@/components/contributions/ContributionWorkspace";
+import contributionEn from "@/i18n/contribution.en.json";
+import contributionNe from "@/i18n/contribution.ne.json";
 import en from "@/i18n/admin.en.json";
 import ne from "@/i18n/admin.ne.json";
 import commonEn from "@/i18n/en.json";
@@ -42,6 +45,7 @@ function AdminConsole({ locale, setLocale, feedback, setFeedback }: {
 }) {
   const auth = useAuthSession();
   const [section, setSection] = useState<AdminSection>("overview");
+  const [knowledgeView, setKnowledgeView] = useState<"corpus" | "queue">("corpus");
   const [menuOpen, setMenuOpen] = useState(false);
   const [denied, setDenied] = useState<"expired" | "forbidden" | null>(null);
   const main = useRef<HTMLElement>(null);
@@ -51,6 +55,7 @@ function AdminConsole({ locale, setLocale, feedback, setFeedback }: {
   const allowed = Boolean(admin && !denied);
   const title = allowed ? t[section] : t.title;
   const intro = t[`${section}Intro`];
+  const contributionCopy = locale === "ne" ? contributionNe : contributionEn;
 
   function navigate(next: AdminSection) {
     setSection(next);
@@ -100,7 +105,13 @@ function AdminConsole({ locale, setLocale, feedback, setFeedback }: {
             ) : section === "reviews" ? (
               <AdminReviewsPanel actorId={admin.id} locale={locale} t={t} common={reviewCommon[locale]} onDenied={setDenied} />
             ) : section === "knowledgeLibrary" ? (
-              <AdminKnowledgePanel actorId={admin.id} locale={locale} onDenied={setDenied} />
+              <div className="grid min-w-0 gap-4">
+                <div className="flex flex-wrap gap-2">
+                  {(["corpus", "queue"] as const).map((view) => <button key={view} type="button" className={`${adminButton} aria-pressed:bg-[var(--kundali-strip)]`} aria-pressed={knowledgeView === view} onClick={() => setKnowledgeView(view)}>{contributionCopy[view]}</button>)}
+                </div>
+                {knowledgeView === "queue" ? <ContributionWorkspace key={admin.id} actorId={admin.id} locale={locale} editorial /> :
+                  <AdminKnowledgePanel actorId={admin.id} locale={locale} onDenied={setDenied} />}
+              </div>
             ) : section === "calculationQuality" ? (
               <AdminCalculationQuality actorId={admin.id} locale={locale} onDenied={setDenied} />
             ) : section === "aiQuality" ? (

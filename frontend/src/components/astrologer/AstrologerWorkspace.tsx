@@ -14,6 +14,9 @@ import {
 } from "@/lib/api/astrologer";
 import { WorkspaceAccountDisclosure } from "@/components/auth/WorkspaceAccountDisclosure";
 import { OperationalHeader } from "@/components/design/OperationalHeader";
+import { ContributionWorkspace } from "@/components/contributions/ContributionWorkspace";
+import contributionEn from "@/i18n/contribution.en.json";
+import contributionNe from "@/i18n/contribution.ne.json";
 import { AstrologerReviewPanel, initialReviewQueueQuery } from "./AstrologerReviewPanel";
 import { PractitionerStatsPanel } from "./PractitionerStatsPanel";
 import { createScopedAuthConfig, listReviewQueue, type ReviewerQueueListResponse } from "@/lib/api/reviews";
@@ -33,7 +36,7 @@ const signIn = "/login?redirect=%2Fastrologer";
 const fields = ["display_name", "tradition", "credentials"] as const;
 const blankApplication = { display_name: "", tradition: "", credentials: "" };
 
-type Section = "review" | "profile" | "stats" | "planned";
+type Section = "review" | "profile" | "stats" | "knowledge" | "planned";
 type QueueState = "loading" | "verified" | "auth" | "forbidden" | "unavailable";
 type ApplicationState =
   | { status: "idle" | "sending" | "duplicate" }
@@ -59,7 +62,7 @@ function PlannedReview({ t }: { t: typeof en }) {
 
 function AuthenticatedWorkspace({ user, section, visit, locale, openSection }: {
   user: AuthSessionUser;
-  section: Exclude<Section, "stats">;
+  section: Exclude<Section, "stats" | "knowledge">;
   visit: number;
   locale: Locale;
   openSection: (section: Section) => void;
@@ -276,7 +279,8 @@ export function AstrologerWorkspace() {
   const main = useRef<HTMLElement>(null);
   const t = dictionaries[locale];
   const labels = common[locale];
-  const titles = { review: t.review, profile: t.profile, stats: t.activity, planned: t.planned };
+  const titles = { review: t.review, profile: t.profile, stats: t.activity, planned: t.planned,
+    knowledge: (locale === "ne" ? contributionNe : contributionEn).authoring };
 
   function openSection(next: Section) {
     setNavigation((current) => current.section === next ? current : { section: next, visit: current.visit + 1 });
@@ -301,7 +305,7 @@ export function AstrologerWorkspace() {
           </button>
           <nav id="astrologer-navigation" aria-label={t.navigation} className={menuOpen ? "mt-3" : "hidden lg:block"}>
             <p className="role-rail-title mb-2 px-3">{t.navigation}</p>
-            {(["review", "profile", "stats", "planned"] as const).filter((item) => item !== "stats" || canViewStats).map((item) => (
+            {(["review", "profile", "stats", "knowledge", "planned"] as const).filter((item) => item !== "stats" || canViewStats).map((item) => (
               <button type="button" key={item} aria-current={section === item ? "page" : undefined}
                 onClick={() => openSection(item)}
                 className="role-nav-item">
@@ -319,6 +323,8 @@ export function AstrologerWorkspace() {
           {auth.status === "authenticated" && auth.user ? (
             section === "stats" ? (
               <PractitionerStatsPanel key={auth.user.id} userId={auth.user.id} locale={locale} t={t} signInLabel={labels.signInNavButton} />
+            ) : section === "knowledge" ? (
+              <ContributionWorkspace key={auth.user.id} actorId={auth.user.id} locale={locale} />
             ) : (
               <AuthenticatedWorkspace key={`${auth.user.id}:${auth.user.role}`} user={auth.user} section={section} visit={navigation.visit} locale={locale} openSection={openSection} />
             )
@@ -332,11 +338,6 @@ export function AstrologerWorkspace() {
               <p className={`mt-2 ${note}`}>{t.signedOutBody}</p>
               <div className="mt-4 flex flex-wrap gap-2"><Link href={signIn} className={primary}>{labels.signInNavButton}</Link><Link href="/register" className={button}>{labels.createAccountNavButton}</Link></div>
             </section>
-          )}
-          {section === "planned" && (
-            <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t border-[var(--kundali-border)] pt-3 text-sm text-[var(--kundali-muted)]">
-              <li>{t.knowledge}</li>
-            </ul>
           )}
         </main>
       </div>
