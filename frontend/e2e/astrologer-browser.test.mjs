@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { chromium } from "playwright";
 
 // Run against a local production build started with next start.
-const origin = process.env.KUNDALI_ASTROLOGER_ORIGIN ?? "http://127.0.0.1:3102";
+const origin = new URL(process.env.KUNDALI_ASTROLOGER_ORIGIN ?? "http://127.0.0.1:3102").origin;
 const screenshotDir = process.env.KUNDALI_ASTROLOGER_SCREENSHOTS;
 if (screenshotDir) await mkdir(screenshotDir, { recursive: true });
 const browser = await chromium.launch();
@@ -16,17 +17,27 @@ const credentials = {
   display_name: "Asha Sharma", credentials: "Ten years of traditional practice.", tradition: "Vedic Jyotish",
 };
 const forbidden = { detail: "Approved astrologer or administrator access required" };
+const axePath = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
 
-async function scenario({ role, queue, apply }, run) {
+function loginSession(account, role) {
+  const exp = Math.floor(Date.now() / 1000) + 600;
+  const header = Buffer.from(JSON.stringify({ alg: "HS256" })).toString("base64url");
+  const payload = Buffer.from(JSON.stringify({ exp, sub: account.id, role })).toString("base64url");
+  const jwt = `${header}.${payload}.signature`;
+  return { authenticated: true, access_token: jwt, expires_at: exp * 1000, user: { ...account, role } };
+}
+
+async function scenario({ role, queue, apply, stats, sessionAvailable = () => true }, run) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
   const errors = [];
   const calls = [];
   try {
+    await context.route("**/*", (route) => (
+      new URL(route.request().url()).origin === origin ? route.continue() : route.abort()
+    ));
     await context.route("**/api/auth/refresh", (route) => {
-      if (!role) return route.fulfill({ json: { authenticated: false } });
-      const exp = Math.floor(Date.now() / 1000) + 600;
-      const jwt = `test.${Buffer.from(JSON.stringify({ exp, sub: user.id, role })).toString("base64url")}.signature`;
-      return route.fulfill({ json: { authenticated: true, access_token: jwt, expires_at: exp * 1000, user: { ...user, role } } });
+      if (!role || !sessionAvailable()) return route.fulfill({ json: { authenticated: false } });
+      return route.fulfill({ json: loginSession(user, role) });
     });
     await context.route("http://localhost:8000/api/v1/**", async (route) => {
       const request = route.request();
@@ -44,6 +55,11 @@ async function scenario({ role, queue, apply }, run) {
         }
         return route.fulfill({ status, json });
       }
+      if (endpoint === "/api/v1/review/stats" && stats) {
+        assert.equal(request.method(), "GET");
+        assert.equal(url.search, "");
+        return stats(route);
+      }
       assert.equal(endpoint, "/api/v1/astrologer/apply");
       assert.equal(request.method(), "POST");
       assert.deepEqual(request.postDataJSON(), credentials);
@@ -51,7 +67,7 @@ async function scenario({ role, queue, apply }, run) {
     });
     const page = await context.newPage();
     page.on("pageerror", (error) => errors.push(error.message));
-    await page.goto(`${origin}/astrologer`);
+    await page.goto(`${origin}/astrologer`, { waitUntil: "domcontentloaded", timeout: 60_000 });
     await run(page, calls);
     assert.deepEqual(errors, []);
   } finally {
@@ -90,6 +106,7 @@ try {
     await visible(page, "Sign in to continue");
     assert.equal(await page.getByRole("link", { name: "Sign in" }).getAttribute("href"), "/login?redirect=%2Fastrologer");
     assert.deepEqual(calls, []);
+    assert.equal(await page.getByRole("button", { name: "Personal review activity" }).count(), 0);
     await localizedScreens(page, "signed-out", { en: "Sign in to continue", ne: "अगाडि बढ्न साइन इन गर्नुहोस्" });
   });
 
@@ -151,6 +168,7 @@ try {
         assert.equal(await account.evaluate((element) => element === document.activeElement), true);
       } else {
         await visible(page, "Open Admin console");
+        assert.equal(await page.getByRole("button", { name: "Personal review activity" }).count(), 0);
       }
     });
   }
@@ -208,6 +226,137 @@ try {
     release([401, { detail: "Expired token" }]);
     await page.getByRole("alert").filter({ hasText: "Your session could not be verified." }).waitFor();
     assert.equal(await page.getByRole("link", { name: "Sign in" }).isVisible(), true);
+  });
+
+  const openStats = (page) => page.getByRole("button", { name: "Personal review activity", exact: true }).press("Enter");
+  const refreshStats = (page) => page.getByRole("button", { name: "Refresh statistics", exact: true });
+  const emptyStats = { reviewed: 0, verified: 0, corrections: 0, rejected: 0, approval_rate_basis_points: null };
+  const filledStats = { reviewed: 3000, verified: 1000, corrections: 1500, rejected: 500, approval_rate_basis_points: 3333 };
+  const queue = [200, { items: [], total: 0 }];
+  let reply = [200, filledStats];
+  let releaseStats;
+  let pending = new Promise((resolve) => { releaseStats = resolve; });
+  let sessionAvailable = true;
+  await scenario({
+    role: "astrologer", queue, sessionAvailable: () => sessionAvailable,
+    stats: async (route) => {
+      if (pending) await pending;
+      return route.fulfill({ status: reply[0], json: reply[1] });
+    },
+  }, async (page, calls) => {
+    await visible(page, "Review access verified");
+    assert.equal(calls.filter((item) => item.endsWith("/stats")).length, 0);
+    await openStats(page);
+    await visible(page, "Loading review statistics…");
+    releaseStats();
+    pending = null;
+    await visible(page, "33.33%");
+    await visible(page, "3,000");
+    assert.ok(await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches));
+    await page.addScriptTag({ path: axePath });
+    const a11y = () => page.evaluate(async () => (
+      await window.axe.run("main", { runOnly: ["wcag2a", "wcag2aa", "wcag21aa"] })
+    ).violations.map(({ id, nodes }) => ({ id, targets: nodes.map(({ target }) => target) })));
+    assert.deepEqual(await a11y(), []);
+    await localizedScreens(page, "review-activity", {
+      en: "Personal review activity",
+      ne: "आफ्नो समीक्षा गतिविधि",
+    });
+    await page.getByRole("button", { name: "नेपाली", exact: true }).click();
+    await page.setViewportSize({ width: 320, height: 812 });
+    await visible(page, "३३.३३%");
+    await visible(page, "३,०००");
+    assert.equal(await page.locator("html").getAttribute("lang"), "ne");
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    assert.deepEqual(await a11y(), []);
+    assert.equal(calls.filter((item) => item.endsWith("/stats")).length, 1);
+    await page.getByRole("button", { name: "EN", exact: true }).click();
+
+    for (const [fixture, expected] of [
+      [emptyStats, "You have no eligible review decisions yet."],
+      [{ ...emptyStats, reviewed: 1, corrections: 1, approval_rate_basis_points: 0 }, "0%"],
+      [{ ...emptyStats, reviewed: 1, verified: 1, approval_rate_basis_points: 10000 }, "100%"],
+      [{ ...emptyStats, reviewed: 4, verified: 3, rejected: 1, approval_rate_basis_points: 7500 }, "75%"],
+    ]) {
+      reply = [200, fixture];
+      await refreshStats(page).press("Enter");
+      await visible(page, expected);
+      assert.equal(await page.getByText("Unavailable", { exact: true }).count(), fixture.reviewed ? 0 : 1);
+      assert.equal(await refreshStats(page).evaluate((node) => node === document.activeElement), true);
+    }
+    reply = [503, { detail: "internal marker" }];
+    await refreshStats(page).click();
+    await page.getByRole("alert").filter({ hasText: "Could not load your review statistics" }).waitFor();
+    assert.equal(await page.getByText("75%", { exact: true }).count(), 0);
+    assert.equal(await page.getByText("internal marker", { exact: true }).count(), 0);
+    reply = [403, forbidden];
+    await refreshStats(page).click();
+    await page.getByRole("alert").filter({ hasText: "Review statistics are available to approved astrologers." }).waitFor();
+    assert.equal(await page.getByText("Total reviewed", { exact: true }).count(), 0);
+    reply = [401, { detail: "Expired access token" }];
+    await refreshStats(page).click();
+    await page.getByRole("link", { name: "Sign in", exact: true }).waitFor();
+    assert.equal(await page.getByText("Total reviewed", { exact: true }).count(), 0);
+  });
+
+  await scenario({
+    role: "astrologer", queue, sessionAvailable: () => sessionAvailable,
+    stats: (route) => route.fulfill(sessionAvailable
+      ? { json: filledStats }
+      : { status: 401, json: { detail: "Deactivated account" } }),
+  }, async (page) => {
+    await openStats(page);
+    await visible(page, "33.33%");
+    sessionAvailable = false;
+    await refreshStats(page).click();
+    await page.getByRole("link", { name: "Sign in", exact: true }).waitFor();
+    assert.equal(await page.getByText("Total reviewed", { exact: true }).count(), 0);
+  });
+
+  let releaseOld;
+  const oldRequest = new Promise((resolve) => { releaseOld = resolve; });
+  let finishOld;
+  const oldFinished = new Promise((resolve) => { finishOld = resolve; });
+  const nextUser = { ...user, id: "22222222-2222-4222-8222-222222222222", email: "next@example.test" };
+  await scenario({
+    role: "astrologer", queue,
+    stats: async (route) => {
+      const token = route.request().headers().authorization.split(" ")[1];
+      const subject = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString()).sub;
+      if (subject === user.id) {
+        await oldRequest;
+        try {
+          await route.fulfill({ json: filledStats });
+        } finally {
+          finishOld();
+        }
+        return;
+      }
+      assert.equal(subject, nextUser.id);
+      return route.fulfill({ json: emptyStats });
+    },
+  }, async (page) => {
+    const requested = page.waitForRequest((request) => request.url().endsWith("/api/v1/review/stats"));
+    await openStats(page);
+    await visible(page, "Loading review statistics…");
+    await requested;
+    await page.evaluate((session) => {
+      const channel = new BroadcastChannel("kundali-auth");
+      channel.postMessage({
+        type: "SESSION_UPDATED", senderId: "stats-fixture", user: session.user,
+        accessToken: session.access_token, expiresAtMs: session.expires_at,
+      });
+      channel.close();
+    }, loginSession(nextUser, "astrologer"));
+    try {
+      await visible(page, "You have no eligible review decisions yet.");
+    } finally {
+      releaseOld();
+    }
+    await oldFinished;
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    assert.equal(await page.getByText("3,000", { exact: true }).count(), 0);
+    assert.equal(await page.getByText("33.33%", { exact: true }).count(), 0);
   });
   console.log("Astrologer browser checks passed with mocked authentication and API routes.");
 } finally {

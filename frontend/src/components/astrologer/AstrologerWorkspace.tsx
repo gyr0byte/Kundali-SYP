@@ -15,6 +15,7 @@ import {
 import { WorkspaceAccountDisclosure } from "@/components/auth/WorkspaceAccountDisclosure";
 import { OperationalHeader } from "@/components/design/OperationalHeader";
 import { AstrologerReviewPanel, initialReviewQueueQuery } from "./AstrologerReviewPanel";
+import { PractitionerStatsPanel } from "./PractitionerStatsPanel";
 import { createScopedAuthConfig, listReviewQueue, type ReviewerQueueListResponse } from "@/lib/api/reviews";
 import type { LogoutOutcomeBanner } from "@/lib/auth/ui-helpers";
 import type { AuthSessionUser } from "@/lib/auth/session-client";
@@ -32,7 +33,7 @@ const signIn = "/login?redirect=%2Fastrologer";
 const fields = ["display_name", "tradition", "credentials"] as const;
 const blankApplication = { display_name: "", tradition: "", credentials: "" };
 
-type Section = "review" | "profile" | "planned";
+type Section = "review" | "profile" | "stats" | "planned";
 type QueueState = "loading" | "verified" | "auth" | "forbidden" | "unavailable";
 type ApplicationState =
   | { status: "idle" | "sending" | "duplicate" }
@@ -58,7 +59,7 @@ function PlannedReview({ t }: { t: typeof en }) {
 
 function AuthenticatedWorkspace({ user, section, visit, locale, openSection }: {
   user: AuthSessionUser;
-  section: Section;
+  section: Exclude<Section, "stats">;
   visit: number;
   locale: Locale;
   openSection: (section: Section) => void;
@@ -267,13 +268,15 @@ export function AstrologerWorkspace() {
   const auth = useAuthSession();
   const [locale, setLocale] = useState<Locale>("en");
   useDocumentLanguage(locale);
-  const [{ section, visit }, setNavigation] = useState<{ section: Section; visit: number }>({ section: "review", visit: 0 });
+  const [navigation, setNavigation] = useState<{ section: Section; visit: number }>({ section: "review", visit: 0 });
+  const canViewStats = auth.status === "authenticated" && auth.user?.role === "astrologer";
+  const section = navigation.section === "stats" && !canViewStats ? "review" : navigation.section;
   const [menuOpen, setMenuOpen] = useState(false);
   const [feedback, setFeedback] = useState<LogoutOutcomeBanner | null>(null);
   const main = useRef<HTMLElement>(null);
   const t = dictionaries[locale];
   const labels = common[locale];
-  const titles = { review: t.review, profile: t.profile, planned: t.planned };
+  const titles = { review: t.review, profile: t.profile, stats: t.activity, planned: t.planned };
 
   function openSection(next: Section) {
     setNavigation((current) => current.section === next ? current : { section: next, visit: current.visit + 1 });
@@ -298,7 +301,7 @@ export function AstrologerWorkspace() {
           </button>
           <nav id="astrologer-navigation" aria-label={t.navigation} className={menuOpen ? "mt-3" : "hidden lg:block"}>
             <p className="role-rail-title mb-2 px-3">{t.navigation}</p>
-            {(["review", "profile", "planned"] as const).map((item) => (
+            {(["review", "profile", "stats", "planned"] as const).filter((item) => item !== "stats" || canViewStats).map((item) => (
               <button type="button" key={item} aria-current={section === item ? "page" : undefined}
                 onClick={() => openSection(item)}
                 className="role-nav-item">
@@ -310,11 +313,15 @@ export function AstrologerWorkspace() {
         <main id="astrologer-main" ref={main} tabIndex={-1} className="role-main min-w-0 px-4 pt-6 pb-10 sm:px-6 sm:pt-8 xl:px-8">
           <div className="role-page-heading">
             <h1>{titles[section]}</h1>
-            {section !== "planned" ? <p className={`mt-2 ${note}`}>{section === "review" ? t.reviewIntro : t.profileIntro}</p> : null}
+            {section === "review" || section === "profile" ? <p className={`mt-2 ${note}`}>{section === "review" ? t.reviewIntro : t.profileIntro}</p> : null}
           </div>
           {feedback ? <p role="status" className={`${sheet} mb-4 text-sm ${feedback.tone === "crimson" ? "text-[var(--kundali-crimson)]" : ""}`}>{feedback.message}</p> : null}
           {auth.status === "authenticated" && auth.user ? (
-            <AuthenticatedWorkspace key={`${auth.user.id}:${auth.user.role}`} user={auth.user} section={section} visit={visit} locale={locale} openSection={openSection} />
+            section === "stats" ? (
+              <PractitionerStatsPanel key={auth.user.id} userId={auth.user.id} locale={locale} t={t} signInLabel={labels.signInNavButton} />
+            ) : (
+              <AuthenticatedWorkspace key={`${auth.user.id}:${auth.user.role}`} user={auth.user} section={section} visit={navigation.visit} locale={locale} openSection={openSection} />
+            )
           ) : auth.status === "checking" ? (
             <p className={sheet} role="status">{t.checking}</p>
           ) : auth.status === "unavailable" ? (
@@ -328,7 +335,7 @@ export function AstrologerWorkspace() {
           )}
           {section === "planned" && (
             <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t border-[var(--kundali-border)] pt-3 text-sm text-[var(--kundali-muted)]">
-              <li>{t.knowledge}</li><li>{t.activity}</li>
+              <li>{t.knowledge}</li>
             </ul>
           )}
         </main>

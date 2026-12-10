@@ -12,6 +12,7 @@ import {
   listAdminReviews,
   listMyReviews,
   listReviewQueue,
+  readPractitionerStats,
   releaseAdminReview,
   releaseReview,
   reviewIssue,
@@ -27,6 +28,34 @@ const UUID3 = "33333333-3333-4333-8333-333333333333";
 const SHA = "a".repeat(64);
 const CSHA = "b".repeat(64);
 const NOW = "2026-12-01T10:00:00Z";
+
+test("reads personal review statistics without an identity parameter or browser cache", async () => {
+  const signal = new AbortController().signal;
+  const configFor = (json) => ({
+    baseUrl: "https://review.test/api/v1",
+    getAccessToken: async () => "synthetic",
+    fetchImpl: async (url, init) => {
+      assert.equal(url, "https://review.test/api/v1/review/stats");
+      assert.equal(init.method, "GET");
+      assert.equal(init.cache, "no-store");
+      assert.equal(init.credentials, "omit");
+      assert.equal(init.headers.Authorization, "Bearer synthetic");
+      assert.equal(init.signal, signal);
+      return Response.json(json);
+    },
+  });
+  const sample = { reviewed: 3, verified: 1, corrections: 2, rejected: 0, approval_rate_basis_points: 3333 };
+  assert.deepEqual(await readPractitionerStats(configFor(sample), signal), sample);
+  const rounded = { ...sample, verified: 2, corrections: 1, approval_rate_basis_points: 6667 };
+  assert.deepEqual(await readPractitionerStats(configFor(rounded), signal), rounded);
+  const empty = { ...sample, reviewed: 0, verified: 0, corrections: 0, approval_rate_basis_points: null };
+  assert.deepEqual(await readPractitionerStats(configFor(empty), signal), empty);
+  for (const invalid of [
+    { ...sample, reviewed: 4 }, { ...sample, verified: -1 }, { ...sample, corrections: 1.5 },
+    { ...sample, approval_rate_basis_points: 3334 }, { ...sample, approval_rate_basis_points: null },
+    { ...sample, approval_rate_basis_points: 10001 }, { ...empty, approval_rate_basis_points: 0 },
+  ]) await assert.rejects(readPractitionerStats(configFor(invalid), signal));
+});
 
 const submitterItem = {
   review_id: UUID1,

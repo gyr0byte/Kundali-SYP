@@ -689,6 +689,33 @@ export async function listReviewQueue(
   return parsePaginated(raw, limit, offset, parseQueueItemView);
 }
 
+export interface PractitionerStats {
+  reviewed: number;
+  verified: number;
+  corrections: number;
+  rejected: number;
+  approval_rate_basis_points: number | null;
+}
+
+export async function readPractitionerStats(
+  config: ApiClientConfig, signal: AbortSignal,
+): Promise<PractitionerStats> {
+  const raw = requireRecord(await apiRequest<unknown>("/review/stats", { config, signal }), "review statistics");
+  const reviewed = requireInt(raw.reviewed, "reviewed count");
+  const verified = requireInt(raw.verified, "verified count");
+  const corrections = requireInt(raw.corrections, "correction count");
+  const rejected = requireInt(raw.rejected, "rejected count");
+  const rate = raw.approval_rate_basis_points === null
+    ? null : requireInt(raw.approval_rate_basis_points, "verification rate");
+  const expectedRate = reviewed === 0 ? null : Number(
+    (BigInt(verified) * BigInt(10000) + BigInt(reviewed) / BigInt(2)) / BigInt(reviewed),
+  );
+  if (reviewed !== verified + corrections + rejected || rate !== expectedRate) {
+    throw new Error("Inconsistent review statistics.");
+  }
+  return { reviewed, verified, corrections, rejected, approval_rate_basis_points: rate };
+}
+
 export async function getReviewerDetail(
   config: ApiClientConfig,
   reviewId: string,
