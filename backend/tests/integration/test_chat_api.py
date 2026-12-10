@@ -13,7 +13,7 @@ from sqlalchemy import select, text
 from sqlalchemy.exc import SQLAlchemyError
 
 import app.services.chat_service as chat_service
-from app.ai import response_planning
+from app.ai import generation, response_planning
 from app.ai.local_selector import LocalSelector
 from app.ai.rendering import PassageApproval
 from app.core.dependencies import get_clock
@@ -62,6 +62,25 @@ def _ask_parts(client, headers, question, **fields):
     )
     assert response.headers["cache-control"] == "no-store"
     return response
+
+
+@pytest.mark.parametrize("language", ["en", "ne"])
+def test_both_public_formats_select_locally_without_provider_dispatch(
+    client, headers, db_session, monkeypatch, language
+):
+    async def unexpected(*_args, **_kwargs):
+        pytest.fail("A public chat request attempted provider dispatch")
+
+    monkeypatch.setattr(generation, "_ask", unexpected)
+    exact = "In this synthetic glossary, the Moon symbolizes reflection."
+    _publish(db_session, text=exact, explanation_reviewed=True)
+    response = _ask(client, headers, "What is Moon?", language=language).json()
+    assert response["outcome"] == "answered" and response["approved_passage"] == exact
+    compound = _ask_parts(client, headers, "What is Moon? What is Sun?", language=language).json()
+    assert compound["outcome"] == "partial"
+    first, second = compound["parts"]
+    assert first["approved_passage"] == exact and first["citation"]["language"] == "en"
+    assert second["reason"] == "insufficient_knowledge"
 
 
 @pytest.mark.parametrize(
