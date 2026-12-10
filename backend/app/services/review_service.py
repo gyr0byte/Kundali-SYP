@@ -67,6 +67,7 @@ from app.knowledge.provenance import canonical_bytes, sha256
 from app.knowledge.retrieval import (
     Evaluation,
     Match,
+    active_display_approval_tuples,
     approved_current_matches,
     current_matches,
 )
@@ -128,6 +129,10 @@ _OPEN_STATUSES: frozenset[ReviewStatus] = frozenset(
         ReviewStatus.ASSIGNED,
     }
 )
+
+
+class ReviewOriginTextError(ReviewError):
+    """A new contribution repeats protected text from its review context."""
 
 
 def _as_utc(value: datetime | None) -> datetime | None:
@@ -1002,6 +1007,83 @@ def _lock_review_item(db: Session, review_id: UUID) -> ReviewItem:
     if item is None:
         raise ReviewResourceNotFoundError("Review item not found")
     return item
+
+
+def require_standalone_review_origin(
+    db: Session,
+    review_id: UUID,
+    practitioner_id: UUID,
+    credential_approved_at: datetime,
+    draft_fields: Sequence[str],
+) -> None:
+    """Validate the review under L7 after the caller holds the L2 and L3 locks."""
+    item = _lock_review_item(db, review_id)
+    decision = item.decision
+    if (
+        decision is None
+        or decision.reviewer_id != practitioner_id
+        or item.submitter_id == practitioner_id
+    ):
+        raise ReviewResourceNotFoundError("Review item not found")
+    accepted_status = {
+        ReviewDecisionType.VERIFIED: ReviewStatus.VERIFIED,
+        ReviewDecisionType.CORRECTION_REQUESTED: ReviewStatus.CORRECTION_REQUESTED,
+    }.get(decision.decision)
+    if (
+        accepted_status is None
+        or item.status != accepted_status
+        or item.completed_at is None
+        or item.submitter_id is None
+        or item.consent_granted_at is None
+        or item.consent_withdrawn_at is not None
+        or item.evidence_purged_at is not None
+        or decision.notes_redacted_at is not None
+        or decision.evidence_schema_version != item.evidence_schema_version
+        or not hmac.compare_digest(decision.evidence_sha256, item.evidence_sha256)
+        or _require_utc(decision.decided_at) < _require_utc(credential_approved_at)
+        or _require_utc(decision.decided_at) < _require_utc(item.consent_granted_at)
+        or (
+            item.evidence_scope == ReviewEvidenceScope.CHART
+            and not _snapshot_still_exists(db, item.snapshot_id)
+        )
+    ):
+        raise ReviewStateConflictError("Review is unavailable for standalone authoring")
+    evidence = _load_validated_evidence(item)
+    if (
+        evidence.scope != item.evidence_scope
+        or evidence.schema_version != item.evidence_schema_version
+    ):
+        raise ReviewInvalidEvidenceError("Stored review evidence metadata differs")
+    if evidence.sources:
+        approved = set(
+            active_display_approval_tuples(
+                db,
+                citation_ids=[source.citation_id for source in evidence.sources],
+            )
+        )
+        if any(
+            (source.citation_id, source.content_sha256, source.language) not in approved
+            for source in evidence.sources
+        ):
+            raise ReviewStateConflictError("Review is unavailable for standalone authoring")
+    private_text = (
+        evidence.claim.claim_text,
+        evidence.claim.rendered_answer,
+        decision.reviewer_note,
+        decision.proposed_text,
+        *(source.passage_text for source in evidence.sources),
+    )
+    draft_text = {" ".join(field.casefold().split()) for field in draft_fields}
+    for field in private_text:
+        if not field:
+            continue
+        phrase = " ".join(field.casefold().split())
+        if any(
+            phrase == text
+            or (min(len(phrase), len(text)) >= 24 and (phrase in text or text in phrase))
+            for text in draft_text
+        ):
+            raise ReviewOriginTextError("Contribution repeats review text")
 
 
 def claim_review(

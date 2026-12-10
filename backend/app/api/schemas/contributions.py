@@ -10,6 +10,7 @@ from pydantic import Field, StringConstraints, field_validator, model_validator
 
 from app.ai.guardrails import passage_is_safe
 from app.knowledge.chunking import Applicability, DashaRule
+from app.knowledge.practitioner_promotion import PromotionBinding, PromotionBlocker
 from app.knowledge.provenance import Digest, Record, Version, canonical_bytes, sha256
 
 TERMS_VERSION: Final = "academic-contribution-v1"
@@ -72,6 +73,19 @@ class DraftContent(ContributionContent):
 class DraftEdit(Record):
     version: Version
     content: DraftContent
+
+
+class ReviewDraftInput(Record):
+    review_id: UUID
+    content: DraftContent
+    standalone_confirmed: Literal[True]
+
+    @field_validator("standalone_confirmed", mode="before")
+    @classmethod
+    def require_confirmation(cls, value: object) -> bool:
+        if value is not True:
+            raise ValueError("Explicit standalone authorship confirmation is required")
+        return True
 
 
 class SubmitInput(Record):
@@ -178,3 +192,10 @@ class OwnerPage(ContributionPage):
 class RevisionPage(Record):
     items: list[RevisionView]
     next_offset: int | None
+
+
+class PromotionInspection(Record):
+    revision: RevisionView
+    binding: PromotionBinding
+    blockers: list[PromotionBlocker]
+    release_status: Literal["unreleased", "existing_lineage"]

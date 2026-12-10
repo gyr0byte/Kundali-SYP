@@ -1,5 +1,8 @@
 "use client";
 
+import contributionEn from "@/i18n/contribution.en.json";
+import contributionNe from "@/i18n/contribution.ne.json";
+
 import Link from "next/link";
 import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from "react";
 import { useAuthSession } from "@/components/auth/AuthSessionProvider";
@@ -109,6 +112,7 @@ export function AstrologerReviewPanel({
   common,
   onAccessLost,
   initialPage,
+  onStartContribution,
 }: {
   userId: string;
   userRole: "astrologer" | "admin";
@@ -117,6 +121,7 @@ export function AstrologerReviewPanel({
   common: ReviewCommonMessages;
   onAccessLost: (kind: "auth" | "forbidden") => void;
   initialPage: ReviewerQueueListResponse | null;
+  onStartContribution: (reviewId: string) => void;
 }) {
   const session = useAuthSession();
   const isPractitioner = userRole === "astrologer";
@@ -487,6 +492,11 @@ export function AstrologerReviewPanel({
               <span className="role-state" data-state={detail.status}>
                 {common.statuses[detail.status]}
               </span>
+              {isPractitioner && !loadingDetail && detail.evidence_available && detail.decision?.decided_by_viewer &&
+                !detail.decision.notes_redacted_at && !detail.consent_withdrawn_at && !detail.evidence_purged_at &&
+                (detail.status === "verified" || detail.status === "correction_requested") && (
+                  <button type="button" className={btn} disabled={mutating} onClick={() => onStartContribution(detail.review_id)}>{(locale === "ne" ? contributionNe : contributionEn).reviewStart}</button>
+                )}
               {canDecideLoaded ? (
                 <button
                   type="button"

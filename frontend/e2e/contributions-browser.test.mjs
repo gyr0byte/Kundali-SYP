@@ -12,6 +12,8 @@ const cors = { "access-control-allow-origin": origin, "access-control-allow-head
 const owner = "11111111-1111-4111-8111-111111111101";
 const admin = "11111111-1111-4111-8111-111111111102";
 const id = "22222222-2222-4222-8222-222222222201";
+const reviewId = "33333333-3333-4333-8333-333333333301";
+const decisionId = "33333333-3333-4333-8333-333333333302";
 const now = "2026-12-10T10:00:00Z";
 const ownerPath = "/astrologer/knowledge-contributions";
 const editorPath = "/admin/knowledge/contributions";
@@ -38,6 +40,10 @@ for (const [engine, locale, width] of [[chromium, "en", 1440], [webkit, "ne", 32
     const passage = locale === "en" ? "Traditional texts discuss the Moon in relation to memory." : "परम्परागत ग्रन्थमा चन्द्रलाई स्मृतिसँग जोडिन्छ।";
     const condition = locale === "en" ? "This is a traditional association used in general discussion." : "यो सम्बन्ध सामान्य परम्परागत चर्चामा मात्र लागू हुन्छ।";
     const feedback = locale === "en" ? "State the conditions more precisely." : "लागू हुने सर्त अझ स्पष्ट पार्नुहोस्।";
+    const reviewText = "Private synthetic review text must stay in the review workspace.";
+    const reviewRow = { review_id: reviewId, submission_reason: "user_requested", status: "verified", language: locale,
+      evidence_scope: "general", evidence_schema_version: 1, evidence_sha256: "c".repeat(64), is_assigned_to_viewer: false,
+      assigned_at: now, completed_at: now, created_at: now };
 
     const shot = (page, label) => screenshots && page.screenshot({ path: resolve(screenshots, `${engine.name()}-${locale}-${label}.png`), fullPage: true });
     const button = (page, name) => page.getByRole("button", { name, exact: true });
@@ -69,9 +75,26 @@ for (const [engine, locale, width] of [[chromium, "en", 1440], [webkit, "ne", 32
           const { id, title, language, status, current_revision, version, updated_at } = entry;
           return [{ id, title, language, status, current_revision, version, updated_at }];
         };
+        if (path === "/review/queue") {
+          const items = url.searchParams.getAll("status").includes("verified") ? [reviewRow] : [];
+          return respond({ items, total: items.length, limit: Number(url.searchParams.get("limit") ?? "20"), offset: 0 });
+        }
+        if (path === `/review/${reviewId}`) return respond({ ...reviewRow, evidence_available: true,
+          evidence: { schema_version: 1, scope: "general", language: locale, conventions: null, facts: [], sources: [],
+            claim: { kind: "general_explanation", target: { topic: "planet_general", planet: "Moon" },
+              claim_text: reviewText, rendered_answer: reviewText, disclaimer: "Synthetic review", conditional: false, citation_id: null } },
+          consent_withdrawn_at: null, evidence_purged_at: null,
+          decision: { decision_id: decisionId, decision: "verified", reason_code: null, reviewer_note: "Private synthetic note.",
+            proposed_text: null, evidence_schema_version: 1, evidence_sha256: reviewRow.evidence_sha256, decided_at: now,
+            notes_redacted_at: null, decided_by_viewer: true } });
         if (path === ownerPath && method === "GET") return respond({ items: summary(), next_offset: null, author });
-        if (path === ownerPath && method === "POST") {
-          const draft = request.postDataJSON();
+        if (path === `${ownerPath}/from-review` && method === "POST") {
+          const body = request.postDataJSON();
+          assert.deepEqual(Object.keys(body).sort(), ["content", "review_id", "standalone_confirmed"]);
+          assert.equal(body.review_id, reviewId);
+          assert.equal(body.standalone_confirmed, true);
+          assert.ok(!JSON.stringify(body).includes(reviewText));
+          const draft = body.content;
           assert.deepEqual(draft.applicability, { topic: "planet_in_house", planet: "Moon", house: 4 });
           assert.equal(draft.language, locale);
           assert.ok(!("owner_id" in draft));
@@ -106,6 +129,14 @@ for (const [engine, locale, width] of [[chromium, "en", 1440], [webkit, "ne", 32
           return respond(entry);
         }
         if (path === editorPath) return respond({ items: entry?.status === "submitted" ? summary() : [], next_offset: null });
+        if (path === `${editorPath}/accepted`) return respond({ items: entry?.status === "accepted" ? summary() : [], next_offset: null });
+        if (path === `${editorPath}/accepted/${id}/revisions/${entry?.current_revision}` && entry.status === "accepted") {
+          const revision = entry.latest;
+          return respond({ revision, binding: { contribution_id: id, revision: revision.revision, digest: revision.rights.digest,
+            language: revision.content.language, applicability: revision.content.applicability, attribution: author.attribution,
+            credential_approved_at: now }, release_status: "unreleased",
+          blockers: ["publication_permission_required", "publication_authorization_required", "tier1_lifecycle_unqualified"] });
+        }
         if (path === `${editorPath}/${id}/revisions/${entry?.current_revision}` && entry.status === "submitted") return respond(entry.latest);
         if (path === `${editorPath}/${id}/decisions`) {
           const body = request.postDataJSON();
@@ -126,15 +157,21 @@ for (const [engine, locale, width] of [[chromium, "en", 1440], [webkit, "ne", 32
 
     try {
       const practitioner = await open("astrologer");
-      if (width < 1024) await press(practitioner, astrologerMessages.menu);
-      await press(practitioner, t.authoring);
-      await press(practitioner, t.newEntry);
+      await press(practitioner, astrologerMessages.tabCompleted);
+      await press(practitioner, astrologerMessages.inspect);
+      await press(practitioner, t.reviewStart);
+      await practitioner.getByRole("heading", { name: t.reviewStart, exact: true }).waitFor();
+      assert.equal(await practitioner.getByRole("textbox", { name: t.passage, exact: true }).inputValue(), "");
+      assert.equal(await practitioner.getByText(reviewText, { exact: true }).count(), 0);
       await practitioner.getByLabel(t.title, { exact: true }).fill(title);
       await practitioner.getByLabel(t.passage, { exact: true }).fill(passage);
       await practitioner.getByRole("combobox", { name: t.topic, exact: true }).selectOption("planet_in_house");
       await practitioner.getByRole("combobox", { name: t.planet, exact: true }).selectOption("Moon");
       await practitioner.getByRole("combobox", { name: t.house, exact: true }).selectOption("4");
       await practitioner.getByLabel(t.limitations, { exact: true }).fill(condition);
+      await press(practitioner, t.save);
+      assert.equal(entry, null);
+      await practitioner.getByRole("checkbox", { name: t.reviewConfirm, exact: true }).press("Space");
       await checkReflow(practitioner);
       await shot(practitioner, "draft-editor");
       await press(practitioner, t.save);
@@ -180,6 +217,16 @@ for (const [engine, locale, width] of [[chromium, "en", 1440], [webkit, "ne", 32
       await editor.getByText(t.decisionSaved, { exact: true }).waitFor();
       assert.deepEqual(decisionPosts.map(({ revision, decision }) => [revision, decision]), [[1, "changes_requested"], [2, "accepted"]]);
 
+      await press(editor, t.candidates);
+      await editor.getByRole("button", { name: new RegExp(title) }).press("Enter");
+      for (const label of [t.unreleased, t.publication_permission_required,
+        t.publication_authorization_required, t.tier1_lifecycle_unqualified]) {
+        await editor.getByText(label, { exact: true }).waitFor();
+      }
+      assert.equal(await editor.getByRole("button", { name: /^(Publish|प्रकाशन गर्नुहोस्)$/ }).count(), 0);
+      await checkReflow(editor);
+      await shot(editor, "promotion-eligibility");
+
       await press(practitioner, t.back);
       await practitioner.getByRole("button", { name: new RegExp(title) }).press("Enter");
       await press(practitioner, t.history);
@@ -191,6 +238,9 @@ for (const [engine, locale, width] of [[chromium, "en", 1440], [webkit, "ne", 32
       await press(practitioner, `${t.confirm} · ${t.withdraw}`);
       await practitioner.getByText(t.withdrawalSaved, { exact: true }).waitFor();
       assert.equal(entry.status, "withdrawn");
+      await press(editor, t.queue);
+      await press(editor, t.candidates);
+      await editor.getByText(t.emptyCandidates, { exact: true }).waitFor();
       assert.deepEqual(errors, []);
     } finally {
       await browser.close();

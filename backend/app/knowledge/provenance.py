@@ -15,6 +15,7 @@ Version = Annotated[int, Field(strict=True, ge=1, le=2147483647)]
 
 CLEARED = ("public_domain_mark", "licensed", "project_owned")
 SERVING_USES = frozenset(("reproduce", "redistribute", "adapt"))
+CONTRIBUTION_SOURCE_PREFIX = "tier1-contribution-"
 
 
 class Record(BaseModel):
@@ -73,6 +74,8 @@ class Source(Record):
 
     @model_validator(mode="after")
     def verify_lineage(self) -> "Source":
+        if self.source_id.startswith(CONTRIBUTION_SOURCE_PREFIX):
+            raise ValueError("The practitioner contribution namespace is reserved")
         if self.source_id.startswith("test-") != (self.collection == "test"):
             raise ValueError("Test sources must use the test- namespace")
         if self.supersedes_version != (self.version - 1 if self.version > 1 else None):

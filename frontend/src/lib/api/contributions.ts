@@ -57,6 +57,23 @@ export interface ContributionPage<T> {
   next_offset: number | null;
 }
 
+type PromotionBlocker = "credential_unavailable" | "attribution_changed" | "editorial_independence_unverified"
+  | "publication_permission_required" | "publication_authorization_required" | "duplicate_release"
+  | "tier1_lifecycle_unqualified";
+
+export interface PromotionInspection {
+  revision: ContributionRevision;
+  binding: Pick<ContributionAuthor, "attribution" | "credential_approved_at"> & {
+    contribution_id: string;
+    revision: number;
+    digest: string;
+    language: Locale;
+    applicability: ChatTarget;
+  };
+  blockers: PromotionBlocker[];
+  release_status: "unreleased" | "existing_lineage";
+}
+
 const ownerPath = "/astrologer/knowledge-contributions";
 const editorialPath = "/admin/knowledge/contributions";
 type Request = { config: ApiClientConfig; signal: AbortSignal };
@@ -79,6 +96,16 @@ export function inspectRevision(request: Request, entry: ContributionSummary) {
   );
 }
 
+export function listAcceptedContributions(request: Request, offset: number) {
+  return apiRequest<ContributionPage<ContributionSummary>>(`${editorialPath}/accepted?offset=${offset}`, request);
+}
+
+export function inspectPromotion(request: Request, entry: ContributionSummary) {
+  return apiRequest<PromotionInspection>(
+    `${resource(`${editorialPath}/accepted`, entry.id)}/revisions/${entry.current_revision}`, request,
+  );
+}
+
 export function contributionHistory(request: Request, id: string, offset: number) {
   return apiRequest<ContributionPage<ContributionRevision>>(
     `${resource(ownerPath, id)}/revisions?offset=${offset}`, request,
@@ -88,6 +115,12 @@ export function contributionHistory(request: Request, id: string, offset: number
 export function saveContribution(request: Request, content: ContributionContent, entry?: Contribution) {
   return apiRequest<Contribution>(entry ? resource(ownerPath, entry.id) : ownerPath, {
     ...request, method: entry ? "PATCH" : "POST", body: entry ? { version: entry.version, content } : content,
+  });
+}
+
+export function saveContributionFromReview(request: Request, reviewId: string, content: ContributionContent) {
+  return apiRequest<Contribution>(`${ownerPath}/from-review`, {
+    ...request, method: "POST", body: { review_id: reviewId, content, standalone_confirmed: true },
   });
 }
 

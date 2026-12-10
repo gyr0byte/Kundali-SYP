@@ -20,6 +20,7 @@ from app.api.schemas.contributions import (
     DraftContent,
     DraftEdit,
     OwnerPage,
+    PromotionInspection,
     RevisionPage,
     RevisionView,
     RightsDeclaration,
@@ -27,12 +28,26 @@ from app.api.schemas.contributions import (
     SubmitInput,
     contains_private_or_markup,
 )
+from app.core.clock import ensure_utc
 from app.core.permissions import Permission, UserRole, has_permission
-from app.db.models import AstrologerProfile, AstrologerStatus, User
+from app.db.models import AstrologerProfile, AstrologerStatus, KnowledgeSource, User
 from app.db.models.contribution import KnowledgeContribution as Entry
 from app.db.models.contribution import KnowledgeContributionRevision as Revision
-from app.services.account_locks import lock_administration, lock_user
+from app.knowledge.practitioner_promotion import (
+    PromotionBinding,
+    PromotionBlocker,
+    promotion_source_id,
+    qualification_blockers,
+)
+from app.services.account_locks import lock_administration, lock_knowledge_shared, lock_user
 from app.services.audit_service import log_action
+from app.services.review_service import (
+    ReviewInvalidEvidenceError,
+    ReviewOriginTextError,
+    ReviewResourceNotFoundError,
+    ReviewStateConflictError,
+    require_standalone_review_origin,
+)
 
 
 class ContributionError(Exception):
@@ -78,16 +93,18 @@ def _require_author(db: Session, owner: UUID) -> AttributionPreview:
     return preview
 
 
-def _editor(db: Session, actor_id: UUID, *, writing: bool = False) -> None:
+def _editor(
+    db: Session,
+    actor_id: UUID,
+    *,
+    writing: bool = False,
+    permission: Permission = Permission.KNOWLEDGE_EDIT_CONTRIBUTIONS,
+) -> None:
     if writing:
         # Role changes and owner suspension/deactivation take L1 before the owner lock.
         lock_administration(db)
     actor = db.get(User, actor_id, populate_existing=True)
-    if (
-        actor is None
-        or not _active(actor)
-        or not has_permission(actor.role, Permission.KNOWLEDGE_EDIT_CONTRIBUTIONS)
-    ):
+    if actor is None or not _active(actor) or not has_permission(actor.role, permission):
         raise ContributionError(403, "contribution_access_denied")
 
 
@@ -169,6 +186,46 @@ def _advance(entry: Entry, status: Status, now: datetime) -> None:
 
 def create(db: Session, owner: UUID, content: DraftContent, now: datetime) -> ContributionView:
     _require_author(db, owner)
+    return _create_draft(db, owner, content, now)
+
+
+def create_from_review(
+    db: Session, owner: UUID, review_id: UUID, content: DraftContent, now: datetime
+) -> ContributionView:
+    lock_knowledge_shared(db)
+    author = _require_author(db, owner)
+    try:
+        require_standalone_review_origin(
+            db,
+            review_id,
+            owner,
+            author.credential_approved_at,
+            tuple(
+                filter(
+                    None,
+                    (
+                        content.title,
+                        content.passage,
+                        content.limitations,
+                        content.convention,
+                        content.reference,
+                    ),
+                )
+            ),
+        )
+    except ReviewResourceNotFoundError:
+        raise ContributionError(404, "contribution_not_found") from None
+    except ReviewOriginTextError:
+        raise ContributionError(422, "contribution_review_text_reused") from None
+    except (ReviewInvalidEvidenceError, ReviewStateConflictError):
+        raise ContributionError(409, "contribution_review_unavailable") from None
+    # Review consent only gates this handoff. Store the new text, without origin IDs or evidence.
+    return _create_draft(db, owner, content, now)
+
+
+def _create_draft(
+    db: Session, owner: UUID, content: DraftContent, now: datetime
+) -> ContributionView:
     entry = Entry(
         owner_id=owner,
         draft=content.model_dump(mode="json"),
@@ -311,6 +368,114 @@ def editorial_revision(db: Session, actor: UUID, entry_id: UUID, number: int) ->
     if row is None:
         raise ContributionError(404, "contribution_not_found")
     return _revision_view(row[1])
+
+
+def accepted_page(db: Session, actor: UUID, offset: int, limit: int) -> ContributionPage:
+    _editor(db, actor, permission=Permission.KNOWLEDGE_PUBLISH)
+    rows = db.execute(
+        _current()
+        .where(
+            Entry.status == "accepted",
+            Entry.attribution_withdrawn_at.is_(None),
+            Revision.decision == "accepted",
+            Entry.owner_id != actor,
+        )
+        .order_by(Entry.updated_at.desc(), Entry.id.desc())
+        .offset(offset)
+        .limit(limit + 1)
+    ).all()
+    return ContributionPage(
+        items=[_summary(entry, revision) for entry, revision in rows[:limit]],
+        next_offset=offset + limit if len(rows) > limit else None,
+    )
+
+
+def inspect_promotion(
+    db: Session, actor: UUID, entry_id: UUID, revision_number: int, now: datetime
+) -> PromotionInspection:
+    # Match owner and editorial transitions while checking the accepted snapshot.
+    _editor(db, actor, writing=True, permission=Permission.KNOWLEDGE_PUBLISH)
+    owner_id = db.scalar(
+        select(Entry.owner_id).where(Entry.id == entry_id, Entry.status == "accepted")
+    )
+    if owner_id is None:
+        raise ContributionError(404, "contribution_not_found")
+    if owner_id == actor:
+        raise ContributionError(403, "contribution_self_review")
+    owner = lock_user(db, owner_id)
+    row = db.execute(_current().where(Entry.id == entry_id)).one_or_none()
+    if row is None or row[0].status != "accepted" or row[0].attribution_withdrawn_at is not None:
+        raise ContributionError(404, "contribution_not_found")
+    entry, revision = row
+    if revision is None or revision.revision != revision_number or revision.decision != "accepted":
+        raise ContributionError(409, "contribution_stale")
+    if (
+        any(
+            revision.rights.get(flag) is not True
+            for flag in (
+                "original_authorship",
+                "submission_rights",
+                "scope_consent",
+                "attribution_consent",
+            )
+        )
+        or "terms_version" not in revision.rights
+        or "scope" not in revision.rights
+    ):
+        raise ContributionError(409, "contribution_stale")
+    try:
+        view = _revision_view(revision)
+        DraftContent.model_validate(revision.content)
+        rights = view.rights
+        binding = PromotionBinding(
+            contribution_id=entry.id,
+            revision=view.revision,
+            digest=rights.digest,
+            language=view.content.language,
+            applicability=view.content.applicability,
+            attribution=rights.attribution,
+            credential_approved_at=rights.credential_approved_at,
+        )
+    except ValidationError:
+        raise ContributionError(409, "contribution_stale") from None
+    approved_at = binding.credential_approved_at
+    decided_at = ensure_utc(revision.decided_at)
+    accepted_at = ensure_utc(rights.accepted_at)
+    if (
+        view.content.digest() != binding.digest
+        or view.editorial is None
+        or ensure_utc(revision.credential_approved_at) != approved_at
+        or decided_at is None
+        or accepted_at is None
+        or not approved_at <= accepted_at <= decided_at <= now
+    ):
+        raise ContributionError(409, "contribution_stale")
+    blockers: list[PromotionBlocker] = []
+    preview = _author(db, owner) if owner is not None and _active(owner) else None
+    if preview is None or ensure_utc(preview.credential_approved_at) != approved_at:
+        blockers.append("credential_unavailable")
+    elif preview.attribution != binding.attribution:
+        blockers.append("attribution_changed")
+    if revision.decided_by is None or revision.decided_by == owner_id:
+        blockers.append("editorial_independence_unverified")
+    release_exists = (
+        db.scalar(
+            select(KnowledgeSource.source_id)
+            .where(KnowledgeSource.source_id == promotion_source_id(entry.id))
+            .limit(1)
+        )
+        is not None
+    )
+    # Approved publication grants and authorization presently have no runtime source.
+    blockers.extend(
+        qualification_blockers(binding, owner_id=owner_id, now=now, release_exists=release_exists)
+    )
+    return PromotionInspection(
+        revision=view,
+        binding=binding,
+        blockers=blockers,
+        release_status="existing_lineage" if release_exists else "unreleased",
+    )
 
 
 def decide(

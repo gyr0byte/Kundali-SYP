@@ -150,6 +150,7 @@ def matches_target(rule: Applicability, target: Applicability) -> bool:
 
 def eligible_statement(*, current: bool) -> Select[KnowledgeChunk, KnowledgeSource]:
     predicates = [
+        KnowledgeSource.tier.in_((2, 3)),
         KnowledgeSource.collection == "production",
         KnowledgeSource.rights_status.in_(CLEARED),
         KnowledgeSource.rights_clearance_status == "cleared",
@@ -183,7 +184,8 @@ def _citation(
     try:
         rights = Rights.model_validate(source.rights)
         if (
-            rights.status != source.rights_status
+            source.tier not in (2, 3)
+            or rights.status != source.rights_status
             or source.rights_clearance_status != "cleared"
             or source.rights_cleared_at is None
             or not source.rights_clearance_reference
@@ -298,7 +300,8 @@ def verify_display_approval(
 ) -> bool:
     """Verify exact-text display approval binding and active publication invariants fail-closed."""
     if (
-        source.collection != "production"
+        source.tier not in (2, 3)
+        or source.collection != "production"
         or not source.enabled
         or source.rights_status not in CLEARED
         or source.rights_clearance_status != "cleared"
@@ -362,6 +365,7 @@ def _approved_base_statement() -> Select[KnowledgeChunk, KnowledgeSource, Knowle
             ),
         )
         .where(
+            KnowledgeSource.tier.in_((2, 3)),
             KnowledgeSource.collection == "production",
             KnowledgeSource.enabled.is_(True),
             KnowledgeSource.rights_status.in_(CLEARED),

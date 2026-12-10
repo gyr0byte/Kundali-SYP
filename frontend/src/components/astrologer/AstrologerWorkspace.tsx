@@ -60,12 +60,13 @@ function PlannedReview({ t }: { t: typeof en }) {
   );
 }
 
-function AuthenticatedWorkspace({ user, section, visit, locale, openSection }: {
+function AuthenticatedWorkspace({ user, section, visit, locale, openSection, onStartContribution }: {
   user: AuthSessionUser;
   section: Exclude<Section, "stats" | "knowledge">;
   visit: number;
   locale: Locale;
   openSection: (section: Section) => void;
+  onStartContribution: (reviewId: string) => void;
 }) {
   const auth = useAuthSession();
   const t = dictionaries[locale];
@@ -176,6 +177,7 @@ function AuthenticatedWorkspace({ user, section, visit, locale, openSection }: {
               common={reviewCommon[locale]}
               initialPage={initialPage?.visit === visit ? initialPage.page : null}
               onAccessLost={(kind) => { setInitialPage(null); setQueue(kind); }}
+              onStartContribution={onStartContribution}
             />
           ) : (
             <div>
@@ -271,7 +273,7 @@ export function AstrologerWorkspace() {
   const auth = useAuthSession();
   const [locale, setLocale] = useState<Locale>("en");
   useDocumentLanguage(locale);
-  const [navigation, setNavigation] = useState<{ section: Section; visit: number }>({ section: "review", visit: 0 });
+  const [navigation, setNavigation] = useState<{ section: Section; visit: number; origin?: { owner: string; id: string } }>({ section: "review", visit: 0 });
   const canViewStats = auth.status === "authenticated" && auth.user?.role === "astrologer";
   const section = navigation.section === "stats" && !canViewStats ? "review" : navigation.section;
   const [menuOpen, setMenuOpen] = useState(false);
@@ -284,6 +286,14 @@ export function AstrologerWorkspace() {
 
   function openSection(next: Section) {
     setNavigation((current) => current.section === next ? current : { section: next, visit: current.visit + 1 });
+    setMenuOpen(false);
+    main.current?.focus();
+  }
+
+  function startContribution(id: string) {
+    if (auth.status !== "authenticated" || auth.user?.role !== "astrologer") return;
+    const owner = auth.user.id;
+    setNavigation((current) => ({ section: "knowledge", visit: current.visit + 1, origin: { owner, id } }));
     setMenuOpen(false);
     main.current?.focus();
   }
@@ -324,9 +334,9 @@ export function AstrologerWorkspace() {
             section === "stats" ? (
               <PractitionerStatsPanel key={auth.user.id} userId={auth.user.id} locale={locale} t={t} signInLabel={labels.signInNavButton} />
             ) : section === "knowledge" ? (
-              <ContributionWorkspace key={auth.user.id} actorId={auth.user.id} locale={locale} />
+              <ContributionWorkspace key={auth.user.id} actorId={auth.user.id} locale={locale} reviewId={navigation.origin?.owner === auth.user.id ? navigation.origin.id : undefined} />
             ) : (
-              <AuthenticatedWorkspace key={`${auth.user.id}:${auth.user.role}`} user={auth.user} section={section} visit={navigation.visit} locale={locale} openSection={openSection} />
+              <AuthenticatedWorkspace key={`${auth.user.id}:${auth.user.role}`} user={auth.user} section={section} visit={navigation.visit} locale={locale} openSection={openSection} onStartContribution={startContribution} />
             )
           ) : auth.status === "checking" ? (
             <p className={sheet} role="status">{t.checking}</p>

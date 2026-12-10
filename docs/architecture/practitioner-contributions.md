@@ -24,4 +24,4 @@ Editors use `/api/v1/admin/knowledge/contributions` for the paginated submission
 
 ## Before controlled promotion
 
-Define a separately authorized, human-reviewed workflow for drafting a standalone contribution inspired by a practitioner review. Require permission for every retained source and phrase, independent review of credential and rights status, removal of chart and conversation details, typed applicability, language-specific safety and accuracy review, and a withdrawal and erasure plan. Treat review decisions and proposed text as private inputs. Publication requires an approved rights basis and terms, a jurisdiction decision and explicit serving, display and explanation approvals through their owning workflows. Tier 1 remains disabled during this milestone.
+Approved practitioners can start a blank standalone draft from an eligible review they decided, and publication-authorized administrators can inspect accepted candidates and their qualification blockers. Publication requires approved terms, scope and authorization, plus the existing corpus gates and a qualified revocation lifecycle. [Controlled promotion](practitioner-promotion.md)

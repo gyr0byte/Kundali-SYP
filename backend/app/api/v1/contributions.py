@@ -15,6 +15,8 @@ from app.api.schemas.contributions import (
     DraftContent,
     DraftEdit,
     OwnerPage,
+    PromotionInspection,
+    ReviewDraftInput,
     RevisionPage,
     RevisionView,
     SubmitInput,
@@ -53,6 +55,7 @@ router = APIRouter(tags=["knowledge contributions"], route_class=ContributionRou
 Owner = Annotated[User, Depends(require_permission(Permission.ACCOUNT_SELF))]
 Author = Annotated[User, Depends(require_permission(Permission.KNOWLEDGE_AUTHOR))]
 Editor = Annotated[User, Depends(require_permission(Permission.KNOWLEDGE_EDIT_CONTRIBUTIONS))]
+PromotionReader = Annotated[User, Depends(require_permission(Permission.KNOWLEDGE_PUBLISH))]
 Db = Annotated[Session, Depends(get_db)]
 Time = Annotated[Clock, Depends(get_clock)]
 Offset = Annotated[int, Query(ge=0, le=2_147_483_647)]
@@ -67,6 +70,13 @@ def owner_page(user: Owner, db: Db, offset: Offset = 0, limit: Limit = 10) -> Ow
 @router.post(OWNER_PATH, status_code=201)
 def create(content: DraftContent, user: Author, db: Db, clock: Time) -> ContributionView:
     return service.create(db, user.id, content, clock.now())
+
+
+@router.post(OWNER_PATH + "/from-review", status_code=201)
+def create_from_review(
+    request: ReviewDraftInput, user: Author, db: Db, clock: Time
+) -> ContributionView:
+    return service.create_from_review(db, user.id, request.review_id, request.content, clock.now())
 
 
 @router.get(OWNER_PATH + "/{entry_id}")
@@ -103,6 +113,24 @@ def withdraw(
 @router.get(EDITOR_PATH)
 def queue(user: Editor, db: Db, offset: Offset = 0, limit: Limit = 10) -> ContributionPage:
     return service.editorial_queue(db, user.id, offset, limit)
+
+
+@router.get(EDITOR_PATH + "/accepted")
+def accepted(
+    user: PromotionReader, db: Db, offset: Offset = 0, limit: Limit = 10
+) -> ContributionPage:
+    return service.accepted_page(db, user.id, offset, limit)
+
+
+@router.get(EDITOR_PATH + "/accepted/{entry_id}/revisions/{revision}")
+def promotion(
+    entry_id: UUID,
+    revision: Annotated[int, Path(ge=1, le=2_147_483_647)],
+    user: PromotionReader,
+    db: Db,
+    clock: Time,
+) -> PromotionInspection:
+    return service.inspect_promotion(db, user.id, entry_id, revision, clock.now())
 
 
 @router.get(EDITOR_PATH + "/{entry_id}/revisions/{revision}")

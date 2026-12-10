@@ -45,7 +45,7 @@ function AdminConsole({ locale, setLocale, feedback, setFeedback }: {
 }) {
   const auth = useAuthSession();
   const [section, setSection] = useState<AdminSection>("overview");
-  const [knowledgeView, setKnowledgeView] = useState<"corpus" | "queue">("corpus");
+  const [knowledgeView, setKnowledgeView] = useState<"corpus" | "queue" | "accepted">("corpus");
   const [menuOpen, setMenuOpen] = useState(false);
   const [denied, setDenied] = useState<"expired" | "forbidden" | null>(null);
   const main = useRef<HTMLElement>(null);
@@ -107,10 +107,10 @@ function AdminConsole({ locale, setLocale, feedback, setFeedback }: {
             ) : section === "knowledgeLibrary" ? (
               <div className="grid min-w-0 gap-4">
                 <div className="flex flex-wrap gap-2">
-                  {(["corpus", "queue"] as const).map((view) => <button key={view} type="button" className={`${adminButton} aria-pressed:bg-[var(--kundali-strip)]`} aria-pressed={knowledgeView === view} onClick={() => setKnowledgeView(view)}>{contributionCopy[view]}</button>)}
+                  {(["corpus", "queue", "accepted"] as const).map((view) => <button key={view} type="button" className={`${adminButton} aria-pressed:bg-[var(--kundali-strip)]`} aria-pressed={knowledgeView === view} onClick={() => setKnowledgeView(view)}>{view === "accepted" ? contributionCopy.candidates : contributionCopy[view]}</button>)}
                 </div>
-                {knowledgeView === "queue" ? <ContributionWorkspace key={admin.id} actorId={admin.id} locale={locale} editorial /> :
-                  <AdminKnowledgePanel actorId={admin.id} locale={locale} onDenied={setDenied} />}
+                {knowledgeView === "corpus" ? <AdminKnowledgePanel actorId={admin.id} locale={locale} onDenied={setDenied} /> :
+                  <ContributionWorkspace key={`${admin.id}:${knowledgeView}`} actorId={admin.id} locale={locale} view={knowledgeView} />}
               </div>
             ) : section === "calculationQuality" ? (
               <AdminCalculationQuality actorId={admin.id} locale={locale} onDenied={setDenied} />

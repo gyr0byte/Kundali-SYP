@@ -51,8 +51,9 @@ function SelectField({ name, title, initial, children }: {
   return <label className={label}>{title}<select className={control} name={name} defaultValue={initial}>{children}</select></label>;
 }
 
-export function DraftForm({ locale, content, busy, onSave, onCancel }: {
+export function DraftForm({ locale, content, busy, fromReview = false, onSave, onCancel }: {
   locale: Locale; content?: ContributionContent; busy: boolean;
+  fromReview?: boolean;
   onSave: (content: ContributionContent) => void; onCancel: () => void;
 }) {
   const t = contributionMessages[locale];
@@ -77,7 +78,7 @@ export function DraftForm({ locale, content, busy, onSave, onCancel }: {
   return (
     <form onSubmit={save} className="mt-4">
       <fieldset disabled={busy} className="grid min-w-0 gap-4">
-        <p className="text-sm text-[var(--kundali-muted)]">{t.guidance}</p>
+        <p className="text-sm text-[var(--kundali-muted)]">{fromReview ? t.reviewGuidance : t.guidance}</p>
         <div className="grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <label className={label}>{t.title}<input autoFocus className={control} name="title" required maxLength={160} defaultValue={content?.title} /></label>
           <SelectField name="language" title={t.language} initial={content?.language ?? locale}>
@@ -126,6 +127,9 @@ export function DraftForm({ locale, content, busy, onSave, onCancel }: {
           <label className={label}>{t.reference}<input className={control} name="reference" maxLength={300} defaultValue={content?.reference ?? ""} /></label>
         </div>
         <label className={label}>{t.limitations}<textarea className={control} name="limitations" rows={3} required maxLength={1000} defaultValue={content?.limitations} /></label>
+        {fromReview && <label className="flex min-h-11 items-start gap-3 text-sm">
+          <input type="checkbox" className="mt-1 size-5 shrink-0 accent-[var(--kundali-navy)]" required />{t.reviewConfirm}
+        </label>}
         <div className="flex flex-wrap gap-2"><button className={primary} type="submit">{t.save}</button><button className={button} type="button" onClick={onCancel}>{t.cancel}</button></div>
       </fieldset>
     </form>
