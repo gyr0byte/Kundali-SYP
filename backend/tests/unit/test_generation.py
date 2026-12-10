@@ -263,6 +263,23 @@ def test_correction_with_mixed_authorized_and_unauthorized_choices_releases_noth
     assert result.attempts == len(provider.calls) == 2 and not result.claims
 
 
+def test_provider_cannot_select_two_passages_for_one_claim_slot():
+    question, evidence, _ = _general()
+    first = evidence.matches[0]
+    second = first.model_copy(update={"citation_id": "fixture-corpus@1/second@1"})
+    provider = FakeProvider('{"choices":[1,2]}')
+    result = asyncio.run(
+        generate_reading(
+            question,
+            replace(evidence, matches=(first, second)),
+            provider,
+            approvals=frozenset({passage_approval(first), passage_approval(second)}),
+        )
+    )
+    assert result.grounding_code == GroundingCode.DUPLICATE_CLAIM
+    assert result.attempts == 1 and not result.claims and not result.validated_claims
+
+
 def test_empty_corpus_and_digest_mismatch_skip_generation():
     question, evidence, approvals = _general()
     provider = FakeProvider()

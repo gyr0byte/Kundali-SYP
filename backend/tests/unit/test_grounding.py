@@ -423,6 +423,58 @@ def test_a_later_invalid_claim_rejects_the_entire_reading():
     assert result.claim_index == 1
 
 
+def test_multiple_claims_require_distinct_supported_slots():
+    venus = {"topic": "planet_in_house", "planet": "Venus", "house": 4}
+    intent = IntentResolution(
+        "resolved",
+        scope="chart",
+        intent=EmbeddingQuery.model_validate({"targets": [MOON_HOUSE, venus]}),
+    )
+    evidence = GroundingEvidence(intent, "en", _snapshot())
+    moon_claim, venus_claim = _chart_claim(), _chart_claim(venus, fact_id="f_venus")
+    assert validate_reading(_response(moon_claim, venus_claim), evidence).reading
+
+    duplicate = validate_reading(_response(moon_claim, moon_claim), evidence)
+    assert duplicate.reading is None
+    assert (duplicate.code, duplicate.claim_index) == (GroundingCode.DUPLICATE_CLAIM, 1)
+
+    moon_passage = _match(evidence, MOON_HOUSE)
+    cited = {"kind": "interpretation", "basis": moon_claim, "citation_id": moon_passage.citation_id}
+    wrong = validate_reading(
+        _response(moon_claim, {**cited, "basis": venus_claim}),
+        replace(evidence, matches=(moon_passage,)),
+    )
+    assert wrong.reading is None
+    assert (wrong.code, wrong.claim_index) == (GroundingCode.CITATION_INAPPLICABLE, 1)
+
+
+def test_conflicting_placements_for_one_planet_are_invalid_even_with_distinct_fact_ids():
+    snapshot = _snapshot()
+    moon = snapshot.chart.facts[0]
+    conflicting = moon.model_copy(update={"id": "f_conflict", "house": 8})
+    chart = snapshot.chart.model_copy(update={"facts": [*snapshot.chart.facts, conflicting]})
+    evidence = GroundingEvidence(
+        _intent(MOON_HOUSE), "en", snapshot.model_copy(update={"chart": chart})
+    )
+    result = validate_reading(_response(_chart_claim()), evidence)
+    assert (result.code, result.claim_index) == (GroundingCode.INVALID_EVIDENCE, 0)
+
+
+def test_citation_release_must_match_authorized_evidence():
+    evidence = GroundingEvidence(resolve_intent("What is Moon?"), "en")
+    match = _match(evidence, MOON_GENERAL)
+    claim = {
+        "kind": "general_explanation",
+        "target": MOON_GENERAL,
+        "citation_id": match.citation_id,
+    }
+    wrong_release = match.model_copy(update={"source_version": match.source_version + 1})
+    result = validate_reading(
+        _response(claim, snapshot_id=None), replace(evidence, matches=(wrong_release,))
+    )
+    assert result.code == GroundingCode.INVALID_EVIDENCE
+
+
 @pytest.mark.parametrize(
     ("field", "value"),
     [

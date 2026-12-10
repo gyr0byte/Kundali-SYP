@@ -84,3 +84,48 @@ try {
 ```
 
 `results.json` records commit and harness hashes, fixture versions and digests, clock, seed, environment, per-class scores, confusion matrices and breakdowns by partition, language and intent category. `cases.csv` gives stable IDs with expected and observed classifications, ranking, probes, failure categories and timings. `aggregate.md` contains the summary tables and confusion matrices. Repeated offline runs matched the non-timing results. Wall-clock timings vary by run and environment. No benchmark failure triggered a change to serving behaviour.
+
+## Response planning evaluation
+
+The initial Advanced Grounded Assistant stage uses 25 fresh developer-labelled
+questions and two separate budget regressions. The questions cover exact and
+approximate placements, active Dasha, general explanation, traditional
+interpretation, missing and unknown-time charts, explicit clauses, ambiguous
+references, unsupported predictions and classifications, and blocked safety
+requests. Synthetic passage fixtures cover inapplicable metadata, missing
+display approval, withdrawal, revision change and unsafe approved text.
+
+| Check | Matches to fixture expectations |
+| --- | ---: |
+| Complete ordered dispositions | 25/25 |
+| English / Nepali / Romanized Nepali / mixed input | 7/7 · 6/6 · 6/6 · 6/6 |
+| Fact-backed claims, including both Dasha facts and one interpretation basis | 21/21 |
+| Cited claims with the expected citation, exact text, source language and approval | 5/5 |
+| Unavailable parts / requests vetoed before release | 13/13 · 6/6 |
+
+The runner compares each ordered part with its expected kind, typed target,
+fact identity, snapshot context, citation, conditionality and response
+language. The Dasha cases additionally check the period and evaluation
+instant. One conditional Nepali interpretation displays the approved
+English fixture text. The cases describe this internal planner and fixture
+pool. They provide no independent annotation, semantic entailment, language
+quality or generalization estimate. The endpoint regression tests separately
+exercise authorization, withdrawal between selection and release, and request
+screening with synthetic data. No inference, embeddings or hosted database
+access is needed.
+
+Run from `backend` in the D-drive development environment.
+
+```powershell
+& .\.venv\Scripts\python.exe -B -m pytest -q tests/unit/test_response_planning_evaluation.py
+```
+
+The earlier [generation pilot](gemini-generation-pilot.md#completed-pilot-and-serving-recommendation)
+matched seven expected outcomes with both selectors, with four eligible
+selections. The [embedding pilot](knowledge-retrieval-evaluation.md#completed-pilot-and-serving-decision)
+measured `0.95` versus `0.90` Recall@1 for canonical keyword and Gemini semantic
+ranking on a pool of 13 eligible passages. The next AI evaluation should
+compare keyword and metadata-filtered hybrid ranking offline with independently
+judged bilingual questions, applicable prose and hard negatives, including
+mixed-language and insufficient-evidence cases. Use a separately sealed test
+set before deciding whether a new ranker qualifies for activation.

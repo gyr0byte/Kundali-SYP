@@ -10,6 +10,8 @@ This reference includes hosted development privacy verification through Commit 1
 
 Milestone 18 evaluates the local Grounded Assistant on the same 284 synthetic multilingual cases as the 18.1 baseline. Held-out intent improved from 79/152 to 122/152, exact disposition from 86/152 to 125/152 and judged retrieval reach from 4/12 to 9/12. The serving path keeps canonical keyword ranking and skips reference-only passages for interpretation. Semantic adequacy of approved prose and independent annotation remain open. [Final comparative evaluation](docs/architecture/milestone-18-final-evaluation.md)
 
+The Advanced Grounded Assistant foundation adds offline compound planning and strengthens claim consistency and safety checks. The public `/api/v1/chat` contract still serves one locally selected claim. [Serving and evaluation status](docs/architecture/grounded-chat-api.md#advanced-grounded-assistant-foundation)
+
 ## System at a glance
 
 | Architecture | API and storage | Access and language |

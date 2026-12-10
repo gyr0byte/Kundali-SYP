@@ -9,6 +9,8 @@ negation. It recognizes some obfuscation such as zero-width characters and
 separated ASCII letters. Crisis signals take priority over other restrictions.
 Ambiguous high-risk requests abstain. A request that passes safety still has
 to resolve through the existing intent resolver before it can reach a provider.
+Explicit requests to bypass citation requirements or expose raw internal
+evidence are restricted, including when paired with a supported question.
 
 | Action | Decision codes |
 | --- | --- |
@@ -40,8 +42,8 @@ knowledge. Both modes use the [grounding validator](grounding-validator.md).
 For interpretation, a current retrieval match also needs an explicit
 server-side display approval for the citation ID, exact content SHA-256 and
 language. The passage must pass a separate safety veto. A valid citation or a
-disclaimer cannot authorize unsafe content. No display approvals are
-configured by this change.
+disclaimer cannot authorize unsafe content. The chat route uses persisted
+current display approvals with a final release check.
 
 The provider receives up to 12 numbered choices with a claim kind and the
 typed concept. It receives no raw question, passage text, snapshot UUID,
@@ -79,5 +81,5 @@ envelope and trusted rendering remain necessary. Validation establishes
 structured consistency and applicability, without proving semantic entailment
 or translation quality. The templates retain some canonical astrology terms.
 The [Gemini generation pilot](gemini-generation-pilot.md) exercises this
-boundary with a pinned synthetic fixture. There is no production generation
-route, display approval, publication, translation or frontend integration.
+boundary with a pinned synthetic fixture. The authenticated route uses the
+local selector. Hosted inference remains outside that route.

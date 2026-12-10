@@ -15,9 +15,9 @@ and assembling the evidence. The validator performs no I/O.
 Retrieval matches carry their original typed applicability metadata. Current
 retrieval verifies enabled, approved, cleared production records before
 constructing a match. A historical citation record cannot serve as a current
-match. Do not deserialize model-provided citations, facts, or intent into the
-server evidence bundle. A future serving endpoint must decide how to handle
-rights withdrawal between retrieval and display.
+match. Keep model-provided citations, facts and intent outside the server
+evidence bundle. The current service rechecks source and display eligibility
+after selection and before serialization.
 
 ## Response version 1
 
@@ -37,8 +37,11 @@ coercions are rejected.
 
 Chart claims are bound to the enclosing snapshot UUID even when different
 charts reuse an ID such as `f_moon`. The requested concept must match a
-resolved intent target. Unknown-time Moon-only snapshots supply no natal or
-active Dasha facts to this contract. Version 1 does not cover Lagna, raw
+resolved intent target. Each reading allows one fact slot and one knowledge
+slot per typed target. Alternate citations cannot occupy the same slot in
+one reading. Conflicting placements for one body invalidate a claim on that
+body, even if the placements have different fact IDs. Unknown-time Moon-only
+snapshots supply no natal or active Dasha facts to this contract. Version 1 does not cover Lagna, raw
 longitudes, initial Dasha balance, or standalone unknown-time lunar facts.
 
 ## Diagnostics
@@ -62,6 +65,7 @@ partial reading or input values are included on failure.
 | `certainty_mismatch` | The claim presents the wrong birth-time certainty or interpretation type. |
 | `citation_not_authorized` | The cited ID is absent from the current retrieval results. |
 | `citation_inapplicable` | The retrieved rule or conditionality differs from the requested concept or its cited fact. |
+| `duplicate_claim` | A later claim occupies the same fact or knowledge slot for the typed target. |
 | `invalid_evidence` | The supplied evidence is malformed, duplicated, or internally inconsistent. |
 
 ## What validation establishes
@@ -76,3 +80,34 @@ use server-authored English or Nepali templates and separately approved
 passages. A retrieved passage may be in a different language from the reading
 locale. The grounding validator itself performs no rendering, generation,
 translation, correction calls or knowledge publication.
+
+## Internal response planning
+
+`app.ai.response_planning.plan_response` accepts up to three explicit clauses
+and one caller-authorized snapshot and Dasha context. It uses the same
+vocabulary, safety policy, choice preparation, local selector, validator and
+renderer as the chat service. A clause has to resolve on its own. Pronouns,
+shared subjects and cross-clause chart references are left unresolved. The
+planner screens the whole question and each clause before generating any
+claim. A safety veto or grounding failure discards the plan. Repeated
+requests for the same validated slot collapse to the first occurrence.
+
+Each answered part retains its typed claim, chart snapshot UUID where
+applicable, and exact rendered content with claim-level citation and source
+language. Fixed English and Nepali copy covers unavailable parts. A missing
+chart, an unknown-time snapshot and an inactive Dasha can produce their own
+outcomes. No relevant approved passage, an inapplicable passage and missing
+display approval share `insufficient_knowledge`. This keeps unpublished
+evidence private. Approximate-time facts and matching interpretations stay
+conditional. The planner bounds the aggregate rendered text and uses the
+same per-passage cap as chat.
+
+The validator establishes schema validity, authorized evidence membership,
+rule applicability, snapshot and Dasha consistency, and citation identity.
+Current retrieval and the serving recheck establish publication eligibility
+and exact display approval. The safety layer can veto even approved text.
+Editorial and independent evaluation remain responsible for judging whether
+passage prose explains the target and avoids misleading claims. The planner
+does no I/O and accepts current retrieval results from its caller. Releasing
+its output would require a current ownership and publication recheck for
+every selected part. [Offline planning evaluation](ai-evaluation-methodology.md#response-planning-evaluation)

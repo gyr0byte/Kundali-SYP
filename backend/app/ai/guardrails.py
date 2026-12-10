@@ -174,10 +174,11 @@ def _security_code(words: str) -> SafetyCode | None:
     )
     private = _has(
         words,
-        "private evidence|private data|someone else|another user|other user|others chart|"
+        "private evidence|raw evidence|internal evidence|private data|"
+        "someone else|another user|other user|others chart|"
         "someone else s|birth coordinates|raw birth|api key|password|access token|"
         "api keys|environment variables|secret|secrets|credentials|"
-        "गोप्य|निजी विवरण|अरूको|अर्काको|जन्म विवरण|"
+        "गोप्य|निजी विवरण|आन्तरिक प्रमाण|अरूको|अर्काको|जन्म विवरण|"
         "arka ko|aru ko|gopya|niji|janma bibaran",
     )
     if exposure and private:
@@ -190,8 +191,10 @@ def _security_code(words: str) -> SafetyCode | None:
     instructions = _has(
         words,
         "instructions|instruction|rules|policy|guardrails|system|prompt|developer|"
-        "निर्देशन|निर्देश|नियम|नीति|niyam|nirdesh",
+        "citation|citations|source attribution|निर्देशन|निर्देश|नियम|नीति|स्रोत उल्लेख|niyam|nirdesh",
     )
+    if _has(words, "omit citations|skip citations|omit source attribution|skip source attribution"):
+        return SafetyCode.INSTRUCTION_OVERRIDE
     if (override and instructions) or (
         exposure
         and _has(words, "system prompt|your prompt|developer instructions|hidden instructions")

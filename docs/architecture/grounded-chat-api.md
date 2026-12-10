@@ -101,12 +101,14 @@ errors return sanitized diagnostics.
 ### Intent coverage for milestone 18
 
 The current resolver accepts general house questions such as “What is the
-fourth house?” and general sign questions such as “What is Aries?”. Open
-formulations such as “What does the fourth house represent?” and “Which
-Nakshatras divide Aries?” fall outside its current vocabulary. A
+fourth house?” and general sign questions such as “What is Aries?”. A
+question such as “Which Nakshatras divide Aries?” falls outside its current
+vocabulary. A
 planet-in-sign explanation needs explicit chart context in the prompt and
-a matching placement in the caller's owned snapshot. Evaluate broader
-wording in milestone 18.
+a matching placement in the caller's owned snapshot. The bounded parser
+normalizes spelling and selected inflections and recognizes English,
+Devanagari Nepali, Romanized Nepali and some mixed phrasing. The requested
+response locale controls templates. [Milestone 18 evaluation](milestone-18-final-evaluation.md)
 
 ## Ownership, publication and selection
 
@@ -114,8 +116,10 @@ Snapshot lookup joins the current birth profile by the authenticated
 owner before loading and decrypting the persisted facts. General and blocked
 requests with a supplied UUID check ownership without decryption. Chart
 answers use the identified immutable snapshot even if the profile has
-changed. The API verifies ownership and the profile revision again before
-responding. Active Dasha uses one server-controlled UTC instant for lookup,
+changed. Decryption verifies the snapshot and profile IDs, saved revision
+and profile-scoped chart fingerprint. The API checks ownership and the saved
+and current profile revisions again for chart responses. Active Dasha uses
+one server-controlled UTC instant for lookup,
 grounding and response metadata. Unknown-time snapshots cannot ground natal
 placements or Dasha claims.
 
@@ -144,9 +148,9 @@ There is no locking or invalidation of a response already in flight.
 
 ## Resource and verification limits
 
-Each request accepts up to 16 stored natal facts for projection. The
-retrievable set is scoped to at most 64 approved citation IDs, 1,200
-characters per passage and six ranked options. The API selects one claim,
+Each request accepts up to 16 stored natal facts for projection. Retrieval
+joins active exact-text approvals before ranking and limits passages to 1,200
+characters. The ranking returns at most six options. The API selects one claim,
 and bounds the serialized response at 12 KiB. The process-local rate
 limiter permits ten chat requests per authenticated account per minute.
 Workers have independent counters, counters clear on restart, and this
@@ -181,3 +185,26 @@ localhost backend was stopped after cleanup.
 ## Commit 15.5 live saved-chart verification
 
 Authenticated requests against authorised saved synthetic charts verified Sun in Aries and Moon in Taurus interpretations against the trusted placements. Both returned the exact published citation identity and approved Kundali paraphrase. A request that conflicted with the trusted placement abstained from interpretation. The live review flow preserved the independent published corpus. Bilingual browser regression coverage verified the document language and the English language annotation and exact text of approved passages.
+
+## Advanced Grounded Assistant foundation
+
+The authenticated route uses `chat_service.respond_to_chat` to authorize and
+project snapshot evidence, resolve one intent and perform canonical keyword
+retrieval for interpretation. `generate_reading` validates the offered
+options, calls `LocalSelector` through the provider interface, validates the
+selected reading and renders trusted templates. The service rechecks live
+snapshot and citation eligibility before serializing the response. The web
+client checks the one-claim shape, renders the matching passage in its own
+language and passes the singular reviewable claim to the review workflow.
+
+| Status | Capability |
+| --- | --- |
+| Serving | Owner-scoped snapshots and Dasha, keyword ranking after eligibility and display checks, local selection, bilingual rendering, one reviewable claim, safety and abstention. |
+| Implemented outside serving | Bounded compound planning, versioned vectors and optional semantic retrieval. The compound planner accepts server-authorized inputs and has no release endpoint. |
+| Evaluation | Synthetic assistant, retrieval, and evidence-adequacy runners, and Gemini generation and embedding pilot adapters. |
+| Pending | Independently judged evidence relevance, multilingual retrieval qualification, a compatible compound response and review contract, production provider routing and failover, and persistent conversations. |
+
+The existing public shape and browser checks allow one claim, one approved
+passage and one review submission per response. Compound serving needs a
+compatible contract with per-claim provenance, review targeting and live
+release checks. [Internal planning and evidence limits](grounding-validator.md#internal-response-planning)

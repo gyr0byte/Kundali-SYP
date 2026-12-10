@@ -4,6 +4,7 @@ import json
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from enum import StrEnum
+from typing import Literal
 
 from pydantic import ValidationError
 
@@ -16,11 +17,13 @@ from app.ai.schemas import (
     Interpretation,
     Locale,
     Reading,
+    ReviewableClaim,
 )
 from app.api.schemas.chart import ChartSnapshotResponse, SnapshotResponse
 from app.api.schemas.dasha import DashaActivePeriodFact, DashaResponse
 from app.calc.facts import ChartFactPlacement
 from app.db.models.profile import TimeCertainty
+from app.knowledge.chunking import Applicability
 from app.knowledge.provenance import CLEARED, Record
 from app.knowledge.retrieval import (
     Evaluation,
@@ -47,6 +50,7 @@ class GroundingCode(StrEnum):
     CERTAINTY_MISMATCH = "certainty_mismatch"
     CITATION_NOT_AUTHORIZED = "citation_not_authorized"
     CITATION_INAPPLICABLE = "citation_inapplicable"
+    DUPLICATE_CLAIM = "duplicate_claim"
     INVALID_EVIDENCE = "invalid_evidence"
 
 
@@ -66,6 +70,18 @@ class GroundingResult(Record):
     reading: Reading | None = None
     code: GroundingCode | None = None
     claim_index: int | None = None
+
+
+ClaimIdentity = tuple[Literal["fact", "knowledge"], Applicability]
+
+
+def claim_identity(claim: ReviewableClaim) -> ClaimIdentity:
+    """Identify a claim's slot within one authorized snapshot, regardless of citation choice."""
+    if isinstance(claim, Interpretation):
+        return "knowledge", claim.basis.target
+    if isinstance(claim, GeneralExplanation):
+        return "knowledge", claim.target
+    return "fact", claim.target
 
 
 def _unique_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
@@ -185,6 +201,13 @@ def _fact_search(
     fact = facts[0]
     if not isinstance(fact, ChartFactPlacement):
         return GroundingCode.FACT_MISMATCH
+    if any(
+        isinstance(other, ChartFactPlacement)
+        and other.planet == fact.planet
+        and other.id != fact.id
+        for other in snapshot.chart.facts
+    ):
+        return GroundingCode.INVALID_EVIDENCE
     return Search(
         query="",
         topics=(claim.target.topic,),
@@ -193,7 +216,8 @@ def _fact_search(
     )
 
 
-def _match_index(matches: tuple[Match, ...]) -> dict[str, Match] | None:
+def index_matches(matches: tuple[Match, ...]) -> dict[str, Match] | None:
+    """Index a bounded set of internally consistent current retrieval matches."""
     if len(matches) > 20:
         return None
     index: dict[str, Match] = {}
@@ -236,14 +260,19 @@ def _validate_reading(reading: Reading, evidence: GroundingEvidence) -> Groundin
             return GroundingResult(code=GroundingCode.BIRTH_TIME_UNSUPPORTED)
     elif reading.snapshot_id is not None:
         return GroundingResult(code=GroundingCode.SNAPSHOT_MISMATCH)
-    matches = _match_index(evidence.matches)
+    matches = index_matches(evidence.matches)
     if matches is None:
         return GroundingResult(code=GroundingCode.INVALID_EVIDENCE)
+    identities: set[ClaimIdentity] = set()
     for index, claim in enumerate(reading.claims):
         assert not isinstance(claim, Abstention)
         code = _validate_claim(claim, intent, evidence, matches)
         if code is not None:
             return GroundingResult(code=code, claim_index=index)
+        identity = claim_identity(claim)
+        if identity in identities:
+            return GroundingResult(code=GroundingCode.DUPLICATE_CLAIM, claim_index=index)
+        identities.add(identity)
     return GroundingResult(reading=reading)
 
 
