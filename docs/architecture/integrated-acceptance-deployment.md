@@ -1,21 +1,78 @@
-# Deployment readiness checklist
+# Deployment readiness and local demonstration
 
-The original assessment covers `05acf7f4e617dbd888e8a9eed6534e1e33075977` through Alembic revision `0016_assistant_moderation`. For the contribution workflow, also complete the `0017_knowledge_contributions` gates below. Treat these items as operator gates for a separately authorized rollout. [Database setup](DATABASE_SETUP.md)
+The feature-freeze baseline is application commit `c8d8ede5dd967b9028a7dc7b734a52a0957a70a2` on 2026-12-10. The approved target is supervised local academic use with synthetic accounts and material permitted for that use. The local PostgreSQL 18.4 rehearsal through `0017_knowledge_contributions` and the UTC replay correction supply retained evidence. A current hosted target has yet to be qualified. [Acceptance evidence](integrated-acceptance.md) · [Requirements traceability](integrated-acceptance-traceability.md)
 
-1. **Pin and qualify the release.** Pin the signed code, dependency lockfiles, frontend build, runtime versions, Swiss Ephemeris native library/data and the two quality artifacts. Record SHA-256 checksums, approvals and release owner. Confirm the public demonstration scope, corpus display rights and purpose restrictions, safe fallback behavior and data retention. Keep hosted inference, hosted embeddings, hybrid retrieval, Milan and Panchang inactive. Leave mail delivery disabled until the approved sender, delivery and password-link controls are qualified. [Publication scope](knowledge-candidate-review-15.4c.md) · [Transactional mail](transactional-email.md)
-2. **Rehearse recovery and persistence privately.** Independently confirm the isolated database target, verified TLS hostname and CA, server version, `public` schema, `vector` availability, baseline Alembic revision, roles, erasure trigger and readable persisted baseline counts/digests before changes. Secure and test database and key backups separately. Restore to an isolated target and reconcile withdrawals, elapsed retention, account erasures, discarded credentials and delivered copies before opening access. Define backup lifespan, access and deletion policy. Inspect sanitized results without printing connection strings, tokens or personal data. [Privacy lifecycle](privacy.md)
-3. **Apply pending migrations in order as the designated owner.** Stop old writers and workers. Set `KUNDALI_DB_MIGRATION_TARGET` from independently confirmed host/port/database and `KUNDALI_DB_CA_FILE` to the approved CA. Use the migration owner’s private `DATABASE_URL` with verified TLS. From the verified starting revision apply every intervening revision through `0016`; do not infer the deployed starting revision from historical notes. `0003` requires `vector` even with hybrid retrieval disabled. `0012` adds the erasure trigger. `0013`–`0014` add outbox and consent/deduplication. `0015` adds encrypted owner-bound conversations. `0016` adds report/evidence tables, uniqueness, expiry and cascade dependencies. Fresh offline PostgreSQL SQL for all 16 revisions and `0016` downgrade compiled. The retained `0016` PostgreSQL rehearsal provides actual DDL, grant and erasure evidence on a prior disposable instance.
-4. **Apply cumulative restricted grants and verify effective privileges.** Set role names explicitly and use the table owner. Follow the chart, review and publication grants in [database setup](DATABASE_SETUP.md), then apply the relevant scripts for [alerts](../../scripts/grant-transit-alerts.sql), [scheduler](../../scripts/grant-transit-scheduler.sql), [erasure](../../scripts/grant-account-erasure.sql), [outbox](../../scripts/grant-email-outbox.sql), [transit mail](../../scripts/grant-transit-email.sql), [conversations](../../scripts/grant-assistant-conversations.sql) and [moderation](../../scripts/grant-assistant-moderation.sql). Use dedicated migration, application, editorial and mail identities. The scheduler uses the configured restricted application connection, so verify privileges on the effective worker identity. Moderation grants limit app updates to state fields, editorial access to approval-linked deletion, and `scheduler_role` to expiry columns plus delete. Check negative permissions on private tables, approval fields, direct erasure function execution, role inheritance and DDL. Confirm all FKs and cascade edges; `moderation_report_evidence` depends on report, snapshot, turn and display approval, and the report actor reference is `SET NULL`. Run the [read-only readiness probe](../../scripts/check_db.py) against authorized staging. It requires exactly one `0016_assistant_moderation` revision, both moderation tables, verified TLS, installed pgvector and the enabled account erasure trigger. It recognizes `0015_assistant_conversations` as historical and reports it as incomplete.
-5. **Provision runtime configuration and offline report files.** Private settings include runtime `DATABASE_URL`, `KUNDALI_EDITORIAL_DATABASE_URL` when editorial is enabled, TLS CA, a strong `JWT_SECRET`, stable valid Fernet `ENCRYPTION_KEY`, explicit trusted `CORS_ALLOWED_ORIGINS`, and the frontend `NEXT_PUBLIC_API_BASE_URL` and canonical origin over HTTPS. Keep all keys in an operator-controlled secret store. Confirm tested key recovery before rotation. Use a separate `MAIL_OUTBOX_KEY` and restricted `KUNDALI_MAIL_DATABASE_URL` if qualified mail is enabled. Provider sending credentials belong only in the mail worker. Mount read-only `calculation-quality-v1.json` and `ai-quality-v1.json` using `CALCULATION_QUALITY_REPORT_DIR` and `AI_QUALITY_REPORT_DIR`. Verify bounded report permissions, hashes, current status and no-store over the staged build. [Calculation Quality](calculation-quality.md) · [AI Quality](ai-quality-dashboard.md)
-6. **Approve retention and prove worker health.** `CONVERSATION_RETENTION_DAYS` allows 1–90 and defaults to 30. `MODERATION_RETENTION_DAYS` allows 1–30 and defaults to 30. Approve both periods, backup deletion and review/privacy processes. Prove access expires immediately and storage is physically purged in bounded batches. Verify the scheduler checkpoint, alert catch-up bounds, idempotency, role and interval through `TRANSIT_SCHEDULER_ENABLED`, `TRANSIT_SCHEDULER_INTERVAL_SECONDS` and `TRANSIT_SCHEDULER_CATCH_UP_HOURS`. If the transit worker remains disabled, explicitly schedule equivalent bounded conversation and moderation expiry cleanup. Confirm synthetic multi-account deletion, consent withdrawal and restored-data withdrawal/erasure reconciliation. [Saved conversations](saved-conversations.md) · [Moderation](assistant-moderation.md)
-7. **Qualify on authorized staging, then decide on rollout.** Use synthetic users for registration through deletion, both restricted roles, practitioner suspension, editorial publication/replacement/withdrawal, moderation consent and trace, and alerts and retention. Verify privacy-safe API/cache/logging behavior, session and browser account switching, audit redaction, synthetic load, screen readers, Safari and physical devices. Require evidenced backups, retention, abuse response and bounded rollback before considering a public release. The acceptance milestone includes the checklist only.
-8. **Plan rollback around data preservation.** Migration `0016` downgrade drops reports and evidence. `0015` downgrade drops conversations/turns. `0014` downgrade removes transit delivery markers and pending transit jobs. A failing grant is a reason to stop and correct that grant using the owner. Prefer a compatible previous binary or a reviewed forward repair. For destructive schema rollback or restore, stop writers, obtain separate authorization, check backup and key usability, isolate the target and reconcile privacy erasures, evidence withdrawals and retention before serving traffic again.
+## Controlled local startup
 
-## Practitioner contribution rollout
+**Prerequisites.** Use an independently verified, already-running, separately authorized disposable PostgreSQL instance on loopback. The instance needs TLS with a D: CA and a certificate valid for the chosen loopback host, SCRAM channel binding, pgvector, the complete schema through `0017_knowledge_contributions`, the cumulative grants and the account erasure trigger. Have a restricted application credential, a distinct restricted corpus-editorial credential for Knowledge source administration, and a pre-provisioned synthetic Admin. Use the stable local Fernet key for any preserved encrypted fixtures, a local JWT secret, and synthetic User and approved Astrologer accounts or create the latter through registration, application and Admin approval. The application database identity handles contribution decisions under column-scoped grants. Sample saved conversations, review packets, alerts or approved corpus records require synthetic fixtures or content approved for this demo. Stop before the commands if the authorized disposable target or required identities are unavailable. [Database setup and grant contracts](DATABASE_SETUP.md) · [0017 grant](../../scripts/grant-knowledge-contributions.sql)
 
-1. Apply through `0017_knowledge_contributions` as the designated owner after confirming the actual starting revision, authorized target and usable backup. Apply [the contribution grants](../../scripts/grant-knowledge-contributions.sql) to the restricted runtime role. Verify that the runtime can change decision columns while submitted content, rights and credential columns remain immutable under its grants.
-2. Run the read-only readiness probe against authorized staging. It requires `0017_knowledge_contributions` and both contribution tables in addition to the earlier checks. Verify owner and revision erasure cascades and the editor `SET NULL` edge with synthetic records under restricted identities.
-3. Rehearse concurrent submission, withdrawal, suspension and editorial decisions in authorized staging. Confirm draft and revision portability, account erasure, and zero serving eligibility. Validate backups and retention for private contributions. Obtain approval for the restricted academic processing scope before collecting real practitioner content.
-4. A downgrade to `0016` drops all contribution records. Prefer a compatible binary or forward repair and obtain separate authorization for destructive rollback. Publication and Tier 1 require their own authorization and release gates. [Practitioner contributions](practitioner-contributions.md)
+Use a fresh PowerShell **backend** shell. The prompts request credentials for the verified local database only. Avoid the hosted-development secret loader. Supply direct SQLAlchemy PostgreSQL URIs with explicit ports and without query options. Choose `localhost` or `127.0.0.1` according to the verified certificate.
 
-The review handoff and accepted-candidate qualification use the existing `0017` schema and grants. On authorized staging, verify the review consent and source display-approval checks, restricted role access, accepted-candidate withdrawal and erasure, and continued Tier 2 and Tier 3 compatibility. Tier 1 activation requires approved rights and separate publication authorization plus a qualified withdrawal, erasure and release lifecycle. [Controlled promotion](practitioner-promotion.md)
+```powershell
+Set-Location D:\SYP\Kundali
+. .\scripts\env.ps1
+Get-ChildItem Env:PG* | ForEach-Object { Remove-Item -LiteralPath ('Env:' + $_.Name) }
+$demoDbHost = Read-Host 'Verified loopback PostgreSQL hostname'
+$demoDbPort = Read-Host 'Verified PostgreSQL port'
+$demoDbName = Read-Host 'Verified disposable database name'
+if ($demoDbHost -notin @('localhost', '127.0.0.1') -or
+    $demoDbPort -notmatch '^[0-9]+$' -or [int]$demoDbPort -notin (1..65535) -or
+    $demoDbName -notmatch '^[A-Za-z0-9_]+$') { throw 'Invalid disposable target' }
+
+function Read-DemoSecret([string]$Prompt) {
+    [System.Net.NetworkCredential]::new('', (Read-Host $Prompt -AsSecureString)).Password
+}
+$env:DATABASE_URL = Read-DemoSecret 'Restricted local application DSN'
+$env:KUNDALI_EDITORIAL_DATABASE_URL = Read-DemoSecret 'Restricted local corpus editorial DSN'
+foreach ($demoDsn in @($env:DATABASE_URL, $env:KUNDALI_EDITORIAL_DATABASE_URL)) {
+    $demoUri = [Uri]$demoDsn
+    if ($demoUri.Scheme -notin @('postgresql', 'postgresql+psycopg') -or
+        $demoUri.Host -ne $demoDbHost -or $demoUri.Port -ne [int]$demoDbPort -or
+        $demoUri.AbsolutePath -cne "/$demoDbName" -or $demoUri.Query -or $demoUri.Fragment) {
+        throw 'DSN differs from verified disposable target'
+    }
+}
+Remove-Variable demoDsn,demoUri
+$env:KUNDALI_DB_CA_FILE = Read-Host 'Absolute path to the approved local CA PEM on D:'
+if ($env:KUNDALI_DB_CA_FILE -notmatch '^D:[\\/]' -or
+    -not (Test-Path -LiteralPath $env:KUNDALI_DB_CA_FILE -PathType Leaf)) { throw 'Invalid CA path' }
+
+$env:JWT_SECRET = Read-DemoSecret 'Local JWT secret'
+$env:ENCRYPTION_KEY = Read-DemoSecret 'Stable local Fernet key'
+$env:ENVIRONMENT = 'dev'
+$env:CORS_ALLOWED_ORIGINS = '["http://127.0.0.1:3000"]'
+$env:KUNDALI_FRONTEND_ORIGIN = 'http://127.0.0.1:3000'
+$env:MILAN_ACADEMIC_DEMO_ENABLED = 'true'
+$env:PANCHANG_ACADEMIC_DEMO_ENABLED = 'true'
+$env:MAIL_PROVIDER = 'disabled'
+$env:TRANSIT_EMAIL_ENABLED = 'false'
+$env:TRANSIT_SCHEDULER_ENABLED = 'false'
+$env:CALCULATION_QUALITY_REPORT_DIR = 'D:\DevCache\Kundali\readiness-c8d8ede\calculation'
+$env:AI_QUALITY_REPORT_DIR = 'D:\DevCache\Kundali\readiness-c8d8ede\ai'
+& .\backend\.venv\Scripts\python.exe -B .\scripts\check_db.py
+if ($LASTEXITCODE -ne 0) { throw 'The authorized disposable database is not ready' }
+Set-Location .\backend
+& .\.venv\Scripts\python.exe -B -m uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000 --no-proxy-headers
+```
+
+Use a separate **frontend** shell. Next.js development mode permits the local HTTP authentication BFF. The production BFF requires HTTPS on both configured origins. Use the exact `127.0.0.1` origin in the browser and keep both servers off reverse proxies and tunnels. Milan and Panchang require a loopback peer, Host and Origin, and reject forwarding headers.
+
+```powershell
+Set-Location D:\SYP\Kundali
+. .\scripts\env.ps1
+$env:KUNDALI_API_BASE_URL = 'http://127.0.0.1:8000/api/v1'
+$env:NEXT_PUBLIC_API_BASE_URL = $env:KUNDALI_API_BASE_URL
+$env:KUNDALI_FRONTEND_ORIGIN = 'http://127.0.0.1:3000'
+Set-Location .\frontend
+npm.cmd run dev -- --hostname 127.0.0.1 --port 3000
+```
+
+Open `http://127.0.0.1:3000` and sign in using separate browser contexts for the synthetic roles. The panel paths are `/user`, `/astrologer` and `/admin`. Stop both processes with Ctrl+C and close the dedicated shells when finished. The feature-freeze assessment verified command contracts and reused the prior connected runs. A database-backed execution of this complete startup sequence remains an operator acceptance step. [Manual acceptance checklist](integrated-acceptance.md#operator-manual-acceptance)
+
+## Remaining release gates
+
+1. **Human evaluation and rights.** Complete blinded multilingual evaluation of relevance, entailment, abstention and harm, especially mixed-language requests. Obtain independent review of the nine explanation passages and record disagreements and approved exposure. Confirm intended display and practitioner contribution rights, attribution and withdrawals. Keep Tier 1 unavailable pending separately authorized publication, release and withdrawal controls. Milan requires independent practitioner validation and resolution of third-party table provenance before unrestricted operation. Panchang requires national convention confirmation for official-conformity claims and continuous bounds and error certification for any completeness claim. [Human review](../evaluation/assistant-human-review-coordinator.md) · [Controlled promotion](practitioner-promotion.md) · [Milan](ashtakoota-maitreya-methodology.md) · [Panchang](panchang-convention-validation.md)
+2. **Authorized staging and migration.** Pin the signed release, lockfiles, frontend build, native Swiss and ephemeris files, and checksummed offline reports. Confirm the actual database identity, starting revision, verified CA and backup receipts before touching staging. Stop incompatible writers, apply intervening migrations through `0017` as the designated owner, and verify effective application, editorial, scheduler and mail restrictions. The current read-only probe expects one `0017` revision, TLS, pgvector, contribution and moderation tables, and the enabled erasure trigger. Probe readiness supplements explicit allow/deny checks, including immutable submitted fields, editorial separation, lifecycle cascades and loss of access. [Database setup](DATABASE_SETUP.md) · [Readiness probe](../../scripts/check_db.py)
+3. **Backup and recovery.** Test encrypted backup and key recovery independently. Keep a durable, access-restricted post-backup record for erasures, withdrawals, retention cutoffs and credential revocations. Restore privately, reconcile these events before allowing traffic and verify restored evidence and credentials cannot be released. The local rehearsal showed unreconciled subject rows in a pre-erasure backup. Approve retention, backup deletion and documented treatment of already delivered copies. Prefer compatible rollback or a forward repair. Downgrading `0017` or `0016` drops private workflow data. [Privacy lifecycle](privacy.md)
+4. **Workers and outbound delivery.** Verify the effective scheduler identity, advisory lock, checkpoint, retries, catch-up bounds and idempotency. Prove in-app alert dispatch and immediate expiry plus bounded physical cleanup of conversations and moderation evidence. Arrange equivalent cleanup if the transit scheduler is disabled. Approve retention windows and monitor job health, lag and delivery. Keep live mail off until restricted mail grants, sender and delivery are qualified, recovery-link tracking is safe and the separate outbox key is recoverable. Push delivery is deferred. Keep external inference and embeddings disabled for this baseline. [Transit scheduler and grants](DATABASE_SETUP.md) · [Transactional mail](transactional-email.md)
+5. **Supervised acceptance and release decision.** Complete the operator checklist on the same authorized candidate with separate synthetic roles. Exercise real sign-in, submission and stale decisions, consent loss, erasure, and restricted grants. Add screen-reader, Safari, physical-device, usability, privacy-safe logging and synthetic load checks. Approve support, abuse response, monitoring and rollback ownership before any hosted rollout. Leave hosted Milan, Panchang and Tier 1 disabled. [Manual acceptance](integrated-acceptance.md#operator-manual-acceptance)
