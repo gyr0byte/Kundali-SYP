@@ -100,6 +100,7 @@ class Settings(MailSettings):
     AI_QUALITY_REPORT_DIR: str | None = Field(default=None, repr=False, exclude=True)
     CORS_ALLOWED_ORIGINS: list[str] = []
     MILAN_ACADEMIC_DEMO_ENABLED: bool = False
+    PANCHANG_ACADEMIC_DEMO_ENABLED: bool = False
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
     RESET_REQUEST_ACCOUNT_COOLDOWN_SECONDS: int = Field(default=300, ge=1, le=3600)

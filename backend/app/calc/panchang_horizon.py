@@ -1,4 +1,4 @@
-"""Inactive research adapter for the visible upper-limb flat-horizon candidate."""
+"""Candidate solar events for the visible upper-limb flat-horizon model."""
 
 from ctypes import c_double, create_string_buffer
 from dataclasses import dataclass

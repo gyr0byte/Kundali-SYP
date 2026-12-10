@@ -29,6 +29,8 @@ from app.api.v1.conversations import router as conversations_router
 from app.api.v1.milan import router as milan_router
 from app.api.v1.moderation import MODERATION_PATH, REPORTS_PATH
 from app.api.v1.moderation import router as moderation_router
+from app.api.v1.panchang import PANCHANG_PATH
+from app.api.v1.panchang import router as panchang_router
 from app.api.v1.privacy import EXPORT_PATH
 from app.api.v1.privacy import router as privacy_router
 from app.api.v1.profiles import router as profiles_router
@@ -117,6 +119,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         api_v1.include_router(milan_router)
     api_v1.include_router(contributions_router)
     api_v1.include_router(moderation_router)
+    if app_settings.PANCHANG_ACADEMIC_DEMO_ENABLED and app_settings.ENVIRONMENT in {"dev", "test"}:
+        api_v1.include_router(panchang_router)
     api_v1.include_router(reviews_router)
     api_v1.include_router(transits_router)
     app.include_router(api_v1)
@@ -132,6 +136,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             path.rstrip("/") in {CHAT_PATH, EXPORT_PATH} | _PASSWORD_MANAGEMENT_PATHS
             or (request.method == "DELETE" and path.rstrip("/") == "/api/v1/me")
             or path == TRANSITS_PATH
+            or path.rstrip("/") == f"/api/v1{PANCHANG_PATH}"
             or path.startswith(TRANSITS_PATH + "/")
             or path == ALERTS_PATH
             or path.startswith(ALERTS_PATH + "/")
