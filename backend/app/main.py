@@ -11,6 +11,7 @@ from fastapi.responses import JSONResponse, Response
 from pydantic import ValidationError
 from pydantic_settings import SettingsError
 
+from app.api.v1.admin import CALCULATION_QUALITY_PATH
 from app.api.v1.admin import router as admin_router
 from app.api.v1.admin_knowledge import router as admin_knowledge_router
 from app.api.v1.alerts import ALERTS_PATH
@@ -127,6 +128,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             or path.startswith(ALERTS_PATH + "/")
             or path == CONVERSATIONS_PATH
             or path.startswith(CONVERSATIONS_PATH + "/")
+            or path.rstrip("/") == CALCULATION_QUALITY_PATH
             or (path.startswith("/api/v1/charts/") and path.rstrip("/").endswith("/dasha"))
             or (path.startswith("/api/v1/charts/") and path.rstrip("/").endswith("/transits"))
             or path.startswith(

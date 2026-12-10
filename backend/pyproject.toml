@@ -55,6 +55,7 @@ namespaces = false
 
 [tool.setuptools.package-data]
 "app.calc" = ["calendar_data/calendar.csv", "calendar_data/LICENSE", "calendar_data/NOTICE"]
+"app.calculation_quality" = ["data/fixtures-v1.json"]
 "app.geo" = ["data/nepal.tsv.gz", "data/ATTRIBUTION.md"]
 
 [tool.ruff]

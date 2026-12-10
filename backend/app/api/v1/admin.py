@@ -1,6 +1,7 @@
 """Administrative panel endpoints."""
 
 import uuid
+from threading import BoundedSemaphore
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
@@ -14,9 +15,11 @@ from app.api.schemas.user import (
     UserListResponse,
     UserResponse,
 )
+from app.calculation_quality.report_store import QualityReportView, load_report
 from app.core.clock import Clock
-from app.core.dependencies import get_clock, get_current_user, get_db
-from app.core.permissions import UserRole, require_role
+from app.core.config import Settings
+from app.core.dependencies import get_clock, get_current_user, get_db, get_settings
+from app.core.permissions import Permission, UserRole, require_permission, require_role
 from app.db.models import AstrologerStatus, AuditLog, User
 from app.services.account_locks import AdministrativeAuthorizationError
 from app.services.astrologer_service import (
@@ -31,6 +34,22 @@ router = APIRouter(
     tags=["admin"],
     dependencies=[Depends(require_role(UserRole.ADMIN))],
 )
+
+CALCULATION_QUALITY_PATH = "/api/v1/admin/calculation-quality"
+_QUALITY_READ_SLOTS = BoundedSemaphore(4)
+
+
+@router.get(
+    "/calculation-quality",
+    dependencies=[Depends(require_permission(Permission.ADMIN_CALCULATION_QUALITY_READ))],
+)
+def get_calculation_quality(settings: Settings = Depends(get_settings)) -> QualityReportView:
+    if not _QUALITY_READ_SLOTS.acquire(blocking=False):
+        raise HTTPException(503, "Calculation quality report is busy", headers={"Retry-After": "1"})
+    try:
+        return load_report(settings.CALCULATION_QUALITY_REPORT_DIR)
+    finally:
+        _QUALITY_READ_SLOTS.release()
 
 
 def _mutation_error(error: ValueError) -> HTTPException:
