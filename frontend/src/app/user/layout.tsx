@@ -3,6 +3,7 @@ import { UserChartWorkspace } from "@/components/user/UserChartWorkspace";
 import en from "@/i18n/en.json";
 import ne from "@/i18n/ne.json";
 import "./workspace.css";
+import "@/components/user/milan-workspace.css";
 
 export default function UserLayout({ children }: { children: ReactNode }) {
   return (

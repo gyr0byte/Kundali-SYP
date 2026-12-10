@@ -1,39 +1,29 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { createTranslator } from "next-intl";
 import { ApiClientError } from "@/lib/api/client";
+import type { MilanResult, MilanRoles as Roles, MilanSelection as Selection } from "@/lib/api/milan";
 import type { BirthProfile, ChartHistoryItem, Locale } from "@/lib/kundali/types";
 import en from "@/i18n/milan.en.json";
 import ne from "@/i18n/milan.ne.json";
 import { useTransitRequest } from "./TransitCommon";
-import "./milan-workspace.css";
 
-const messages = { en, ne };
+export const milanMessages = { en, ne };
+const messages = milanMessages;
 type Copy = typeof en;
-type Profile = Pick<BirthProfile, "id" | "label">;
-type Selection = { profile_id: string; snapshot_id: string };
-type Roles = { bride: Selection; groom: Selection };
-
-export type MilanResult = {
-  methodology: string;
-  methodology_revision: string;
-  certainty: "established" | "conditional" | "unavailable";
-  total_half_points: number | null;
-  components: {
-    id: keyof Copy["kootas"];
-    max_half_points: number;
-    half_points: number | null;
-    status: "established" | "unavailable";
-    reason: keyof Copy["reasons"] | null;
-  }[];
-};
+type Profile = Pick<BirthProfile, "id" | "label"> & Partial<Pick<BirthProfile, "updated_at">>;
+type LoadSnapshots = (profileId: string, signal: AbortSignal) => Promise<ChartHistoryItem[]>;
+type History = { status: "idle" | "loading" | "error" } | { status: "ready"; items: readonly ChartHistoryItem[] };
 
 type WorkspaceProps = {
   sessionKey: string;
   locale: Locale;
   profiles: readonly Profile[];
-  snapshots: readonly ChartHistoryItem[];
+  snapshots?: readonly ChartHistoryItem[];
+  loadSnapshots?: LoadSnapshots;
+  loadingProfiles?: boolean;
+  withinWorkspacePage?: boolean;
   compare: (roles: Roles, signal: AbortSignal) => Promise<MilanResult>;
 };
 
@@ -42,16 +32,35 @@ const emptySelection: Selection = { profile_id: "", snapshot_id: "" };
 function eligibleSnapshot(item: ChartHistoryItem) {
   const meta = item.metadata;
   return item.is_current_profile_revision && meta?.ephemeris_source === "swieph" && (
-    (item.schema_version === 1 && meta.engine === "0.2.0" && meta.time_certainty !== "unknown") ||
+    (item.schema_version === 1 && ["0.2.0", "0.2.1"].includes(meta.engine) && meta.time_certainty !== "unknown") ||
     (item.schema_version === 2 && meta.engine === "moon-civil-window-v1" && meta.time_certainty === "unknown")
   );
 }
 
-function RoleSelection({ role, selection, profiles, snapshots, locale, onChange }: {
+function useMilanHistory(profile: Profile | undefined, load?: LoadSnapshots): History {
+  const id = profile?.id;
+  const key = id ? JSON.stringify([id, profile.updated_at]) : null;
+  const [loaded, setLoaded] = useState<{ key: string; history: History }>();
+  useEffect(() => {
+    if (!id || !key || !load) return;
+    const request = new AbortController();
+    void load(id, request.signal).then(
+      (items) => { if (!request.signal.aborted) setLoaded({ key, history: { status: "ready", items } }); },
+      () => { if (!request.signal.aborted) setLoaded({ key, history: { status: "error" } }); },
+    );
+    return () => request.abort();
+  }, [id, key, load]);
+  if (!key || !load) return { status: "idle" };
+  return loaded?.key === key ? loaded.history : { status: "loading" };
+}
+
+function RoleSelection({ role, selection, profiles, snapshots, history, stale, locale, onChange }: {
   role: keyof Roles;
   selection: Selection;
   profiles: readonly Profile[];
   snapshots: readonly ChartHistoryItem[];
+  history: History["status"];
+  stale: boolean;
   locale: Locale;
   onChange: (selection: Selection) => void;
 }) {
@@ -59,6 +68,8 @@ function RoleSelection({ role, selection, profiles, snapshots, locale, onChange 
   const m = messages[locale];
   const t = createTranslator({ locale, messages: m });
   const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
+  const status = history === "loading" ? m.loadingSnapshots : history === "error" ? m.historyError :
+    stale ? m.issues.stale_snapshot : selection.profile_id && !snapshots.length ? m.noSnapshots : null;
   return (
     <fieldset>
       <legend>{m[role]}</legend>
@@ -69,9 +80,9 @@ function RoleSelection({ role, selection, profiles, snapshots, locale, onChange 
         {profiles.map((profile) => <option key={profile.id} value={profile.id}>{profile.label}</option>)}
       </select>
       <label htmlFor={`${id}-chart`}>{m.snapshot}</label>
-      <select id={`${id}-chart`} name={`${role}_snapshot`} value={selection.snapshot_id}
+      <select id={`${id}-chart`} name={`${role}_snapshot`} value={stale ? "" : selection.snapshot_id}
         disabled={snapshots.length === 0}
-        aria-describedby={selection.profile_id && !snapshots.length ? `${id}-empty` : undefined}
+        aria-describedby={status ? `${id}-empty` : undefined}
         onChange={(event) => onChange({ ...selection, snapshot_id: event.target.value })}>
         <option value="">{m.chooseSnapshot}</option>
         {snapshots.map((item) => item.metadata && (
@@ -85,12 +96,12 @@ function RoleSelection({ role, selection, profiles, snapshots, locale, onChange 
           </option>
         ))}
       </select>
-      {selection.profile_id && !snapshots.length && <p id={`${id}-empty`}>{m.noSnapshots}</p>}
+      {status && <p id={`${id}-empty`} role="status">{status}</p>}
     </fieldset>
   );
 }
 
-function Comparison({ result, locale }: { result: MilanResult; locale: Locale }) {
+function Comparison({ result, locale, hasUnknownTime }: { result: MilanResult; locale: Locale; hasUnknownTime: boolean }) {
   const m = messages[locale];
   const t = createTranslator({ locale, messages: m });
   const format = new Intl.NumberFormat(locale === "ne" ? "ne-NP-u-nu-deva" : "en");
@@ -107,8 +118,8 @@ function Comparison({ result, locale }: { result: MilanResult; locale: Locale })
       <h3>{hasTotal ? t("total", {
         score: format.format(total / 2), maximum: format.format(36),
       }) : m.noTotal}</h3>
-      {hasTotal && result.certainty === "conditional" && <p className="milan-conditional">{m.conditional}</p>}
-      <p title={result.methodology_revision}>{t("method", { name: result.methodology })}</p>
+      {hasTotal && result.certainty === "conditional" && <p className="milan-conditional">{hasUnknownTime ? m.conditionalWindow : m.conditional}</p>}
+      <p>{t("method", { name: result.methodology })}<br />{t("revision", { revision: result.methodology_revision })}</p>
       <table>
         <caption className="milan-visually-hidden">{m.breakdown}</caption>
         <thead><tr><th scope="col">{m.component}</th><th scope="col">{m.points}</th>
@@ -128,13 +139,21 @@ function Comparison({ result, locale }: { result: MilanResult; locale: Locale })
   );
 }
 
-function BoundWorkspace({ locale, profiles, snapshots, compare }: WorkspaceProps) {
+function BoundWorkspace({ locale, profiles, snapshots, loadSnapshots, loadingProfiles, withinWorkspacePage, compare }: WorkspaceProps) {
   const title = useId();
   const m = messages[locale];
   const [roles, setRoles] = useState<Roles>({ bride: emptySelection, groom: emptySelection });
   const { state, run, clear, blocked } = useTransitRequest<{ selection: string; result: MilanResult }>();
-  const eligible = snapshots.filter(eligibleSnapshot);
-  const byRole = (role: keyof Roles) => eligible.filter((item) => item.profile_id === roles[role].profile_id);
+  // Track histories by profile order so swapping roles preserves the loaded snapshots.
+  const [first, second] = [roles.bride.profile_id, roles.groom.profile_id].sort();
+  const firstHistory = useMilanHistory(profiles.find((profile) => profile.id === first), loadSnapshots);
+  const secondHistory = useMilanHistory(profiles.find((profile) => profile.id === second && first !== second), loadSnapshots);
+  const historyFor = (role: keyof Roles) => roles[role].profile_id === first ? firstHistory : secondHistory;
+  const byRole = (role: keyof Roles) => {
+    const history = historyFor(role);
+    const items = history.status === "ready" ? history.items : snapshots ?? [];
+    return items.filter((item) => item.profile_id === roles[role].profile_id && eligibleSnapshot(item));
+  };
   const brideCharts = byRole("bride");
   const groomCharts = byRole("groom");
   const selected = (role: keyof Roles, items: ChartHistoryItem[]) => (
@@ -156,7 +175,8 @@ function BoundWorkspace({ locale, profiles, snapshots, compare }: WorkspaceProps
 
   return (
     <section className="milan-workspace" data-heritage-surface="light" lang={locale} aria-labelledby={title}>
-      <header><h2 id={title}>{m.title}</h2><p>{m.intro}</p><p>{m.framing}</p></header>
+      <header><h2 id={title} className={withinWorkspacePage ? "milan-visually-hidden" : undefined}>{m.title}</h2>
+        <p>{m.demo}</p>{!withinWorkspacePage && <p>{m.intro}</p>}<p>{m.framing}</p></header>
       <form onSubmit={(event) => {
         event.preventDefault();
         if (selection) void run(async (signal) => ({ selection, result: await compare(roles, signal) }));
@@ -164,28 +184,38 @@ function BoundWorkspace({ locale, profiles, snapshots, compare }: WorkspaceProps
         <div className="milan-roles">
           {(["bride", "groom"] as const).map((role) => (
             <RoleSelection key={role} role={role} selection={roles[role]} profiles={profiles}
-              snapshots={role === "bride" ? brideCharts : groomCharts} locale={locale} onChange={(next) => {
+              snapshots={role === "bride" ? brideCharts : groomCharts} history={historyFor(role).status}
+              stale={Boolean(roles[role].snapshot_id && !(role === "bride" ? bride : groom))}
+              locale={locale} onChange={(next) => {
                 clear();
                 setRoles((current) => ({ ...current, [role]: next }));
               }} />
           ))}
         </div>
         <div aria-live="polite">
+          {loadingProfiles ? <p>{m.loadingProfiles}</p> : profiles.length < 2 && <p>{m.needProfiles}</p>}
           {repeated && <p>{m.sameProfile}</p>}
           {state.status === "pending" && <p>{m.loading}</p>}
           {state.status === "error" && <p>{errorLabel}</p>}
         </div>
-        <button disabled={!selection || blocked || state.status === "pending"}>{m.compare}</button>
+        <div className="milan-actions">
+          <button type="submit" disabled={!selection || blocked || state.status === "pending"}>{m.compare}</button>
+          <button type="button" disabled={!(roles.bride.profile_id && roles.groom.profile_id) || repeated}
+            onClick={() => { clear(); setRoles((current) => ({ bride: current.groom, groom: current.bride })); }}>
+            {m.reverse}
+          </button>
+        </div>
       </form>
       <div aria-live="polite">
         {state.status === "ready" && selection === state.value.selection &&
-          <Comparison result={state.value.result} locale={locale} />}
+          <Comparison result={state.value.result} locale={locale}
+            hasUnknownTime={bride?.metadata?.time_certainty === "unknown" || groom?.metadata?.time_certainty === "unknown"} />}
       </div>
     </section>
   );
 }
 
-/** Mount only within an owner-scoped host after release approval. */
+/** Mount within the owner-scoped, opted-in local demonstration. */
 export function MilanWorkspace(props: WorkspaceProps) {
   return <BoundWorkspace key={props.sessionKey} {...props} />;
 }

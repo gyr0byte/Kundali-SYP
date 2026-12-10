@@ -79,6 +79,8 @@ import { UserReviewsPanel, type UserReviewMessages } from "./UserReviewsPanel";
 import { TransitWorkspace } from "./TransitWorkspace";
 import { TransitInbox } from "./TransitAlerts";
 import { ChartHistory, historyMessages } from "./ChartHistory";
+import { MilanPanel, useMilanDemo } from "./MilanPanel";
+import { milanMessages } from "./MilanWorkspace";
 import { ChartDownloads } from "./ChartDownloads";
 import { ChartLayoutSelector, ChartViewSelector, DivisionalChart } from "./DivisionalChart";
 import { TransitHeading, transitMessages } from "./TransitCommon";
@@ -353,6 +355,7 @@ export function UserChartWorkspace({
   const transitPage = pathname === "/user/transits";
   const inboxPage = pathname === "/user/notifications";
   const historyPage = pathname === "/user/history";
+  const milanPage = pathname === "/user/milan";
   const session = useOptionalAuthSession();
   const hasExplicitTokenProp = getAccessToken !== undefined;
   const effectiveGetAccessToken = hasExplicitTokenProp
@@ -382,6 +385,9 @@ export function UserChartWorkspace({
   const [isDeletingProfile, setIsDeletingProfile] = useState<boolean>(false);
   const [isSigningOut, setIsSigningOut] = useState<boolean>(false);
   const [isSigningOutAll, setIsSigningOutAll] = useState<boolean>(false);
+  const milanOwner = !hasExplicitTokenProp && authStatus === "authenticated" && !isSigningOut && !isSigningOutAll
+    ? session?.user?.id : undefined;
+  const milanDemo = useMilanDemo(session, milanOwner, apiBaseUrl);
   const [showLogoutAllConfirm, setShowLogoutAllConfirm] = useState<boolean>(false);
   const [sessionFeedback, setSessionFeedback] = useState<LogoutOutcomeBanner | null>(null);
   const [apiErrorBanner, setApiErrorBanner] = useState<string | null>(null);
@@ -400,7 +406,7 @@ export function UserChartWorkspace({
   const [chartStyle, setChartStyle] = useState<ChartStyle>("north");
   const [chartViewChoice, setChartViewChoice] = useState<{ context: string; view: ChartView }>();
   const [workspacePage, setPage] = useState<WorkspacePage>("chart");
-  const page = assistantPage ? "assistant" : reviewsPage ? "reviews" : transitPage ? "transits" : inboxPage ? "notifications" : historyPage ? "history" : workspacePage;
+  const page = assistantPage ? "assistant" : reviewsPage ? "reviews" : transitPage ? "transits" : inboxPage ? "notifications" : historyPage ? "history" : milanPage ? "milan" : workspacePage;
   const [navigationOpen, setNavigationOpen] = useState(false);
   const accountMenuRef = useRef<HTMLDetailsElement>(null);
   const logoutCancelRef = useRef<HTMLButtonElement>(null);
@@ -417,6 +423,7 @@ export function UserChartWorkspace({
   const t = messagesByLocale[locale];
   const chat = chatMessagesByLocale[locale];
   const transit = transitMessages[locale];
+  const milan = milanMessages[locale];
   const reviewMessages = (reviewMessagesByLocale ?? {
     en: enDefault.userReviews,
     ne: neDefault.userReviews,
@@ -434,6 +441,7 @@ export function UserChartWorkspace({
     transits: { title: transit.title, description: transit.description },
     notifications: { title: transit.inbox, description: transit.inboxIntro },
     history: { title: historyMessages[locale].title, description: historyMessages[locale].intro },
+    milan: { title: milan.title, description: milan.intro },
   };
   const isAuthenticated = authStatus === "authenticated";
   const displayedProfileState =
@@ -727,7 +735,7 @@ export function UserChartWorkspace({
     setNavigationOpen(false);
     setSettingsOpen(false);
     setConfirmDeleteId(null);
-    if (assistantPage || reviewsPage || transitPage || inboxPage || historyPage) router.push("/user");
+    if (assistantPage || reviewsPage || transitPage || inboxPage || historyPage || milanPage) router.push("/user");
     workspaceMainRef.current?.focus();
   }
 
@@ -1170,7 +1178,7 @@ export function UserChartWorkspace({
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {page !== "chart" && (
-          <Link href={assistantPage || reviewsPage || transitPage || inboxPage || historyPage
+          <Link href={assistantPage || reviewsPage || transitPage || inboxPage || historyPage || milanPage
             ? "/login?redirect=" + pathname + (locale === "ne" ? "&lang=ne" : "")
             : locale === "ne" ? "/login?lang=ne" : "/login"}
             className="inline-flex min-h-11 items-center rounded bg-[var(--kundali-navy)] px-3 py-1.5 text-xs font-semibold text-[var(--kundali-cream)] hover:bg-[var(--kundali-navy-hover)]">
@@ -1277,6 +1285,11 @@ export function UserChartWorkspace({
                   {item.label}
                 </Link>
               ))}
+              {milanDemo === "enabled" && <Link href="/user/milan" aria-current={milanPage ? "page" : undefined}
+                onClick={() => { setNavigationOpen(false); workspaceMainRef.current?.focus(); }}
+                className={`flex min-h-11 items-center rounded border px-3 py-2 text-sm font-semibold ${milanPage ? "border-[var(--kundali-border)] bg-white text-[var(--kundali-navy)]" : "border-transparent hover:bg-[var(--kundali-cream)]"}`}>
+                {milan.title}
+              </Link>}
               <Link href="/user/assistant" aria-current={assistantPage ? "page" : undefined}
                 onClick={() => { setNavigationOpen(false); workspaceMainRef.current?.focus(); }}
                 className={`flex min-h-11 items-center rounded border px-3 py-2 text-sm font-semibold ${assistantPage ? "border-[var(--kundali-border)] bg-white text-[var(--kundali-navy)]" : "border-transparent hover:bg-[var(--kundali-cream)]"}`}>
@@ -1288,12 +1301,12 @@ export function UserChartWorkspace({
                 {reviewMessages.title}
               </Link>
             </nav>
-            <div className="mt-7 border-t border-[var(--kundali-border)] px-3 pt-5 text-sm text-[var(--kundali-muted)]">
+            {milanDemo !== "enabled" && <div className="mt-7 border-t border-[var(--kundali-border)] px-3 pt-5 text-sm text-[var(--kundali-muted)]">
               <p className="font-semibold text-[var(--kundali-navy)]">{t.plannedHeading}</p>
               <ul className="mt-2 space-y-2 leading-relaxed">
                 <li>{t.plannedCompatibility}</li>
               </ul>
-            </div>
+            </div>}
           </div>
         </aside>
 
@@ -1493,6 +1506,11 @@ export function UserChartWorkspace({
               <ChartHistory key={session.user.id} config={transitConfig}
                 profiles={displayedProfileState.savedProfiles} locale={locale} />
             ) : null
+          ) : page === "milan" ? (
+            milanDemo === "enabled" && session && milanOwner ? (
+              <MilanPanel key={milanOwner} ownerId={milanOwner} session={session} locale={locale}
+                apiBaseUrl={apiBaseUrl} profiles={displayedProfileState.savedProfiles} loadingProfiles={isLoadingProfiles} />
+            ) : <p role="status">{milanDemo === "checking" ? milan.checking : t.compatibilityUnavailable}</p>
           ) : page === "transits" || page === "notifications" ? (
             isAuthenticated && session?.user && !isSigningOut && !isSigningOutAll ? (
               page === "transits" ? <TransitWorkspace key={`${session.user.id}:${snapshotId ?? ""}`} locale={locale} t={transit}

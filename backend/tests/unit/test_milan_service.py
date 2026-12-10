@@ -1,20 +1,19 @@
-"""Inactive Milan HTTP and paired-read contract using synthetic encrypted rows."""
+"""Local Milan HTTP and paired-read contract using synthetic encrypted rows."""
 
 from unittest.mock import MagicMock
 from uuid import uuid4
 
 import httpx
 import pytest
-from fastapi import FastAPI
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.orm import Session
 
 from app.api.schemas.chart import ChartCalculationResponse
-from app.api.v1.milan import router
 from app.core.dependencies import get_current_user, get_db, get_settings
 from app.core.permissions import UserRole
 from app.core.security import encrypt_text
 from app.db.models import ChartSnapshot, User
+from app.db.models.profile import TimeCertainty
 from app.main import create_app
 from app.services import milan_service
 from app.services.chart_service import _fingerprint_key, _StoredSnapshotV1
@@ -22,8 +21,8 @@ from app.services.milan_service import MilanRequest
 from tests.unit.test_milan_eligibility import _timed
 
 
-def _stored(settings, longitude):
-    chart = _timed(longitude)
+def _stored(settings, longitude, certainty=TimeCertainty.EXACT):
+    chart = _timed(longitude, certainty)
     result = ChartCalculationResponse.model_validate(
         chart.model_dump(
             exclude={
@@ -57,12 +56,18 @@ def _stored(settings, longitude):
 
 @pytest.fixture
 def pair(test_settings):
-    bride, groom = _stored(test_settings, 280.5), _stored(test_settings, 270)
+    bride, groom = _stored(test_settings, 164), _stored(test_settings, 20)
     request = MilanRequest(
         bride={"profile_id": bride.profile_id, "snapshot_id": bride.id},
         groom={"profile_id": groom.profile_id, "snapshot_id": groom.id},
     )
     return request, bride, groom
+
+
+def _demo(test_settings):
+    return create_app(
+        settings=test_settings.model_copy(update={"MILAN_ACADEMIC_DEMO_ENABLED": True})
+    )
 
 
 @pytest.mark.parametrize(
@@ -86,8 +91,7 @@ async def test_private_milan_pair_recheck_and_minimal_response(
     owner = User(id=uuid4(), role=UserRole.USER, is_active=True)
     db = MagicMock(spec=Session)
     events = []
-    install = FastAPI()
-    install.include_router(router, prefix="/api/v1")
+    install = _demo(test_settings)
     install.dependency_overrides.update(
         {
             get_db: lambda: db,
@@ -142,7 +146,7 @@ async def test_private_milan_pair_recheck_and_minimal_response(
     db.execute.side_effect = query
     monkeypatch.setattr(milan_service, "serialize_chart_snapshot", read)
     async with httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=install), base_url="http://test"
+        transport=httpx.ASGITransport(app=install), base_url="http://localhost"
     ) as client:
         result = await client.post("/api/v1/milan", json=request.model_dump(mode="json"))
     assert events == [
@@ -165,11 +169,9 @@ async def test_private_milan_pair_recheck_and_minimal_response(
             "total_half_points",
         }
         assert len(data["components"]) == 8
-        assert all(
-            component["reason"] == "ruleset_unavailable" and component["half_points"] is None
-            for component in data["components"]
-        )
-        assert data["total_half_points"] is None
+        assert data["certainty"] == "established"
+        assert [part["half_points"] for part in data["components"]] == [2, 2, 3, 6, 2, 12, 0, 16]
+        assert data["total_half_points"] == 43
     elif race in ("bride_revision", "groom_revision"):
         assert result.status_code == 409
         assert result.json()["detail"]["code"] == "stale_snapshot"
@@ -185,14 +187,13 @@ async def test_isolated_http_rejects_bad_associations_requests_auth_and_integrit
     request, bride, groom = pair
     owner = User(id=uuid4(), role=UserRole.USER, is_active=True)
     db = MagicMock(spec=Session)
-    install = FastAPI()
-    install.include_router(router, prefix="/api/v1")
+    install = _demo(test_settings)
     install.dependency_overrides.update({get_db: lambda: db, get_settings: lambda: test_settings})
     spy = MagicMock(wraps=milan_service.serialize_chart_snapshot)
     monkeypatch.setattr(milan_service, "serialize_chart_snapshot", spy)
     data = request.model_dump(mode="json")
     async with httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=install), base_url="http://test"
+        transport=httpx.ASGITransport(app=install), base_url="http://localhost"
     ) as client:
 
         async def check(body, status, detail=None):
@@ -235,9 +236,75 @@ async def test_isolated_http_rejects_bad_associations_requests_auth_and_integrit
         assert "payload" not in invalid.text and str(groom.id) not in invalid.text
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=create_app(settings=test_settings)),
-        base_url="http://test",
+        base_url="http://localhost",
     ) as client:
         assert (await client.post("/api/v1/milan", json=data)).status_code == 404
+
+
+@pytest.mark.anyio
+async def test_local_gate_role_reversal_and_deterministic_replay(pair, test_settings):
+    request, bride, groom = pair
+    owner = User(id=uuid4(), role=UserRole.USER, is_active=True)
+    db = MagicMock(spec=Session)
+
+    def query(statement):
+        ids = list(statement.compile().params.values())
+        selected = (bride, groom) if ids.index(bride.id) < ids.index(groom.id) else (groom, bride)
+        result = MagicMock()
+        result.one_or_none.return_value = (*selected, 1, 1, UserRole.USER)
+        return result
+
+    db.execute.side_effect = query
+    app = _demo(test_settings)
+    app.dependency_overrides.update(
+        {get_db: lambda: db, get_settings: lambda: test_settings, get_current_user: lambda: owner}
+    )
+    path = "/api/v1/milan"
+    data = request.model_dump(mode="json")
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://127.0.0.1"
+    ) as client:
+        availability = await client.get(path, headers={"Origin": "http://localhost:3000"})
+        assert (availability.status_code, availability.headers["cache-control"]) == (
+            204,
+            "no-store",
+        )
+        for headers in (
+            {"Origin": "https://example.org"},
+            {"Host": "example.org"},
+            {"Forwarded": "for=127.0.0.1"},
+            {"X-Forwarded-For": "127.0.0.1"},
+        ):
+            assert (await client.post(path, headers=headers, json=data)).status_code == 404
+        db.execute.assert_not_called()
+        original = await client.post(path, json=data)
+        reversed_pair = await client.post(
+            path, json={"bride": data["groom"], "groom": data["bride"]}
+        )
+        repeated = await client.post(path, json=data)
+        assert [response.status_code for response in (original, reversed_pair, repeated)] == [
+            200
+        ] * 3
+        assert original.json() == repeated.json()
+        reverse = reversed_pair.json()
+        assert [part["half_points"] for part in reverse["components"]] == [0, 0, 3, 4, 2, 10, 0, 16]
+        assert reverse["total_half_points"] == 35
+
+    prod = create_app(
+        settings=test_settings.model_copy(
+            update={
+                "ENVIRONMENT": "prod",
+                "MILAN_ACADEMIC_DEMO_ENABLED": True,
+            }
+        )
+    )
+    for transport in (
+        httpx.ASGITransport(app=prod),
+        httpx.ASGITransport(app=app, client=("192.0.2.1", 8080)),
+    ):
+        async with httpx.AsyncClient(transport=transport, base_url="http://127.0.0.1") as client:
+            assert (await client.get(path)).status_code == 404
+            assert (await client.post(path, json=data)).status_code == 404
 
 
 @pytest.fixture

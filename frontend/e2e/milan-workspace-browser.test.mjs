@@ -5,13 +5,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { chromium } from "playwright";
+import { chromium, webkit } from "playwright";
 
 const require = createRequire(import.meta.url);
 const { webpack } = require("next/dist/compiled/webpack/webpack");
 const root = fileURLToPath(new URL("../", import.meta.url));
 const src = join(root, "src");
 const copy = (locale) => require(join(src, "i18n", `milan.${locale}.json`));
+const engine = process.env.KUNDALI_MILAN_ENGINE ?? "chromium";
 
 const fixture = `
 const React = require("react");
@@ -23,7 +24,7 @@ const items = profiles.flatMap(({ id }) => [true, false].map((current) => ({
   profile_id: id, snapshot_id: id + (current ? "-current" : "-old"),
   profile_revision: current ? 2 : 1, schema_version: 1,
   is_current_profile_revision: current, created_at: "2026-01-01T05:00:00Z",
-  metadata: { time_certainty: "approximate", ayanamsha: "lahiri", engine: "0.2.0", ephemeris_source: "swieph" },
+  metadata: { time_certainty: "approximate", ayanamsha: "lahiri", engine: "0.2.1", ephemeris_source: "swieph" },
 })));
 window.renderMilan = (sessionKey, locale) => mount.render(React.createElement(MilanWorkspace, {
   sessionKey, locale, profiles: sessionKey === "A" ? profiles : [], snapshots: sessionKey === "A" ? items : [],
@@ -46,7 +47,7 @@ window.renderMilan = (sessionKey, locale) => mount.render(React.createElement(Mi
 }));
 `;
 
-test("inactive Milan workspace in English and Nepali with isolated fictional scores", { timeout: 90_000 }, async () => {
+test(`${engine}: Milan selection and delayed results with isolated fictional scores`, { timeout: 120_000 }, async () => {
   const temp = tmpdir();
   assert.match(temp, /^D:[/\\]/i);
   const prep = await mkdtemp(join(temp, "kundali-milan-browser-"));
@@ -77,7 +78,7 @@ test("inactive Milan workspace in English and Nepali with isolated fictional sco
       else if (stats.hasErrors()) reject(new Error(stats.toString("errors-only")));
       else resolve();
     })));
-    const browser = await chromium.launch();
+    const browser = await { chromium, webkit }[engine].launch();
     try {
       const heritage = await readFile(join(src, "app", "celestial-heritage.css"), "utf8");
       const styles = await readFile(join(src, "components", "user", "milan-workspace.css"), "utf8");
@@ -107,7 +108,9 @@ test("inactive Milan workspace in English and Nepali with isolated fictional sco
         await page.evaluate((language) => window.renderMilan("A", language), locale);
         const fields = (role) => page.getByRole("group", { name: m[role], exact: true });
         const compare = page.getByRole("button", { name: m.compare, exact: true });
-        await page.keyboard.press("Tab");
+        // WebKit on Windows can skip the first native select in sequential focus.
+        if (engine === "webkit") await fields("bride").getByLabel(m.profile).focus();
+        else await page.keyboard.press("Tab");
         assert.equal(await fields("bride").getByLabel(m.profile).evaluate((el) => el.matches(":focus-visible")), true);
         await fields("bride").getByLabel(m.profile).selectOption("a");
         await fields("groom").getByLabel(m.profile).selectOption("a");
@@ -130,7 +133,14 @@ test("inactive Milan workspace in English and Nepali with isolated fictional sco
         await page.getByText(m.conditional, { exact: true }).waitFor();
         const table = page.getByRole("table", { name: m.breakdown });
         assert.equal(await table.getByRole("row").count(), 9);
-        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+        // Windows WebKit can round the reported scroll width up at fractional device zoom.
+        const reflow = await page.evaluate(() => ({ viewport: Math.ceil(document.documentElement.getBoundingClientRect().width),
+          pageWidth: document.documentElement.scrollWidth,
+          overflowing: [...document.querySelectorAll(".milan-workspace, .milan-workspace *")]
+            .filter(el => el.getBoundingClientRect().right > Math.ceil(document.documentElement.getBoundingClientRect().width))
+            .slice(0, 10).map(el => [el.tagName, el.className, el.getBoundingClientRect().right]),
+        }));
+        assert.ok(reflow.pageWidth <= reflow.viewport, JSON.stringify(reflow));
         await page.addScriptTag({ path: require.resolve("axe-core/axe.min.js") });
         assert.deepEqual(await page.evaluate(async () => {
           const result = await window.axe.run(document.querySelector(".milan-workspace"), {
@@ -143,6 +153,18 @@ test("inactive Milan workspace in English and Nepali with isolated fictional sco
         await page.evaluate(() => window.completeMilan(true));
         await page.getByText(m.noTotal, { exact: true }).waitFor();
         await page.getByText(m.reasons.ambiguous, { exact: true }).waitFor();
+        await page.getByRole("button", { name: m.reverse }).click();
+        assert.equal(await table.count(), 0);
+        await compare.click();
+        await page.getByText(m.loading, { exact: true }).waitFor();
+        assert.deepEqual(await page.evaluate(() => window.fixtureRoles), {
+          bride: { profile_id: "b", snapshot_id: "b-current" },
+          groom: { profile_id: "a", snapshot_id: "a-current" },
+        });
+        await fields("groom").getByLabel(m.snapshot).selectOption("");
+        await page.evaluate(() => window.completeMilan(false));
+        assert.equal(await table.count(), 0);
+        await fields("groom").getByLabel(m.snapshot).selectOption("a-current");
         await compare.click();
         await page.getByText(m.loading, { exact: true }).waitFor();
         await page.evaluate((language) => {

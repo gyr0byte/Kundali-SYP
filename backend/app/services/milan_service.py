@@ -1,4 +1,4 @@
-"""Read a pair of owned immutable snapshots for an inactive Milan comparison."""
+"""Compare a pair of owned immutable snapshots in explicit Milan role order."""
 
 from uuid import UUID
 
@@ -6,7 +6,9 @@ from pydantic import BaseModel, ConfigDict
 from sqlalchemy import and_, select
 from sqlalchemy.orm import Session, aliased, undefer
 
-from app.calc.ashtakoota import MilanScore, unavailable_milan
+from app.calc.ashtakoota import MilanScore, score_milan
+from app.calc.ashtakoota_maitreya_data import maitreya_table_score
+from app.calc.milan_geometry import classify_moon
 from app.core.config import Settings
 from app.core.permissions import Permission, UserRole, has_permission
 from app.db.models import BirthProfile, ChartSnapshot, User
@@ -94,6 +96,7 @@ def compare_milan(
     bride, groom, bride_rev, groom_rev = _read_pair(db, owner_id, request)
     bindings = (_binding(bride), _binding(groom))
     issue: MilanInputUnavailable | MilanSnapshotIntegrityError | None = None
+    result: MilanScore | None = None
     try:
         if any(
             snap.schema_version not in (SNAPSHOT_SCHEMA_VERSION, MOON_SNAPSHOT_SCHEMA_VERSION)
@@ -102,7 +105,15 @@ def compare_milan(
             raise MilanInputUnavailable("unsupported_snapshot")
         resolved_bride = serialize_chart_snapshot(bride, bride_rev, app_settings=app_settings)
         resolved_groom = serialize_chart_snapshot(groom, groom_rev, app_settings=app_settings)
-        prepare_milan_inputs(bride=resolved_bride, groom=resolved_groom)
+        inputs = prepare_milan_inputs(bride=resolved_bride, groom=resolved_groom)
+        result = score_milan(
+            bride=classify_moon(inputs.bride.possible_padas, inputs.bride.longitude_interval),
+            groom=classify_moon(inputs.groom.possible_padas, inputs.groom.longitude_interval),
+            approximate=any(
+                side.time_certainty != "exact" for side in (inputs.bride, inputs.groom)
+            ),
+            tables=maitreya_table_score,
+        )
     except MilanInputUnavailable as exc:
         issue = exc
     except ValueError:
@@ -114,4 +125,5 @@ def compare_milan(
         raise MilanPairNotFound
     if issue is not None:
         raise issue from None
-    return unavailable_milan()
+    assert result is not None
+    return result

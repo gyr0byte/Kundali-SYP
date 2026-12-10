@@ -26,6 +26,7 @@ from app.api.v1.contributions import CONTRIBUTION_PATHS
 from app.api.v1.contributions import router as contributions_router
 from app.api.v1.conversations import CONVERSATIONS_PATH
 from app.api.v1.conversations import router as conversations_router
+from app.api.v1.milan import router as milan_router
 from app.api.v1.moderation import MODERATION_PATH, REPORTS_PATH
 from app.api.v1.moderation import router as moderation_router
 from app.api.v1.privacy import EXPORT_PATH
@@ -112,6 +113,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api_v1.include_router(charts_router)
     api_v1.include_router(chat_router)
     api_v1.include_router(conversations_router)
+    if app_settings.MILAN_ACADEMIC_DEMO_ENABLED and app_settings.ENVIRONMENT in {"dev", "test"}:
+        api_v1.include_router(milan_router)
     api_v1.include_router(contributions_router)
     api_v1.include_router(moderation_router)
     api_v1.include_router(reviews_router)

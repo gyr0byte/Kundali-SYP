@@ -1,7 +1,9 @@
-"""Inactive private Milan route contract. The application does not include this router."""
+"""Private loopback routes for the local Milan academic demonstration."""
 
 from collections.abc import Callable, Coroutine
+from ipaddress import ip_address
 from typing import Any
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends, Request, Response
 from fastapi.exceptions import RequestValidationError
@@ -27,6 +29,34 @@ from app.services.milan_service import (
 
 _LIMIT_BYTES = 2048
 _NO_STORE = {"Cache-Control": "no-store"}
+_PROXY_HEADERS = ("forwarded", "x-forwarded-for", "x-forwarded-host", "x-forwarded-proto")
+
+
+def _loopback(host: str | None, *, allow_localhost: bool = False) -> bool:
+    if allow_localhost and host == "localhost":
+        return True
+    try:
+        return host is not None and ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+def _local_request(request: Request) -> bool:
+    try:
+        origin = urlsplit(request.headers.get("origin", ""))
+        return (
+            request.client is not None
+            and _loopback(request.client.host)
+            and _loopback(request.url.hostname, allow_localhost=True)
+            and not any(header in request.headers for header in _PROXY_HEADERS)
+            and (
+                "origin" not in request.headers
+                or origin.scheme in {"http", "https"}
+                and _loopback(origin.hostname, allow_localhost=True)
+            )
+        )
+    except ValueError:
+        return False
 
 
 def _error(status: int, message: str, *, code: str | None = None) -> JSONResponse:
@@ -39,6 +69,8 @@ class _PrivateMilanRoute(APIRoute):
         handler = super().get_route_handler()
 
         async def bounded(request: Request) -> Response:
+            if not _local_request(request):
+                return _error(404, "Item not found")
             body = bytearray()
             try:
                 async for chunk in request.stream():
@@ -70,6 +102,13 @@ class _PrivateMilanRoute(APIRoute):
 
 
 router = APIRouter(route_class=_PrivateMilanRoute)
+
+
+@router.get("/milan", status_code=204)
+def milan_demo_availability(
+    _current_user: User = Depends(require_permission(Permission.CHART_READ_OWN)),
+) -> Response:
+    return Response(status_code=204)
 
 
 @router.post("/milan", response_model=MilanScore)

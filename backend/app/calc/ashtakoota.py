@@ -198,17 +198,3 @@ def score_milan(
         components,
         sum(established),
     )
-
-
-def unavailable_milan() -> MilanScore:
-    """Return the inactive service response without releasing partial or synthetic scores."""
-    return MilanScore(
-        METHODOLOGY,
-        NATIVE_REVISION,
-        "unavailable",
-        tuple(
-            _unavailable(component, maximum, "ruleset_unavailable")
-            for component, maximum in COMPONENTS
-        ),
-        None,
-    )

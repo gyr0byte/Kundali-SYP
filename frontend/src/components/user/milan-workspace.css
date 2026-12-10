@@ -40,12 +40,14 @@
   font: inherit;
 }
 .milan-workspace select { width: 100%; text-overflow: ellipsis; }
+.milan-actions { display: flex; flex-wrap: wrap; gap: .75rem; }
 .milan-workspace button {
   justify-self: start;
   background: var(--heritage-action);
   color: var(--heritage-action-text);
   font-weight: 600;
 }
+.milan-actions button[type="button"] { background: var(--heritage-surface); color: var(--heritage-text); }
 .milan-workspace :is(select, button):disabled {
   background: var(--heritage-disabled-bg);
   color: var(--heritage-disabled);
