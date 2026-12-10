@@ -8,7 +8,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl
 
-from app.knowledge.chunking import Topic
+from app.knowledge.chunking import Applicability, Topic
 from app.knowledge.provenance import Digest, Key, Language, Version
 
 MAX_KNOWLEDGE_ACTION_BODY_BYTES = 16_384
@@ -73,6 +73,7 @@ class DisplayApproveRequest(BaseModel):
     expected_language: Language
     expected_source_version: Version
     review_reference: str = Field(min_length=3, max_length=500)
+    explanation_for: Applicability | None = None
 
 
 class DisplayRevokeRequest(BaseModel):

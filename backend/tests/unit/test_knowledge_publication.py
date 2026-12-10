@@ -33,6 +33,7 @@ from app.db.models import (
     User,
 )
 from app.knowledge.chunking import PlanetGeneral
+from app.knowledge.evidence_purpose import explains_rule, explanation_reference
 from app.knowledge.ingestion import import_manifest, parse_manifest
 from app.knowledge.provenance import canonical_bytes, sha256
 from app.knowledge.retrieval import (
@@ -302,7 +303,32 @@ def test_clearance_editorial_and_display_prerequisites_and_rejections(
         review_reference="editorial ok",
         clock=test_clock,
     )
-    approve_passage_display(
+    intended = PlanetGeneral(topic="planet_general", planet="Moon")
+    wrong = intended.model_copy(update={"planet": "Venus"})
+    with pytest.raises(KnowledgeValidationError, match="does not match"):
+        approve_passage_display(
+            db_session,
+            citation_id=cid,
+            expected_content_sha256=digest,
+            expected_language="en",
+            expected_source_version=1,
+            actor_id=admin.id,
+            review_reference="wrong rule",
+            explanation_for=wrong,
+            clock=test_clock,
+        )
+    with pytest.raises(KnowledgeValidationError, match="typed explanation_for"):
+        approve_passage_display(
+            db_session,
+            citation_id=cid,
+            expected_content_sha256=digest,
+            expected_language="en",
+            expected_source_version=1,
+            actor_id=admin.id,
+            review_reference=explanation_reference(intended, "simulated injection"),
+            clock=test_clock,
+        )
+    approved = approve_passage_display(
         db_session,
         citation_id=cid,
         expected_content_sha256=digest,
@@ -310,8 +336,11 @@ def test_clearance_editorial_and_display_prerequisites_and_rejections(
         expected_source_version=1,
         actor_id=admin.id,
         review_reference="display ok",
+        explanation_for=intended,
         clock=test_clock,
     )
+    assert explains_rule(intended, approved.review_reference)
+    assert not explains_rule(wrong, approved.review_reference)
     reject_chunk_editorial(
         db_session,
         citation_id=cid,
@@ -526,9 +555,7 @@ def test_publication_supersession_and_withdrawal_lifecycle_and_audit(
     assert get_chat_passage_approvals(db_session) == frozenset()
 
     # Audit logs exist and never contain passage prose.
-    logs = db_session.scalars(
-        select(AuditLog).where(AuditLog.action.like("knowledge:%"))
-    ).all()
+    logs = db_session.scalars(select(AuditLog).where(AuditLog.action.like("knowledge:%"))).all()
     assert len(logs) >= 6
     serialized_logs = json.dumps([log.event_metadata for log in logs])
     assert v1_body not in serialized_logs and v2_body not in serialized_logs
@@ -1324,9 +1351,7 @@ def test_migration_0008_to_0009_preserves_populated_legacy_records_fail_closed()
             assert chunk_rows["moon-pending"][0] == "pending"
             assert chunk_rows["moon-rejected"][0] == "rejected"
             assert chunk_rows["moon-approved"][1] == "Legacy approved Moon note."
-            assert (
-                connection.scalar(text("SELECT COUNT(*) FROM knowledge_display_approvals")) == 0
-            )
+            assert connection.scalar(text("SELECT COUNT(*) FROM knowledge_display_approvals")) == 0
 
             rev_0009.downgrade()
             assert connection.execute(text("PRAGMA foreign_key_check")).fetchall() == []

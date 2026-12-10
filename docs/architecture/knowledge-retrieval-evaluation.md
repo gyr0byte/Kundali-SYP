@@ -113,6 +113,9 @@ are too few for a qualification conclusion.
 
 On evaluation, the selector chose relevant citations for 5/15 original and
 16/24 canonical selections. On development the counts were 5/13 and 12/20.
+The public compound format adds an explicit reviewed-purpose gate. Its replay
+on the unchanged labelled comparison and its resulting coverage limits are
+recorded separately. [Evidence sufficiency replay](evidence-adequacy-18.3.1.md#offline-replay-and-coverage-cost)
 Correct no-answer abstention was 1/4 original and 0/4 canonical in each
 partition. Irrelevant prose with applicable metadata remained selectable.
 Unsupported acceptance was 0/8 for both keyword methods. The fixture

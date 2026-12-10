@@ -609,6 +609,7 @@ def approve_passage_display_endpoint(
             expected_source_version=payload.expected_source_version,
             actor_id=current_user.id,
             review_reference=payload.review_reference,
+            explanation_for=payload.explanation_for,
             clock=clock,
             ip=_client_ip(request),
         )

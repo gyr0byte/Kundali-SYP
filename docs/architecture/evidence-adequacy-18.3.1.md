@@ -61,3 +61,63 @@ From `backend`, use the existing project virtual environment and fresh directori
 ```
 
 Recorded artifacts are in `D:\DevCache\Kundali\18-3-1\evidence-18.3.1` and `D:\DevCache\Kundali\18-3-1\assistant-development-final`. The comparison includes machine-readable per-case selections, the original review grades and the guard-only timings. The challenge raw SHA-256 is `ce572ea2a36ce1f4925329924564dca3afabfec328fa754f8a2cb2b60d9dda0e`. [Frozen challenge](../../backend/tests/fixtures/evidence-adequacy-challenge-v1.json) · [18.3 ranking evaluation](retrieval-ranking-18.3.md)
+
+## Reviewed explanation purpose
+
+The hybrid qualification found two no-answer families with eligible but
+irrelevant prose. On development, the Capricorn pool contained labels, an
+index, and a sentence about changing the font of a glossary file. On the
+previously inspected evaluation split, the Aquarius pool contained labels,
+an index, and a sentence about a typo in a filename. Each family had four
+input-language variants. The older reference-only guard excluded the labels
+and index forms. The remaining complete sentences passed that guard, and
+their typed metadata alone supplied canonical keyword overlap.
+
+| Check | Decision it supports |
+| --- | --- |
+| Publication eligibility | The release and chunk can be displayed under current rights, editorial state and exact-text approval. |
+| Typed applicability | The rule matches the requested concept or authorized computed fact. |
+| Specificity | The rule concerns the exact placement or Dasha context when the narrower rule is available. |
+| Passage sufficiency | A reviewer attests that this exact passage explains this typed concept, and the existing reference-only and safety guards still apply. |
+| Semantic relevance and entailment | Human judgment about whether the actual prose answers the question and warrants any inference. Deterministic checks establish neither. |
+
+For `parts-v1`, the display-approval action accepts an optional typed
+`explanation_for` rule. An authorized publisher supplies it after reviewing
+the exact text for that purpose. The rule must equal the chunk's immutable
+applicability. Bare reference-only text fails the attestation check. The
+existing approval binds the citation revision, text digest and language. A
+versioned rule fingerprint in that same approval record binds the attestation
+to the rule. No migration or default backfill is required. Existing display
+approvals without this attestation are withheld from `parts-v1`. The original
+single-claim format continues to use the earlier reference-only guard.
+Ordinary editorial and display-approval lifecycle operations still govern
+eligibility. The gate is independent of the requested interface language.
+
+### Offline replay and coverage cost
+
+The replay used the pinned hybrid fixture, existing SQLite evaluator and
+unchanged developer labels. Both methods below retain the evaluator's typed
+target comparison protocol. The app only uses canonical ranking. All passages
+in the pinned fixture predate purpose attestations, so the strict pool was
+empty for both splits. False abstention counts answerable requests with no
+selection. Relevance counts relevant selections over all selections.
+
+| Split and method | Correct no-answer abstention | Relevant selection | False abstention |
+| --- | ---: | ---: | ---: |
+| Development, original baseline | 1/4 | 5/13 | 6/16 |
+| Development, canonical baseline | 0/4 | 12/20 | 0/16 |
+| Development, with attestation gate | 4/4 | 0/0 | 16/16 |
+| Previously inspected evaluation, original baseline | 1/4 | 5/15 | 8/20 |
+| Previously inspected evaluation, canonical baseline | 0/4 | 16/24 | 0/20 |
+| Previously inspected evaluation, with attestation gate | 4/4 | 0/0 | 20/20 |
+
+Unsupported requests accepted were 0/4 per split and mode. No applicability
+or publication violation was observed. Withholding all unattested passages
+demonstrates the admission rule and its coverage cost. The data provide no
+estimate of ranking quality on a purpose-reviewed corpus. Fresh synthetic API
+regressions exercise two separately attested passages with distinct citations,
+an unattested same-topic editorial passage, absent evidence, a wrong target,
+and withdrawal or mutation before release. The two valid passages remain
+selectable, including English passages in the Nepali interface. These are
+developer-authored engineering checks. Independent review of purpose and
+semantic relevance remains open. [Baseline evaluation](knowledge-retrieval-evaluation.md#hybrid-qualification-protocol)

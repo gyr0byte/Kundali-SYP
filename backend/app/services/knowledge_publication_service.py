@@ -12,12 +12,14 @@ from pydantic import TypeAdapter, ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.ai.evidence_adequacy import is_reference_only
 from app.ai.guardrails import passage_is_safe
 from app.core.clock import Clock
 from app.core.permissions import Permission, has_permission
 from app.db.models.knowledge import KnowledgeChunk, KnowledgeDisplayApproval, KnowledgeSource
 from app.db.models.user import User
 from app.knowledge.chunking import Applicability
+from app.knowledge.evidence_purpose import EXPLANATION_PREFIX, explanation_reference
 from app.knowledge.ingestion import (
     ImportResult,
     Manifest,
@@ -556,10 +558,13 @@ def approve_passage_display(
     actor_id: uuid.UUID,
     review_reference: str,
     clock: Clock,
+    explanation_for: Applicability | None = None,
     ip: str | None = None,
 ) -> KnowledgeDisplayApproval:
     """Persist an exact-text display approval bound to citation, digest, language, and version."""
     cleaned_ref = _clean_text(review_reference, field_name="review_reference")
+    if cleaned_ref.startswith(EXPLANATION_PREFIX):
+        raise KnowledgeValidationError("Use the typed explanation_for field to attest purpose")
     now = _utc_now(clock)
 
     try:
@@ -628,6 +633,14 @@ def approve_passage_display(
 
         if not passage_is_safe(chunk.content):
             raise KnowledgeValidationError("Chunk text failed display safety screening")
+        if explanation_for is not None:
+            if explanation_for.model_dump(
+                mode="json", exclude_none=True
+            ) != _RULE_ADAPTER.validate_python(chunk.applicability).model_dump(
+                mode="json", exclude_none=True
+            ) or is_reference_only(chunk.content, explanation_for):
+                raise KnowledgeValidationError("Explanation purpose does not match the passage")
+            cleaned_ref = explanation_reference(explanation_for, cleaned_ref)
         if (
             _safe_public_label(source.bibliography.get("title")) is None
             or _safe_public_label(rights.attribution) is None

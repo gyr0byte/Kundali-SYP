@@ -10,7 +10,7 @@ from unicodedata import category, normalize
 from uuid import UUID
 
 from pydantic import Field, TypeAdapter, ValidationError
-from sqlalchemy import Select, and_, func, select
+from sqlalchemy import Select, and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.calc.dasha import DashaLevel, DashaLord
@@ -28,6 +28,7 @@ from app.knowledge.chunking import (
     Sign,
     Topic,
 )
+from app.knowledge.evidence_purpose import EXPLANATION_PREFIX, explains_rule
 from app.knowledge.provenance import CLEARED, Label, Language, Record, Rights, sha256
 
 
@@ -82,6 +83,8 @@ class Citation(Record):
 class Match(Citation):
     applicability: Applicability
     conditional: bool
+    explanation_reviewed: bool = False
+    display_approval_id: UUID | None = None
 
 
 _RULE = TypeAdapter(Applicability)
@@ -396,6 +399,8 @@ def approved_current_matches(
     *,
     citation_ids: tuple[str, ...] | None = None,
     max_content_chars: int | None = None,
+    require_explanation: bool = False,
+    scan_limit: int | None = None,
 ) -> Iterator[Match]:
     if citation_ids == ():
         return
@@ -404,14 +409,45 @@ def approved_current_matches(
         statement = statement.where(KnowledgeChunk.citation_id.in_(citation_ids))
     if max_content_chars is not None:
         statement = statement.where(func.length(KnowledgeChunk.content) <= max_content_chars)
-    for chunk, source, approval in session.execute(
-        statement.execution_options(populate_existing=True)
-    ):
+    if require_explanation:
+        statement = statement.where(
+            KnowledgeDisplayApproval.review_reference.startswith(EXPLANATION_PREFIX)
+        )
+    if search.targets and scan_limit is not None:
+        # Narrow candidates in SQL before imposing the scan limit. Python still verifies the
+        # complete typed rule, applicability, and exact-text approval for every candidate.
+        predicates = []
+        for target in search.targets:
+            fields = target.model_dump(exclude={"parent_lord"})
+            checks = [
+                KnowledgeChunk.applicability[key].as_integer() == value
+                if isinstance(value, int)
+                else KnowledgeChunk.applicability[key].as_string() == value
+                for key, value in fields.items()
+            ]
+            if isinstance(target, DashaRule):
+                parent = KnowledgeChunk.applicability["parent_lord"].as_string()
+                checks.append(or_(parent.is_(None), parent == target.parent_lord))
+            predicates.append(and_(*checks))
+        statement = statement.where(or_(*predicates)).limit(scan_limit + 1)
+    rows = session.execute(statement.execution_options(populate_existing=True))
+    if scan_limit is not None:
+        bounded = rows.fetchmany(scan_limit + 1)
+        if len(bounded) > scan_limit:
+            return  # Withhold this clause rather than rank a truncated candidate pool.
+        candidates = iter(bounded)
+    else:
+        candidates = iter(rows)
+    for chunk, source, approval in candidates:
         if not verify_display_approval(chunk, source, approval):
             continue
         match = match_candidate(chunk, source, search)
         if match is not None:
-            yield match
+            reviewed = explains_rule(match.applicability, approval.review_reference)
+            if reviewed or not require_explanation:
+                yield match.model_copy(
+                    update={"explanation_reviewed": reviewed, "display_approval_id": approval.id}
+                )
 
 
 def active_display_approval_tuples(
