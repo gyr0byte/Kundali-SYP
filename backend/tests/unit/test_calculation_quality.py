@@ -106,15 +106,23 @@ def test_circular_temporal_error_and_exact_tolerance_boundary():
     assert only_uncertain.comparable == 0 and only_uncertain.mean_error is None
 
 
-def test_real_report_preserves_defect_and_separates_evidence(evaluated):
+def test_real_report_confirms_corrected_boundaries_and_separates_evidence(evaluated):
     evidence = evaluated.report.evidence
     assert len(evidence.cases) == 24 + 63
-    assert {row.case_id for row in evidence.observations if row.status == "failed"} == {
-        "pada-bharani-exact-edge",
-        "pada-mrigashira-exact-edge",
+    assert not any(row.status == "failed" for row in evidence.observations)
+    corrected_probes = {
+        "pada-bharani-exact-edge": "1/3",
+        "pada-mrigashira-exact-edge": "4/3",
     }
-    at_edge = next(row for row in evidence.observations if row.case_id == "pada-bharani-exact-edge")
-    assert (at_edge.actual, at_edge.expected, at_edge.evidence) == ("1/2", "1/3", "mathematical")
+    observed_probes = {
+        row.case_id: (row.actual, row.expected, row.status, row.evidence)
+        for row in evidence.observations
+        if row.case_id in corrected_probes
+    }
+    assert observed_probes == {
+        case: (expected, expected, "passed", "mathematical")
+        for case, expected in corrected_probes.items()
+    }
     assert any(
         row.metric == "lagna_sign" and row.status == "inconclusive" for row in evidence.observations
     )

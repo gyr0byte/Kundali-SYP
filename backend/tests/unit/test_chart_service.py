@@ -14,8 +14,14 @@ from pydantic import ValidationError
 
 import app.calc.facts as facts_mod
 import app.services.chart_service as chart_service_mod
-from app.api.schemas.chart import ChartCalculationRequest, ChartCalculationResponse
+from app.api.schemas.chart import (
+    ChartCalculationRequest,
+    ChartCalculationResponse,
+    ChartFactUnits,
+    ChartSnapshotResponse,
+)
 from app.calc.ayanamsha import AyanamshaMode, CalculationError
+from app.calc.divisional import Division
 from app.calc.ephemeris import EphemerisSource, NodeType
 from app.calc.facts import (
     ENGINE_VERSION,
@@ -32,6 +38,7 @@ from app.core.security import (
     encrypt_optional_text,
     encrypt_text,
 )
+from app.db.models import ChartSnapshot
 from app.db.models.profile import BirthProfile, InputCalendar, TimeCertainty
 from app.services.audit_service import sanitize_metadata
 from app.services.chart_service import (
@@ -40,6 +47,9 @@ from app.services.chart_service import (
     ChartTimeInputError,
     calculate_profile_chart,
 )
+from app.services.dasha_service import derive_snapshot_dasha
+from app.services.divisional_service import derive_snapshot_division
+from app.services.milan_eligibility import prepare_milan_inputs
 from app.services.profile_service import (
     ProfileStorageError,
     decrypt_profile_calc_inputs,
@@ -208,6 +218,94 @@ def test_deterministic_chart_id_includes_engine_version_and_settings(
     assert bumped.chart_id != baseline.chart_id
     assert bumped.engine_version == "0.2.99"
     assert bumped.facts == baseline.facts
+
+
+def test_reopen_legacy_pada_without_mutating_snapshot_or_changing_derived_geometry(
+    test_settings: Settings,
+) -> None:
+    profile = _make_profile(owner_id=uuid.uuid4())
+    birth = profile.updated_at
+    historical_moon = ChartFactPlacement(
+        id="f_moon",
+        planet="Moon",
+        house=1,
+        sign="Aries",
+        sign_index=0,
+        longitude=20,
+        degree=20,
+        nakshatra="Bharani",
+        pada=2,
+        speed=12,
+        retrograde=False,
+    )
+    legacy_chart = ChartFacts(
+        chart_id="c_historical_fixture",
+        engine_version="0.2.0",
+        settings=ChartSettings(),
+        metadata=ChartMetadata(
+            ephemeris_source="swieph",
+            julian_day=2461042.0,
+            utc_offset_hours=0,
+            datetime_utc_iso=birth.isoformat(),
+        ),
+        facts=[historical_moon],
+    )
+    result = ChartCalculationResponse(
+        profile_id=profile.id,
+        profile_updated_at=birth,
+        time_certainty=TimeCertainty.EXACT,
+        input_calendar=InputCalendar.AD,
+        chart=legacy_chart,
+    )
+    stored = chart_service_mod._StoredSnapshotV1(
+        snapshot_id=uuid.uuid4(), profile_revision=1, fact_units=ChartFactUnits(), result=result
+    )
+    key = test_settings.ENCRYPTION_KEY
+    ciphertext = encrypt_text(stored.model_dump_json(), key)
+    fingerprint = chart_service_mod._fingerprint_key(profile.id, legacy_chart.chart_id, key)
+    row = ChartSnapshot(
+        id=stored.snapshot_id,
+        profile_id=profile.id,
+        profile_revision=1,
+        schema_version=1,
+        fingerprint_key=fingerprint,
+        payload_enc=ciphertext,
+        created_at=birth,
+    )
+
+    old = chart_service_mod.serialize_chart_snapshot(row, 1, app_settings=test_settings)
+    assert isinstance(old, ChartSnapshotResponse)
+    assert old.chart == legacy_chart and old.snapshot_id == stored.snapshot_id
+    corrected = old.model_copy(
+        update={
+            "profile_id": uuid.uuid4(),
+            "snapshot_id": uuid.uuid4(),
+            "chart": legacy_chart.model_copy(
+                update={
+                    "chart_id": "c_recalculated_fixture",
+                    "engine_version": ENGINE_VERSION,
+                    "facts": [historical_moon.model_copy(update={"pada": 3})],
+                }
+            ),
+        }
+    )
+    old_dasha = derive_snapshot_dasha(old, birth)
+    new_dasha = derive_snapshot_dasha(corrected, birth)
+    assert old_dasha.timeline_id == new_dasha.timeline_id
+    assert old_dasha.initial_balance == new_dasha.initial_balance
+    assert old_dasha.mahadashas == new_dasha.mahadashas
+    old_d9 = derive_snapshot_division(old, Division.D9)
+    new_d9 = derive_snapshot_division(corrected, Division.D9)
+    assert old_d9.placements == new_d9.placements
+    moon = next(placement for placement in old_d9.placements if placement.body.value == "moon")
+    assert moon.status == "uncertain" and moon.reason == "rounded_boundary"
+    milan = prepare_milan_inputs(bride=old, groom=corrected)
+    assert milan.bride == milan.groom and milan.bride.possible_padas == (5, 6)
+    assert (row.id, row.fingerprint_key, row.payload_enc) == (
+        stored.snapshot_id,
+        fingerprint,
+        ciphertext,
+    )
 
 
 def test_service_blocks_bs_unknown_and_incomplete_profiles_without_calc(

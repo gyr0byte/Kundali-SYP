@@ -3,9 +3,11 @@
 import json
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
-from uuid import UUID
+from unittest.mock import Mock
+from uuid import UUID, uuid4
 
 import pytest
+from sqlalchemy.orm import Session
 
 from app.ai.embeddings import EmbeddingQuery
 from app.ai.intent import (
@@ -15,6 +17,7 @@ from app.ai.intent import (
     project_authorized_evidence,
     resolve_intent,
 )
+from app.ai.schemas import PlacementClaim
 from app.ai.validator import (
     MAX_RESPONSE_BYTES,
     GroundingCode,
@@ -22,12 +25,29 @@ from app.ai.validator import (
     validate_reading,
 )
 from app.api.schemas.chart import ChartSnapshotResponse, MoonSnapshotResponse
+from app.api.schemas.conversation import TurnInput
 from app.api.schemas.dasha import DashaActivePeriodFact
-from app.calc.facts import ChartFactPlacement, ChartFacts, ChartMetadata, ChartSettings
+from app.calc.facts import (
+    ENGINE_VERSION,
+    ChartFactPlacement,
+    ChartFacts,
+    ChartMetadata,
+    ChartSettings,
+)
+from app.core.clock import FrozenClock
+from app.db.models import ReviewDecisionType, ReviewEvidenceScope, ReviewItem, ReviewStatus
 from app.db.models.knowledge import KnowledgeChunk, KnowledgeSource
 from app.db.models.profile import TimeCertainty
+from app.db.models.review import ReviewSubmissionReason
 from app.knowledge.provenance import sha256
 from app.knowledge.retrieval import Evaluation, match_candidate, validated_citation
+from app.services import review_service
+from app.services.conversation_history import (
+    ConversationBinding,
+    StoredClaim,
+    StoredTurn,
+    reconstruct,
+)
 from app.services.dasha_service import derive_snapshot_dasha
 from tests.knowledge_fixtures import payload as knowledge_fixture
 
@@ -109,6 +129,156 @@ def _response(*claims, language="en", snapshot_id=SNAPSHOT_ID):
             "snapshot_id": str(snapshot_id) if snapshot_id is not None else None,
         }
     )
+
+
+def _pada_boundary_snapshot():
+    snapshot = _snapshot()
+    moon = snapshot.chart.facts[0].model_copy(
+        update={
+            "longitude": 20.0,
+            "degree": 20.0,
+            "sign": "Aries",
+            "sign_index": 0,
+            "nakshatra": "Bharani",
+            "pada": 2,
+        }
+    )
+    chart = snapshot.chart.model_copy(update={"engine_version": "0.2.0", "facts": [moon]})
+    return snapshot.model_copy(update={"chart": chart})
+
+
+def test_historical_boundary_pada_is_withheld_in_intent_grounding_and_saved_answers():
+    old = _pada_boundary_snapshot()
+    moon = old.chart.facts[0]
+    corrected = old.model_copy(
+        update={
+            "chart": old.chart.model_copy(
+                update={
+                    "engine_version": ENGINE_VERSION,
+                    "facts": [moon.model_copy(update={"pada": 3})],
+                }
+            )
+        }
+    )
+    question = "Which pada is my Moon in?"
+    authorized = project_authorized_evidence(old)
+    assert authorized.placements[0].nakshatra == "Bharani"
+    assert authorized.placements[0].pada is None
+    assert resolve_intent(question, authorized).status != "resolved"
+    current = resolve_intent(question, project_authorized_evidence(corrected))
+    assert current.status == "resolved" and current.intent.targets[0].pada == 3
+
+    saved = {"topic": "pada", "body": "Moon", "nakshatra": "Bharani", "pada": 2}
+    new = {**saved, "pada": 3}
+    for target in (saved, new):
+        reading = _response(_chart_claim(target))
+        result = validate_reading(reading, GroundingEvidence(_intent(target), "en", old))
+        assert result.code is GroundingCode.FACT_MISMATCH
+    result = validate_reading(
+        _response(_chart_claim(new)), GroundingEvidence(current, "en", corrected)
+    )
+    assert result.reading is not None
+
+    turn = StoredTurn(
+        binding=ConversationBinding(
+            id=uuid4(),
+            owner_id=uuid4(),
+            scope="chart",
+            snapshot_id=old.snapshot_id,
+            profile_id=uuid4(),
+            snapshot_revision=old.profile_revision,
+            created_at=BIRTH,
+        ),
+        id=uuid4(),
+        request_id=uuid4(),
+        position=1,
+        created_at=BIRTH,
+        submission=TurnInput(question=question),
+        parts=(
+            StoredClaim.model_validate(dict(id="part-1", claim=_chart_claim(saved), citation=None)),
+        ),
+    )
+    original = turn.model_dump_json()
+    db = Mock(spec=Session)
+    assert reconstruct(db, turn, old) is None
+    assert turn.model_dump_json() == original
+    db.execute.assert_not_called()
+
+    house_turn = turn.model_copy(
+        update={
+            "submission": TurnInput(question="Which house is my Moon in?"),
+            "parts": (
+                StoredClaim.model_validate(dict(id="part-1", claim=_chart_claim(), citation=None)),
+            ),
+        }
+    )
+    assert reconstruct(db, house_turn, old) is not None
+
+
+def test_historical_review_packet_is_preserved_and_cannot_be_newly_verified(
+    monkeypatch, test_settings
+):
+    snapshot = _pada_boundary_snapshot()
+    submitter_id, astrologer_id = uuid4(), uuid4()
+    db = Mock(spec=Session)
+    monkeypatch.setattr(review_service, "_lock_owned_snapshot_row", Mock())
+    read_snapshot = Mock(return_value=snapshot)
+    monkeypatch.setattr(review_service, "get_chart_snapshot", read_snapshot)
+    request = review_service.ReviewSubmissionRequest(
+        consent_granted=True,
+        submission_reason=next(iter(ReviewSubmissionReason)),
+        snapshot_id=snapshot.snapshot_id,
+        claim=PlacementClaim.model_validate(_chart_claim()),
+    )
+    with pytest.raises(review_service.ReviewInvalidEvidenceError, match="recalculated snapshot"):
+        review_service._build_submission_evidence(
+            db, submitter_id=submitter_id, request=request, settings=test_settings, approvals=None
+        )
+
+    # This packet could have been issued by 0.2.0 even for a house claim.
+    moon = snapshot.chart.facts[0].model_copy(update={"longitude": 19.0})
+    unaffected = snapshot.model_copy(
+        update={"chart": snapshot.chart.model_copy(update={"facts": [moon]})}
+    )
+    read_snapshot.return_value = unaffected
+    packet = review_service._build_submission_evidence(
+        db, submitter_id=submitter_id, request=request, settings=test_settings, approvals=None
+    )
+    evidence = packet.model_dump(mode="json")
+    digest = review_service._evidence_digest(packet)
+    item = ReviewItem(
+        id=uuid4(),
+        evidence_scope=ReviewEvidenceScope.CHART,
+        status=ReviewStatus.ASSIGNED,
+        snapshot_id=snapshot.snapshot_id,
+        submitter_id=submitter_id,
+        assigned_astrologer_id=astrologer_id,
+        evidence_payload=evidence,
+        evidence_sha256=digest,
+    )
+    assert review_service._legacy_placement_is_verifiable(db, item, packet, test_settings)
+    read_snapshot.return_value = snapshot
+    monkeypatch.setattr(review_service, "lock_knowledge_shared", Mock())
+    monkeypatch.setattr(review_service, "_lock_approved_astrologer", Mock())
+    monkeypatch.setattr(review_service, "_lock_review_item", Mock(return_value=item))
+    monkeypatch.setattr(review_service, "_snapshot_still_exists", Mock(return_value=True))
+    with pytest.raises(review_service.ReviewStateConflictError, match="cannot be newly verified"):
+        review_service.record_review_decision(
+            db,
+            review_id=item.id,
+            astrologer_id=astrologer_id,
+            decision_input=review_service.ReviewDecisionInput(
+                decision=ReviewDecisionType.VERIFIED, expected_evidence_sha256=digest
+            ),
+            clock=FrozenClock(AT),
+            settings=test_settings,
+        )
+    read_snapshot.assert_called_with(
+        db, item.snapshot_id, owner_id=submitter_id, app_settings=test_settings
+    )
+    assert review_service._load_validated_evidence(item) == packet
+    assert item.status == ReviewStatus.ASSIGNED and item.evidence_sha256 == digest
+    db.add.assert_not_called()
 
 
 def _rows(target):

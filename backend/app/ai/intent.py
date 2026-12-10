@@ -13,7 +13,8 @@ from app.ai.embeddings import EmbeddingQuery
 from app.api.schemas.chart import ChartSnapshotResponse, SnapshotResponse
 from app.api.schemas.dasha import DashaResponse
 from app.calc.facts import ChartFactPlacement
-from app.calc.nakshatra import NAKSHATRA_NAMES
+from app.calc.nakshatra import NAKSHATRA_NAMES, nakshatra_of_stored
+from app.calc.stored_longitude import LEGACY_PADA_ENGINE_VERSION
 from app.db.models.profile import TimeCertainty
 from app.knowledge.chunking import Applicability, Planet, Sign, Topic
 from app.knowledge.provenance import Language
@@ -26,13 +27,26 @@ _SIGN = TypeAdapter(Sign)
 def project_placement(
     fact: ChartFactPlacement,
     certainty: Literal["exact", "approximate"],
+    engine_version: str,
 ) -> PlacementEvidence:
+    nakshatra: str | None = fact.nakshatra
+    pada: int | None = fact.pada
+    if engine_version == LEGACY_PADA_ENGINE_VERSION:
+        try:
+            _, current_nakshatra, current_pada = nakshatra_of_stored(fact.longitude)
+        except ValueError:
+            nakshatra, pada = None, None
+        else:
+            if nakshatra != current_nakshatra:
+                nakshatra, pada = None, None
+            elif pada != current_pada:
+                pada = None
     return PlacementEvidence(
         planet=_PLANET.validate_python(fact.planet),
         house=fact.house,
         sign=_SIGN.validate_python(fact.sign),
-        nakshatra=fact.nakshatra,
-        pada=fact.pada,
+        nakshatra=nakshatra,
+        pada=pada,
         certainty=certainty,
     )
 
@@ -59,7 +73,7 @@ def project_authorized_evidence(
         "approximate" if snapshot.time_certainty == TimeCertainty.APPROXIMATE else "exact"
     )
     placements = tuple(
-        project_placement(fact, certainty)
+        project_placement(fact, certainty, snapshot.chart.engine_version)
         for fact in snapshot.chart.facts
         if isinstance(fact, ChartFactPlacement)
     )

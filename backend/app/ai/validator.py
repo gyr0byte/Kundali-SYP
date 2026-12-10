@@ -212,7 +212,7 @@ def _fact_search(
         query="",
         topics=(claim.target.topic,),
         languages=(evidence.language,),
-        placements=(project_placement(fact, certainty),),
+        placements=(project_placement(fact, certainty, snapshot.chart.engine_version),),
     )
 
 

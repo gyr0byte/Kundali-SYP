@@ -5,7 +5,8 @@ from typing import Final
 
 # Half a unit in the saved last place plus the binary64 allowance.
 STORED_LONGITUDE_RADIUS: Final = Fraction(500_001, 10**12)
-SIX_DECIMAL_ENGINE_VERSIONS: Final = frozenset({"0.2.0"})
+LEGACY_PADA_ENGINE_VERSION: Final = "0.2.0"
+SIX_DECIMAL_ENGINE_VERSIONS: Final = frozenset({LEGACY_PADA_ENGINE_VERSION, "0.2.1"})
 
 
 def stored_longitude_degrees(longitude: float) -> Fraction:

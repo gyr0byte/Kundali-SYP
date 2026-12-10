@@ -24,10 +24,10 @@ from app.calc.houses import (
     sign_name,
     sign_of,
 )
-from app.calc.nakshatra import nakshatra_of
+from app.calc.nakshatra import nakshatra_of_stored
 from app.calc.timeconv import TimeInput, convert_local_to_utc_jd
 
-ENGINE_VERSION: str = "0.2.0"
+ENGINE_VERSION: str = "0.2.1"
 
 SUPPORTED_YEAR_DAYS: tuple[float, ...] = (360.0, 365.2425, 365.25)
 
@@ -206,7 +206,7 @@ def _quantized_body_geometry(raw_longitude: float) -> tuple[float, int, str, flo
     deg = round(degree_in_sign(q_lon), 6)
     if deg >= 30.0 or deg == 0.0:
         deg = 0.0
-    _, nak_name, pada = nakshatra_of(q_lon)
+    _, nak_name, pada = nakshatra_of_stored(q_lon)
     return q_lon, s_idx, s_name, deg, nak_name, pada
 
 

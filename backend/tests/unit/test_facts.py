@@ -55,7 +55,7 @@ def sample_settings() -> ChartSettings:
 
 def test_engine_version_bumped() -> None:
     """ENGINE_VERSION reflects the hardened calculation engine contract."""
-    assert ENGINE_VERSION == "0.2.0"
+    assert ENGINE_VERSION == "0.2.1"
 
 
 def test_fact_ids_and_counts_standard(
@@ -226,6 +226,7 @@ def test_quantized_cusp_rounding_keeps_sign_degree_house_sensitivity_consistent(
     assert lagna.sign_index == 1
     assert lagna.longitude == 30.0
     assert lagna.degree == 0.0
+    assert (lagna.nakshatra, lagna.pada) == ("Krittika", 2)
 
     moon = next(f for f in doc.facts if f.id == "f_moon")
     assert isinstance(moon, ChartFactPlacement)
@@ -233,6 +234,7 @@ def test_quantized_cusp_rounding_keeps_sign_degree_house_sensitivity_consistent(
     assert moon.longitude == 30.0
     assert moon.degree == 0.0
     assert moon.house == 1
+    assert (moon.nakshatra, moon.pada) == ("Krittika", 2)
 
     sun = next(f for f in doc.facts if f.id == "f_sun")
     assert isinstance(sun, ChartFactPlacement)

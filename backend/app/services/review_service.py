@@ -24,6 +24,7 @@ from app.ai.intent import (
     canonical_keyword_text,
     intent_search,
     project_authorized_evidence,
+    project_placement,
 )
 from app.ai.rendering import (
     PassageApproval,
@@ -43,6 +44,7 @@ from app.ai.validator import GroundingEvidence, validate_reading
 from app.api.schemas.chart import ChartSnapshotResponse
 from app.calc.dasha import DashaInputError
 from app.calc.facts import ChartFactPlacement, ChartFactSensitivity
+from app.calc.stored_longitude import LEGACY_PADA_ENGINE_VERSION
 from app.core.clock import Clock
 from app.core.config import Settings
 from app.core.permissions import Permission, UserRole, has_permission
@@ -461,6 +463,11 @@ def _build_submission_evidence(
             )
             if placement is None:
                 raise ReviewInvalidEvidenceError("Referenced placement fact was not found")
+            verified = project_placement(placement, certainty, snapshot.chart.engine_version)
+            if verified.nakshatra is None or verified.pada is None:
+                raise ReviewInvalidEvidenceError(
+                    "A recalculated snapshot is required to review this historical placement"
+                )
             facts = (
                 ReviewPlacementFactV1(
                     fact_id=basis.fact_id,
@@ -1149,6 +1156,36 @@ def admin_release_review(
     return _to_queue_view(item, viewer_id=admin_id)
 
 
+def _legacy_placement_is_verifiable(
+    db: Session, item: ReviewItem, evidence: ReviewEvidenceV1, settings: Settings | None
+) -> bool:
+    if evidence.conventions is None or (
+        evidence.conventions.engine_version != LEGACY_PADA_ENGINE_VERSION
+    ):
+        return True
+    fact = evidence.facts[0]
+    if not isinstance(fact, ReviewPlacementFactV1):
+        return True
+    if settings is None or item.snapshot_id is None or item.submitter_id is None:
+        return False
+    try:
+        snapshot = get_chart_snapshot(
+            db, item.snapshot_id, owner_id=item.submitter_id, app_settings=settings
+        )
+    except ValueError:
+        return False
+    if (
+        not isinstance(snapshot, ChartSnapshotResponse)
+        or snapshot.chart.engine_version != LEGACY_PADA_ENGINE_VERSION
+    ):
+        return False
+    for placement in snapshot.chart.facts:
+        if isinstance(placement, ChartFactPlacement) and placement.id == fact.fact_id:
+            projected = project_placement(placement, fact.certainty, snapshot.chart.engine_version)
+            return (projected.nakshatra, projected.pada) == (fact.nakshatra, fact.pada)
+    return False
+
+
 def record_review_decision(
     db: Session,
     *,
@@ -1156,6 +1193,7 @@ def record_review_decision(
     astrologer_id: UUID,
     decision_input: ReviewDecisionInput,
     clock: Clock,
+    settings: Settings | None = None,
     ip: str | None = None,
 ) -> ReviewerReviewDetailView:
     """Record a single practitioner decision on an assigned review without publishing knowledge."""
@@ -1193,6 +1231,10 @@ def record_review_decision(
         raise ReviewInvalidEvidenceError(
             "expected_evidence_sha256 does not match the review item's evidence digest"
         )
+    if decision_input.decision == ReviewDecisionType.VERIFIED and not (
+        _legacy_placement_is_verifiable(db, item, evidence, settings)
+    ):
+        raise ReviewStateConflictError("Historical placement evidence cannot be newly verified")
 
     status_by_decision: dict[ReviewDecisionType, ReviewStatus] = {
         ReviewDecisionType.VERIFIED: ReviewStatus.VERIFIED,

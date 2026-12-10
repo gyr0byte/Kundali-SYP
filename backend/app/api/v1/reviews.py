@@ -338,6 +338,7 @@ def decide_review_item(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
     clock: Clock = Depends(get_clock),
+    settings: Settings = Depends(get_settings),
 ) -> ReviewerReviewDetailView:
     """Record a single practitioner verification decision without publishing knowledge."""
     try:
@@ -347,6 +348,7 @@ def decide_review_item(
             astrologer_id=current_user.id,
             decision_input=payload,
             clock=clock,
+            settings=settings,
             ip=_client_ip(request),
         )
     except Exception as exc:

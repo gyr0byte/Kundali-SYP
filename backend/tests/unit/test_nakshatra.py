@@ -2,7 +2,13 @@
 
 from __future__ import annotations
 
-from app.calc.nakshatra import NAKSHATRA_NAMES, nakshatra_of
+from fractions import Fraction
+from math import ceil, floor, inf, nan, nextafter
+
+import pytest
+
+from app.calc.ayanamsha import CalculationError
+from app.calc.nakshatra import NAKSHATRA_NAMES, nakshatra_of, nakshatra_of_stored
 
 
 def test_nakshatra_list_length_and_order() -> None:
@@ -22,20 +28,55 @@ def test_boundary_0_degrees() -> None:
     assert pada == 1
 
 
-def test_boundary_13_deg_20_min() -> None:
-    """13° 20' (= 13.333333° degrees) is Bharani pada 1."""
-    # 13 deg 20 min = 13 + 20/60 = 40/3 degrees
-    deg = 40.0 / 3.0
-    idx, name, pada = nakshatra_of(deg)
-    assert idx == 1
-    assert name == "Bharani"
-    assert pada == 1
+def _expected(pada_bin: int) -> tuple[int, str, int]:
+    index, offset = divmod(pada_bin % 108, 4)
+    return index, NAKSHATRA_NAMES[index], offset + 1
 
-    # Just before 13° 20' is Ashwini pada 4
-    idx_before, name_before, pada_before = nakshatra_of(deg - 1e-7)
-    assert idx_before == 0
-    assert name_before == "Ashwini"
-    assert pada_before == 4
+
+@pytest.mark.parametrize("pada_bin", range(1, 109))
+def test_binary64_neighbors_of_every_boundary(pada_bin: int) -> None:
+    boundary = Fraction(10 * pada_bin, 3)
+    candidate = float(boundary)
+    exact_candidate = Fraction.from_float(candidate)
+    below = nextafter(candidate, -inf) if exact_candidate >= boundary else candidate
+    above = nextafter(candidate, inf) if exact_candidate <= boundary else candidate
+    assert Fraction.from_float(below) < boundary < Fraction.from_float(above)
+    assert nakshatra_of(below) == _expected(pada_bin - 1)
+    assert nakshatra_of(above) == _expected(pada_bin)
+    if exact_candidate == boundary:
+        assert nakshatra_of(candidate) == _expected(pada_bin)
+
+
+@pytest.mark.parametrize("pada_bin", range(1, 109))
+def test_six_decimal_neighbors_of_every_boundary(pada_bin: int) -> None:
+    boundary_units = Fraction(10_000_000 * pada_bin, 3)
+    below = ceil(boundary_units) - 1
+    above = floor(boundary_units) + 1
+    for units, expected in ((below, pada_bin - 1), (above, pada_bin)):
+        assert nakshatra_of_stored((units % 360_000_000) / 1_000_000) == _expected(expected)
+    if boundary_units.denominator == 1:
+        longitude = float(boundary_units / 1_000_000) % 360
+        assert nakshatra_of_stored(longitude) == _expected(pada_bin)
+
+
+@pytest.mark.parametrize(
+    ("longitude", "expected"),
+    [(-340.0, 6), (380.0, 6), (-360.0, 0), (-10.0, 105), (720.0, 0), (-0.0, 0)],
+)
+def test_binary64_normalization(longitude: float, expected: int) -> None:
+    assert nakshatra_of(longitude) == _expected(expected)
+
+
+@pytest.mark.parametrize("longitude", [nan, inf, -inf, True, "20", None])
+def test_invalid_binary64_longitudes(longitude: float) -> None:
+    with pytest.raises(CalculationError, match="finite"):
+        nakshatra_of(longitude)
+
+
+@pytest.mark.parametrize("longitude", [nan, inf, True, -1.0, 360.0, 20.0000001])
+def test_stored_classifier_requires_canonical_input(longitude: float) -> None:
+    with pytest.raises(ValueError, match="Stored longitude"):
+        nakshatra_of_stored(longitude)
 
 
 def test_boundary_359_999_degrees() -> None:

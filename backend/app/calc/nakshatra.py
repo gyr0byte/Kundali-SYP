@@ -8,25 +8,29 @@ from __future__ import annotations
 
 from app.calc.houses import normalize_longitude
 from app.calc.nakshatra_names import NAKSHATRA_NAMES as NAKSHATRA_NAMES
+from app.calc.stored_longitude import stored_longitude_degrees
 
-NAKSHATRA_SPAN: float = 360.0 / 27.0  # 13° 20' = 13.333333333333334°
-PADA_SPAN: float = NAKSHATRA_SPAN / 4.0  # 3° 20' = 3.3333333333333335°
+
+def _classify(numerator: int, denominator: int) -> tuple[int, str, int]:
+    index, quarter = divmod(3 * numerator // (10 * denominator), 4)
+    return index, NAKSHATRA_NAMES[index], quarter + 1
 
 
 def nakshatra_of(longitude: float) -> tuple[int, str, int]:
-    """Calculate the nakshatra index (0..26), name, and pada (1..4).
+    """Classify the exact binary64 value produced by longitude normalization."""
+    return _classify(*normalize_longitude(longitude).as_integer_ratio())
 
-    Handles boundary points at 0.0° and 359.999° with floating-point stability.
-    """
-    normalized_lon = normalize_longitude(longitude)
 
-    idx = int(normalized_lon / NAKSHATRA_SPAN)
-    if idx >= 27:
-        idx = 26
+def nakshatra_of_stored(longitude: float) -> tuple[int, str, int]:
+    """Classify a canonical six-decimal longitude as an exact decimal."""
+    degrees = stored_longitude_degrees(longitude)
+    return _classify(degrees.numerator, degrees.denominator)
 
-    rem = normalized_lon - (idx * NAKSHATRA_SPAN)
-    pada = int(rem / PADA_SPAN) + 1
-    if pada > 4:
-        pada = 4
 
-    return idx, NAKSHATRA_NAMES[idx], pada
+def legacy_nakshatra_of_stored(longitude: float) -> tuple[int, str, int]:
+    """Reproduce 0.2.0 labels for validation of already persisted canonical facts."""
+    span = 360.0 / 27.0
+    index = int(longitude / span)
+    remainder = longitude - index * span
+    pada = min(int(remainder / (span / 4.0)) + 1, 4)
+    return index, NAKSHATRA_NAMES[index], pada

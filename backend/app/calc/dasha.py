@@ -12,7 +12,8 @@ from typing import Final, Literal
 
 from app.calc.facts import SUPPORTED_YEAR_DAYS, ChartFactPlacement, ChartFacts
 from app.calc.houses import quantize_longitude
-from app.calc.nakshatra import NAKSHATRA_NAMES, nakshatra_of
+from app.calc.nakshatra import NAKSHATRA_NAMES, legacy_nakshatra_of_stored, nakshatra_of_stored
+from app.calc.stored_longitude import LEGACY_PADA_ENGINE_VERSION
 
 DASHA_METHOD: Final = "vimshottari-v1"
 CYCLE_YEARS: Final = 120
@@ -223,7 +224,7 @@ def calculate_vimshottari(
         raise DashaInputError("Unsupported Vimshottari year length")
     year_days = float(year_days)
     longitude = _canonical_moon(moon_longitude)
-    index, name, _ = nakshatra_of(longitude)
+    index, name, _ = nakshatra_of_stored(longitude)
     lunar_units = round(longitude * _MICRODEGREES_PER_DEGREE)
     # Use exact 360/27 geometry on the same quantized angle as the natal fact.
     elapsed = Fraction(lunar_units * len(NAKSHATRA_NAMES), 360 * _MICRODEGREES_PER_DEGREE) - index
@@ -268,7 +269,11 @@ def calculate_vimshottari_from_chart(
     if not isinstance(moon, ChartFactPlacement) or moon.planet != "Moon":
         raise DashaInputError("The natal chart must contain one Moon placement fact")
     longitude = _canonical_moon(moon.longitude)
-    _, name, pada = nakshatra_of(longitude)
+    _, name, pada = nakshatra_of_stored(longitude)
+    if chart.engine_version == LEGACY_PADA_ENGINE_VERSION:
+        _, recorded_name, pada = legacy_nakshatra_of_stored(longitude)
+        if recorded_name != name:
+            raise DashaInputError("The historical Moon Nakshatra cannot initialize this timeline")
     if longitude != moon.longitude or (name, pada) != (moon.nakshatra, moon.pada):
         raise DashaInputError("The natal Moon fact is inconsistent with the stored longitude")
     try:
