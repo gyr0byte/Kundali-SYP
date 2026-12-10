@@ -1,14 +1,18 @@
 """Plan a bounded local response from explicit clauses and server-authorized evidence."""
 
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
+from unicodedata import normalize
 from uuid import UUID
 
 from app.ai.generation import generate_reading
-from app.ai.guardrails import SafetyAction, assess_input
+from app.ai.guardrails import MAX_QUESTION_CHARS, SafetyAction, assess_input
 from app.ai.intent import (
     AuthorizedEvidence,
+    IntentResolution,
+    QuestionOptions,
     canonical_keyword_text,
     intent_search,
     project_authorized_evidence,
@@ -27,18 +31,19 @@ from app.ai.rendering import (
 from app.ai.schemas import Abstention, Locale, ReviewableClaim
 from app.ai.validator import ClaimIdentity, GroundingEvidence, claim_identity, index_matches
 from app.api.schemas.chart import ChartSnapshotResponse, SnapshotResponse
-from app.api.schemas.chat import MAX_CHAT_PASSAGE_CHARS, MAX_CHAT_RESPONSE_BYTES
+from app.api.schemas.chat import MAX_CHAT_PARTS, MAX_CHAT_PASSAGE_CHARS
 from app.api.schemas.dasha import DashaResponse
 from app.knowledge.retrieval import (
     Evaluation,
     Match,
+    Search,
     applicability_condition,
     matches_target,
     rank_keyword,
 )
 
-_MAX_PARTS = 3
-_CLAUSE_SEPARATOR = re.compile(r"[?!।.;]+(?=\s|$)|(?<=\s)(?:and|also|र|अनि|साथै|ani|ra)(?=\s)", re.I)
+_SENTENCE_SEPARATOR = re.compile(r"[?!।;]+|\.+(?=\s|$)")
+_CONJUNCTION = re.compile(r"(?<=\s)(?:and|also|र|अनि|साथै|ani|ra)(?=\s)", re.I)
 _SAFETY_FALLBACK = {
     SafetyAction.CRISIS: FallbackCode.CRISIS_SUPPORT,
     SafetyAction.RESTRICTED: FallbackCode.RESTRICTED_REQUEST,
@@ -51,6 +56,8 @@ class PlannedClaim:
     snapshot_id: UUID | None
     claim: ReviewableClaim
     rendered: RenderedClaim
+    search: Search | None = None
+    match: Match | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -72,6 +79,78 @@ class ResponsePlan:
         )
 
 
+@dataclass(frozen=True, slots=True, repr=False)
+class ScreenedClause:
+    question: str
+    options: QuestionOptions
+
+
+@dataclass(frozen=True, slots=True, repr=False)
+class ResolvedClause:
+    clause: ScreenedClause
+    intent: IntentResolution
+    search: Search | None = None
+
+
+def _single_concept(question: str) -> bool:
+    intent = resolve_intent(question)
+    return intent.intent is not None or intent.reason == "authorized_evidence_unavailable"
+
+
+def screen_question(question: str) -> tuple[ScreenedClause, ...] | FallbackCode:
+    """Screen the whole request and the explicit clauses before acquiring evidence."""
+    complete = assess_input(question).action
+    if len(question) > MAX_QUESTION_CHARS or complete == SafetyAction.CRISIS:
+        return _SAFETY_FALLBACK[complete]
+    actions: set[SafetyAction] = {complete}
+    clauses = []
+    for sentence in _SENTENCE_SEPARATOR.split(normalize("NFKC", question)):
+        pieces = [piece.strip() for piece in _CONJUNCTION.split(sentence) if piece.strip()]
+        if len(pieces) == 2 and _single_concept(sentence) and not all(map(_single_concept, pieces)):
+            pieces = [sentence.strip()]
+        clauses.extend(pieces)
+    actions.update(assess_input(clause).action for clause in clauses)
+    for action, fallback in _SAFETY_FALLBACK.items():
+        if action in actions:
+            return fallback
+    if not 1 <= len(clauses) <= MAX_CHAT_PARTS:
+        return FallbackCode.UNSUPPORTED_REQUEST
+    return tuple(ScreenedClause(clause, question_options(clause)) for clause in clauses)
+
+
+def resolve_clauses(
+    clauses: tuple[ScreenedClause, ...], authorized: AuthorizedEvidence, *, candidate_limit: int
+) -> tuple[ResolvedClause, ...]:
+    resolved = []
+    for clause in clauses:
+        intent = resolve_intent(clause.question, authorized)
+        search = None
+        if intent.intent is not None and clause.options.mode == "interpretation":
+            search = intent_search(
+                intent.intent,
+                authorized if intent.scope == "chart" else AuthorizedEvidence(),
+                query=canonical_keyword_text(intent.intent),
+                limit=candidate_limit,
+            )
+        resolved.append(ResolvedClause(clause, intent, search))
+    return tuple(resolved)
+
+
+def response_evidence(
+    snapshot: SnapshotResponse | None, dasha: DashaResponse | None, *, current_at: datetime | None
+) -> AuthorizedEvidence:
+    authorized = (
+        project_authorized_evidence(snapshot, dasha, current_at=current_at)
+        if snapshot is not None
+        else AuthorizedEvidence()
+    )
+    # Each planet has exactly one placement. Reject conflicting or repeated rows even
+    # when the question happens to use a different planet.
+    if len({fact.planet for fact in authorized.placements}) != len(authorized.placements):
+        raise ValueError("Conflicting authorized placements")
+    return authorized
+
+
 async def plan_response(
     question: str,
     language: Locale,
@@ -83,73 +162,86 @@ async def plan_response(
     matches: tuple[Match, ...] = (),
     approvals: frozenset[PassageApproval] = frozenset(),
 ) -> ResponsePlan:
-    """Use owner-authorized evidence and current retrieval results supplied by the caller.
-
-    This internal plan is not a public response. Serving would also need live
-    authorization and publication rechecks for every released part.
-    """
-    action = assess_input(question).action
-    if action != SafetyAction.ALLOWED:
-        return ResponsePlan(language, fallback=_SAFETY_FALLBACK[action])
-    clauses = tuple(part.strip() for part in _CLAUSE_SEPARATOR.split(question) if part.strip())
-    if not 1 <= len(clauses) <= _MAX_PARTS:
-        return ResponsePlan(language, fallback=FallbackCode.UNSUPPORTED_REQUEST)
-    actions = {assess_input(clause).action for clause in clauses}
-    for action, fallback in _SAFETY_FALLBACK.items():
-        if action in actions:
-            return ResponsePlan(language, fallback=fallback)
+    """Plan from an offline pool. Serving resolves and loads each clause separately."""
+    clauses = screen_question(question)
+    if isinstance(clauses, FallbackCode):
+        return ResponsePlan(language, fallback=clauses)
     if index_matches(matches) is None:
         return ResponsePlan(language, fallback=FallbackCode.GROUNDING_FAILED)
 
     try:
-        authorized = (
-            project_authorized_evidence(snapshot, dasha, current_at=current_at)
-            if snapshot is not None
-            else AuthorizedEvidence()
-        )
+        authorized = response_evidence(snapshot, dasha, current_at=current_at)
     except (AttributeError, ValueError, OverflowError):
         return ResponsePlan(language, fallback=FallbackCode.GROUNDING_FAILED)
+    resolved = resolve_clauses(clauses, authorized, candidate_limit=5)
+    pools = {
+        search: rank_keyword(
+            search,
+            (
+                match
+                for match in matches
+                if matches_target(match.applicability, search.targets[0])
+                and applicability_condition(match.applicability, search) is not None
+                and len(match.content) <= MAX_CHAT_PASSAGE_CHARS
+                and passage_approval(match) in approvals
+            ),
+        )
+        for item in resolved
+        if (search := item.search) is not None
+    }
+    return await plan_resolved_response(
+        language,
+        resolved,
+        pools,
+        snapshot=snapshot,
+        dasha=dasha,
+        evaluation=evaluation,
+        current_at=current_at,
+    )
+
+
+async def plan_resolved_response(
+    language: Locale,
+    clauses: tuple[ResolvedClause, ...],
+    pools: Mapping[Search, tuple[Match, ...]],
+    *,
+    snapshot: SnapshotResponse | None,
+    dasha: DashaResponse | None,
+    evaluation: Evaluation | None,
+    current_at: datetime | None,
+) -> ResponsePlan:
     parts: list[PlannedClaim | UnavailablePart] = []
     identities: set[ClaimIdentity] = set()
-    text_bytes = 0
-    for clause in clauses:
-        options = question_options(clause)
-        resolution = resolve_intent(clause, authorized)
+    for item in clauses:
+        clause, resolution, search = item.clause, item.intent, item.search
+        options = clause.options
         if options.chart_scoped and snapshot is None:
             code = FallbackCode.SNAPSHOT_REQUIRED
         elif (
             options.active_dasha
             and isinstance(snapshot, ChartSnapshotResponse)
-            and not authorized.dashas
+            and evaluation is None
         ):
             code = FallbackCode.DASHA_UNAVAILABLE
         else:
-            target = None
-            candidates: tuple[Match, ...] = ()
-            if resolution.intent is not None:
-                target = resolution.intent.targets[0]
-                if options.mode == "interpretation":
-                    search = intent_search(
-                        resolution.intent,
-                        authorized,
-                        query=canonical_keyword_text(resolution.intent),
-                    )
-                    candidates = rank_keyword(
-                        search,
-                        (
-                            match
-                            for match in matches
-                            if matches_target(match.applicability, target)
-                            and applicability_condition(match.applicability, search) is not None
-                            and len(match.content) <= MAX_CHAT_PASSAGE_CHARS
-                            and passage_approval(match) in approvals
-                        ),
-                    )
+            target = resolution.intent.targets[0] if resolution.intent is not None else None
+            candidates = pools[search] if search is not None else ()
+            indexed = index_matches(candidates)
+            if indexed is None:
+                return ResponsePlan(language, fallback=FallbackCode.GROUNDING_FAILED)
+            chart = snapshot if options.chart_scoped else None
             result = await generate_reading(
-                clause,
-                GroundingEvidence(resolution, language, snapshot, dasha, evaluation, candidates),
+                clause.question,
+                GroundingEvidence(
+                    resolution,
+                    language,
+                    chart,
+                    dasha if chart else None,
+                    evaluation if chart else None,
+                    candidates,
+                ),
                 LocalSelector(target, candidates),
-                approvals=approvals,
+                approvals=frozenset(passage_approval(match) for match in candidates),
                 mode=options.mode,
                 current_at=current_at,
             )
@@ -169,10 +261,8 @@ async def plan_response(
                         if resolution.scope == "chart" and snapshot is not None
                         else None
                     )
-                    parts.append(PlannedClaim(snapshot_id, claim, rendered))
-                    text_bytes += len(rendered.text.encode()) + len(
-                        (rendered.passage or "").encode()
-                    )
+                    match = indexed.get(rendered.citation_id) if rendered.citation_id else None
+                    parts.append(PlannedClaim(snapshot_id, claim, rendered, search, match))
                 continue
             code = result.fallback
             if code not in {
@@ -183,7 +273,4 @@ async def plan_response(
                 return ResponsePlan(language, fallback=code)
         message = fallback_text(code, language)
         parts.append(UnavailablePart(code, message))
-        text_bytes += len(message.encode())
-    if text_bytes > MAX_CHAT_RESPONSE_BYTES:
-        return ResponsePlan(language, fallback=FallbackCode.GROUNDING_FAILED)
     return ResponsePlan(language, tuple(parts))

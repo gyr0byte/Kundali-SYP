@@ -99,8 +99,7 @@ chart, an unknown-time snapshot and an inactive Dasha can produce their own
 outcomes. No relevant approved passage, an inapplicable passage and missing
 display approval share `insufficient_knowledge`. This keeps unpublished
 evidence private. Approximate-time facts and matching interpretations stay
-conditional. The planner bounds the aggregate rendered text and uses the
-same per-passage cap as chat.
+conditional. The serving route bounds the complete serialized response in UTF-8.
 
 The validator establishes schema validity, authorized evidence membership,
 rule applicability, snapshot and Dasha consistency, and citation identity.
@@ -108,6 +107,12 @@ Current retrieval and the serving recheck establish publication eligibility
 and exact display approval. The safety layer can veto even approved text.
 Editorial and independent evaluation remain responsible for judging whether
 passage prose explains the target and avoids misleading claims. The planner
-does no I/O and accepts current retrieval results from its caller. Releasing
-its output would require a current ownership and publication recheck for
-every selected part. [Offline planning evaluation](ai-evaluation-methodology.md#response-planning-evaluation)
+does no I/O and accepts distinct ranked pools from the serving caller. The
+caller rejects inconsistent placements before resolving clauses. The response
+checks claim identity, fact and interpretation kinds, citation and digest
+binding, snapshot consistency, conflicting properties and the shared Dasha
+instant across the complete envelope. The workspace independently verifies
+structural bindings and passage hashes before display. The serving caller
+rechecks final account, snapshot and publication visibility together under
+the application lock hierarchy. [Compound release contract](grounded-chat-api.md#opt-in-compound-response) ·
+[Offline planning evaluation](ai-evaluation-methodology.md#response-planning-evaluation)

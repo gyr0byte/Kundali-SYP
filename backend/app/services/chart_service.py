@@ -6,6 +6,8 @@ import datetime
 import hmac
 import json
 import uuid
+from dataclasses import dataclass
+from hashlib import sha256
 from typing import Final, Literal
 
 from pydantic import BaseModel, ConfigDict, ValidationError
@@ -522,6 +524,59 @@ def get_chart_snapshot(
 
     snapshot, current_revision = row
     return serialize_chart_snapshot(snapshot, current_revision, app_settings=app_settings)
+
+
+@dataclass(frozen=True, slots=True, repr=False)
+class SnapshotEvidenceStamp:
+    profile_id: uuid.UUID
+    profile_revision: int
+    schema_version: int
+    fingerprint_key: str
+    ciphertext_sha256: bytes
+
+
+def read_owned_snapshot_evidence(
+    db: Session, snapshot_id: uuid.UUID, *, owner_id: uuid.UUID, app_settings: Settings
+) -> tuple[SnapshotResponse, SnapshotEvidenceStamp] | None:
+    """Verify a snapshot and capture the stored identity from the same owner-scoped read."""
+    row = db.execute(
+        _owned_snapshot(snapshot_id, owner_id)
+        .options(undefer(ChartSnapshot.payload_enc))
+        .execution_options(populate_existing=True)
+    ).one_or_none()
+    if row is None:
+        return None
+    stored, current = row
+    snapshot = serialize_chart_snapshot(stored, current, app_settings=app_settings)
+    stamp = SnapshotEvidenceStamp(
+        stored.profile_id,
+        stored.profile_revision,
+        stored.schema_version,
+        stored.fingerprint_key,
+        sha256(stored.payload_enc).digest(),
+    )
+    return snapshot, stamp
+
+
+def recheck_owned_snapshot_evidence(
+    db: Session, snapshot_id: uuid.UUID, *, owner_id: uuid.UUID, expected: SnapshotEvidenceStamp
+) -> tuple[bool, int] | None:
+    """Recheck the stored identity under the caller's release lock without decrypting again."""
+    row = db.execute(
+        _owned_snapshot(snapshot_id, owner_id).with_only_columns(
+            ChartSnapshot.profile_id,
+            ChartSnapshot.profile_revision,
+            ChartSnapshot.schema_version,
+            ChartSnapshot.fingerprint_key,
+            ChartSnapshot.payload_enc,
+            BirthProfile.revision,
+        )
+    ).one_or_none()
+    if row is None:
+        return None
+    profile, saved, schema, fingerprint, ciphertext, current = row
+    stamp = SnapshotEvidenceStamp(profile, saved, schema, fingerprint, sha256(ciphertext).digest())
+    return stamp == expected, current
 
 
 def derive_snapshot_dignity(snapshot: SnapshotResponse) -> ChartDignityResponse:

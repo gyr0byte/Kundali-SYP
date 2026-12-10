@@ -83,3 +83,15 @@ or translation quality. The templates retain some canonical astrology terms.
 The [Gemini generation pilot](gemini-generation-pilot.md) exercises this
 boundary with a pinned synthetic fixture. The authenticated route uses the
 local selector. Hosted inference remains outside that route.
+
+### Compound serving
+
+The `parts-v1` request screens the complete input and then the explicit
+clauses. Crisis takes precedence, including when a clause also triggers another
+restriction. A whole-request safety veto prevents access to private chart
+material. A supplied ID is still subject to opaque ownership verification.
+Each allowed clause independently uses the same bounded numeric selection and
+grounding path. Absent evidence can yield a localized unavailable part while
+other parts are answered. If safety or grounding fails, the entire response
+falls back. The final publication recheck can also withhold the whole answer.
+[Opt-in API and release boundary](grounded-chat-api.md#opt-in-compound-response)

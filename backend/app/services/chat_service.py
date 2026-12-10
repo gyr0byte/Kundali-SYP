@@ -6,6 +6,7 @@ from datetime import UTC
 from unicodedata import category
 from uuid import UUID
 
+from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from app.ai.generation import generate_reading
@@ -25,21 +26,36 @@ from app.ai.rendering import (
     disclaimer_text,
     fallback_text,
     passage_approval,
+    render_claim,
 )
-from app.ai.schemas import Abstention, Locale
+from app.ai.response_planning import (
+    PlannedClaim,
+    UnavailablePart,
+    plan_resolved_response,
+    resolve_clauses,
+    response_evidence,
+    screen_question,
+)
+from app.ai.schemas import Abstention, ActiveDashaClaim, GeneralExplanation, Interpretation, Locale
 from app.ai.validator import GroundingEvidence
 from app.api.schemas.chart import ChartSnapshotResponse
 from app.api.schemas.chat import (
     MAX_CHAT_PASSAGE_CHARS,
     ChatCitation,
     ChatClaim,
+    ChatPart,
+    ChatPartCitation,
     ChatRequest,
     ChatResponse,
     ChatSnapshotContext,
+    MultipartChatResponse,
+    SupportedChatPart,
+    UnavailableChatPart,
 )
 from app.calc.dasha import DashaInputError
 from app.core.clock import Clock
 from app.core.config import Settings
+from app.core.permissions import Permission, has_permission
 from app.knowledge.retrieval import (
     Evaluation,
     Match,
@@ -47,12 +63,20 @@ from app.knowledge.retrieval import (
     active_display_approval_tuples,
     approved_current_matches,
     current_matches,
+    matches_target,
     rank_keyword,
 )
-from app.services.chart_service import get_chart_snapshot, get_owned_snapshot_revisions
+from app.services.account_locks import lock_knowledge_shared, lock_user
+from app.services.chart_service import (
+    get_chart_snapshot,
+    get_owned_snapshot_revisions,
+    read_owned_snapshot_evidence,
+    recheck_owned_snapshot_evidence,
+)
 from app.services.dasha_service import derive_snapshot_dasha
 
 _MAX_RETRIEVED = 6
+_MAX_SCANNED_PER_CLAUSE = 24
 _MAX_CHART_FACTS = 16
 
 
@@ -80,6 +104,24 @@ def chat_fallback(
         disclaimer=None if outcome == FallbackCode.CRISIS_SUPPORT else disclaimer_text(language),
         snapshot=snapshot,
     )
+
+
+def multipart_fallback(language: Locale, code: FallbackCode) -> MultipartChatResponse:
+    return MultipartChatResponse(
+        language=language,
+        outcome="fallback",
+        fallback_code=code,
+        message=fallback_text(code, language),
+        disclaimer=None if code == FallbackCode.CRISIS_SUPPORT else disclaimer_text(language),
+    )
+
+
+def _recheck_chat_account(db: Session, owner_id: UUID) -> None:
+    user = lock_user(db, owner_id)
+    if user is None or not user.is_active or user.deleted_at is not None:
+        raise HTTPException(401, "Authentication required", headers={"WWW-Authenticate": "Bearer"})
+    if not has_permission(user.role, Permission.CHAT_USE):
+        raise HTTPException(403, "Insufficient permissions")
 
 
 def _safe_label(value: object) -> str | None:
@@ -128,6 +170,221 @@ def _retrieve(
 def _retrieve_approved(db: Session, search: Search) -> tuple[Match, ...]:
     candidates = approved_current_matches(db, search, max_content_chars=MAX_CHAT_PASSAGE_CHARS)
     return rank_keyword(search, candidates)
+
+
+def _release_part(
+    db: Session,
+    part: PlannedClaim,
+    position: str,
+    context: ChatSnapshotContext | None,
+    language: Locale,
+) -> SupportedChatPart | FallbackCode:
+    claim = part.claim
+    basis = claim.basis if isinstance(claim, Interpretation) else claim
+    if isinstance(basis, GeneralExplanation):
+        context = None
+    if part.snapshot_id != (context.snapshot_id if context else None):
+        return FallbackCode.GROUNDING_FAILED
+
+    citation = None
+    match = part.match
+    if isinstance(claim, GeneralExplanation | Interpretation):
+        search = part.search
+        if (
+            match is None
+            or not match.explanation_reviewed
+            or search is None
+            or search.targets != (basis.target,)
+            or match.citation_id != claim.citation_id
+            or not matches_target(match.applicability, basis.target)
+        ):
+            return FallbackCode.GROUNDING_FAILED
+        latest = tuple(
+            approved_current_matches(
+                db,
+                search,
+                citation_ids=(match.citation_id,),
+                max_content_chars=MAX_CHAT_PASSAGE_CHARS,
+                require_explanation=True,
+            )
+        )
+        if not latest:
+            return FallbackCode.INSUFFICIENT_KNOWLEDGE
+        if latest != (match,):
+            return FallbackCode.GROUNDING_FAILED
+        public = _public_citation(match)
+        if public is None:
+            return FallbackCode.GROUNDING_FAILED
+        citation = ChatPartCitation(
+            **public.model_dump(),
+            applicability=match.applicability,
+            content_sha256=passage_approval(match).content_sha256,
+        )
+    elif match is not None or part.search is not None:
+        return FallbackCode.GROUNDING_FAILED
+
+    rendered = render_claim(
+        claim,
+        language,
+        {match.citation_id: match} if match else {},
+        frozenset({passage_approval(match)}) if match else frozenset(),
+    )
+    if rendered is None or rendered != part.rendered:
+        return FallbackCode.GROUNDING_FAILED
+    return SupportedChatPart.model_validate(
+        {
+            "id": position,
+            "claim": ChatClaim(
+                kind=rendered.kind,
+                target=rendered.target,
+                text=rendered.text,
+                conditional=rendered.conditional,
+                citation_id=rendered.citation_id,
+            ),
+            "snapshot": context,
+            "evaluated_at": basis.evaluated_at if isinstance(basis, ActiveDashaClaim) else None,
+            "citation": citation,
+            "approved_passage": rendered.passage,
+            "reviewable_claim": claim,
+        }
+    )
+
+
+def respond_to_multipart_chat(
+    db: Session,
+    request: ChatRequest,
+    *,
+    owner_id: UUID,
+    settings: Settings,
+    clock: Clock,
+) -> MultipartChatResponse | None:
+    """Keep release locks held until the caller has serialized the response."""
+    language, snapshot_id = request.language, request.snapshot_id
+    screened = screen_question(request.question)
+    snapshot = None
+    stamp = None
+    if snapshot_id is not None:
+        if not isinstance(screened, FallbackCode) and any(
+            clause.options.chart_scoped for clause in screened
+        ):
+            loaded = read_owned_snapshot_evidence(
+                db, snapshot_id, owner_id=owner_id, app_settings=settings
+            )
+            if loaded is None:
+                return None
+            snapshot, stamp = loaded
+        elif get_owned_snapshot_revisions(db, snapshot_id, owner_id=owner_id) is None:
+            return None
+    db.rollback()
+
+    if isinstance(screened, FallbackCode):
+        _recheck_chat_account(db, owner_id)
+        if (
+            snapshot_id is not None
+            and get_owned_snapshot_revisions(db, snapshot_id, owner_id=owner_id) is None
+        ):
+            return None
+        return multipart_fallback(language, screened)
+
+    evaluated_at = None
+    dasha = None
+    if isinstance(snapshot, ChartSnapshotResponse):
+        if len(snapshot.chart.facts) > _MAX_CHART_FACTS:
+            return multipart_fallback(language, FallbackCode.GROUNDING_FAILED)
+        if any(clause.options.active_dasha for clause in screened):
+            evaluated_at = clock.now().astimezone(UTC)
+            try:
+                dasha = derive_snapshot_dasha(snapshot, evaluated_at)
+            except DashaInputError:
+                pass  # The planner marks only the Dasha clauses unavailable.
+    try:
+        authorized = response_evidence(snapshot, dasha, current_at=evaluated_at)
+    except (AttributeError, ValueError, OverflowError):
+        return multipart_fallback(language, FallbackCode.GROUNDING_FAILED)
+
+    resolved = resolve_clauses(screened, authorized, candidate_limit=_MAX_RETRIEVED)
+    searches = dict.fromkeys(item.search for item in resolved if item.search is not None)
+    pools = {
+        search: rank_keyword(
+            search,
+            approved_current_matches(
+                db,
+                search,
+                max_content_chars=MAX_CHAT_PASSAGE_CHARS,
+                require_explanation=True,
+                scan_limit=_MAX_SCANNED_PER_CLAUSE,
+            ),
+        )
+        for search in searches
+    }
+    db.rollback()
+    plan = asyncio.run(
+        plan_resolved_response(
+            language,
+            resolved,
+            pools,
+            snapshot=snapshot,
+            dasha=dasha,
+            evaluation=authorized.evaluation,
+            current_at=evaluated_at,
+        )
+    )
+
+    # User/profile writers serialize through L3. Publication mutations serialize through L2;
+    # acquire shared L2 first, then L3, and make all final reads inside the same transaction.
+    if any(isinstance(part, PlannedClaim) and part.match is not None for part in plan.parts):
+        lock_knowledge_shared(db)
+    _recheck_chat_account(db, owner_id)
+    context = None
+    if snapshot_id is not None:
+        if snapshot is not None and stamp is not None:
+            check = recheck_owned_snapshot_evidence(
+                db, snapshot_id, owner_id=owner_id, expected=stamp
+            )
+            if check is None:
+                return None
+            unchanged, current = check
+            if not unchanged:
+                return multipart_fallback(language, FallbackCode.GROUNDING_FAILED)
+            context = ChatSnapshotContext(
+                snapshot_id=snapshot_id,
+                is_current_profile_revision=stamp.profile_revision == current,
+                time_certainty=snapshot.time_certainty,
+            )
+        elif get_owned_snapshot_revisions(db, snapshot_id, owner_id=owner_id) is None:
+            return None
+    if plan.fallback is not None:
+        return multipart_fallback(language, plan.fallback)
+
+    parts: list[ChatPart] = []
+    for index, part in enumerate(plan.parts, 1):
+        position = f"part-{index}"
+        if isinstance(part, UnavailablePart):
+            parts.append(
+                UnavailableChatPart.model_validate(
+                    {
+                        "id": position,
+                        "reason": part.reason,
+                        "message": part.message,
+                    }
+                )
+            )
+        else:
+            released = _release_part(db, part, position, context, language)
+            if isinstance(released, FallbackCode):
+                return multipart_fallback(language, released)
+            parts.append(released)
+    supported = sum(isinstance(part, SupportedChatPart) for part in parts)
+    return MultipartChatResponse(
+        language=language,
+        outcome="unavailable"
+        if not supported
+        else "answered"
+        if supported == len(parts)
+        else "partial",
+        parts=tuple(parts),
+        disclaimer=plan.disclaimer,
+    )
 
 
 def respond_to_chat(
@@ -218,6 +475,9 @@ def respond_to_chat(
         )
     )
 
+    if any(claim.citation_id is not None for claim in result.claims):
+        lock_knowledge_shared(db)
+    _recheck_chat_account(db, owner_id)
     context = None
     if snapshot is not None:
         revisions = get_owned_snapshot_revisions(db, snapshot.snapshot_id, owner_id=owner_id)

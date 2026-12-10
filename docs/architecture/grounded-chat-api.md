@@ -136,14 +136,9 @@ retrieved evidence. It skips reference-only text such as bare concept labels
 and explicit index entries. Among remaining passages, it prefers the requested
 language, then a rule specific to the verified target, then canonical keyword
 rank. If those checks leave no passage, the outcome is `insufficient_knowledge`.
-The guard cannot establish the relevance of prose. Grounding and passage safety run before
-rendering. The service releases its initial read transaction before
-selection, then performs a fresh read of the selected citation and its
-source. The fresh read must match the original result, including its
-content and metadata, and still satisfy publication and display approval.
-This final check uses the runtime's read-only knowledge privileges. A
-concurrent change committed after that check applies to later responses.
-There is no locking or invalidation of a response already in flight.
+The reference-only guard cannot establish the relevance of prose. Grounding
+and passage safety run before rendering. The service releases its initial
+read transaction before selection. Release checks are described below.
 [Evidence adequacy evaluation](evidence-adequacy-18.3.1.md)
 
 ## Resource and verification limits
@@ -199,12 +194,79 @@ language and passes the singular reviewable claim to the review workflow.
 
 | Status | Capability |
 | --- | --- |
-| Serving | Owner-scoped snapshots and Dasha, keyword ranking after eligibility and display checks, local selection, bilingual rendering, one reviewable claim, safety and abstention. |
-| Implemented outside serving | Bounded compound planning, versioned vectors and optional semantic retrieval. The compound planner accepts server-authorized inputs and has no release endpoint. |
+| Serving | Owner-scoped snapshots and Dasha, canonical keyword ranking, local selection, bilingual rendering, safety and abstention. `parts-v1` adds compound planning and claim-level evidence and review. |
+| Implemented outside serving | Versioned vectors and optional semantic retrieval. |
 | Evaluation | Synthetic assistant, retrieval, and evidence-adequacy runners, and Gemini generation and embedding pilot adapters. |
-| Pending | Independently judged evidence relevance, multilingual retrieval qualification, a compatible compound response and review contract, production provider routing and failover, and persistent conversations. |
+| Pending | Independently judged evidence relevance, multilingual retrieval qualification, production provider routing and failover, and persistent conversations. |
 
-The existing public shape and browser checks allow one claim, one approved
-passage and one review submission per response. Compound serving needs a
-compatible contract with per-claim provenance, review targeting and live
-release checks. [Internal planning and evidence limits](grounding-validator.md#internal-response-planning)
+## Opt-in compound response
+
+`POST /api/v1/chat?format=parts-v1` uses the same request body, bearer
+permission (`CHAT_USE`), rate-limit bucket, and sanitized route as
+`POST /api/v1/chat`. Omitting `format` keeps the original singular fields and
+outcome vocabulary. An unrecognized selector returns a sanitized HTTP 422.
+
+| Envelope field | `parts-v1` value |
+| --- | --- |
+| `format`, `language` | `parts-v1` and the requested `en` or `ne` locale. |
+| `outcome` | `answered` for all supported, `partial` for a mix, `unavailable` for all unavailable, or `fallback` for a whole-request decision. |
+| `parts` | Ordered array of one to three results after supported claim deduplication. A whole-request fallback has an empty array. |
+| `fallback_code`, `message` | Existing typed fallback code and localized message for `fallback`. Both are null for part results. |
+| `disclaimer` | Localized traditional-use framing. Crisis support has a null disclaimer. |
+
+| Disposition | Fields |
+| --- | --- |
+| `supported` | `id` (`part-1` through `part-3` within this response), `disposition`, and `claim` (`kind`, typed `target`, trusted `text`, `conditional`, `citation_id`). `snapshot` is the UUID, birth-time certainty and current/historical flag for chart-bound claims. `evaluated_at` is the server UTC instant for Dasha. The existing singular `reviewable_claim` describes exactly this claim. `citation` carries the original public provenance fields plus typed `applicability` and `content_sha256`. `approved_passage` is paired with that citation and keeps its exact text and language. Chart context, instant and source fields are null when inapplicable. |
+| `unavailable` | `id`, `disposition`, `reason`, localized `message`. The reason is `unsupported_request`, `insufficient_knowledge`, `uncertain_birth_time`, `snapshot_required`, or `dasha_unavailable`. No evidence fields are present. |
+
+The bounded planner screens the complete question and each explicit clause
+before private evidence access. Question marks, sentence boundaries and a
+small set of conjunctions separate clauses. Coordinated wording that resolves
+to one concept, such as “the meaning and symbolism of the Moon,” can remain a
+single clause. Each clause must resolve on its own. The planner rejects requests
+with more than three clauses. Crisis takes precedence across the request.
+Restricted input, unsafe eligible passages, provider failure and structural
+grounding failures withhold the whole response. Missing scoped evidence can
+leave other clauses available.
+
+The service authorizes a supplied snapshot UUID even for a general or blocked
+request, with matching opaque 404s for foreign and missing IDs. It decrypts
+at most one snapshot and only for screened chart scope. A single UTC clock
+reading drives all active Dasha claims. General clauses use an empty private
+evidence projection. Eligible interpretation clauses each resolve a separate
+typed search. The database narrows current display-approved rows by rule,
+language, maximum passage length, and evidence-purpose attestation. Each
+unique clause search examines at most 24 rows plus one overflow sentinel and
+offers at most six ranked candidates, for at most 72 examined and 18 offered
+across the request. A larger applicable pool abstains for that clause. Dasha
+compatibility includes the existing applicable parent-independent rule.
+
+The release transaction takes a shared knowledge lifecycle advisory lock
+(`L2`) for cited responses and locks the requesting account (`L3`). It then
+rechecks activity, `CHAT_USE`, and supplied snapshot ownership. It recomputes
+the current/historical flag, verifies the saved snapshot's profile, revision,
+schema, fingerprint and ciphertext identity without a second decryption, and
+rechecks each selected citation against its original clause with fresh rows.
+It compares the active display-approval row identity, exact text, applicable
+rule, source revision, and public provenance, and rebuilds the output from the
+trusted renderer. The legacy path also uses these lock levels on supported
+release. Profile writes and account erasure serialize through the account lock.
+Knowledge lifecycle writers use exclusive L2 before their mutations. No
+knowledge row locks or additional runtime write grants are required.
+
+If any picked citation loses eligibility before release, the entire response
+becomes a localized fallback without passage text. Missing/deleted snapshots
+return the opaque 404. Deactivation or loss of `CHAT_USE` returns 401 or 403.
+All final reads and the exact UTF-8 response serialization happen while the
+transaction is held. The route rolls it back before HTTP delivery. Changes
+after that boundary may race delivery, and a delivered response cannot be
+retracted. These locks coordinate participating application operations.
+Out-of-band writes that bypass the locking protocol fall outside the boundary.
+
+The byte limits remain 4,096 for the request, 12,288 for the complete serialized
+response, and 1,200 characters for each approved passage. Over-budget output
+becomes a localized `grounding_failed` fallback and keeps `no-store`.
+Approved passages are served whole. The API and workspace retain only transient
+conversation state. [Evidence purpose](evidence-adequacy-18.3.1.md#reviewed-explanation-purpose) ·
+[Grounding checks](grounding-validator.md#internal-response-planning) ·
+[Practitioner review](astrologer-review.md#claim-selection-from-compound-chat)

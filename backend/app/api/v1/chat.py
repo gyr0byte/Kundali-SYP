@@ -1,7 +1,7 @@
 """Authenticated, locally selected and template-rendered chart chat."""
 
 from collections.abc import Callable, Coroutine
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
@@ -19,6 +19,7 @@ from app.api.schemas.chat import (
     MAX_CHAT_RESPONSE_BYTES,
     ChatRequest,
     ChatResponse,
+    MultipartChatResponse,
 )
 from app.core.clock import Clock
 from app.core.config import Settings
@@ -26,7 +27,12 @@ from app.core.dependencies import get_clock, get_db, get_rate_limiter, get_setti
 from app.core.permissions import Permission, require_permission
 from app.core.rate_limit import InMemoryRateLimiter
 from app.db.models import User
-from app.services.chat_service import chat_fallback, respond_to_chat
+from app.services.chat_service import (
+    chat_fallback,
+    multipart_fallback,
+    respond_to_chat,
+    respond_to_multipart_chat,
+)
 
 CHAT_PATH = "/api/v1/chat"
 
@@ -91,15 +97,16 @@ class _BoundedChatRoute(APIRoute):
 router = APIRouter(tags=["chat"], route_class=_BoundedChatRoute)
 
 
-@router.post("/chat", response_model=ChatResponse)
+@router.post("/chat", response_model=ChatResponse | MultipartChatResponse)
 def chat(
     request: ChatRequest,
+    format: Literal["parts-v1"] | None = None,
     current_user: User = Depends(require_permission(Permission.CHAT_USE)),
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
     clock: Clock = Depends(get_clock),
     limiter: InMemoryRateLimiter = Depends(get_rate_limiter),
-) -> ChatResponse | Response:
+) -> Response:
     owner_id = current_user.id
     allowed, retry_after = limiter.check_rate_limit(f"chat:{owner_id}", 10, 60)
     if not allowed:
@@ -107,19 +114,26 @@ def chat(
             429, "Too many chat requests", headers={"Retry-After": str(retry_after)}
         )
     try:
-        result = respond_to_chat(
+        respond = respond_to_multipart_chat if format == "parts-v1" else respond_to_chat
+        result = respond(
             db,
             request,
             owner_id=owner_id,
             settings=settings,
             clock=clock,
         )
-        if result is not None and len(result.model_dump_json().encode("utf-8")) > (
-            MAX_CHAT_RESPONSE_BYTES
-        ):
-            return chat_fallback(request.language, FallbackCode.GROUNDING_FAILED)
+        if result is None:
+            raise HTTPException(404, "Item not found")
+        payload = result.model_dump_json().encode("utf-8")
+        if len(payload) > MAX_CHAT_RESPONSE_BYTES:
+            fallback = multipart_fallback if format == "parts-v1" else chat_fallback
+            payload = (
+                fallback(request.language, FallbackCode.GROUNDING_FAILED)
+                .model_dump_json()
+                .encode("utf-8")
+            )
+        return Response(
+            payload, media_type="application/json", headers={"Cache-Control": "no-store"}
+        )
     finally:
         db.rollback()
-    if result is None:
-        raise HTTPException(404, "Item not found")
-    return result
