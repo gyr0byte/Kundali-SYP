@@ -31,3 +31,4 @@ forbidden_modules =
     app.ai.gemini_developer_embeddings
     app.ai.gemini_embeddings
     app.ai.hybrid_retrieval
+    app.ai.provider_gateway

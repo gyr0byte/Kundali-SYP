@@ -15,11 +15,12 @@ from app.ai.guardrails import SafetyAction, SafetyDecision, assess_input, passag
 from app.ai.intent import AuthorizedEvidence, project_authorized_evidence, resolve_intent
 from app.ai.llm_adapter import (
     MALFORMED_SELECTION_CORRECTION,
+    MAX_SELECTION_CHOICES,
     ClaimChoice,
     GenerationAbstained,
     GenerationProvider,
     GenerationRequest,
-    OfflineSelection,
+    OfflineExecution,
     ProviderError,
     ProviderFailure,
     selection_deadline,
@@ -57,8 +58,6 @@ from app.knowledge.chunking import (
     PlanetInSign,
 )
 from app.knowledge.retrieval import matches_target
-
-_MAX_OPTIONS = 12
 
 
 class GenerationCode(StrEnum):
@@ -196,7 +195,7 @@ def _prepare_choices(
             return _failure_for_grounding(checked.code)
         if not passage_is_safe(match.content):
             return _Failure(FallbackCode.RESTRICTED_REQUEST, GenerationCode.UNSAFE_PASSAGE)
-        if len(choices) < _MAX_OPTIONS:
+        if len(choices) < MAX_SELECTION_CHOICES:
             choices.append(checked.reading.claims[0])
     return tuple(choices) if choices else _Failure(FallbackCode.INSUFFICIENT_KNOWLEDGE)
 
@@ -288,6 +287,7 @@ _RECOVERABLE = frozenset(
         ProviderFailure.UNAVAILABLE,
         ProviderFailure.TIMEOUT,
         ProviderFailure.ATTEMPT_BUDGET,
+        ProviderFailure.RATE_LIMIT,
     }
 )
 
@@ -297,6 +297,7 @@ def _provider_fallback(reason: ProviderFailure) -> FallbackCode:
         ProviderFailure.TIMEOUT: FallbackCode.PROVIDER_TIMEOUT,
         ProviderFailure.SAFETY_REFUSAL: FallbackCode.RESTRICTED_REQUEST,
         ProviderFailure.INTEGRITY: FallbackCode.GROUNDING_FAILED,
+        ProviderFailure.NOT_AUTHORIZED: FallbackCode.GROUNDING_FAILED,
     }.get(reason, FallbackCode.PROVIDER_FAILURE)
 
 
@@ -309,7 +310,7 @@ async def generate_reading(
     mode: Literal["interpretation", "facts"] = "interpretation",
     current_at: datetime | None = None,
     timeout_seconds: float = 8.0,
-    offline_selection: OfflineSelection | None = None,
+    offline_selection: OfflineExecution | None = None,
 ) -> GenerationResult:
     """Prepare, select, validate and render locally unless a synthetic harness injects selection."""
     if provider is not None and offline_selection is not None:
@@ -329,6 +330,10 @@ async def generate_reading(
         *,
         reason: RoutingReason | None = None,
     ) -> GenerationResult:
+        if offline_selection is not None and (
+            failure is not None or code == FallbackCode.GROUNDING_FAILED
+        ):
+            offline_selection.stop(ProviderFailure.INTEGRITY)
         return GenerationResult(
             language,
             policy,
@@ -408,6 +413,9 @@ async def generate_reading(
         offline_selection
         if offline_selection is not None
         and evidence.snapshot is None
+        and evidence.dasha is None
+        and evidence.evaluation is None
+        and intent.scope == "general"
         and all(
             isinstance(option, GeneralExplanation)
             and passages[option.citation_id].explanation_reviewed
@@ -420,20 +428,22 @@ async def generate_reading(
     )
     selected: tuple[int, ...] | GenerationCode | None = None
     if shared is not None:
-        provider = shared.provider
+        provider = shared
     if provider is not None:
         route = SelectionRoute(ExecutionMode.SYNTHETIC_PROVIDER, reason)
         deadline = shared.deadline if shared is not None else selection_deadline(timeout_seconds)
         request = GenerationRequest(language, choices, deadline=deadline)
         for attempt in range(2):
-            exhausted = shared.reserve() if shared else None
-            if exhausted is not None:
-                payload: str | bytes | ProviderFailure | FallbackCode = exhausted
-            elif asyncio.get_running_loop().time() >= deadline:
-                payload = ProviderFailure.TIMEOUT
+            if asyncio.get_running_loop().time() >= deadline:
+                payload: str | bytes | ProviderFailure | FallbackCode = ProviderFailure.TIMEOUT
             else:
                 attempts += 1
-                payload = await _ask(provider, request, deadline)
+                try:
+                    payload = await _ask(provider, request, deadline)
+                except asyncio.CancelledError:
+                    if shared is not None:
+                        shared.stop(ProviderFailure.CANCELLED)
+                    raise
             if isinstance(payload, FallbackCode):
                 if attempt:
                     return fallback(
@@ -443,7 +453,7 @@ async def generate_reading(
             if isinstance(payload, ProviderFailure):
                 provider_failure = payload
                 if shared is not None and payload == ProviderFailure.TIMEOUT:
-                    shared.stop_after_timeout()
+                    shared.stop(ProviderFailure.TIMEOUT)
                 if attempt:
                     # A failed correction cannot conceal the original invalid envelope.
                     return fallback(

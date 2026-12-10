@@ -19,7 +19,7 @@ from app.ai.intent import (
     question_options,
     resolve_intent,
 )
-from app.ai.llm_adapter import OfflineSelection
+from app.ai.llm_adapter import OfflineExecution
 from app.ai.rendering import (
     FallbackCode,
     PassageApproval,
@@ -161,7 +161,7 @@ async def plan_response(
     current_at: datetime | None = None,
     matches: tuple[Match, ...] = (),
     approvals: frozenset[PassageApproval] = frozenset(),
-    offline_selection: OfflineSelection | None = None,
+    offline_selection: OfflineExecution | None = None,
 ) -> ResponsePlan:
     """Plan from an offline pool. Serving resolves and loads each clause separately."""
     clauses = screen_question(question)
@@ -212,7 +212,7 @@ async def plan_resolved_response(
     dasha: DashaResponse | None,
     evaluation: Evaluation | None,
     current_at: datetime | None,
-    offline_selection: OfflineSelection | None = None,
+    offline_selection: OfflineExecution | None = None,
 ) -> ResponsePlan:
     parts: list[PlannedClaim | UnavailablePart] = []
     identities: set[ClaimIdentity] = set()

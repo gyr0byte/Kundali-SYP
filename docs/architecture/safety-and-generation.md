@@ -157,7 +157,9 @@ failure handling even where the packet offers no informational advantage.
 Chart, Dasha and private interpretations use local selection with or without
 injection. The original hosted runner is a separate, checksum-pinned
 synthetic evaluation with its own scoped authorization and HTTP attempt cap.
-Public requests have no provider setting or selector parameter.
+Public requests have no provider setting or selector parameter. The offline
+planner can use an in-process fake or the registered mock-transport gateway.
+[Gateway authorization, transport and failover](provider-gateway.md)
 
 The internal selection packet contains locale, bounded numbered options,
 allowlisted claim kinds and typed concepts, plus optional fixed correction
@@ -172,14 +174,13 @@ inside the application. Any future outbound contract needs documented data
 classification, allowed purposes and source-processing rights, retention and
 deletion handling, and authorized provider terms.
 
-One offline compound request has **two provider attempts total**, inclusive
-of corrections, under one monotonic deadline (eight seconds by default).
-Attempts are reserved before dispatch, sequentially across clauses. One
-malformed numeric selection can spend a remaining attempt on fixed
-correction guidance. The generic orchestrator counts attempted adapter
-invocations. A future transport must also constrain actual wire attempts
-and enforce its own deadline. The existing hosted pilot separately counts
-HTTP attempts and bounds connect, read, write, pool and response sizes.
+One offline compound request has **two dispatch reservations total**, inclusive
+of corrections and gateway failover, under one monotonic deadline (eight
+seconds by default). Reservations are made before dispatch, sequentially
+across clauses. The orchestrator counts selection invocations. The gateway
+counts reservations and actual mock transport entries separately. The existing
+hosted pilot retains its HTTP counter and connect, read, write, pool and
+response limits.
 
 Timeout, typed unavailability, transport failure or a spent budget before an
 initial attempt can use deterministic selection over the independently vetted
@@ -218,10 +219,8 @@ approval for activation and rollback.
 The nine passages in the current corpus still require human explanation
 review. Real-vector ranking separately needs its own approved data,
 independent judgments and comparison with canonical retrieval. Neither
-qualification confers provider-processing permission. The next gateway
-stage can define a deny-by-default registration and permission boundary for
-one qualified operation, with adapter error mapping, bounded transport and
-cost accounting, a kill switch and offline failover tests. Keep provider
-dispatch behind that gate while the activation prerequisites are open.
+qualification confers provider-processing permission. The offline gateway
+exercises registration, permission, a process-local shutdown control,
+transport accounting and failover without opening a serving route.
 [Corpus review](knowledge-ingestion.md#explanation-purpose-review-of-display-approved-passages) ·
 [Vector qualification](knowledge-retrieval-evaluation.md#hybrid-qualification-protocol)
