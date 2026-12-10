@@ -35,6 +35,8 @@ const eventNames = {
   "knowledge:chunk_reject": "eventKnowledgeChunkReject",
   "knowledge:display_approve": "eventKnowledgeDisplayApprove",
   "knowledge:display_revoke": "eventKnowledgeDisplayRevoke",
+  "knowledge:explanation_attest": "eventKnowledgeExplanationAttest",
+  "knowledge:explanation_remove": "eventKnowledgeExplanationRemove",
   "knowledge:source_publish": "eventKnowledgeSourcePublish",
   "knowledge:source_supersede": "eventKnowledgeSourceSupersede",
   "knowledge:source_withdraw": "eventKnowledgeSourceWithdraw",

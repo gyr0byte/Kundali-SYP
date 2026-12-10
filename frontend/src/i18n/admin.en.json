@@ -128,5 +128,7 @@
   "eventKnowledgeSourceWithdraw": "Knowledge source release withdrawn",
   "targetKnowledgeSource": "Knowledge source release",
   "targetKnowledgeChunk": "Knowledge passage",
-  "targetKnowledgeDisplayApproval": "Knowledge display approval"
+  "targetKnowledgeDisplayApproval": "Knowledge display approval",
+  "eventKnowledgeExplanationAttest": "Knowledge passage attested for explanation",
+  "eventKnowledgeExplanationRemove": "Knowledge explanation eligibility removed"
 }

@@ -233,5 +233,19 @@
   "editorialRejectedRecordTitle": "Editorial rejection recorded",
   "reassessEditorialButton": "Reassess editorial review",
   "cancelReassessButton": "Cancel reassessment",
-  "updateEditorialButton": "Update editorial approval"
+  "updateEditorialButton": "Update editorial approval",
+  "explanationHeading": "Assistant explanation review",
+  "explanationIneligible": "Ineligible for explanation review",
+  "explanationPending": "Explanation review pending",
+  "explanationReviewed": "Explanation reviewed",
+  "explanationIneligibleNote": "Review requires a published passage with a verified display approval, valid applicability, and text that passes the explanation checks.",
+  "explanationReviewNote": "Display approval permits quoting this exact text. Explanation review also permits the assistant to use it to explain the concept shown under Applicability. Check the full text for scope and meaning before confirming.",
+  "explanationRemovalNote": "Removing explanation eligibility leaves this passage approved for display. The earlier review remains in Approval history.",
+  "explanationApprovalId": "Inspected display approval ID",
+  "explanationAttestation": "Explanation attestation",
+  "explanationReviewReference": "Explanation review reference",
+  "explanationAttestAck": "I confirm this exact passage adequately explains the stated concept within its typed applicability.",
+  "explanationRemoveAck": "I confirm this passage should stop serving as explanation evidence.",
+  "explanationAttest": "Record explanation attestation",
+  "explanationRemove": "Remove explanation eligibility"
 }

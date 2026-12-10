@@ -150,6 +150,7 @@ export interface DisplayApprovalRecord {
   approved_by: string | null;
   approved_at: string;
   review_reference: string;
+  explanation_review_reference: string | null;
   revoked_by: string | null;
   revoked_at: string | null;
   revocation_reason: string | null;
@@ -182,6 +183,7 @@ export interface KnowledgeChunkSummary {
   has_active_display_approval: boolean;
   display_approval_status: DisplayApprovalStatus | null;
   retrieval_eligible: boolean;
+  explanation_status: ExplanationReviewStatus;
   safety_passed: boolean;
 }
 
@@ -212,7 +214,11 @@ export interface KnowledgeChunkDetail {
   safety_passed: boolean;
   active_display_approval: DisplayApprovalRecord | null;
   retrieval_eligible: boolean;
+  explanation_status: ExplanationReviewStatus;
 }
+
+const EXPLANATION_REVIEW_STATUSES = ["ineligible", "pending", "reviewed"] as const;
+type ExplanationReviewStatus = (typeof EXPLANATION_REVIEW_STATUSES)[number];
 
 export interface ManifestChunkPreview {
   key: string;
@@ -480,6 +486,10 @@ export function parseDisplayApproval(value: unknown): DisplayApprovalRecord {
     approved_by: asOptUuid(obj.approved_by, "approved_by"),
     approved_at: asStr(obj.approved_at, "approved_at"),
     review_reference: asStr(obj.review_reference, "review_reference"),
+    explanation_review_reference: asOptStr(
+      obj.explanation_review_reference,
+      "explanation_review_reference",
+    ),
     revoked_by: asOptUuid(obj.revoked_by, "revoked_by"),
     revoked_at: asOptStr(obj.revoked_at, "revoked_at"),
     revocation_reason: asOptStr(obj.revocation_reason, "revocation_reason"),
@@ -514,6 +524,11 @@ function parseChunkSummary(value: unknown): KnowledgeChunkSummary {
         ? null
         : asEnum(DISPLAY_APPROVAL_STATUSES, obj.display_approval_status, "display_approval_status"),
     retrieval_eligible: asBool(obj.retrieval_eligible, "retrieval_eligible"),
+    explanation_status: asEnum(
+      EXPLANATION_REVIEW_STATUSES,
+      obj.explanation_status,
+      "explanation_status",
+    ),
     safety_passed: asBool(obj.safety_passed, "safety_passed"),
   };
 }
@@ -543,6 +558,11 @@ export function parseChunkDetail(value: unknown): KnowledgeChunkDetail {
         ? null
         : parseDisplayApproval(obj.active_display_approval),
     retrieval_eligible: asBool(obj.retrieval_eligible, "retrieval_eligible"),
+    explanation_status: asEnum(
+      EXPLANATION_REVIEW_STATUSES,
+      obj.explanation_status,
+      "explanation_status",
+    ),
   };
 }
 
@@ -827,6 +847,39 @@ export async function approvePassageDisplay(
   const raw = await apiRequest<unknown>(
     `/admin/knowledge/sources/${requireKey(sourceId, "source_id")}/${requireVersion(version)}/chunks/${requireKey(chunkKey, "chunk_key")}/display/approve`,
     { method: "POST", body: payload, config, signal },
+  );
+  return parseDisplayApproval(raw);
+}
+
+export async function reviewPassageExplanation(
+  config: ApiClientConfig,
+  chunk: KnowledgeChunkDetail,
+  approvalId: string,
+  decision: "attest" | "remove",
+  reviewReference: string,
+  signal: AbortSignal,
+): Promise<DisplayApprovalRecord> {
+  const sourceId = requireKey(chunk.source_id, "source_id");
+  const version = requireVersion(chunk.source_version);
+  const chunkKey = requireKey(chunk.chunk_key, "chunk_key");
+  const raw = await apiRequest<unknown>(
+    `/admin/knowledge/sources/${sourceId}/${version}/chunks/${chunkKey}/explanation/review`,
+    {
+      method: "POST",
+      body: {
+        citation_id: chunk.citation_id,
+        expected_approval_id: approvalId,
+        expected_content_sha256: chunk.content_sha256,
+        expected_language: chunk.language,
+        expected_source_version: version,
+        expected_applicability: chunk.applicability,
+        decision,
+        confirmed: true,
+        review_reference: reviewReference,
+      },
+      config,
+      signal,
+    },
   );
   return parseDisplayApproval(raw);
 }

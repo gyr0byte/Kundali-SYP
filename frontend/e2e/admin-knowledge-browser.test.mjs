@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
-import { chromium } from "playwright";
+import { chromium, webkit } from "playwright";
 import { mockAcceptanceSignIn, signInWithAcceptanceFixture } from "./acceptance-fixtures.mjs";
 
 const origin = process.env.KUNDALI_ADMIN_ORIGIN ?? "http://127.0.0.1:3102";
@@ -10,7 +10,7 @@ const screenshots = process.env.KUNDALI_ADMIN_KNOWLEDGE_SCREENSHOTS;
 if (screenshots) await mkdir(screenshots, { recursive: true });
 
 const axePath = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
-const browser = await chromium.launch();
+const browser = await (process.env.KUNDALI_ADMIN_BROWSER === "webkit" ? webkit : chromium).launch();
 const uid = (n) => `22222222-2222-4222-8222-${String(n).padStart(12, "0")}`;
 const admin1 = {
   id: uid(1),
@@ -103,7 +103,13 @@ function makeState() {
   let imported = false;
   let forceUnavailable = false;
   let failStaleRightsOnce = true;
+  let replaceBeforeExplanationReview = true;
   let predecessorEnabled = true;
+
+  function explanationStatus(approval) {
+    if (!source.enabled || !approval) return "ineligible";
+    return approval.explanation_review_reference ? "reviewed" : "pending";
+  }
 
   const supersededV1 = {
     ...source,
@@ -313,6 +319,7 @@ function makeState() {
                 has_active_display_approval: Boolean(activeApp),
                 display_approval_status: activeApp ? "active" : approvals[0]?.status ?? null,
                 retrieval_eligible: Boolean(source.enabled && activeApp),
+                explanation_status: explanationStatus(activeApp),
               },
             ],
             total: 1,
@@ -328,6 +335,7 @@ function makeState() {
             ...chunk,
             active_display_approval: activeApp,
             retrieval_eligible: Boolean(source.enabled && activeApp),
+            explanation_status: explanationStatus(activeApp),
           },
         });
       }
@@ -339,7 +347,12 @@ function makeState() {
         chunk.editorial_reviewed_by = admin1.id;
         chunk.editorial_reviewed_at = "2026-11-27T08:05:00Z";
         return route.fulfill({
-          json: { ...chunk, active_display_approval: null, retrieval_eligible: false },
+          json: {
+            ...chunk,
+            active_display_approval: null,
+            retrieval_eligible: false,
+            explanation_status: "ineligible",
+          },
         });
       }
       if (p.endsWith("/display/approve")) {
@@ -349,7 +362,7 @@ function makeState() {
         assert.equal(body.expected_language, "en");
         assert.equal(body.expected_source_version, 2);
         const appRecord = {
-          id: uid(55),
+          id: uid(55 + approvals.length),
           citation_id: citation,
           source_id: source.source_id,
           source_version: 2,
@@ -359,12 +372,46 @@ function makeState() {
           approved_by: admin1.id,
           approved_at: "2026-11-27T08:10:00Z",
           review_reference: body.review_reference,
+          explanation_review_reference: null,
           revoked_by: null,
           revoked_at: null,
           revocation_reason: null,
         };
         approvals.unshift(appRecord);
         return route.fulfill({ status: 201, json: appRecord });
+      }
+      if (p.endsWith("/explanation/review")) {
+        const body = JSON.parse(request.postData());
+        const activeApp = approvals.find((a) => a.status === "active");
+        assert.equal(body.citation_id, citation);
+        assert.equal(body.expected_content_sha256, shaB);
+        assert.equal(body.expected_language, "en");
+        assert.equal(body.expected_source_version, 2);
+        assert.deepEqual(body.expected_applicability, chunk.applicability);
+        assert.equal(body.expected_approval_id, activeApp.id);
+        assert.equal(body.confirmed, true);
+
+        const replacement = {
+          ...activeApp,
+          id: uid(55 + approvals.length),
+          approved_at: "2026-11-27T08:17:00Z",
+        };
+        activeApp.status = "superseded";
+        activeApp.revoked_by = admin1.id;
+        activeApp.revoked_at = replacement.approved_at;
+        approvals.unshift(replacement);
+        if (replaceBeforeExplanationReview) {
+          replaceBeforeExplanationReview = false;
+          activeApp.revocation_reason = "A different administrator replaced the inspected approval";
+          return route.fulfill({ status: 409, json: { detail: { code: "conflict" } } });
+        }
+        assert.equal(body.decision, activeApp.explanation_review_reference ? "remove" : "attest");
+        replacement.review_reference = body.review_reference;
+        replacement.explanation_review_reference =
+          body.decision === "attest" ? body.review_reference : null;
+        activeApp.revocation_reason = body.decision === "attest"
+          ? "Replaced by explanation attestation" : "Explanation eligibility removed";
+        return route.fulfill({ json: replacement });
       }
       if (p.endsWith("/display/revoke")) {
         const body = JSON.parse(request.postData());
@@ -426,6 +473,12 @@ function makeState() {
 }
 
 async function checkResponsiveAndCapture(page, name, headingText) {
+  // WebKit on Windows can interpret the requested viewport in display-scaled pixels.
+  const scale = page.viewportSize().width / await page.evaluate(() => innerWidth);
+  const resize = (width, height) => page.setViewportSize({
+    width: Math.round(width * scale),
+    height: Math.round(height * scale),
+  });
   for (const [locale, langBtn] of [["en", "EN"], ["ne", "नेपाली"]]) {
     await button(page, langBtn).click();
     if (locale === "en" && headingText.en) {
@@ -435,13 +488,21 @@ async function checkResponsiveAndCapture(page, name, headingText) {
       await page.getByText(headingText.ne).first().waitFor();
     }
     for (const width of [1440, 1280, 820, 768, 390, 375, 320]) {
-      await page.setViewportSize({ width, height: width < 768 ? 812 : 900 });
+      await resize(width, width < 768 ? 812 : 900);
       await page.evaluate(() => document.fonts.ready);
-      const overflows = await page.evaluate(
-        () => document.documentElement.scrollWidth > innerWidth,
+      const viewport = await page.evaluate(() => ({
+        layoutWidth: innerWidth,
+        visibleWidth: visualViewport?.width ?? innerWidth,
+        scrollWidth: document.documentElement.scrollWidth,
+      }));
+      assert.ok(Math.abs(viewport.layoutWidth - width) <= 1, `Expected a ${width}px CSS viewport`);
+      assert.ok(
+        viewport.scrollWidth <= Math.ceil(viewport.visibleWidth),
+        `${name} (${locale}) overflowed at ${width}px`,
       );
-      assert.equal(overflows, false, `${name} (${locale}) overflowed at ${width}px`);
-      if (width === 320 && ["knowledge-library", "knowledge-passage", "knowledge-published"].includes(name)) {
+      if (width === 320 && [
+        "knowledge-library", "knowledge-passage", "knowledge-published", "knowledge-explanation-reviewed",
+      ].includes(name)) {
         if (!await page.evaluate(() => Boolean(window.axe))) await page.addScriptTag({ path: axePath });
         const violations = await page.evaluate(async () => (await window.axe.run({ runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] })).violations.map(rule => ({ id: rule.id, nodes: rule.nodes.map(node => node.target) })));
         assert.deepEqual(violations, [], name + " " + locale + " axe violations");
@@ -455,7 +516,7 @@ async function checkResponsiveAndCapture(page, name, headingText) {
     }
   }
   await button(page, "EN").click();
-  await page.setViewportSize({ width: 1440, height: 900 });
+  await resize(1440, 900);
 }
 
 const context = await browser.newContext({
@@ -600,9 +661,47 @@ try {
     ne: "यो संस्करण हाल प्रकाशित छ",
   });
 
-  // 6. Revoke display approval -> release remains Enabled · 0 usable passages
+  // 6. Inspect, attest and remove explanation eligibility with live conflict refresh.
   await passages.click();
   await page.getByRole("button", { name: /moon-fifth/i }).click();
+  const inspector = page.getByRole("region", { name: "Passage assessment", exact: true });
+  const attest = button(page, "Record explanation attestation");
+  const reference = page.getByLabel("Explanation review reference");
+  const confirmExplanation = page.getByRole("checkbox", { name: /adequately explains/i });
+  await inspector.getByText("Explanation review pending", { exact: true }).waitFor();
+  assert.equal(await attest.isDisabled(), true);
+  await reference.fill("EXPLAIN-STALE");
+  assert.equal(await attest.isDisabled(), true);
+  await confirmExplanation.check();
+  await attest.click();
+  await page.getByText(/conflicts with the release's current publication/).waitFor();
+  await inspector.getByText(uid(56), { exact: true }).waitFor();
+  assert.equal(await confirmExplanation.isChecked(), false);
+  assert.equal(await reference.inputValue(), "");
+  await confirmExplanation.check();
+  await reference.fill("EXPLAIN-SYNTHETIC");
+  await attest.click();
+  await inspector.getByText("Explanation reviewed", { exact: true }).waitFor();
+  await checkResponsiveAndCapture(page, "knowledge-explanation-reviewed", {
+    en: "Assistant explanation review",
+    ne: "सहायकको व्याख्याका लागि समीक्षा",
+  });
+  await button(page, "EN").click();
+  const remove = button(page, "Remove explanation eligibility");
+  assert.equal(await remove.isDisabled(), true);
+  await page.getByRole("checkbox", { name: /should stop serving/i }).check();
+  await reference.fill("REMOVE-SYNTHETIC");
+  await remove.click();
+  await inspector.getByText("Explanation review pending", { exact: true }).waitFor();
+  await inspector.getByText("Active display approval recorded", { exact: true }).waitFor();
+  await button(page, "Approval history").click();
+  await page.getByText("EXPLAIN-SYNTHETIC", { exact: true }).waitFor();
+  await page.getByText("Explanation attestation", { exact: true }).waitFor();
+  await page.getByText("REMOVE-SYNTHETIC", { exact: true }).waitFor();
+  await passages.click();
+  await page.getByRole("button", { name: /moon-fifth/i }).click();
+
+  // Revoke display approval -> release remains Enabled · 0 usable passages.
   await button(page, "Revoke display approval").click();
   await page.getByLabel("Reason").fill("Needs fresh verification");
   await button(page, "Confirm").click();

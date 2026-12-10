@@ -8,6 +8,7 @@ import {
   approvePassageDisplay,
   knowledgeIssue,
   rejectChunkEditorial,
+  reviewPassageExplanation,
   revokePassageDisplay,
   type KnowledgeChunkDetail,
   type KnowledgeIssue,
@@ -123,7 +124,7 @@ export function KnowledgePassageInspector({
   kt: KnowledgeMessages;
   onDenied: (issue: "expired" | "forbidden") => void;
   onUnavailable: () => void;
-  onUpdated: () => Promise<void>;
+  onUpdated: (signal: AbortSignal, saved: boolean, focus: boolean) => Promise<void>;
   onError: (issue: KnowledgeIssue) => void;
 }) {
   const auth = useAuthSession();
@@ -131,6 +132,8 @@ export function KnowledgePassageInspector({
   const editorialRefId = useId();
   const displayAckId = useId();
   const displayRefId = useId();
+  const explanationAckId = useId();
+  const explanationRefId = useId();
   const mutCtrl = useRef<AbortController | null>(null);
 
   const [editorialAck, setEditorialAck] = useState(false);
@@ -138,12 +141,23 @@ export function KnowledgePassageInspector({
   const [showReassess, setShowReassess] = useState(false);
   const [displayAck, setDisplayAck] = useState(false);
   const [displayRef, setDisplayRef] = useState("");
+  const [explanationAck, setExplanationAck] = useState(false);
+  const [explanationRef, setExplanationRef] = useState("");
   const [dialogMode, setDialogMode] = useState<"reject_editorial" | "revoke_display" | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => () => mutCtrl.current?.abort(), []);
 
-  async function runAction(task: (signal: AbortSignal) => Promise<void>) {
+  function reportError(issue: KnowledgeIssue) {
+    if (issue === "expired" || issue === "forbidden") onDenied(issue);
+    else if (issue === "unavailable") onUnavailable();
+    else onError(issue);
+  }
+
+  async function runAction(
+    task: (signal: AbortSignal) => Promise<void>,
+    explanationReview = false,
+  ) {
     if (busy) return;
     mutCtrl.current?.abort();
     const ctrl = new AbortController();
@@ -158,20 +172,23 @@ export function KnowledgePassageInspector({
         setShowReassess(false);
         setDisplayAck(false);
         setDisplayRef("");
-        await onUpdated();
+        setExplanationAck(false);
+        setExplanationRef("");
+        await onUpdated(ctrl.signal, true, explanationReview);
       }
     } catch (err) {
       if (ctrl.signal.aborted) return;
       const mapped = knowledgeIssue(err);
-      if (mapped === "expired" || mapped === "forbidden") {
-        onDenied(mapped);
-        return;
+      reportError(mapped);
+      if (explanationReview && mapped === "conflict") {
+        setExplanationAck(false);
+        setExplanationRef("");
+        try {
+          await onUpdated(ctrl.signal, false, true);
+        } catch (refreshError) {
+          if (!ctrl.signal.aborted) reportError(knowledgeIssue(refreshError));
+        }
       }
-      if (mapped === "unavailable") {
-        onUnavailable();
-        return;
-      }
-      onError(mapped);
     } finally {
       if (mutCtrl.current === ctrl) mutCtrl.current = null;
       if (!ctrl.signal.aborted) setBusy(false);
@@ -182,6 +199,11 @@ export function KnowledgePassageInspector({
     source.rights_clearance_status === "withdrawn" || source.rights_status === "excluded";
   const isEditorialWithdrawn = !isRightsWithdrawn && source.withdrawn_at !== null;
   const isWithdrawn = isRightsWithdrawn || isEditorialWithdrawn;
+  const activeApproval = chunk.active_display_approval;
+  const explanationReviewed = chunk.explanation_status === "reviewed";
+  const canReviewExplanation =
+    !isWithdrawn && !source.readiness.has_newer_published_version &&
+    chunk.explanation_status !== "ineligible";
   const editorialReady =
     chunk.editorial_status === "approved" &&
     Boolean(chunk.editorial_review) &&
@@ -521,7 +543,8 @@ export function KnowledgePassageInspector({
                   {kt.activeApprovalSummary}
                 </p>
                 <p className="[overflow-wrap:anywhere]">
-                  {chunk.active_display_approval.review_reference}
+                  {chunk.active_display_approval.explanation_review_reference
+                    ?? chunk.active_display_approval.review_reference}
                 </p>
                 <p className="tabular-data text-[var(--kundali-muted)]">
                   {formatReviewTimestamp(chunk.active_display_approval.approved_at, locale, "—")}
@@ -609,6 +632,96 @@ export function KnowledgePassageInspector({
           </section>
         </>
       )}
+
+      <section className={`${adminSheet} space-y-3 p-3.5 sm:p-5`}>
+        <h4 className="role-panel-title text-sm font-semibold text-[var(--kundali-navy)]">
+          {kt.explanationHeading}
+        </h4>
+        <p role="status" className="text-sm font-semibold text-[var(--kundali-ink)]">
+          {canReviewExplanation
+            ? explanationReviewed ? kt.explanationReviewed : kt.explanationPending
+            : kt.explanationIneligible}
+        </p>
+        {canReviewExplanation && activeApproval ? (
+          <form
+            className="space-y-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!explanationAck || explanationRef.trim().length < 3) return;
+              void runAction(async (signal) => {
+                await reviewPassageExplanation(
+                  createScopedAuthConfig(auth, actorId, signal),
+                  chunk,
+                  activeApproval.id,
+                  explanationReviewed ? "remove" : "attest",
+                  explanationRef.trim(),
+                  signal,
+                );
+              }, true);
+            }}
+          >
+            <p className="text-xs leading-relaxed text-[var(--kundali-muted)]">
+              {explanationReviewed ? kt.explanationRemovalNote : kt.explanationReviewNote}
+            </p>
+            <dl className="space-y-2 rounded border border-[var(--kundali-border-subtle)] bg-[var(--kundali-strip)] p-3 text-xs">
+              <div>
+                <dt className="font-semibold">{kt.explanationApprovalId}</dt>
+                <dd className="font-mono [overflow-wrap:anywhere]">{activeApproval.id}</dd>
+              </div>
+              {activeApproval.approved_by && (
+                <div>
+                  <dt className="font-semibold">{kt.actorId}</dt>
+                  <dd className="font-mono [overflow-wrap:anywhere]">{activeApproval.approved_by}</dd>
+                </div>
+              )}
+            </dl>
+            <div className="flex items-start gap-2.5">
+              <input
+                id={explanationAckId}
+                name="confirmed"
+                type="checkbox"
+                required
+                checked={explanationAck}
+                disabled={busy}
+                onChange={(event) => setExplanationAck(event.target.checked)}
+                className="mt-0.5 h-5 w-5 shrink-0 rounded border-[var(--kundali-border)]"
+              />
+              <label htmlFor={explanationAckId} className="text-sm leading-relaxed">
+                {explanationReviewed ? kt.explanationRemoveAck : kt.explanationAttestAck}
+              </label>
+            </div>
+            <div>
+              <label htmlFor={explanationRefId} className="block text-xs font-semibold">
+                {kt.explanationReviewReference}
+              </label>
+              <input
+                id={explanationRefId}
+                name="review_reference"
+                type="text"
+                autoComplete="off"
+                required
+                minLength={3}
+                maxLength={500}
+                value={explanationRef}
+                disabled={busy}
+                onChange={(event) => setExplanationRef(event.target.value)}
+                className="mt-1 min-h-11 w-full rounded border border-[var(--kundali-border)] bg-white px-3 text-sm text-[var(--kundali-ink)]"
+              />
+            </div>
+            <button
+              type="submit"
+              className={explanationReviewed ? adminButton : primaryBtn}
+              disabled={busy || !explanationAck || explanationRef.trim().length < 3}
+            >
+              {busy ? kt.submitting : explanationReviewed ? kt.explanationRemove : kt.explanationAttest}
+            </button>
+          </form>
+        ) : (
+          <p className="text-xs leading-relaxed text-[var(--kundali-muted)]">
+            {kt.explanationIneligibleNote}
+          </p>
+        )}
+      </section>
 
       {dialogMode ? (
         <PassageReasonDialog

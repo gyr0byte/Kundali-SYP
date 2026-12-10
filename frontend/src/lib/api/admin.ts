@@ -31,7 +31,8 @@ export const auditActions = [
   "review:cancel", "review:withdraw_consent", "review:purge_evidence",
   "knowledge:ingest_draft", "knowledge:rights_clear", "knowledge:rights_reject",
   "knowledge:chunk_approve", "knowledge:chunk_reject", "knowledge:display_approve",
-  "knowledge:display_revoke", "knowledge:source_publish", "knowledge:source_supersede",
+  "knowledge:display_revoke", "knowledge:explanation_attest", "knowledge:explanation_remove",
+  "knowledge:source_publish", "knowledge:source_supersede",
   "knowledge:source_withdraw",
 ] as const;
 type AuditAction = (typeof auditActions)[number];

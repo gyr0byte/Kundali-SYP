@@ -250,7 +250,7 @@ export function KnowledgeSourceDetailView({
   const [notice, setNotice] = useState<SourceNotice | null>(null);
 
   const detailCtrl = useRef<AbortController | null>(null);
-  const chunkCtrl = useRef<AbortController | null>(null);
+  const passageCtrl = useRef<AbortController | null>(null);
   const mutCtrl = useRef<AbortController | null>(null);
   const chunkSearchId = useId();
   const clearanceAckId = useId();
@@ -320,7 +320,6 @@ export function KnowledgeSourceDetailView({
       .then((next) => {
         if (!ctrl.signal.aborted) {
           setDetail(next);
-          setIssue(null);
         }
       })
       .catch((err) => {
@@ -335,16 +334,12 @@ export function KnowledgeSourceDetailView({
   useEffect(() => {
     if (tab !== "passages") return;
     const ctrl = new AbortController();
-    chunkCtrl.current = ctrl;
     void fetchChunksEffect(ctrl.signal)
       .then((next) => {
         if (!ctrl.signal.aborted) setChunks(next);
       })
       .catch((err) => {
         if (!ctrl.signal.aborted) onEffectError(err);
-      })
-      .finally(() => {
-        if (chunkCtrl.current === ctrl) chunkCtrl.current = null;
       });
     return () => ctrl.abort();
   }, [
@@ -373,7 +368,10 @@ export function KnowledgeSourceDetailView({
     return () => ctrl.abort();
   }, [tab, actorId, sourceId, version, approvalStatusFilter, approvalOffset, approvalRevision]);
 
-  useEffect(() => () => mutCtrl.current?.abort(), []);
+  useEffect(() => () => {
+    mutCtrl.current?.abort();
+    passageCtrl.current?.abort();
+  }, []);
   useLayoutEffect(() => {
     if (focusSelectedPassage.current && selectedChunk) {
       focusSelectedPassage.current = false;
@@ -382,9 +380,9 @@ export function KnowledgeSourceDetailView({
   }, [selectedChunk]);
 
   async function selectPassage(chunkKey: string) {
-    chunkCtrl.current?.abort();
+    passageCtrl.current?.abort();
     const ctrl = new AbortController();
-    chunkCtrl.current = ctrl;
+    passageCtrl.current = ctrl;
     setIssue(null);
     try {
       const next = await getKnowledgeChunkDetail(
@@ -403,22 +401,27 @@ export function KnowledgeSourceDetailView({
     }
   }
 
-  async function refreshAllAfterPassageMutation() {
+  async function refreshAllAfterPassageMutation(signal: AbortSignal, saved: boolean, focus: boolean) {
     setDetailRevision((n) => n + 1);
     setChunkRevision((n) => n + 1);
     setApprovalRevision((n) => n + 1);
     if (selectedChunk) {
-      const ctrl = new AbortController();
+      const selection = passageCtrl.current;
       const refreshed = await getKnowledgeChunkDetail(
-        createScopedAuthConfig(auth, actorId, ctrl.signal),
+        createScopedAuthConfig(auth, actorId, signal),
         sourceId,
         version,
         selectedChunk.chunk_key,
-        ctrl.signal,
+        signal,
       );
+      if (signal.aborted || passageCtrl.current !== selection) return;
+      focusSelectedPassage.current = focus;
       setSelectedChunk(refreshed);
     }
-    setNotice({ kind: "actionSaved" });
+    if (saved) {
+      setIssue(null);
+      setNotice({ kind: "actionSaved" });
+    }
   }
 
   async function runSourceMutation(task: (signal: AbortSignal) => Promise<void>) {
@@ -1009,6 +1012,13 @@ export function KnowledgeSourceDetailView({
                                       {kt.approvalActive}
                                     </span>
                                   ) : null}
+                                  {item.explanation_status !== "ineligible" && (
+                                    <span className="text-xs text-[var(--kundali-muted)]">
+                                      {item.explanation_status === "reviewed"
+                                        ? kt.explanationReviewed
+                                        : kt.explanationPending}
+                                    </span>
+                                  )}
                                 </div>
                               </button>
                             </li>
@@ -1053,7 +1063,7 @@ export function KnowledgeSourceDetailView({
                       {kt.tabPassages}
                     </a>
                     <KnowledgePassageInspector
-                      key={`${selectedChunk.citation_id}:${selectedChunk.content_sha256}`}
+                      key={`${selectedChunk.citation_id}:${selectedChunk.content_sha256}:${selectedChunk.active_display_approval?.id}`}
                       actorId={actorId}
                       source={detail}
                       chunk={selectedChunk}
@@ -1448,7 +1458,10 @@ export function KnowledgeSourceDetailView({
                               : kt.approvalRevoked}
                         </td>
                         <td className="block py-1 text-xs [overflow-wrap:anywhere] sm:table-cell sm:px-3 sm:py-2.5 sm:align-top">
-                          <p>{item.review_reference}</p>
+                          {item.explanation_review_reference && (
+                            <p className="font-semibold">{kt.explanationAttestation}</p>
+                          )}
+                          <p>{item.explanation_review_reference ?? item.review_reference}</p>
                           {item.revocation_reason ? (
                             <p className="mt-1 text-[var(--kundali-muted)]">
                               {item.revocation_reason}

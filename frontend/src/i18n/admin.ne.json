@@ -128,5 +128,7 @@
   "eventKnowledgeSourceWithdraw": "ज्ञान स्रोत संस्करण फिर्ता लिइयो",
   "targetKnowledgeSource": "ज्ञान स्रोत संस्करण",
   "targetKnowledgeChunk": "ज्ञान अंश",
-  "targetKnowledgeDisplayApproval": "ज्ञान प्रदर्शनी स्वीकृति"
+  "targetKnowledgeDisplayApproval": "ज्ञान प्रदर्शनी स्वीकृति",
+  "eventKnowledgeExplanationAttest": "ज्ञान अंश व्याख्याका लागि पुष्टि गरियो",
+  "eventKnowledgeExplanationRemove": "ज्ञान अंशको व्याख्या योग्यता हटाइयो"
 }
