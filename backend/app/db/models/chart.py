@@ -3,7 +3,16 @@
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import DateTime, ForeignKey, Integer, LargeBinary, String, UniqueConstraint, Uuid
+from sqlalchemy import (
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    LargeBinary,
+    String,
+    UniqueConstraint,
+    Uuid,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -14,6 +23,9 @@ class ChartSnapshot(Base):
 
     __tablename__ = "chart_snapshots"
     __table_args__ = (
+        Index(
+            "uq_conversation_snapshot_binding", "id", "profile_id", "profile_revision", unique=True
+        ),
         UniqueConstraint(
             "profile_id",
             "profile_revision",

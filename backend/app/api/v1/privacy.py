@@ -131,7 +131,9 @@ def download_account_export(
     clock: Annotated[Clock, Depends(get_clock)],
 ) -> Response:
     try:
-        payload = export_account(db, account.id, account.role, settings, clock.now())
+        payload = export_account(
+            db, account.id, account.role, settings, clock.now(), current_time=clock.now
+        )
     except ExportAccountUnavailable:
         raise HTTPException(
             401, "Account is unavailable", headers={"WWW-Authenticate": "Bearer"}

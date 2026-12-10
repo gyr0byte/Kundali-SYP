@@ -94,6 +94,7 @@ class Settings(MailSettings):
     KUNDALI_EDITORIAL_DATABASE_URL: str | None = Field(default=None, repr=False, exclude=True)
     KUNDALI_DB_CA_FILE: str | None = None
     ENCRYPTION_KEY: str = Field(repr=False, exclude=True)
+    CONVERSATION_RETENTION_DAYS: int = Field(default=30, ge=1, le=90)
     CORS_ALLOWED_ORIGINS: list[str] = []
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7

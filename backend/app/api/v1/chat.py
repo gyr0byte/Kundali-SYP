@@ -45,13 +45,24 @@ def _error(status: int, code: str, detail: str) -> JSONResponse:
     )
 
 
-class _BoundedChatRoute(APIRoute):
+class BoundedChatRoute(APIRoute):
     """Bound incoming bytes before FastAPI buffers or validates JSON."""
 
     def get_route_handler(self) -> Callable[[Request], Coroutine[Any, Any, Response]]:
         handler = super().get_route_handler()
 
         async def bounded(request: Request) -> Response:
+            try:
+                if request.method in {"GET", "DELETE"}:
+                    return await handler(request)
+                return await bounded_body(request)
+            except (StarletteHTTPException, RequestValidationError):
+                raise
+            except Exception:
+                # Includes failures in dependencies. Keep internal values out of responses and logs.
+                return _error(503, "chat_unavailable", "Chat is temporarily unavailable")
+
+        async def bounded_body(request: Request) -> Response:
             declared = request.headers.get("content-length")
             if declared is not None:
                 if not declared.isascii() or not declared.isdecimal():
@@ -83,18 +94,12 @@ class _BoundedChatRoute(APIRoute):
                 delivered = True
                 return {"type": "http.request", "body": raw, "more_body": False}
 
-            try:
-                return await handler(Request(request.scope, receive))
-            except (StarletteHTTPException, RequestValidationError):
-                raise
-            except Exception:
-                # Includes failures in dependencies. Keep internal values out of responses and logs.
-                return _error(503, "chat_unavailable", "Chat is temporarily unavailable")
+            return await handler(Request(request.scope, receive))
 
         return bounded
 
 
-router = APIRouter(tags=["chat"], route_class=_BoundedChatRoute)
+router = APIRouter(tags=["chat"], route_class=BoundedChatRoute)
 
 
 @router.post("/chat", response_model=ChatResponse | MultipartChatResponse)

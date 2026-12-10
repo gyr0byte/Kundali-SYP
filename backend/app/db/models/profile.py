@@ -6,7 +6,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING
 
 import sqlalchemy as sa
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, LargeBinary, Uuid
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, LargeBinary, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -35,6 +35,7 @@ class BirthProfile(Base):
 
     __tablename__ = "birth_profiles"
     __table_args__ = (
+        Index("uq_conversation_profile_owner", "id", "owner_id", unique=True),
         CheckConstraint(
             "input_calendar IN ('AD', 'BS')",
             name="check_birth_profile_input_calendar",

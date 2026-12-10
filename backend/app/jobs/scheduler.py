@@ -25,6 +25,7 @@ from app.db.models import AlertSubscription, TransitSchedulerProgress, User
 from app.db.models.alert import BODY_BITS
 from app.services.account_locks import ADVISORY_LOCK_NAMESPACE
 from app.services.alert_service import record_transit_notification, subscription_transit_settings
+from app.services.conversation_service import purge_expired
 
 _LOCK_ID = 3
 _BATCH_SIZE = 32
@@ -199,6 +200,14 @@ def run_worker(settings: Settings) -> int:
             generate_due_notifications(engine, settings, clock, stop)
         except Exception:
             logger.warning("Transit scheduler run failed; pending work will be retried")
+        if stop.is_set():
+            return
+        try:
+            with Session(engine) as db, db.begin():
+                _configure_transaction(db.connection())
+                purge_expired(db, clock.now())
+        except Exception:
+            logger.warning("Conversation cleanup failed; expired rows remain inaccessible")
 
     def interrupt(_signum: int, _frame: object) -> None:
         raise SystemExit(0)

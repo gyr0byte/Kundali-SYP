@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict
 
 from app.api.schemas.alert import AlertNotificationResponse, AlertSubscriptionResponse
 from app.api.schemas.chart import SnapshotResponse
+from app.api.schemas.conversation import ExportConversation
 from app.api.schemas.profile import BirthProfileResponse
 from app.api.schemas.user import UserResponse
 
@@ -77,4 +78,5 @@ class AccountExportV1(BaseModel):
     authored_review_decisions: list[ExportAuthoredDecision]
     transit_subscriptions: list[AlertSubscriptionResponse]
     transit_notifications: list[AlertNotificationResponse]
+    conversations: list[ExportConversation]
     activity: list[ExportActivity]

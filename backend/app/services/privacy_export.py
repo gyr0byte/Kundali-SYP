@@ -1,5 +1,6 @@
 """Bounded, owner-scoped portability snapshot."""
 
+from collections.abc import Callable
 from datetime import datetime
 from uuid import UUID
 
@@ -18,6 +19,7 @@ from app.api.schemas.privacy import (
 )
 from app.core.clock import ensure_utc
 from app.core.config import Settings
+from app.core.permissions import Permission, UserRole, has_permission
 from app.db.models import (
     AlertNotification,
     AlertSubscription,
@@ -25,13 +27,17 @@ from app.db.models import (
     AuditLog,
     BirthProfile,
     ChartSnapshot,
+    Conversation,
+    ConversationTurn,
     ReviewDecision,
     ReviewItem,
     TransitEvent,
     User,
 )
+from app.services.account_locks import lock_knowledge_shared
 from app.services.alert_service import serialize_notification, serialize_subscription
 from app.services.chart_service import serialize_chart_snapshot
+from app.services.conversation_service import active_conversations, export_conversations
 from app.services.profile_service import serialize_profile
 
 MAX_EXPORT_ROWS = 1000
@@ -207,6 +213,13 @@ def _read_export(
     budget.check(db, reviews.with_only_columns(review_lengths, maintain_column_froms=True))
     for query in (authored, subscriptions, notifications, activity):
         budget.check(db, query.with_only_columns(text("1"), maintain_column_froms=True))
+    include_conversations = has_permission(UserRole(account.role), Permission.CHAT_USE)
+    if include_conversations:
+        active = active_conversations(owner_id, now)
+        budget.check(db, select(func.length(Conversation.title_enc)).where(*active))
+        budget.check(
+            db, select(func.length(ConversationTurn.payload_enc)).join(Conversation).where(*active)
+        )
 
     astrologer = db.scalar(application)
     export = AccountExportV1(
@@ -248,6 +261,9 @@ def _read_export(
             serialize_notification(row, event)
             for row, event in db.execute(notifications.order_by(AlertNotification.id))
         ],
+        conversations=export_conversations(db, owner_id, settings, now)
+        if include_conversations
+        else [],
         activity=[
             ExportActivity.model_validate(row)
             for row in db.execute(activity.order_by(AuditLog.created_at, AuditLog.id)).mappings()
@@ -312,7 +328,13 @@ def _recheck_export(db: Session, export: AccountExportV1, role: str) -> None:
 
 
 def export_account(
-    db: Session, owner_id: UUID, role: str, settings: Settings, now: datetime
+    db: Session,
+    owner_id: UUID,
+    role: str,
+    settings: Settings,
+    now: datetime,
+    *,
+    current_time: Callable[[], datetime] | None = None,
 ) -> bytes:
     # Establish a new snapshot after authentication's read transaction.
     db.rollback()
@@ -322,7 +344,23 @@ def export_account(
     payload = export.model_dump_json().encode("utf-8")
     if len(payload) > MAX_EXPORT_BYTES:
         raise ExportTooLarge
+    include_conversations = has_permission(UserRole(role), Permission.CHAT_USE)
     with db.begin():
-        _begin_read(db)
+        if include_conversations and db.get_bind().dialect.name == "postgresql":
+            # Establish the statement snapshots after acquiring L2 so a waiting
+            # read sees the publication change that released the writer's lock.
+            db.execute(text("SET TRANSACTION ISOLATION LEVEL READ COMMITTED, READ ONLY"))
+            db.execute(text("SET LOCAL statement_timeout = '5s'"))
+            lock_knowledge_shared(db)
+        else:
+            _begin_read(db)
         _recheck_export(db, export, role)
+        cutoff = current_time() if current_time else now
+        if (
+            include_conversations
+            and export_conversations(db, owner_id, settings, cutoff) != export.conversations
+        ):
+            raise ExportChanged
+        if _read_account(db, owner_id, role) != export.account:
+            raise ExportChanged
     return payload

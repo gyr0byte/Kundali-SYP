@@ -16,7 +16,7 @@ from app.db.connection import (
     postgres_url,
 )
 
-HEAD = "0014_transit_email"
+HEAD = "0015_assistant_conversations"
 
 
 def inspect_database(engine: Engine) -> tuple[str, str]:
@@ -46,6 +46,7 @@ def inspect_database(engine: Engine) -> tuple[str, str]:
                 "0011_transit_scheduler",
                 "0012_account_erasure",
                 "0013_transactional_email",
+                "0014_transit_email",
                 HEAD,
             }
             detected = revisions.all()
@@ -63,6 +64,8 @@ def inspect_database(engine: Engine) -> tuple[str, str]:
                 "AND to_regclass('public.email_outbox') IS NOT NULL "
                 "AND to_regclass('public.transit_email_deliveries') IS NOT NULL "
                 "AND to_regclass('public.email_provider_cooldowns') IS NOT NULL "
+                "AND to_regclass('public.assistant_conversations') IS NOT NULL "
+                "AND to_regclass('public.assistant_conversation_turns') IS NOT NULL "
                 "AND to_regclass('public.uq_password_reset_current_user') IS NOT NULL"
             )
         ):

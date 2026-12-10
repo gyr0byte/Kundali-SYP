@@ -306,8 +306,8 @@ def test_alembic_discovery_and_offline_sql_generation(monkeypatch: pytest.Monkey
 
     script_dir = ScriptDirectory.from_config(cfg)
     heads = script_dir.get_heads()
-    assert heads == ["0011_transit_scheduler"]
-    assert script_dir.get_revision(heads[0]).down_revision == "0010_transit_alerts"
+    assert heads == ["0015_assistant_conversations"]
+    assert script_dir.get_revision(heads[0]).down_revision == "0014_transit_email"
     assert (
         script_dir.get_revision("0009_knowledge_publication").down_revision
         == "0008_astrologer_reviews"
@@ -351,12 +351,16 @@ def test_alembic_discovery_and_offline_sql_generation(monkeypatch: pytest.Monkey
     assert "CREATE TABLE transit_events" in upgrade_sql
     assert "CREATE TABLE alert_notifications" in upgrade_sql
     assert "CREATE TABLE transit_scheduler_progress" in upgrade_sql
+    assert "CREATE TABLE assistant_conversations" in upgrade_sql
+    assert "CREATE TABLE assistant_conversation_turns" in upgrade_sql
+    assert "fk_conversation_owned_profile" in upgrade_sql
+    assert "uq_conversation_turn_request" in upgrade_sql
 
     downgrade_buf = io.StringIO()
     cfg_down = Config(str(alembic_ini), stdout=downgrade_buf)
     cfg_down.set_main_option("script_location", str(BACKEND_ROOT / "migrations"))
     assert "CHECK (input_calendar = 'BS' OR date_ad_enc IS NOT NULL)" in upgrade_sql
-    command.downgrade(cfg_down, "0011_transit_scheduler:0001_initial_auth_tables", sql=True)
+    command.downgrade(cfg_down, "0015_assistant_conversations:0001_initial_auth_tables", sql=True)
     downgrade_sql = downgrade_buf.getvalue()
     assert "DROP INDEX" in downgrade_sql
     assert "DROP TABLE knowledge_display_approvals" in downgrade_sql
@@ -364,6 +368,8 @@ def test_alembic_discovery_and_offline_sql_generation(monkeypatch: pytest.Monkey
     assert "DROP TABLE transit_events" in downgrade_sql
     assert "DROP TABLE alert_subscriptions" in downgrade_sql
     assert "DROP TABLE transit_scheduler_progress" in downgrade_sql
+    assert "DROP TABLE assistant_conversation_turns" in downgrade_sql
+    assert "DROP TABLE assistant_conversations" in downgrade_sql
     assert "DROP TABLE review_decisions" in downgrade_sql
     assert "DROP TABLE review_items" in downgrade_sql
     assert "DROP TABLE birth_profiles" in downgrade_sql

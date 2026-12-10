@@ -21,6 +21,8 @@ from app.api.v1.birthplaces import router as birthplaces_router
 from app.api.v1.charts import router as charts_router
 from app.api.v1.chat import CHAT_PATH
 from app.api.v1.chat import router as chat_router
+from app.api.v1.conversations import CONVERSATIONS_PATH
+from app.api.v1.conversations import router as conversations_router
 from app.api.v1.privacy import EXPORT_PATH
 from app.api.v1.privacy import router as privacy_router
 from app.api.v1.profiles import router as profiles_router
@@ -104,6 +106,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api_v1.include_router(profiles_router)
     api_v1.include_router(charts_router)
     api_v1.include_router(chat_router)
+    api_v1.include_router(conversations_router)
     api_v1.include_router(reviews_router)
     api_v1.include_router(transits_router)
     app.include_router(api_v1)
@@ -122,6 +125,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             or path.startswith(TRANSITS_PATH + "/")
             or path == ALERTS_PATH
             or path.startswith(ALERTS_PATH + "/")
+            or path == CONVERSATIONS_PATH
+            or path.startswith(CONVERSATIONS_PATH + "/")
             or (path.startswith("/api/v1/charts/") and path.rstrip("/").endswith("/dasha"))
             or (path.startswith("/api/v1/charts/") and path.rstrip("/").endswith("/transits"))
             or path.startswith(
@@ -146,7 +151,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 content={"detail": "Invalid password management request"},
             )
-        if request.url.path.rstrip("/") == CHAT_PATH:
+        if request.url.path.rstrip("/") == CHAT_PATH or (
+            request.url.path == CONVERSATIONS_PATH
+            or request.url.path.startswith(CONVERSATIONS_PATH + "/")
+        ):
             return JSONResponse(
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 content={"code": "invalid_request", "detail": "Invalid chat request"},

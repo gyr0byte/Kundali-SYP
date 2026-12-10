@@ -35,7 +35,14 @@ from app.ai.response_planning import (
     response_evidence,
     screen_question,
 )
-from app.ai.schemas import Abstention, ActiveDashaClaim, GeneralExplanation, Interpretation, Locale
+from app.ai.schemas import (
+    Abstention,
+    ActiveDashaClaim,
+    GeneralExplanation,
+    Interpretation,
+    Locale,
+    ReviewableClaim,
+)
 from app.ai.validator import GroundingEvidence
 from app.api.schemas.chart import ChartSnapshotResponse
 from app.api.schemas.chat import (
@@ -115,7 +122,7 @@ def multipart_fallback(language: Locale, code: FallbackCode) -> MultipartChatRes
     )
 
 
-def _recheck_chat_account(db: Session, owner_id: UUID) -> None:
+def recheck_chat_account(db: Session, owner_id: UUID) -> None:
     user = lock_user(db, owner_id)
     if user is None or not user.is_active or user.deleted_at is not None:
         raise HTTPException(401, "Authentication required", headers={"WWW-Authenticate": "Bearer"})
@@ -185,7 +192,6 @@ def _release_part(
     if part.snapshot_id != (context.snapshot_id if context else None):
         return FallbackCode.GROUNDING_FAILED
 
-    citation = None
     match = part.match
     if isinstance(claim, GeneralExplanation | Interpretation):
         search = part.search
@@ -211,25 +217,50 @@ def _release_part(
             return FallbackCode.INSUFFICIENT_KNOWLEDGE
         if latest != (match,):
             return FallbackCode.GROUNDING_FAILED
+    elif match is not None or part.search is not None:
+        return FallbackCode.GROUNDING_FAILED
+
+    restored = render_supported_part(claim, position, context, language, match)
+    if (
+        restored is None
+        or restored.claim.text != part.rendered.text
+        or restored.claim.target != part.rendered.target
+        or restored.claim.kind != part.rendered.kind
+        or restored.claim.conditional != part.rendered.conditional
+        or restored.claim.citation_id != part.rendered.citation_id
+        or restored.approved_passage != part.rendered.passage
+    ):
+        return FallbackCode.GROUNDING_FAILED
+    return restored
+
+
+def render_supported_part(
+    claim: ReviewableClaim,
+    position: str,
+    context: ChatSnapshotContext | None,
+    language: Locale,
+    match: Match | None,
+) -> SupportedChatPart | None:
+    """Render an already grounded part from its current exact-text passage."""
+    basis = claim.basis if isinstance(claim, Interpretation) else claim
+    citation = None
+    if match is not None:
         public = _public_citation(match)
         if public is None:
-            return FallbackCode.GROUNDING_FAILED
+            return None
         citation = ChatPartCitation(
             **public.model_dump(),
             applicability=match.applicability,
             content_sha256=passage_approval(match).content_sha256,
         )
-    elif match is not None or part.search is not None:
-        return FallbackCode.GROUNDING_FAILED
-
     rendered = render_claim(
         claim,
         language,
         {match.citation_id: match} if match else {},
         frozenset({passage_approval(match)}) if match else frozenset(),
     )
-    if rendered is None or rendered != part.rendered:
-        return FallbackCode.GROUNDING_FAILED
+    if rendered is None:
+        return None
     return SupportedChatPart.model_validate(
         {
             "id": position,
@@ -256,6 +287,7 @@ def respond_to_multipart_chat(
     owner_id: UUID,
     settings: Settings,
     clock: Clock,
+    approval_ids: dict[str, UUID] | None = None,
 ) -> MultipartChatResponse | None:
     """Keep release locks held until the caller has serialized the response."""
     language, snapshot_id = request.language, request.snapshot_id
@@ -277,7 +309,7 @@ def respond_to_multipart_chat(
     db.rollback()
 
     if isinstance(screened, FallbackCode):
-        _recheck_chat_account(db, owner_id)
+        recheck_chat_account(db, owner_id)
         if (
             snapshot_id is not None
             and get_owned_snapshot_revisions(db, snapshot_id, owner_id=owner_id) is None
@@ -333,7 +365,7 @@ def respond_to_multipart_chat(
     # acquire shared L2 first, then L3, and make all final reads inside the same transaction.
     if any(isinstance(part, PlannedClaim) and part.match is not None for part in plan.parts):
         lock_knowledge_shared(db)
-    _recheck_chat_account(db, owner_id)
+    recheck_chat_account(db, owner_id)
     context = None
     if snapshot_id is not None:
         if snapshot is not None and stamp is not None:
@@ -373,6 +405,10 @@ def respond_to_multipart_chat(
             if isinstance(released, FallbackCode):
                 return multipart_fallback(language, released)
             parts.append(released)
+            if approval_ids is not None and part.match is not None:
+                if part.match.display_approval_id is None:
+                    return multipart_fallback(language, FallbackCode.GROUNDING_FAILED)
+                approval_ids[position] = part.match.display_approval_id
     supported = sum(isinstance(part, SupportedChatPart) for part in parts)
     return MultipartChatResponse(
         language=language,
@@ -474,7 +510,7 @@ def respond_to_chat(
 
     if any(claim.citation_id is not None for claim in result.claims):
         lock_knowledge_shared(db)
-    _recheck_chat_account(db, owner_id)
+    recheck_chat_account(db, owner_id)
     context = None
     if snapshot is not None:
         revisions = get_owned_snapshot_revisions(db, snapshot.snapshot_id, owner_id=owner_id)

@@ -160,15 +160,17 @@ def test_checker_reports_known_statuses(checker: ModuleType) -> None:
 
 
 @pytest.mark.parametrize(
-    ("revision", "review_tables_ok", "reported", "exit_code"),
+    ("revision", "required_tables_ok", "reported", "exit_code"),
     [
-        ("0011_transit_scheduler", True, "0011_transit_scheduler", 0),
+        ("0015_assistant_conversations", True, "0015_assistant_conversations", 0),
         (
-            "0011_transit_scheduler",
+            "0015_assistant_conversations",
             False,
-            "0011_transit_scheduler (incomplete tables)",
+            "0015_assistant_conversations (incomplete tables)",
             1,
         ),
+        ("0014_transit_email", None, "0014_transit_email", 1),
+        ("0011_transit_scheduler", None, "0011_transit_scheduler", 1),
         ("0010_transit_alerts", None, "0010_transit_alerts", 1),
         ("0009_knowledge_publication", None, "0009_knowledge_publication", 1),
         ("0008_astrologer_reviews", None, "0008_astrologer_reviews", 1),
@@ -183,7 +185,7 @@ def test_checker_readiness_by_revision(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     revision: str,
-    review_tables_ok: bool | None,
+    required_tables_ok: bool | None,
     reported: str,
     exit_code: int,
 ) -> None:
@@ -193,14 +195,20 @@ def test_checker_readiness_by_revision(
     connection = engine.connect.return_value.__enter__.return_value
     connection.connection.driver_connection.pgconn.ssl_in_use = True
     scalar_values: list[Any] = [1, True]
-    if review_tables_ok is not None:
-        scalar_values.append(review_tables_ok)
+    if required_tables_ok is not None:
+        scalar_values.append(required_tables_ok)
+    if required_tables_ok:
+        scalar_values.append(True)  # Account erasure trigger.
     scalar_values.extend([True, True])
     connection.scalar.side_effect = scalar_values
     connection.scalars.return_value.all.return_value = [revision]
     monkeypatch.setattr(checker, "postgres_engine", lambda _: engine)
 
     assert checker.main() == exit_code
+    if required_tables_ok is not None:
+        readiness_sql = str(connection.scalar.call_args_list[2].args[0])
+        assert "public.assistant_conversations" in readiness_sql
+        assert "public.assistant_conversation_turns" in readiness_sql
     assert f"Alembic revision: {reported}\n" in capsys.readouterr().out
     engine.dispose.assert_called_once()
 

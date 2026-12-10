@@ -197,7 +197,8 @@ language and passes the singular reviewable claim to the review workflow.
 | Serving | Owner-scoped snapshots and Dasha, canonical keyword ranking, local selection, bilingual rendering, safety and abstention. `parts-v1` adds compound planning and claim-level evidence and review. |
 | Implemented outside serving | Versioned vectors and optional semantic retrieval. |
 | Evaluation | Synthetic assistant, retrieval, and evidence-adequacy runners, and Gemini generation and embedding pilot adapters. |
-| Pending | Independently judged evidence relevance, multilingual retrieval qualification, production provider routing and failover, and persistent conversations. |
+| Separate owner API | [Opt-in saved conversations](saved-conversations.md). Both public chat formats remain stateless. |
+| Pending | Independently judged evidence relevance, multilingual retrieval qualification, and live provider routing and failover. |
 
 ## Opt-in compound response
 
