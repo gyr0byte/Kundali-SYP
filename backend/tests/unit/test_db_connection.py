@@ -1,6 +1,7 @@
 """Offline tests for PostgreSQL policy and checker diagnostics."""
 
 import importlib.util
+import re
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -160,32 +161,62 @@ def test_checker_reports_known_statuses(checker: ModuleType) -> None:
 
 
 @pytest.mark.parametrize(
-    ("revision", "required_tables_ok", "reported", "exit_code"),
+    ("revisions", "missing_table", "trigger_enabled", "vector_installed", "reported", "exit_code"),
     [
-        ("0015_assistant_conversations", True, "0015_assistant_conversations", 0),
+        (["0016_assistant_moderation"], None, True, True, "0016_assistant_moderation", 0),
         (
-            "0015_assistant_conversations",
-            False,
-            "0015_assistant_conversations (incomplete tables)",
+            ["0016_assistant_moderation"],
+            "moderation_reports",
+            True,
+            True,
+            "0016_assistant_moderation (incomplete tables)",
             1,
         ),
-        ("0014_transit_email", None, "0014_transit_email", 1),
-        ("0011_transit_scheduler", None, "0011_transit_scheduler", 1),
-        ("0010_transit_alerts", None, "0010_transit_alerts", 1),
-        ("0009_knowledge_publication", None, "0009_knowledge_publication", 1),
-        ("0008_astrologer_reviews", None, "0008_astrologer_reviews", 1),
-        ("0007_knowledge_embeddings", None, "0007_knowledge_embeddings", 1),
-        ("0006_knowledge_corpus", None, "0006_knowledge_corpus", 1),
-        ("0005_resolved_bs_profiles", None, "0005_resolved_bs_profiles", 1),
-        ("unrecognized_revision", None, "unknown", 1),
+        (
+            ["0016_assistant_moderation"],
+            "moderation_report_evidence",
+            True,
+            True,
+            "0016_assistant_moderation (incomplete tables)",
+            1,
+        ),
+        (
+            ["0016_assistant_moderation"],
+            None,
+            False,
+            True,
+            "0016_assistant_moderation (missing erasure trigger)",
+            1,
+        ),
+        (["0016_assistant_moderation"], None, True, False, "0016_assistant_moderation", 1),
+        (["0015_assistant_conversations"], None, True, True, "0015_assistant_conversations", 1),
+        (["0014_transit_email"], None, True, True, "0014_transit_email", 1),
+        (["0011_transit_scheduler"], None, True, True, "0011_transit_scheduler", 1),
+        (["0010_transit_alerts"], None, True, True, "0010_transit_alerts", 1),
+        (["0009_knowledge_publication"], None, True, True, "0009_knowledge_publication", 1),
+        (["0008_astrologer_reviews"], None, True, True, "0008_astrologer_reviews", 1),
+        (["0007_knowledge_embeddings"], None, True, True, "0007_knowledge_embeddings", 1),
+        (["0006_knowledge_corpus"], None, True, True, "0006_knowledge_corpus", 1),
+        (["0005_resolved_bs_profiles"], None, True, True, "0005_resolved_bs_profiles", 1),
+        (["unrecognized_revision"], None, True, True, "unknown", 1),
+        (
+            ["0016_assistant_moderation", "0015_assistant_conversations"],
+            None,
+            True,
+            True,
+            "unknown",
+            1,
+        ),
     ],
 )
 def test_checker_readiness_by_revision(
     checker: ModuleType,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
-    revision: str,
-    required_tables_ok: bool | None,
+    revisions: list[str],
+    missing_table: str | None,
+    trigger_enabled: bool,
+    vector_installed: bool,
     reported: str,
     exit_code: int,
 ) -> None:
@@ -194,22 +225,55 @@ def test_checker_readiness_by_revision(
     engine = MagicMock()
     connection = engine.connect.return_value.__enter__.return_value
     connection.connection.driver_connection.pgconn.ssl_in_use = True
-    scalar_values: list[Any] = [1, True]
-    if required_tables_ok is not None:
-        scalar_values.append(required_tables_ok)
-    if required_tables_ok:
-        scalar_values.append(True)  # Account erasure trigger.
-    scalar_values.extend([True, True])
-    connection.scalar.side_effect = scalar_values
-    connection.scalars.return_value.all.return_value = [revision]
+
+    def inspect_query(statement: object) -> bool | int:
+        sql = str(statement)
+        if sql == "SELECT 1":
+            return 1
+        if "public.alembic_version" in sql:
+            return True
+        if tables := re.findall(r"to_regclass\('public\.(\w+)'\) IS NOT NULL", sql):
+            return missing_table not in tables
+        if "pg_catalog.pg_trigger" in sql:
+            assert "tgrelid = 'public.users'::regclass" in sql
+            assert "tgname = 'minimise_deleted_account'" in sql
+            assert "tgtype = 11 AND tgenabled IN ('O', 'A')" in sql
+            assert "tgfoid = to_regprocedure('public.minimise_deleted_account()')" in sql
+            return trigger_enabled
+        if "FROM pg_extension" in sql:
+            return vector_installed
+        if "FROM pg_available_extensions" in sql:
+            return True
+        pytest.fail(f"Unexpected probe query: {sql}")
+
+    connection.scalar.side_effect = inspect_query
+    connection.scalars.return_value.all.return_value = revisions
     monkeypatch.setattr(checker, "postgres_engine", lambda _: engine)
 
     assert checker.main() == exit_code
-    if required_tables_ok is not None:
+    if revisions == ["0016_assistant_moderation"]:
         readiness_sql = str(connection.scalar.call_args_list[2].args[0])
         assert "public.assistant_conversations" in readiness_sql
         assert "public.assistant_conversation_turns" in readiness_sql
     assert f"Alembic revision: {reported}\n" in capsys.readouterr().out
+    engine.dispose.assert_called_once()
+
+
+def test_checker_rejects_connection_without_tls(
+    checker: ModuleType, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("DATABASE_URL", FIXTURE)
+    monkeypatch.setenv("KUNDALI_DB_CA_FILE", __file__)
+    engine = MagicMock()
+    connection = engine.connect.return_value.__enter__.return_value
+    connection.connection.driver_connection.pgconn.ssl_in_use = False
+    connection.scalar.return_value = 1
+    monkeypatch.setattr(checker, "postgres_engine", lambda _: engine)
+
+    assert checker.main() == 3
+    assert capsys.readouterr().err == "PostgreSQL connectivity or inspection failed.\n"
+    connection.scalar.assert_called_once()
+    connection.scalars.assert_not_called()
     engine.dispose.assert_called_once()
 
 
