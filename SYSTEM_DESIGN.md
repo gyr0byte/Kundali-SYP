@@ -12,6 +12,8 @@ Milestone 18 evaluates the local Grounded Assistant on the same 284 synthetic mu
 
 The Advanced Grounded Assistant foundation adds offline compound planning and strengthens claim consistency and safety checks. The public `/api/v1/chat` contract still serves one locally selected claim. [Serving and evaluation status](docs/architecture/grounded-chat-api.md#advanced-grounded-assistant-foundation)
 
+The hybrid retrieval qualification adds an offline display-approved comparison pool, vector archive validation and Reciprocal Rank Fusion. The active chat ranker uses canonical keywords. Qualification requires compatible real vectors and independently adjudicated test labels. [Hybrid protocol and results](docs/architecture/knowledge-retrieval-evaluation.md#hybrid-qualification-protocol)
+
 ## System at a glance
 
 | Architecture | API and storage | Access and language |

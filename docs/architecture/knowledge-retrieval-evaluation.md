@@ -1,5 +1,195 @@
 # Multilingual intent and retrieval evaluation
 
+## Hybrid qualification protocol
+
+The offline comparison uses original-question keyword, canonical keyword,
+exact cosine and equal-weight Reciprocal Rank Fusion (RRF). Cosine and
+RRF require a fingerprinted vector archive for the exact benchmark inputs.
+RRF combines canonical keyword and cosine ranks using `1 / (60 + rank)`
+per list, beginning at rank 1. An absent candidate contributes zero. Each
+input ranks up to 20 candidates, the result includes up to five, and ties
+use source tier followed by citation ID. The fixed constant gives repeated
+appearances more weight while keeping small early-rank differences modest.
+An empty semantic list leaves canonical order intact. The parameters are
+fixed for this stage.
+
+### Criteria for a future activation decision
+
+Freeze this protocol, scoring code and the future independently adjudicated
+test set before opening the final labels. Require at least 20 held-out
+families with judged relevant candidates and at least 15 judged questions
+in each input language group. Group paraphrases and translations before the
+split. Evaluate both rankers on the same pools and use paired family means
+for bootstrap intervals. If coverage is insufficient, report descriptive
+results and keep the current serving method.
+
+- Require zero eligibility, applicability, exact-text approval, grounding
+  or unauthorized-disclosure failures, reproducible ranking and a tested
+  fallback to the canonical path.
+- Require gains of at least 0.05 Recall@1 and 0.03 nDCG@5 overall, with a
+  positive lower 95% family-bootstrap bound for the nDCG@5 gain. Recall@5
+  may fall by at most 0.01 overall and nDCG@5 by at most 0.03 in any input
+  language group. The early-rank thresholds follow the 18.3 comparison.
+- Preserve correct abstention and relevant citation selection relative to
+  canonical keyword, with zero unsupported requests accepted on the
+  adversarial suite. Review any new incorrect answer individually.
+- Measure end-to-end p95 including vector lookup and any query encoding.
+  Allow up to 250 ms additional p95 against the existing service under a
+  representative local workload, and require approved processing rights,
+  a separately agreed spend cap and a timed fail-closed fallback before
+  activation. An operator must approve any production change.
+
+### Serving boundary and previous evidence
+
+Chat authenticates and checks snapshot ownership before projecting saved
+placement or active Dasha evidence. It resolves a typed target, joins the
+current rights-cleared, enabled production release with editorial and
+exact-text display approval, applies topic, language and typed predicates,
+then ranks canonical keyword overlap. `LocalSelector` checks the offered
+choices, skips recognized index-only text and prefers response language and
+rule specificity before rank. Trusted rendering and grounding validate the
+claim and citation. Chat rechecks snapshot ownership and the exact selected
+passage against current publication and approval before release.
+
+The optional `retrieve_semantic` path uses exact pgvector cosine, matching
+content digests and a compatible production build. It can fall back to
+keyword retrieval. Its candidate queries lack the chat display-approval
+join. The offline RRF comparison takes one pool from the chat approval
+query before any method receives candidates. Similarity can reorder that
+pool. It has no authority to add rows. The earlier 18.3 lexical and metadata
+mixture used no vectors. [Ranking experiment](retrieval-ranking-18.3.md)
+
+The Gemini pilot compared 13 passages on 15 question families. Forty
+language variants contributed ranking judgments. Keyword led on Recall@1
+(.95 versus .90), nDCG@5 (.991972 versus .969343) and MRR@5 (1.00 versus .95),
+with Recall@5 of 1.00 for both. Hosted request median was 893.33 ms. Canonical
+target reuse across translations concealed distinctions in input-language
+understanding. The small corpus, overlap among question variants, limited
+hard negatives, developer labels and recall ceiling constrain the result.
+The saved pilot report contains metrics and request telemetry. Its runner
+does not export reusable raw vectors and its input fingerprints differ from
+this benchmark. The prior selection study also found that approved prose
+could be structurally applicable yet irrelevant. [Evidence adequacy study](evidence-adequacy-18.3.1.md)
+
+### Fresh developer-labelled benchmark
+
+The pinned fixture contains 52 questions in 13 families and 90 original
+synthetic passages, including 17 eligibility controls. Development has 24
+questions in six families and evaluation has 28 in seven. Each family has
+one English, Devanagari Nepali, Romanized Nepali and mixed-language variant.
+Nine families have multiple relevant passages, two have only irrelevant
+eligible passages, and two probe unsupported requests. The oracle pool has
+four or seven eligible passages on supported queries. Development and
+evaluation families are disjoint. These are developer-labelled partitions.
+An initial run showed that sequential fixture citation IDs rewarded correct
+answers in lexical ties. The final fixture uses content-derived IDs that
+do not encode grade. The independent review remains pending.
+
+Ranking uses the labelled target so resolver errors cannot bias the paired
+comparison. The runner scores the real resolver against that target in a
+separate pass. Grade 1 and higher count toward ranking recall, precision and
+MRR. nDCG uses graded gain. Grade 2 and higher count as a relevant selected
+citation and support answerability. Precision divides by K even when fewer
+than K results are returned. Unsupported questions are screened separately.
+Timing measures only ranking from materialized matches, with 31 repetitions
+per supported query and rotated method order.
+
+| Partition and method | Positive queries | Recall@1 / @3 / @5 | Precision@1 / @3 / @5 | MRR@5 | nDCG@5 | Median / p95 ms |
+| --- | ---: | --- | --- | ---: | ---: | --- |
+| Development original | 16 | .042 / .208 / .417 | .125 / .208 / .250 | .318 | .283 | .150 / .423 |
+| Development canonical | 16 | .167 / .500 / .750 | .500 / .500 / .450 | .708 | .665 | .140 / .393 |
+| Evaluation original | 20 | .050 / .167 / .283 | .150 / .167 / .170 | .287 | .172 | .146 / .495 |
+| Evaluation canonical | 20 | .133 / .467 / .867 | .400 / .467 / .520 | .700 | .633 | .136 / .473 |
+
+On evaluation, original-question nDCG@5 was .204 English, .149 Devanagari
+Nepali, .078 Romanized Nepali and .259 mixed, with five positive cases per
+group. Canonical nDCG@5 was .633 in each group because translations share
+the oracle target and the same candidate pool. The actual resolver matched
+21/24 supported evaluation questions and 19/20 development questions. The
+evaluation recall@1 difference for original minus canonical was −.083 with
+a descriptive 95% paired family-bootstrap interval of [−.200, .033]. The
+nDCG@5 difference was −.461 [−.683, −.175]. Five positive evaluation families
+are too few for a qualification conclusion.
+
+On evaluation, the selector chose relevant citations for 5/15 original and
+16/24 canonical selections. On development the counts were 5/13 and 12/20.
+Correct no-answer abstention was 1/4 original and 0/4 canonical in each
+partition. Irrelevant prose with applicable metadata remained selectable.
+Unsupported acceptance was 0/8 for both keyword methods. The fixture
+excluded all 17 controls, including wrong planet, sign, house, Nakshatra,
+Pada and Dasha level, unsupported strength and divisional rules, withdrawn
+and superseded releases, unresolved rights, inactive and pending records,
+test collection, changed text and missing display approval. There were zero
+applicability or publication leaks and zero completed-run evaluation
+failures. Controlled vectors gave excluded candidates the highest possible
+cosine score and verified that none entered the fused lists. Real semantic
+and hybrid quality and latency remain unmeasured.
+
+### Independent reviewer instructions
+
+Give the bilingual reviewer and the astrology-domain reviewer separate
+copies of `review.csv` for the evaluation partition. Share this instruction
+section with each reviewer. The sheet contains synthetic text and chart
+context. It omits system ranks, developer grades and expected dispositions.
+The two reviewers should work independently before comparing results.
+
+For each passage, grade its text against the question even when the passage
+fails an eligibility requirement. Use 0 for irrelevant text, 1 for marginal
+coverage, 2 for a relevant explanation, and 3 for direct and sufficiently
+specific evidence. A label, index or citation pointer alone earns 0. Record
+applicability separately. General statements require the requested concept.
+Chart-specific statements require the applicable typed fact, Dasha instant
+or birth-time condition. Unsupported prerequisites and unsupported chart
+types fail applicability. Use the publication record to check the enabled,
+cleared, published and editorially approved production release and the
+exact display approval. Mark whether the question can be answered with the
+eligible passages. Explain marginal grades and any uncertain judgment.
+
+An operator should collect the two sheets separately, preserve both originals,
+record disagreements per question and passage, and document each adjudication.
+The adjudicator exports a JSON object with `fixture_sha256` and `cases`.
+Each question ID maps to `{"answerable": true, "passages": {...}}`. Each
+opaque passage ID maps to `{"grade": 2, "applicable": true,
+"publication_eligible": true}`. Include every passage and question. The final
+runner checks the full inventory and halts if reviewer eligibility disagrees
+with the deterministic pool. Resolve discrepancies before scoring.
+
+The operator freezes and SHA-256 fingerprints the adjudication while keeping
+it outside the tuning workspace. Record the fixture, code, vector inputs,
+archive fingerprints and qualification criteria first. Supply the frozen
+labels only for the final evaluation. Any label already available to tuning
+is development material. A reviewer disagreement requires documented
+adjudication before it can be scored as such. The existing fixture's small
+size makes it suitable for review workflow verification.
+
+### Offline execution and future vector run
+
+From `backend`, run `python -m app.ai.evaluate_hybrid --output <new-D-drive-directory>`
+with the project virtual environment. `--partition evaluation` exports the
+evaluation reviewer worksheet and vector-input manifest. `results.json`
+contains per-method results, separate resolver outcomes, pool and eligibility
+checks, language, category, evidence type and hard-negative slices. The
+`vectors-input.json` manifest contains exact texts, digests and canonical
+concept strings with the existing Gemini encoding configuration. It omits raw
+questions, private chart inputs and ineligible passages. The evaluation
+partition has 39 documents and six canonical queries. Both partitions have
+71 documents and 11 queries.
+
+For a separately authorized pilot, approve the evaluation manifest hash,
+provider model and revision where available, processing terms and spend cap.
+Use the existing allowlisted Gemini adapter with the manifest's 39 texts and
+six typed canonical queries, at most 45 successful calls and at most 90
+attempts under the existing two-attempt policy. Stop on a partial archive,
+configuration change or exceeded cost bound. Record run date, provider
+identity, normalization and failures. The archive JSON has `manifest_sha256`,
+`config`, `documents` keyed by citation ID and `queries` keyed by canonical
+query digest. Each value is a 384-dimensional vector. Pin the archive SHA-256
+independently. Run the evaluation partition with `--vectors` and
+`--vectors-sha256`. Use `--labels` and `--labels-sha256` together for the final
+independently adjudicated run. The scorer verifies exact identity, inventory
+and valid normalization before ranking. Any missing vectors make real model
+scores unavailable. Timing from this runner excludes the provider and SQL.
+
 The combined serving baseline for Commit 18.1 reuses this offline corpus and adds frozen family partitions, safety and grounding labels, and serving-level metrics. [Multilingual assistant benchmark](ai-evaluation-methodology.md)
 
 Commit 18.3 measures retrieval after intent resolution on a separate fixed-pool fixture and compares rank order with downstream selection. Dedicated evaluation supports retaining canonical keyword ranking. [Ranking and evidence quality results](retrieval-ranking-18.3.md)

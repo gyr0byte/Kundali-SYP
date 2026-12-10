@@ -1,5 +1,9 @@
 # Retrieval ranking and evidence quality 18.3
 
+The later offline qualification uses vector cosine and Reciprocal Rank Fusion
+with the shared display-approved pool. This record describes the earlier
+lexical and metadata experiment. [Hybrid qualification protocol](knowledge-retrieval-evaluation.md#hybrid-qualification-protocol)
+
 ## Protocol
 
 This evaluation starts after intent resolution. The ranking fixture records typed targets and, where needed, synthetic authorised placements or active Dasha evidence. Its fixed candidate pools include separately judged relevance and eligibility. The production display-approval query and applicability predicate decide what can enter each pool before scoring. Raw popular terms, a high score, and a positive relevance label grant no publication authority.

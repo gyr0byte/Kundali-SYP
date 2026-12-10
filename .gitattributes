@@ -21,6 +21,7 @@ backend/tests/fixtures/assistant-baseline-v1.json text eol=lf
 backend/tests/fixtures/assistant-baseline-charts-v1.json text eol=lf
 backend/tests/fixtures/retrieval-ranking-v1.json text eol=lf
 backend/tests/fixtures/evidence-adequacy-challenge-v1.json text eol=lf
+backend/tests/fixtures/hybrid-retrieval-v1.json text eol=lf
 
 # Binary
 *.png binary

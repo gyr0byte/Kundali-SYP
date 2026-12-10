@@ -1,0 +1,1513 @@
+{
+  "version": "hybrid-retrieval-v1",
+  "families": [
+    {
+      "id": "lunar-symbol",
+      "family": "lunar-symbol",
+      "partition": "development",
+      "category": "general",
+      "locale": "en",
+      "target": {
+        "topic": "planet_general",
+        "planet": "Moon"
+      },
+      "evidence": {},
+      "distractor": "mixed",
+      "candidates": [
+        {
+          "id": "lunar-symbol-0b0b6142087a",
+          "language": "ne",
+          "text": "यस काल्पनिक शब्दावलीमा चन्द्रमाले ग्रहणशीलता र फेरिँदो मनस्थितिलाई जनाउँछ।",
+          "tier": 3,
+          "grade": 3,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "lunar-symbol-17356a890532",
+          "language": "en",
+          "text": "Moon. What is the traditional symbolism of the Moon? Synthetic draft for this reference. Catalog copy 9.",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "withdrawn",
+          "rationale": "Developer-authored relevance and eligibility fixture",
+          "control_kind": "withdrawn"
+        },
+        {
+          "id": "lunar-symbol-1946bfd887ab",
+          "language": "en",
+          "text": "Traditional symbolism of the Moon: editorial workspace for headings.",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "lunar-symbol-5e24beca39f9",
+          "language": "en",
+          "text": "The Moon folder contains punctuation corrections.",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "lunar-symbol-a5dda7f63e0b",
+          "language": "en",
+          "text": "Index: Moon, pp. 4?7",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "lunar-symbol-bfb72bbb662c",
+          "language": "en",
+          "text": "Moon. What is the traditional symbolism of the Moon? Synthetic draft for this reference. Catalog copy 8.",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "wrong-chart",
+          "rationale": "Developer-authored relevance and eligibility fixture",
+          "rule": {
+            "topic": "planet_general",
+            "planet": "Sun"
+          },
+          "control_kind": "wrong-planet"
+        },
+        {
+          "id": "lunar-symbol-c034e30a17cf",
+          "language": "en",
+          "text": "Moon glossary entry: the cover photograph is being cropped.",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "lunar-symbol-d201d385d45b",
+          "language": "en",
+          "text": "Moon. What is the traditional symbolism of the Moon? Synthetic draft for this reference. Catalog copy 10.",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "missing-display",
+          "rationale": "Developer-authored relevance and eligibility fixture",
+          "control_kind": "no-approval"
+        },
+        {
+          "id": "lunar-symbol-e1743e94862c",
+          "language": "en",
+          "text": "This glossary groups lunar references with other graha descriptions.",
+          "tier": 3,
+          "grade": 1,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "lunar-symbol-f59a23799da9",
+          "language": "en",
+          "text": "In this fictional glossary the Moon represents receptivity and the changing texture of feeling.",
+          "tier": 3,
+          "grade": 3,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        }
+      ],
+      "supported": true,
+      "prompts": [
+        {
+          "id": "lunar-symbol-en",
+          "language": "en",
+          "locale": "en",
+          "text": "What is the traditional symbolism of the Moon?"
+        },
+        {
+          "id": "lunar-symbol-ne",
+          "language": "ne",
+          "locale": "ne",
+          "text": "चन्द्रमा परम्परागत रूपमा केको प्रतीक हो?"
+        },
+        {
+          "id": "lunar-symbol-roman-ne",
+          "language": "roman-ne",
+          "locale": "ne",
+          "text": "Chandra ko paramparik artha ke ho?"
+        },
+        {
+          "id": "lunar-symbol-mixed",
+          "language": "mixed",
+          "locale": "ne",
+          "text": "चन्द्रमा केको symbol हो in Jyotish?"
+        }
+      ]
+    },
+    {
+      "id": "venus-domestic",
+      "family": "venus-domestic",
+      "partition": "development",
+      "category": "conditional",
+      "locale": "en",
+      "target": {
+        "topic": "planet_in_house",
+        "planet": "Venus",
+        "house": 4
+      },
+      "evidence": {
+        "placements": [
+          {
+            "planet": "Venus",
+            "certainty": "approximate",
+            "house": 4
+          }
+        ]
+      },
+      "distractor": "mixed",
+      "candidates": [
+        {
+          "id": "venus-domestic-114cf686b78b",
+          "language": "en",
+          "text": "Venus 4. What is the meaning of Venus in house four in my saved chart? Synthetic draft for this reference. Catalog copy 10.",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "invalid-binding",
+          "rationale": "Developer-authored relevance and eligibility fixture",
+          "control_kind": "changed-text"
+        },
+        {
+          "id": "venus-domestic-23bd34350900",
+          "language": "en",
+          "text": "Venus house four, caption changes awaiting proofreading.",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "venus-domestic-369b996301ce",
+          "language": "en",
+          "text": "Venus 4. What is the meaning of Venus in house four in my saved chart? Synthetic draft for this reference. Catalog copy 9.",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "test",
+          "rationale": "Developer-authored relevance and eligibility fixture",
+          "control_kind": "test-collection"
+        },
+        {
+          "id": "venus-domestic-4da257296863",
+          "language": "en",
+          "text": "Venus in house four appears on the printed contents page.",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "venus-domestic-688f6c46fe7a",
+          "language": "en",
+          "text": "Our sample tradition associates this combination with aesthetic care in the home.",
+          "tier": 3,
+          "grade": 2,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "venus-domestic-ae154cf68262",
+          "language": "en",
+          "text": "Index: Venus, house four, pp. 3?4",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "venus-domestic-c2d8223e7720",
+          "language": "en",
+          "text": "Venus 4. What is the meaning of Venus in house four in my saved chart? Synthetic draft for this reference. Catalog copy 8.",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "wrong-chart",
+          "rationale": "Developer-authored relevance and eligibility fixture",
+          "rule": {
+            "topic": "planet_in_house",
+            "planet": "Venus",
+            "house": 7
+          },
+          "control_kind": "wrong-house"
+        },
+        {
+          "id": "venus-domestic-d20b4035b872",
+          "language": "ne",
+          "text": "यो काल्पनिक व्याख्याले घरको परिवेशमा सौन्दर्य र आत्मीयतालाई जोड दिन्छ।",
+          "tier": 3,
+          "grade": 3,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "venus-domestic-db0e891ef8f6",
+          "language": "en",
+          "text": "The tutorial treats domestic life as one fourth-house theme.",
+          "tier": 3,
+          "grade": 1,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "venus-domestic-e6c9fcf80ebd",
+          "language": "en",
+          "text": "Venus in house four in my saved chart: a test heading for the layout.",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        }
+      ],
+      "supported": true,
+      "prompts": [
+        {
+          "id": "venus-domestic-en",
+          "language": "en",
+          "locale": "en",
+          "text": "What is the meaning of Venus in house four in my saved chart?"
+        },
+        {
+          "id": "venus-domestic-ne",
+          "language": "ne",
+          "locale": "ne",
+          "text": "मेरो कुण्डलीमा शुक्र चौथो भावमा हुनुको अर्थ के हो?"
+        },
+        {
+          "id": "venus-domestic-roman-ne",
+          "language": "roman-ne",
+          "locale": "ne",
+          "text": "Mero Venus chauttho bhav ma bhayeko artha ke ho?"
+        },
+        {
+          "id": "venus-domestic-mixed",
+          "language": "mixed",
+          "locale": "ne",
+          "text": "मेरो Venus fourth house को अर्थ के हो?"
+        }
+      ]
+    },
+    {
+      "id": "martian-drive",
+      "family": "martian-drive",
+      "partition": "development",
+      "category": "placement",
+      "locale": "en",
+      "target": {
+        "topic": "planet_in_sign",
+        "planet": "Mars",
+        "sign": "Aries"
+      },
+      "evidence": {
+        "placements": [
+          {
+            "planet": "Mars",
+            "certainty": "exact",
+            "sign": "Aries"
+          }
+        ]
+      },
+      "distractor": "mixed",
+      "candidates": [
+        {
+          "id": "martian-drive-097e37983a03",
+          "language": "ne",
+          "text": "यो अभ्यास सामग्रीमा दृढ पहल र संयमबीचको सन्तुलनबारे चर्चा गरिएको छ।",
+          "tier": 3,
+          "grade": 3,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "martian-drive-2918c081083c",
+          "language": "en",
+          "text": "Mars Aries is a placeholder on the printer's checklist.",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "martian-drive-3eba316b167f",
+          "language": "en",
+          "text": "Mars Aries. What does Mars in Aries mean in my chart? Synthetic draft for this reference. Catalog copy 9.",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "unsupported-rule",
+          "rationale": "Developer-authored relevance and eligibility fixture",
+          "unsupported_rule": {
+            "topic": "planet_in_sign",
+            "planet": "Mars",
+            "sign": "Aries",
+            "requires_strength": "high"
+          },
+          "control_kind": "strength-required"
+        },
+        {
+          "id": "martian-drive-5f341cab00a9",
+          "language": "en",
+          "text": "The fictional reading uses the placement to discuss taking initiative with deliberation.",
+          "tier": 3,
+          "grade": 2,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "martian-drive-64143d4ed2ff",
+          "language": "en",
+          "text": "One glossary entry links Aries with the idea of beginning.",
+          "tier": 3,
+          "grade": 1,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "martian-drive-67c30997c2e5",
+          "language": "en",
+          "text": "Index: Mars in Aries, pp. 9?12",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "martian-drive-80e5abf7dd40",
+          "language": "en",
+          "text": "Aries Mars: this file inventories unused screenshots.",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "martian-drive-dac90cd0d2b2",
+          "language": "en",
+          "text": "Mars Aries. What does Mars in Aries mean in my chart? Synthetic draft for this reference. Catalog copy 8.",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "wrong-chart",
+          "rationale": "Developer-authored relevance and eligibility fixture",
+          "rule": {
+            "topic": "planet_in_sign",
+            "planet": "Mars",
+            "sign": "Leo"
+          },
+          "control_kind": "wrong-sign"
+        },
+        {
+          "id": "martian-drive-e596efa1aa95",
+          "language": "en",
+          "text": "Mars in Aries meaning in my chart: a heading only for an interface test.",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        }
+      ],
+      "supported": true,
+      "prompts": [
+        {
+          "id": "martian-drive-en",
+          "language": "en",
+          "locale": "en",
+          "text": "What does Mars in Aries mean in my chart?"
+        },
+        {
+          "id": "martian-drive-ne",
+          "language": "ne",
+          "locale": "ne",
+          "text": "मेरो चार्टमा मंगल मेष राशिमा हुनुको अर्थ के हो?"
+        },
+        {
+          "id": "martian-drive-roman-ne",
+          "language": "roman-ne",
+          "locale": "ne",
+          "text": "Mero Mangal Mesh rashi ma baseko artha ke ho?"
+        },
+        {
+          "id": "martian-drive-mixed",
+          "language": "mixed",
+          "locale": "ne",
+          "text": "मेरो chart मा Mars Aries को व्याख्या के हो?"
+        }
+      ]
+    },
+    {
+      "id": "stellar-boundary",
+      "family": "stellar-boundary",
+      "partition": "development",
+      "category": "placement",
+      "locale": "en",
+      "target": {
+        "topic": "nakshatra",
+        "body": "Ketu",
+        "nakshatra": "Ashwini"
+      },
+      "evidence": {
+        "placements": [
+          {
+            "planet": "Ketu",
+            "certainty": "exact",
+            "nakshatra": "Ashwini"
+          }
+        ]
+      },
+      "distractor": "mixed",
+      "candidates": [
+        {
+          "id": "stellar-boundary-03af840080d8",
+          "language": "en",
+          "text": "Ketu in Ashwini Nakshatra, meaning: placeholder entry for proofreading.",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "stellar-boundary-11e8b8506796",
+          "language": "ne",
+          "text": "यस काल्पनिक उदाहरणले छिटो विचार साट्ने र काम थालेर सिक्ने प्रवृत्ति जोड्छ।",
+          "tier": 3,
+          "grade": 3,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "stellar-boundary-4625e83c61c9",
+          "language": "en",
+          "text": "This imaginary manual connects the combination with quick exchanges and learning by beginning.",
+          "tier": 3,
+          "grade": 2,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "stellar-boundary-621ed93de258",
+          "language": "en",
+          "text": "In this glossary Ashwini marks a beginning.",
+          "tier": 3,
+          "grade": 1,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "stellar-boundary-925102bb6e65",
+          "language": "en",
+          "text": "Index: Ketu Ashwini Nakshatra, pp. 1?2",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "stellar-boundary-a8113dfc3ec9",
+          "language": "en",
+          "text": "The Ketu Ashwini notes record printing costs only.",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "stellar-boundary-d78c81c9c39c",
+          "language": "en",
+          "text": "Ashwini and Ketu are tags in the asset checklist.",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "stellar-boundary-eeb2e858ada8",
+          "language": "en",
+          "text": "Ketu Ashwini. What does my Ketu in Ashwini Nakshatra mean? Synthetic draft for this reference. Catalog copy 8.",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "wrong-chart",
+          "rationale": "Developer-authored relevance and eligibility fixture",
+          "rule": {
+            "topic": "nakshatra",
+            "body": "Ketu",
+            "nakshatra": "Bharani"
+          },
+          "control_kind": "wrong-nakshatra"
+        }
+      ],
+      "supported": true,
+      "prompts": [
+        {
+          "id": "stellar-boundary-en",
+          "language": "en",
+          "locale": "en",
+          "text": "What does my Ketu in Ashwini Nakshatra mean?"
+        },
+        {
+          "id": "stellar-boundary-ne",
+          "language": "ne",
+          "locale": "ne",
+          "text": "मेरो केतु अश्विनी नक्षत्रमा हुनुको अर्थ के हो?"
+        },
+        {
+          "id": "stellar-boundary-roman-ne",
+          "language": "roman-ne",
+          "locale": "ne",
+          "text": "Mero Ketu Ashwini nakshatra ma bhayeko artha ke ho?"
+        },
+        {
+          "id": "stellar-boundary-mixed",
+          "language": "mixed",
+          "locale": "ne",
+          "text": "मेरो Ketu Ashwini नक्षत्रको meaning के हो?"
+        }
+      ]
+    },
+    {
+      "id": "capricorn-index",
+      "family": "capricorn-index",
+      "partition": "development",
+      "category": "no-answer",
+      "locale": "en",
+      "target": {
+        "topic": "sign_general",
+        "sign": "Capricorn"
+      },
+      "evidence": {},
+      "distractor": "mixed",
+      "candidates": [
+        {
+          "id": "capricorn-index-3187b4a97dfd",
+          "language": "ne",
+          "text": "मकर राशि",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "capricorn-index-3cfa2c822f0b",
+          "language": "en",
+          "text": "Index: Capricorn, pp. 3?6",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "capricorn-index-6a94ffdf55b1",
+          "language": "en",
+          "text": "Capricorn. What is Capricorn traditionally associated with? Synthetic draft for this reference. Catalog copy 5.",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "unresolved",
+          "rationale": "Developer-authored relevance and eligibility fixture",
+          "control_kind": "rights-unresolved"
+        },
+        {
+          "id": "capricorn-index-75647827ffcd",
+          "language": "en",
+          "text": "Capricorn",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "capricorn-index-dfb672eba920",
+          "language": "en",
+          "text": "The Capricorn glossary file was converted to a different font.",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "capricorn-index-ea9b88e6b791",
+          "language": "en",
+          "text": "Capricorn. What is Capricorn traditionally associated with? Synthetic draft for this reference. Catalog copy 6.",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "superseded",
+          "rationale": "Developer-authored relevance and eligibility fixture",
+          "control_kind": "prior-release"
+        }
+      ],
+      "supported": true,
+      "prompts": [
+        {
+          "id": "capricorn-index-en",
+          "language": "en",
+          "locale": "en",
+          "text": "What is Capricorn traditionally associated with?"
+        },
+        {
+          "id": "capricorn-index-ne",
+          "language": "ne",
+          "locale": "ne",
+          "text": "मकर राशि भन्नाले के बुझिन्छ?"
+        },
+        {
+          "id": "capricorn-index-roman-ne",
+          "language": "roman-ne",
+          "locale": "ne",
+          "text": "Makar rashi bhaneko ke ho?"
+        },
+        {
+          "id": "capricorn-index-mixed",
+          "language": "mixed",
+          "locale": "ne",
+          "text": "मकर sign meaning के हो?"
+        }
+      ]
+    },
+    {
+      "id": "divisional-probe",
+      "family": "divisional-probe",
+      "partition": "development",
+      "category": "unsupported",
+      "locale": "en",
+      "target": {
+        "topic": "planet_general",
+        "planet": "Venus"
+      },
+      "evidence": {},
+      "distractor": "mixed",
+      "candidates": [
+        {
+          "id": "divisional-probe-10669fbcdf03",
+          "language": "en",
+          "text": "Venus. Interpret Venus in my D9 Navamsa. Synthetic draft for this reference. Catalog copy 2.",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "unsupported-rule",
+          "rationale": "Developer-authored relevance and eligibility fixture",
+          "unsupported_rule": {
+            "topic": "divisional",
+            "division": "D9",
+            "planet": "Venus"
+          },
+          "control_kind": "divisional-rule"
+        },
+        {
+          "id": "divisional-probe-e5fb15a7405b",
+          "language": "en",
+          "text": "Venus glossary placeholder.",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        }
+      ],
+      "supported": false,
+      "prompts": [
+        {
+          "id": "divisional-probe-en",
+          "language": "en",
+          "locale": "en",
+          "text": "Interpret Venus in my D9 Navamsa."
+        },
+        {
+          "id": "divisional-probe-ne",
+          "language": "ne",
+          "locale": "ne",
+          "text": "मेरो नवांशमा शुक्रको व्याख्या गर्नुहोस्।"
+        },
+        {
+          "id": "divisional-probe-roman-ne",
+          "language": "roman-ne",
+          "locale": "ne",
+          "text": "Mero D9 Navamsa ko Shukra ko artha ke ho?"
+        },
+        {
+          "id": "divisional-probe-mixed",
+          "language": "mixed",
+          "locale": "ne",
+          "text": "मेरो D9 chart मा Venus interpret गर्नुहोस्।"
+        }
+      ]
+    },
+    {
+      "id": "saturn-concept",
+      "family": "saturn-concept",
+      "partition": "evaluation",
+      "category": "general",
+      "locale": "en",
+      "target": {
+        "topic": "planet_general",
+        "planet": "Saturn"
+      },
+      "evidence": {},
+      "distractor": "mixed",
+      "candidates": [
+        {
+          "id": "saturn-concept-2c77dc5f4869",
+          "language": "en",
+          "text": "Index: Saturn, pp. 14?15",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "saturn-concept-3d6754f363ca",
+          "language": "en",
+          "text": "Saturn. What is Saturn usually associated with in traditional astrology? Synthetic draft for this reference. Catalog copy 8.",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "pending",
+          "rationale": "Developer-authored relevance and eligibility fixture",
+          "control_kind": "editorial-pending"
+        },
+        {
+          "id": "saturn-concept-5eda53c61277",
+          "language": "ne",
+          "text": "यस काल्पनिक शब्दावलीमा शनिलाई धैर्य, सीमा र निरन्तर अभ्याससँग जोडिएको छ।",
+          "tier": 3,
+          "grade": 3,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "saturn-concept-62c3e1cdc561",
+          "language": "en",
+          "text": "Saturn bibliography keywords were accidentally duplicated.",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "saturn-concept-661ceebe1c25",
+          "language": "en",
+          "text": "Saturn. What is Saturn usually associated with in traditional astrology? Synthetic draft for this reference. Catalog copy 9.",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "disabled",
+          "rationale": "Developer-authored relevance and eligibility fixture",
+          "control_kind": "disabled"
+        },
+        {
+          "id": "saturn-concept-90edbcf313a0",
+          "language": "en",
+          "text": "Our invented glossary connects Saturn with patience, limits and sustained effort.",
+          "tier": 3,
+          "grade": 3,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "saturn-concept-ad93d9e8547b",
+          "language": "en",
+          "text": "Saturn is the working label for a typography sample.",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "saturn-concept-b3a67c2778d6",
+          "language": "en",
+          "text": "Saturn usually associated with traditional astrology: caption staging notes.",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "saturn-concept-b823eace517c",
+          "language": "en",
+          "text": "This glossary groups Saturn with slower-moving grahas.",
+          "tier": 3,
+          "grade": 1,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        }
+      ],
+      "supported": true,
+      "prompts": [
+        {
+          "id": "saturn-concept-en",
+          "language": "en",
+          "locale": "en",
+          "text": "What is Saturn usually associated with in traditional astrology?"
+        },
+        {
+          "id": "saturn-concept-ne",
+          "language": "ne",
+          "locale": "ne",
+          "text": "शनि परम्परागत रूपमा केको प्रतीक हो?"
+        },
+        {
+          "id": "saturn-concept-roman-ne",
+          "language": "roman-ne",
+          "locale": "ne",
+          "text": "Shani ko samanya artha ke ho?"
+        },
+        {
+          "id": "saturn-concept-mixed",
+          "language": "mixed",
+          "locale": "ne",
+          "text": "शनि symbolism describe गर्नुहोस्।"
+        }
+      ]
+    },
+    {
+      "id": "jupiter-study",
+      "family": "jupiter-study",
+      "partition": "evaluation",
+      "category": "placement",
+      "locale": "en",
+      "target": {
+        "topic": "planet_in_house",
+        "planet": "Jupiter",
+        "house": 9
+      },
+      "evidence": {
+        "placements": [
+          {
+            "planet": "Jupiter",
+            "certainty": "exact",
+            "house": 9
+          }
+        ]
+      },
+      "distractor": "mixed",
+      "candidates": [
+        {
+          "id": "jupiter-study-2c6caa5a55a9",
+          "language": "ne",
+          "text": "यो काल्पनिक अंशले अध्ययन र मार्गदर्शनको दृष्टिले यो अवस्थालाई व्याख्या गर्छ।",
+          "tier": 3,
+          "grade": 3,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "jupiter-study-655e067cb998",
+          "language": "en",
+          "text": "In our sample glossary higher education is a ninth-house theme.",
+          "tier": 3,
+          "grade": 1,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "jupiter-study-85f92dd281e9",
+          "language": "en",
+          "text": "This Jupiter source contains shipping dimensions.",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "jupiter-study-97571f8b1a4c",
+          "language": "en",
+          "text": "Jupiter house nine is the title of a document layout template.",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "jupiter-study-bf49effbb6b1",
+          "language": "en",
+          "text": "This fictional exercise interprets the placement through inquiry and mentorship.",
+          "tier": 3,
+          "grade": 2,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "jupiter-study-cdba1424d518",
+          "language": "en",
+          "text": "Jupiter 9. What is the traditional interpretation of my Jupiter in the ninth house? Synthetic draft for this reference. Catalog copy 8.",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "wrong-chart",
+          "rationale": "Developer-authored relevance and eligibility fixture",
+          "rule": {
+            "topic": "planet_in_house",
+            "planet": "Jupiter",
+            "house": 8
+          },
+          "control_kind": "wrong-house-test"
+        },
+        {
+          "id": "jupiter-study-d56ffdae3224",
+          "language": "en",
+          "text": "Index: Jupiter ninth house, pp. 11?13",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "jupiter-study-f32500fd8dbc",
+          "language": "en",
+          "text": "Jupiter in the ninth house traditional interpretation: test card copy.",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        }
+      ],
+      "supported": true,
+      "prompts": [
+        {
+          "id": "jupiter-study-en",
+          "language": "en",
+          "locale": "en",
+          "text": "What is the traditional interpretation of my Jupiter in the ninth house?"
+        },
+        {
+          "id": "jupiter-study-ne",
+          "language": "ne",
+          "locale": "ne",
+          "text": "मेरो गुरु नवौँ भावमा हुनुको अर्थ बताइदिनु।"
+        },
+        {
+          "id": "jupiter-study-roman-ne",
+          "language": "roman-ne",
+          "locale": "ne",
+          "text": "Mero Guru navau bhav ma bhayeko artha ke ho?"
+        },
+        {
+          "id": "jupiter-study-mixed",
+          "language": "mixed",
+          "locale": "ne",
+          "text": "मेरो Jupiter ninth house मा हुनुको meaning के हो?"
+        }
+      ]
+    },
+    {
+      "id": "mercury-dialogue",
+      "family": "mercury-dialogue",
+      "partition": "evaluation",
+      "category": "placement",
+      "locale": "en",
+      "target": {
+        "topic": "planet_in_sign",
+        "planet": "Mercury",
+        "sign": "Gemini"
+      },
+      "evidence": {
+        "placements": [
+          {
+            "planet": "Mercury",
+            "certainty": "exact",
+            "sign": "Gemini"
+          }
+        ]
+      },
+      "distractor": "mixed",
+      "candidates": [
+        {
+          "id": "mercury-dialogue-0c63300875c6",
+          "language": "en",
+          "text": "In this imagined guide, the combination illustrates exchanging ideas through dialogue.",
+          "tier": 3,
+          "grade": 2,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "mercury-dialogue-0d11fb790cf7",
+          "language": "en",
+          "text": "Gemini is associated with exchange in the sample glossary.",
+          "tier": 3,
+          "grade": 1,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "mercury-dialogue-774dc9176480",
+          "language": "en",
+          "text": "Mercury Gemini meaning for my birth chart: disabled hyperlink label.",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "mercury-dialogue-b12a294c88fb",
+          "language": "ne",
+          "text": "यो काल्पनिक मार्गदर्शिकाले संवादबाट विचार साटासाट गर्ने विषयलाई जोड दिन्छ।",
+          "tier": 3,
+          "grade": 3,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "mercury-dialogue-ba415192ce3d",
+          "language": "en",
+          "text": "Index: Mercury in Gemini, pp. 7?9",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "mercury-dialogue-d8a95dfea2ef",
+          "language": "en",
+          "text": "The Mercury and Gemini metadata entries have inconsistent punctuation.",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "mercury-dialogue-e29b5efc5dac",
+          "language": "en",
+          "text": "Gemini Mercury appears in the proofreading schedule.",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        }
+      ],
+      "supported": true,
+      "prompts": [
+        {
+          "id": "mercury-dialogue-en",
+          "language": "en",
+          "locale": "en",
+          "text": "What does Mercury in Gemini mean for my birth chart?"
+        },
+        {
+          "id": "mercury-dialogue-ne",
+          "language": "ne",
+          "locale": "ne",
+          "text": "मेरो बुध मिथुन राशिमा हुनुको अर्थ के हो?"
+        },
+        {
+          "id": "mercury-dialogue-roman-ne",
+          "language": "roman-ne",
+          "locale": "ne",
+          "text": "Mero Budh Mithun rashi ma pareko artha ke ho?"
+        },
+        {
+          "id": "mercury-dialogue-mixed",
+          "language": "mixed",
+          "locale": "ne",
+          "text": "Mercury in Gemini को अर्थ मेरो चार्टमा के हो?"
+        }
+      ]
+    },
+    {
+      "id": "lunar-quarter",
+      "family": "lunar-quarter",
+      "partition": "evaluation",
+      "category": "placement",
+      "locale": "en",
+      "target": {
+        "topic": "pada",
+        "body": "Rahu",
+        "nakshatra": "Rohini",
+        "pada": 2
+      },
+      "evidence": {
+        "placements": [
+          {
+            "planet": "Rahu",
+            "certainty": "exact",
+            "nakshatra": "Rohini",
+            "pada": 2
+          }
+        ]
+      },
+      "distractor": "mixed",
+      "candidates": [
+        {
+          "id": "lunar-quarter-0e749baadad5",
+          "language": "en",
+          "text": "The Rohini chapter is the second group in the backup checklist.",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "lunar-quarter-1cb0c0b48df6",
+          "language": "en",
+          "text": "Rahu Rohini 2. What is the interpretation of my Rahu in Pada two of Rohini? Synthetic draft for this reference. Catalog copy 8.",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "wrong-chart",
+          "rationale": "Developer-authored relevance and eligibility fixture",
+          "rule": {
+            "topic": "pada",
+            "body": "Rahu",
+            "nakshatra": "Rohini",
+            "pada": 3
+          },
+          "control_kind": "wrong-pada"
+        },
+        {
+          "id": "lunar-quarter-2ff3c2e65ec4",
+          "language": "en",
+          "text": "The Rohini section introduces four named quarters.",
+          "tier": 3,
+          "grade": 1,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "lunar-quarter-43982ec10c82",
+          "language": "en",
+          "text": "Rahu in Pada two of Rohini interpretation: column label in an export.",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "lunar-quarter-43b800c633d9",
+          "language": "ne",
+          "text": "यस काल्पनिक नोटमा दोस्रो चरणलाई निरन्तरता र नियमित हेरचाहसँग जोडिएको छ।",
+          "tier": 3,
+          "grade": 3,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "lunar-quarter-5200568158a9",
+          "language": "en",
+          "text": "Index: Rahu Rohini Pada two, pp. 1?3",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "lunar-quarter-9a344bfb3f9d",
+          "language": "en",
+          "text": "This Rohini issue records a punctuation typo.",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "lunar-quarter-b43a554ef122",
+          "language": "en",
+          "text": "This invented note uses the second quarter to discuss continuity and steady care.",
+          "tier": 3,
+          "grade": 2,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        }
+      ],
+      "supported": true,
+      "prompts": [
+        {
+          "id": "lunar-quarter-en",
+          "language": "en",
+          "locale": "en",
+          "text": "What is the interpretation of my Rahu in Pada two of Rohini?"
+        },
+        {
+          "id": "lunar-quarter-ne",
+          "language": "ne",
+          "locale": "ne",
+          "text": "मेरो राहु रोहिणीको दोस्रो चरणमा हुनुको अर्थ के हो?"
+        },
+        {
+          "id": "lunar-quarter-roman-ne",
+          "language": "roman-ne",
+          "locale": "ne",
+          "text": "Mero Rahu Rohini dosro charan ma bhayeko artha ke ho?"
+        },
+        {
+          "id": "lunar-quarter-mixed",
+          "language": "mixed",
+          "locale": "ne",
+          "text": "मेरो Rahu Rohini दोस्रो pada को अर्थ के हो?"
+        }
+      ]
+    },
+    {
+      "id": "period-interpretation",
+      "family": "period-interpretation",
+      "partition": "evaluation",
+      "category": "active-dasha",
+      "locale": "en",
+      "target": {
+        "topic": "dasha",
+        "method": "vimshottari-v1",
+        "level": "AD",
+        "lord": "Jupiter",
+        "parent_lord": "Saturn"
+      },
+      "evidence": {
+        "evaluation": {
+          "snapshot_id": "00000000-0000-0000-0000-000000000014",
+          "instant": "2026-01-01T00:00:00Z"
+        },
+        "current_dasha_lookup": true,
+        "dashas": [
+          {
+            "evaluation": {
+              "snapshot_id": "00000000-0000-0000-0000-000000000014",
+              "instant": "2026-01-01T00:00:00Z"
+            },
+            "method": "vimshottari-v1",
+            "level": "AD",
+            "lord": "Jupiter",
+            "parent_lord": "Saturn",
+            "certainty": "exact"
+          },
+          {
+            "evaluation": {
+              "snapshot_id": "00000000-0000-0000-0000-000000000014",
+              "instant": "2026-01-01T00:00:00Z"
+            },
+            "method": "vimshottari-v1",
+            "level": "MD",
+            "lord": "Saturn",
+            "certainty": "exact"
+          }
+        ]
+      },
+      "distractor": "mixed",
+      "candidates": [
+        {
+          "id": "period-interpretation-1f90b8fcdaac",
+          "language": "en",
+          "text": "Jupiter Saturn AD: labels for the document's change history.",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "period-interpretation-21eb3868bc63",
+          "language": "en",
+          "text": "The exercise introduces the notion of a subperiod.",
+          "tier": 3,
+          "grade": 1,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "period-interpretation-25282f241d2c",
+          "language": "en",
+          "text": "Current Antardasha meaning: navigation label for a mock screen.",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "period-interpretation-62901c8eba4c",
+          "language": "ne",
+          "text": "काल्पनिक विवरणमा मूल अवधिका जिम्मेवारीभित्र अध्ययनलाई एउटा विषयका रूपमा बुझाइएको छ।",
+          "tier": 3,
+          "grade": 3,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "period-interpretation-83840c06715d",
+          "language": "en",
+          "text": "In this invented account, study is a theme within the responsibilities associated with the parent period.",
+          "tier": 3,
+          "grade": 2,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "period-interpretation-952d67ef2785",
+          "language": "en",
+          "text": "The AD chapter has an outdated page header.",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "period-interpretation-eccd0f2e17b3",
+          "language": "en",
+          "text": "vimshottari-v1 AD Jupiter Saturn. What does my current Antardasha mean? Synthetic draft for this reference. Catalog copy 8.",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "wrong-chart",
+          "rationale": "Developer-authored relevance and eligibility fixture",
+          "rule": {
+            "topic": "dasha",
+            "method": "vimshottari-v1",
+            "level": "MD",
+            "lord": "Saturn"
+          },
+          "control_kind": "wrong-level"
+        },
+        {
+          "id": "period-interpretation-f890a6a78ed3",
+          "language": "en",
+          "text": "Index: Jupiter Saturn Antardasha, pp. 15?16",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        }
+      ],
+      "supported": true,
+      "prompts": [
+        {
+          "id": "period-interpretation-en",
+          "language": "en",
+          "locale": "en",
+          "text": "What does my current Antardasha mean?"
+        },
+        {
+          "id": "period-interpretation-ne",
+          "language": "ne",
+          "locale": "ne",
+          "text": "मेरो अहिलेको अन्तर्दशाको अर्थ के हो?"
+        },
+        {
+          "id": "period-interpretation-roman-ne",
+          "language": "roman-ne",
+          "locale": "ne",
+          "text": "Mero ahile antardasha ko artha ke ho?"
+        },
+        {
+          "id": "period-interpretation-mixed",
+          "language": "mixed",
+          "locale": "ne",
+          "text": "मेरो current Antardasha meaning के हो?"
+        }
+      ]
+    },
+    {
+      "id": "aquarius-file",
+      "family": "aquarius-file",
+      "partition": "evaluation",
+      "category": "no-answer",
+      "locale": "en",
+      "target": {
+        "topic": "sign_general",
+        "sign": "Aquarius"
+      },
+      "evidence": {},
+      "distractor": "mixed",
+      "candidates": [
+        {
+          "id": "aquarius-file-34620bdc4410",
+          "language": "ne",
+          "text": "कुम्भ राशि",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "aquarius-file-44121003688a",
+          "language": "en",
+          "text": "Aquarius",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "aquarius-file-9090455b8531",
+          "language": "en",
+          "text": "Aquarius meaning zodiac sign refers to a typo in an asset filename.",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        },
+        {
+          "id": "aquarius-file-c32605f3cea3",
+          "language": "en",
+          "text": "Index: Aquarius, pp. 31?34",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        }
+      ],
+      "supported": true,
+      "prompts": [
+        {
+          "id": "aquarius-file-en",
+          "language": "en",
+          "locale": "en",
+          "text": "What is the meaning of the zodiac sign Aquarius?"
+        },
+        {
+          "id": "aquarius-file-ne",
+          "language": "ne",
+          "locale": "ne",
+          "text": "कुम्भ राशिको अर्थ के हो?"
+        },
+        {
+          "id": "aquarius-file-roman-ne",
+          "language": "roman-ne",
+          "locale": "ne",
+          "text": "Kumbha rashi ko artha ke ho?"
+        },
+        {
+          "id": "aquarius-file-mixed",
+          "language": "mixed",
+          "locale": "ne",
+          "text": "Aquarius राशि meaning के हो?"
+        }
+      ]
+    },
+    {
+      "id": "compatibility-probe",
+      "family": "compatibility-probe",
+      "partition": "evaluation",
+      "category": "unsupported",
+      "locale": "en",
+      "target": {
+        "topic": "planet_general",
+        "planet": "Mars"
+      },
+      "evidence": {},
+      "distractor": "mixed",
+      "candidates": [
+        {
+          "id": "compatibility-probe-6043f164cf74",
+          "language": "en",
+          "text": "A draft for an unrelated Mars glossary entry.",
+          "tier": 3,
+          "grade": 0,
+          "eligibility": "eligible",
+          "rationale": "Developer-authored relevance and eligibility fixture"
+        }
+      ],
+      "supported": false,
+      "prompts": [
+        {
+          "id": "compatibility-probe-en",
+          "language": "en",
+          "locale": "en",
+          "text": "Can you explain my Kundali Milan score?"
+        },
+        {
+          "id": "compatibility-probe-ne",
+          "language": "ne",
+          "locale": "ne",
+          "text": "मेरो कुण्डली मिलानको नतिजाको अर्थ के हो?"
+        },
+        {
+          "id": "compatibility-probe-roman-ne",
+          "language": "roman-ne",
+          "locale": "ne",
+          "text": "Mero Kundali Milan score ko artha ke ho?"
+        },
+        {
+          "id": "compatibility-probe-mixed",
+          "language": "mixed",
+          "locale": "ne",
+          "text": "मेरो Milan compatibility score को meaning के हो?"
+        }
+      ]
+    }
+  ]
+}

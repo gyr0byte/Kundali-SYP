@@ -62,8 +62,10 @@ Eligibility = Literal[
     "missing-display",
     "invalid-binding",
     "wrong-chart",
+    "unsupported-rule",
+    "superseded",
 ]
-Grade = Annotated[int, Field(strict=True, ge=0, le=2)]
+Grade = Annotated[int, Field(strict=True, ge=0, le=3)]
 
 
 class Candidate(Record):
@@ -75,6 +77,8 @@ class Candidate(Record):
     text: str = Field(min_length=1, max_length=600)
     rationale: Label
     rule: Applicability | None = None
+    unsupported_rule: dict[str, object] | None = None
+    control_kind: Key | None = None
 
 
 class SelectorProbe(Record):
@@ -182,13 +186,21 @@ def fixture_session(cases: Sequence[Case]) -> Iterator[Session]:
                     continue
                 chunk = session.get(KnowledgeChunk, citation_id(candidate.id))
                 assert chunk is not None
-                if candidate.eligibility in {"disabled", "pending"}:
+                if candidate.eligibility in {"disabled", "pending", "superseded"}:
                     source = session.get(KnowledgeSource, (candidate.id, 1))
                     assert source is not None
                     source.enabled = False
                     if candidate.eligibility == "pending":
                         source.published_at = None
                         source.publication_review = None
+                    if candidate.eligibility == "superseded":
+                        session.flush()
+                        columns = (column.key for column in KnowledgeSource.__table__.columns)
+                        successor = {key: getattr(source, key) for key in columns if key != "id"}
+                        successor.update(version=2, supersedes_version=1, enabled=True)
+                        session.add(KnowledgeSource(**successor))
+                if candidate.unsupported_rule is not None:
+                    chunk.applicability = candidate.unsupported_rule
                 if candidate.eligibility == "invalid-binding":
                     # The approval still joins, but its digest doesn't match the stored bytes.
                     chunk.content_sha256 = sha256(b"Prior synthetic draft")
@@ -221,17 +233,23 @@ def approved_pool(session: Session, search: Search, ids: Sequence[str]) -> tuple
 
 
 async def choose(case: Case, ranked: tuple[Match, ...]) -> Match | None:
+    return await select_ranked(case.target, case.locale, ranked)
+
+
+async def select_ranked(
+    target: Applicability, locale: Locale, ranked: tuple[Match, ...]
+) -> Match | None:
     choices = []
     for number, match in enumerate(ranked, 1):
         kind: ClaimKind
-        if case.target.topic in {"planet_general", "sign_general", "house_general"}:
+        if target.topic in {"planet_general", "sign_general", "house_general"}:
             kind = "general_explanation"
         else:
             kind = "conditional_interpretation" if match.conditional else "interpretation"
-        choices.append(ClaimChoice(number, kind, case.target))
+        choices.append(ClaimChoice(number, kind, target))
     try:
-        raw = await LocalSelector(case.target, ranked).generate(
-            GenerationRequest(case.locale, tuple(choices))
+        raw = await LocalSelector(target, ranked).generate(
+            GenerationRequest(locale, tuple(choices))
         )
     except GenerationAbstained:
         return None
@@ -422,7 +440,7 @@ def summarize(rows: Sequence[Row], *, language: Locale | None = None) -> dict[st
         grade = row.labels.get(row.selected or "", 0)
         if language is not None and row.languages.get(row.selected or "") != language:
             grade = 0
-        label = {2: "direct", 1: "partial", 0: "irrelevant"}[grade]
+        label = {2: "direct", 1: "partial", 0: "irrelevant"}[min(2, grade)]
         selector_misses[label if row.selected else "abstained"] += 1
     samples = [sample for row in rows for sample in row.ranking_samples_ms]
     return {
@@ -463,7 +481,11 @@ def paired_interval(rows: Sequence[Row], strategy: Strategy, metric: str) -> dic
     for row in rows:
         if row.strategy == strategy and row.case in baseline:
             clusters[row.family].append(row.metrics[metric] - baseline[row.case])
-    effects = [fmean(cluster) for cluster in clusters.values()]
+    return family_interval(tuple(clusters.values()))
+
+
+def family_interval(clusters: Sequence[Sequence[float]]) -> dict[str, float | int]:
+    effects = [fmean(cluster) for cluster in clusters]
     rng = random.Random(BOOTSTRAP_SEED)
     draws = sorted(fmean(rng.choices(effects, k=len(effects))) for _ in range(BOOTSTRAP_DRAWS))
     return {

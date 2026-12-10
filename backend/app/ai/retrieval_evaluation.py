@@ -13,6 +13,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from app.ai.embeddings import Vector
+from app.ai.hybrid_retrieval import cosine_distance
 from app.ai.intent import (
     AuthorizedEvidence,
     IntentResolution,
@@ -296,8 +297,7 @@ def semantic_fixture_rank(
         match = semantic_match(chunk, source, search)
         if vector is None or match is None:
             continue
-        cosine = math.fsum(a * b for a, b in zip(query, vector, strict=True))
-        score = 1 - max(-1.0, min(1.0, cosine)) - (tier2_bonus if match.tier == 2 else 0)
+        score = cosine_distance(query, vector) - (tier2_bonus if match.tier == 2 else 0)
         ranked.append((score, match.tier, match.citation_id, match))
     ranked.sort(key=lambda row: row[:3])
     return tuple(row[3] for row in ranked[: search.limit])
