@@ -22,6 +22,9 @@ import {
 } from "@/lib/api/reviews";
 import type { Locale, TimeCertainty } from "@/lib/kundali/types";
 import type { ReviewCommonMessages } from "../reviews/ReviewEvidenceView";
+import { ReportAction } from "../moderation/ReportAction";
+import { ReportCollection } from "../moderation/ReportCollection";
+import { moderationMessages } from "../moderation/ReportEvidence";
 import type { UserReviewMessages } from "./UserReviewsPanel";
 import "./grounded-chat.css";
 
@@ -169,6 +172,8 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
   const [selected, setSelected] = useState(chart?.id ?? null);
   const [saved, setSaved] = useState<SavedConversation | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [reportsOpen, setReportsOpen] = useState(false);
+  const [reportRefresh, setReportRefresh] = useState(0);
   const [savedItems, setSavedItems] = useState<SavedConversation[]>([]);
   const [retention, setRetention] = useState<number | null>(null);
   const [historyBefore, setHistoryBefore] = useState<number | null>(null);
@@ -509,9 +514,18 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
   const showEmpty = !turns.length && !isPending;
   const savedMsg = t.saved;
   const buttonsBusy = historyBusy || isPending;
+  function onReportSubmitted() {
+    setReportsOpen(true);
+    setReportRefresh((version) => version + 1);
+  }
   return (
     <div className="grounded-chat">
       <aside className="chat-context">
+        <details id="assistant-reports" className="chat-saved" open={reportsOpen}
+          onToggle={(event) => setReportsOpen(event.currentTarget.open)}>
+          <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold">{moderationMessages[locale].myReports}</summary>
+          {reportsOpen ? <ReportCollection admin={false} owner={owner} locale={locale} refreshVersion={reportRefresh} /> : null}
+        </details>
         <div className="chat-saved">
           <button ref={historyButton} type="button" className={action} aria-expanded={historyOpen}
             aria-controls="chat-saved-panel" onClick={() => {
@@ -705,6 +719,11 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
                   (activeId !== null && response.snapshot?.snapshot_id === activeId));
                 return <>
                   <ReplyContent response={response} t={t} locale={locale} nested={grouped} />
+                  {claim && response.outcome === "answered" ? <ReportAction
+                    selection={saved && id && !transient && (partId === "part-1" || partId === "part-2" || partId === "part-3")
+                      ? { kind: "saved", conversation_id: saved.id, turn_id: id, part_id: partId }
+                      : { kind: "unsaved", language: response.language, snapshot_id: response.snapshot?.snapshot_id ?? null, claim }}
+                    canCite={response.citations.length > 0} locale={locale} owner={owner} onSubmitted={onReportSubmitted} /> : null}
                   {saved && id && claim?.kind === "general_explanation" && <button type="button" className={action}
                     disabled={buttonsBusy} onClick={() => void sendQuestion(savedMsg.followUpQuestion, { turn_id: id, part_id: partId })}>
                     {savedMsg.followUp}
@@ -798,7 +817,12 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
                   {followUp && !transient && first?.claims[0] && <small>{savedMsg.followUpQuestion}</small>}
                 </div>
                 <div lang={turnResponse?.language ?? locale} className="chat-reply" data-outcome={grouped ? turnResponse?.outcome : first?.outcome} data-claim={grouped ? undefined : first?.claims[0]?.kind}>
-                  {!turnResponse || !first ? <p lang={locale}>{savedMsg.unavailableAnswer}</p> : grouped ? <>
+                  {!turnResponse || !first ? <>
+                    <p lang={locale}>{savedMsg.unavailableAnswer}</p>
+                    {saved && id && !transient ? <ReportAction
+                      selection={null} reasonOnly canCite={false} locale={locale} owner={owner}
+                      onSubmitted={onReportSubmitted} /> : null}
+                  </> : grouped ? <>
                     <div className="chat-reply-header" lang={locale}>
                       <span>{t.assistant}</span>
                       <h3>{turnResponse.outcome === "partial" ? t.partialAnswer : turnResponse.outcome === "unavailable" ? t.unavailableAnswer : t.answerParts}</h3>

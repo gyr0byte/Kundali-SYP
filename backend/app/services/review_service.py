@@ -298,6 +298,7 @@ def _build_submission_evidence(
     request: ReviewSubmissionRequest,
     settings: Settings,
     approvals: frozenset[PassageApproval] | None,
+    require_explanation: bool = False,
 ) -> ReviewEvidenceV1:
     claim = request.claim
     basis = claim.basis if isinstance(claim, Interpretation) else claim
@@ -371,6 +372,7 @@ def _build_submission_evidence(
                     search,
                     citation_ids=(claim.citation_id,),
                     max_content_chars=_MAX_PASSAGE_CHARS,
+                    require_explanation=require_explanation,
                 ),
                 None,
             )

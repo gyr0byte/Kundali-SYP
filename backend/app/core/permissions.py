@@ -25,6 +25,9 @@ class Permission(StrEnum):
     ASTROLOGER_APPLY = "astrologer:apply"
     REVIEW_READ_QUEUE = "review:read_queue"
     REVIEW_DECIDE = "review:decide"
+    MODERATION_REPORT_OWN = "moderation:report_own"
+    MODERATION_READ = "moderation:read"
+    MODERATION_DECIDE = "moderation:decide"
     KNOWLEDGE_AUTHOR = "knowledge:author"
     KNOWLEDGE_PUBLISH = "knowledge:publish"
     ADMIN_ASTROLOGERS_MANAGE = "admin:astrologers_manage"
@@ -42,6 +45,7 @@ ROLE_PERMISSIONS: dict[UserRole, set[Permission]] = {
         Permission.PROFILE_MANAGE_OWN,
         Permission.CHART_READ_OWN,
         Permission.CHAT_USE,
+        Permission.MODERATION_REPORT_OWN,
         Permission.ASTROLOGER_APPLY,
     },
     UserRole.ASTROLOGER: {
@@ -50,6 +54,7 @@ ROLE_PERMISSIONS: dict[UserRole, set[Permission]] = {
         Permission.PROFILE_MANAGE_OWN,
         Permission.CHART_READ_OWN,
         Permission.CHAT_USE,
+        Permission.MODERATION_REPORT_OWN,
         Permission.ASTROLOGER_APPLY,
         # Astrologer-specific capabilities
         Permission.REVIEW_READ_QUEUE,

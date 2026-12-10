@@ -82,6 +82,7 @@
   "unavailable": "Unavailable",
   "knowledge": "Knowledge management",
   "moderation": "Moderation",
+  "moderationIntro": "Inspect consented Assistant reports and record moderation decisions.",
   "other": "Other event",
   "targetUser": "User account",
   "targetAstrologer": "Astrologer profile",

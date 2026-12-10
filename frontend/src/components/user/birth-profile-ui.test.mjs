@@ -106,6 +106,21 @@ registerHooks({
 const React = await import("react");
 const { renderToStaticMarkup } = await import("react-dom/server");
 
+it("renders only bounded moderation evidence and its current availability", async () => {
+  const { ReportEvidence } = await import("../moderation/ReportEvidence.tsx");
+  const evidence = { language: "en", answer: "Synthetic Moon claim", conditional: true, engine_version: "0.2.1", citation: null };
+  const current = renderToStaticMarkup(React.createElement(ReportEvidence, {
+    evidence, state: "reconstructed", locale: "en",
+  }));
+  assert.match(current, /Reconstructed evidence/);
+  assert.match(current, /Synthetic Moon claim/);
+  const withdrawn = renderToStaticMarkup(React.createElement(ReportEvidence, {
+    evidence: null, state: "withdrawn", locale: "ne",
+  }));
+  assert.match(withdrawn, /साझा प्रमाण फिर्ता/);
+  assert.doesNotMatch(withdrawn, /Synthetic Moon/);
+});
+
 it("renders the generated quality report and accessible metric table in both locales", {
   skip: !process.env.KUNDALI_QUALITY_ARTIFACT,
 }, async () => {

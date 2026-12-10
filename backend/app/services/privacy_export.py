@@ -29,6 +29,8 @@ from app.db.models import (
     ChartSnapshot,
     Conversation,
     ConversationTurn,
+    ModerationEvidence,
+    ModerationReport,
     ReviewDecision,
     ReviewItem,
     TransitEvent,
@@ -38,6 +40,7 @@ from app.services.account_locks import lock_knowledge_shared
 from app.services.alert_service import serialize_notification, serialize_subscription
 from app.services.chart_service import serialize_chart_snapshot
 from app.services.conversation_service import active_conversations, export_conversations
+from app.services.moderation_service import export_reports
 from app.services.profile_service import serialize_profile
 
 MAX_EXPORT_ROWS = 1000
@@ -220,6 +223,13 @@ def _read_export(
         budget.check(
             db, select(func.length(ConversationTurn.payload_enc)).join(Conversation).where(*active)
         )
+    budget.check(
+        db,
+        select(func.coalesce(func.length(ModerationEvidence.payload_enc), 1))
+        .select_from(ModerationReport)
+        .outerjoin(ModerationEvidence)
+        .where(ModerationReport.owner_id == owner_id, ModerationReport.expires_at > now),
+    )
 
     astrologer = db.scalar(application)
     export = AccountExportV1(
@@ -264,6 +274,7 @@ def _read_export(
         conversations=export_conversations(db, owner_id, settings, now)
         if include_conversations
         else [],
+        moderation_reports=export_reports(db, owner_id, settings, now),
         activity=[
             ExportActivity.model_validate(row)
             for row in db.execute(activity.order_by(AuditLog.created_at, AuditLog.id)).mappings()
@@ -360,6 +371,8 @@ def export_account(
             include_conversations
             and export_conversations(db, owner_id, settings, cutoff) != export.conversations
         ):
+            raise ExportChanged
+        if export_reports(db, owner_id, settings, cutoff) != export.moderation_reports:
             raise ExportChanged
         if _read_account(db, owner_id, role) != export.account:
             raise ExportChanged

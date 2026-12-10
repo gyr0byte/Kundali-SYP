@@ -1,0 +1,88 @@
+{
+  "myReports": "My reports",
+  "reportAnswer": "Report answer",
+  "reportCitation": "Report citation",
+  "sent": "Report submitted.",
+  "cancel": "Cancel",
+  "close": "Close",
+  "reportPurpose": "Administrators use reports to investigate Assistant issues. This channel is for moderation and has no emergency monitoring.",
+  "reason": "Reason",
+  "chooseReason": "Choose a reason",
+  "includeEvidence": "Include reconstructed evidence for this selection",
+  "preview": "Preview what will be shared",
+  "shared": "Administrators will receive the reason “{reason}” and any evidence displayed below for up to {days} days. Your question, transcript, birth details, and account identity stay private.",
+  "consent": "I agree to share the details shown here for moderation.",
+  "switchReasonOnly": "Continue with reason only",
+  "submit": "Submit report",
+  "loading": "Working…",
+  "conditional": "Conditional on recorded birth-time certainty",
+  "engine": "Calculation version",
+  "sourceVersion": "Source version",
+  "status": "Status",
+  "all": "All",
+  "refresh": "Refresh reports",
+  "empty": "No reports match this view.",
+  "inspect": "Inspect report",
+  "previous": "Previous page",
+  "next": "Next page",
+  "updated": "Report updated.",
+  "reloadDetail": "Reload report details",
+  "reportDetail": "Report details",
+  "expires": "Expires",
+  "decision": "Moderation action",
+  "chooseDecision": "Choose an action",
+  "decisionReason": "Decision reason",
+  "record": "Record decision",
+  "findingScope": "Confirmation records a moderation finding. Changes to sources, accounts, and calculations require their own administrative actions.",
+  "withdrawConsent": "Remove the shared evidence and withdraw this report.",
+  "withdraw": "Withdraw report",
+  "reasons": {
+    "incorrect_calculation": "Incorrect calculation",
+    "incorrect_interpretation": "Incorrect interpretation",
+    "irrelevant_citation": "Irrelevant citation",
+    "unsupported_claim": "Unsupported claim",
+    "unsafe_content": "Unsafe or inappropriate content",
+    "privacy_concern": "Privacy concern",
+    "other": "Other issue"
+  },
+  "statuses": {
+    "submitted": "Submitted",
+    "confirmed": "Confirmed",
+    "dismissed": "Dismissed",
+    "resolved": "Resolved",
+    "withdrawn": "Withdrawn"
+  },
+  "scopes": {
+    "answer": "Answer",
+    "citation": "Citation"
+  },
+  "evidenceStates": {
+    "reconstructed": "Reconstructed evidence from currently available records",
+    "reason_only": "Reason only · no verified answer or citation attached",
+    "unavailable": "Evidence is unavailable. You can share the reason separately.",
+    "withdrawn": "Shared evidence was withdrawn."
+  },
+  "decisions": {
+    "confirmed": "Confirm report",
+    "dismissed": "Dismiss report",
+    "resolved": "Resolve report"
+  },
+  "decisionReasons": {
+    "finding_recorded": "Moderation finding recorded",
+    "insufficient_evidence": "Insufficient evidence",
+    "duplicate_issue": "Duplicate issue",
+    "outside_scope": "Outside moderation scope",
+    "addressed": "Issue addressed separately",
+    "no_action_needed": "No further action needed"
+  },
+  "errors": {
+    "expired": "Sign in again to continue.",
+    "forbidden": "This report action is unavailable to your account.",
+    "missing": "This item is unavailable.",
+    "limited": "Too many requests. Wait a moment and try again.",
+    "duplicate": "A report already exists for this selection. Open My reports to check its status.",
+    "limit": "You have reached the active report limit.",
+    "stale": "The report or its evidence changed. Reload it before continuing.",
+    "unavailable": "Unable to complete this report action. Try again."
+  }
+}

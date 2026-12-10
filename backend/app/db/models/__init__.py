@@ -14,6 +14,7 @@ from app.db.models.conversation import Conversation, ConversationTurn
 from app.db.models.email_outbox import EmailOutbox, EmailPriority, EmailProviderCooldown
 from app.db.models.embedding import EmbeddingBuild, KnowledgeChunkVector
 from app.db.models.knowledge import KnowledgeChunk, KnowledgeDisplayApproval, KnowledgeSource
+from app.db.models.moderation import ModerationEvidence, ModerationReport
 from app.db.models.password_reset_token import PasswordResetToken
 from app.db.models.profile import BirthProfile, InputCalendar, TimeCertainty
 from app.db.models.refresh_token import RefreshToken
@@ -43,6 +44,8 @@ __all__ = [
     "EmailProviderCooldown",
     "EmbeddingBuild",
     "InputCalendar",
+    "ModerationEvidence",
+    "ModerationReport",
     "KnowledgeChunk",
     "KnowledgeChunkVector",
     "KnowledgeDisplayApproval",

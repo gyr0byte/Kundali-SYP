@@ -1,8 +1,10 @@
 # Account data and privacy lifecycle
 
-## Persisted inventory and erasure at revision `0015_assistant_conversations`
+## Persisted inventory and erasure at revision `0016_assistant_moderation`
 
 Retention below describes application behavior unless explicitly labelled as proposed. Token expiry controls use. Saved Assistant expiry is enforced on reads and can be swept by the isolated scheduler when enabled.
+
+Explicitly submitted Assistant reports are included in account export. Selected evidence is encrypted, separately erasable, and expires after at most 30 days. Conversation deletion removes dependent evidence while the report's categorical state stays visible to its owner until expiry. The complete access and retention rules are documented in the [Assistant moderation lifecycle](assistant-moderation.md).
 
 | Persisted data | Ownership and sensitivity | Export v1 | Current lifecycle and retention |
 | --- | --- | --- | --- |

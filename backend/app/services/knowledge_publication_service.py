@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from unicodedata import category
 
 from pydantic import TypeAdapter, ValidationError
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.ai.evidence_adequacy import is_reference_only
@@ -18,6 +18,7 @@ from app.api.schemas.chat import MAX_CHAT_PASSAGE_CHARS
 from app.core.clock import Clock
 from app.core.permissions import Permission, has_permission
 from app.db.models.knowledge import KnowledgeChunk, KnowledgeDisplayApproval, KnowledgeSource
+from app.db.models.moderation import ModerationEvidence
 from app.db.models.user import User
 from app.knowledge.chunking import Applicability
 from app.knowledge.evidence_purpose import (
@@ -235,6 +236,7 @@ def _revoke_active_approvals_for_source(
         approval.revoked_by = actor_id
         approval.revoked_at = now
         approval.revocation_reason = reason
+    _purge_moderation_copies(db, [approval.id for approval in approvals])
     return approvals
 
 
@@ -253,7 +255,17 @@ def _revoke_active_approval_for_chunk(
     approval.revoked_by = actor_id
     approval.revoked_at = now
     approval.revocation_reason = reason
+    _purge_moderation_copies(db, [approval.id])
     return approval
+
+
+def _purge_moderation_copies(db: Session, approvals: list[uuid.UUID]) -> None:
+    if approvals:
+        db.execute(
+            delete(ModerationEvidence)
+            .where(ModerationEvidence.approval_id.in_(approvals))
+            .execution_options(synchronize_session=False)
+        )
 
 
 def ingest_draft_manifest(
@@ -784,6 +796,7 @@ def review_passage_explanation(
         current.revocation_reason = (
             "Replaced by explanation attestation" if attest else "Explanation eligibility removed"
         )
+        _purge_moderation_copies(db, [current.id])
         # Flush the old active row first to satisfy the partial unique index.
         # Both writes and the audit record commit together under the same locks.
         db.flush()
@@ -867,6 +880,7 @@ def revoke_passage_display(
         approval.revoked_by = actor_id
         approval.revoked_at = now
         approval.revocation_reason = cleaned_reason
+        _purge_moderation_copies(db, [approval.id])
         db.flush()
 
         log_knowledge_action(

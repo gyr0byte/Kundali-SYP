@@ -11,6 +11,7 @@ import { AdminKnowledgePanel } from "./AdminKnowledgePanel";
 import { AdminReviewsPanel } from "./AdminReviewsPanel";
 import { AdminCalculationQuality } from "./AdminCalculationQuality";
 import { AdminAIQuality } from "./AdminAIQuality";
+import { ReportCollection } from "../moderation/ReportCollection";
 import en from "@/i18n/admin.en.json";
 import ne from "@/i18n/admin.ne.json";
 import commonEn from "@/i18n/en.json";
@@ -21,7 +22,7 @@ import type { Locale } from "@/lib/kundali/types";
 const messages = { en, ne } satisfies Record<Locale, AdminMessages>;
 const common = { en: commonEn.userWorkspace, ne: commonNe.userWorkspace };
 const reviewCommon = { en: commonEn.reviewCommon, ne: commonNe.reviewCommon };
-const sections = ["overview", "users", "astrologers", "reviews", "knowledgeLibrary", "calculationQuality", "aiQuality", "audit", "planned"] as const;
+const sections = ["overview", "users", "astrologers", "reviews", "knowledgeLibrary", "calculationQuality", "aiQuality", "moderation", "audit"] as const;
 const signIn = "/login?redirect=%2Fadmin";
 
 export function AdminWorkspace() {
@@ -49,7 +50,7 @@ function AdminConsole({ locale, setLocale, feedback, setFeedback }: {
   const admin = auth.status === "authenticated" && auth.user?.role === "admin" ? auth.user : null;
   const allowed = Boolean(admin && !denied);
   const title = allowed ? t[section] : t.title;
-  const intro = section === "planned" ? null : t[`${section}Intro`];
+  const intro = t[`${section}Intro`];
 
   function navigate(next: AdminSection) {
     setSection(next);
@@ -78,7 +79,7 @@ function AdminConsole({ locale, setLocale, feedback, setFeedback }: {
               {sections.map((item) => (
                 <button type="button" key={item} aria-current={section === item ? "page" : undefined}
                   onClick={() => navigate(item)}
-                  className={`role-nav-item ${item === "planned" ? "mt-5" : ""}`}>
+                  className="role-nav-item">
                   {t[item]}
                 </button>
               ))}
@@ -92,12 +93,10 @@ function AdminConsole({ locale, setLocale, feedback, setFeedback }: {
           </div>
           {feedback ? <p role="status" className={`${adminSheet} mb-4 p-4 text-sm`}>{feedback.message}</p> : null}
           {allowed && admin ? (
-            section === "planned" ? (
-              <ul className={`${adminSheet} divide-y divide-[var(--kundali-border)] px-4`}>
-                <li className="flex flex-wrap items-center justify-between gap-2 py-3">
-                  <strong>{t.moderation}</strong><span className="text-sm text-[var(--kundali-muted)]">{t.unavailable}</span>
-                </li>
-              </ul>
+            section === "moderation" ? (
+              <section className={`${adminSheet} p-4 sm:p-6`}>
+                <ReportCollection key={admin.id} admin owner={admin.id} locale={locale} onDenied={setDenied} />
+              </section>
             ) : section === "reviews" ? (
               <AdminReviewsPanel actorId={admin.id} locale={locale} t={t} common={reviewCommon[locale]} onDenied={setDenied} />
             ) : section === "knowledgeLibrary" ? (

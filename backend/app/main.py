@@ -24,6 +24,8 @@ from app.api.v1.chat import CHAT_PATH
 from app.api.v1.chat import router as chat_router
 from app.api.v1.conversations import CONVERSATIONS_PATH
 from app.api.v1.conversations import router as conversations_router
+from app.api.v1.moderation import MODERATION_PATH, REPORTS_PATH
+from app.api.v1.moderation import router as moderation_router
 from app.api.v1.privacy import EXPORT_PATH
 from app.api.v1.privacy import router as privacy_router
 from app.api.v1.profiles import router as profiles_router
@@ -108,6 +110,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api_v1.include_router(charts_router)
     api_v1.include_router(chat_router)
     api_v1.include_router(conversations_router)
+    api_v1.include_router(moderation_router)
     api_v1.include_router(reviews_router)
     api_v1.include_router(transits_router)
     app.include_router(api_v1)
@@ -137,6 +140,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     "/api/v1/review/",
                     "/api/v1/admin/reviews",
                     "/api/v1/admin/knowledge",
+                    REPORTS_PATH,
+                    MODERATION_PATH,
                 )
             )
         ):
@@ -170,6 +175,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "/api/v1/review/",
                 "/api/v1/admin/reviews",
                 "/api/v1/admin/knowledge",
+                REPORTS_PATH,
+                MODERATION_PATH,
                 TRANSITS_PATH,
                 ALERTS_PATH,
             )

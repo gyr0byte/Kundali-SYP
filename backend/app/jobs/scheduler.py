@@ -26,6 +26,7 @@ from app.db.models.alert import BODY_BITS
 from app.services.account_locks import ADVISORY_LOCK_NAMESPACE
 from app.services.alert_service import record_transit_notification, subscription_transit_settings
 from app.services.conversation_service import purge_expired
+from app.services.moderation_service import purge_expired_reports
 
 _LOCK_ID = 3
 _BATCH_SIZE = 32
@@ -208,6 +209,12 @@ def run_worker(settings: Settings) -> int:
                 purge_expired(db, clock.now())
         except Exception:
             logger.warning("Conversation cleanup failed; expired rows remain inaccessible")
+        try:
+            with Session(engine) as db, db.begin():
+                _configure_transaction(db.connection())
+                purge_expired_reports(db, clock.now())
+        except Exception:
+            logger.warning("Moderation cleanup failed; expired reports remain inaccessible")
 
     def interrupt(_signum: int, _frame: object) -> None:
         raise SystemExit(0)

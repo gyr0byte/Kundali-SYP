@@ -95,6 +95,7 @@ class Settings(MailSettings):
     KUNDALI_DB_CA_FILE: str | None = None
     ENCRYPTION_KEY: str = Field(repr=False, exclude=True)
     CONVERSATION_RETENTION_DAYS: int = Field(default=30, ge=1, le=90)
+    MODERATION_RETENTION_DAYS: int = Field(default=30, ge=1, le=30)
     CALCULATION_QUALITY_REPORT_DIR: str | None = Field(default=None, repr=False, exclude=True)
     AI_QUALITY_REPORT_DIR: str | None = Field(default=None, repr=False, exclude=True)
     CORS_ALLOWED_ORIGINS: list[str] = []

@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.core.clock import Clock
 from app.core.permissions import UserRole
-from app.db.models import AlertNotification, AlertSubscription, User
+from app.db.models import AlertNotification, AlertSubscription, ModerationReport, User
 from app.services.account_locks import lock_administration, lock_user, require_active_admin
 from app.services.audit_service import log_action
 from app.services.auth_service import revoke_all_tokens
@@ -77,6 +77,7 @@ def deactivate_user(
     now = clock.now()
     target.is_active = False
     target.updated_at = now
+    db.execute(delete(ModerationReport).where(ModerationReport.owner_id == target.id))
 
     release_active_reviews_for_user(
         db,

@@ -97,6 +97,7 @@ def test_empty_export_and_authentication(
         "transit_subscriptions",
         "transit_notifications",
         "conversations",
+        "moderation_reports",
         "activity",
     }
     assert all(
