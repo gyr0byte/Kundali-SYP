@@ -41,7 +41,6 @@ from app.ai.intent import (
     project_authorized_evidence,
     resolve_intent,
 )
-from app.ai.llm_adapter import GenerationProvider
 from app.ai.rendering import FallbackCode, PassageApproval
 from app.ai.retrieval_evaluation import FIXTURE, Passage, _seed, load_dataset
 from app.ai.schemas import ActiveDashaClaim, Interpretation, PlacementClaim
@@ -52,8 +51,10 @@ from app.api.schemas.dasha import DashaResponse
 from app.calc.facts import ChartFactPlacement
 from app.core.clock import FrozenClock
 from app.core.config import Settings
+from app.core.permissions import UserRole
 from app.db.base import Base
 from app.db.models.knowledge import KnowledgeDisplayApproval
+from app.db.models.user import User
 from app.knowledge.provenance import canonical_bytes, sha256
 from app.knowledge.retrieval import Match, Search, matches_target
 from app.services import chat_service
@@ -153,10 +154,24 @@ def fixture_session(inputs: Inputs) -> Iterator[Session]:
             engine,
             tables=[
                 Base.metadata.tables[name]
-                for name in ("knowledge_sources", "knowledge_chunks", "knowledge_display_approvals")
+                for name in (
+                    "users",
+                    "knowledge_sources",
+                    "knowledge_chunks",
+                    "knowledge_display_approvals",
+                )
             ],
         )
         with Session(engine) as session:
+            session.add(
+                User(
+                    id=OWNER,
+                    email="offline-assistant@example.test",
+                    password_hash="synthetic-fixture-login-disabled",
+                    role=UserRole.USER,
+                    is_active=True,
+                )
+            )
             _seed(session, inputs.passages)
             session.flush()
             for passage in inputs.passages:
@@ -209,7 +224,6 @@ class Trace:
         self,
         question: str,
         evidence: GroundingEvidence,
-        provider: GenerationProvider,
         *,
         approvals: frozenset[PassageApproval],
         mode: Literal["facts", "interpretation"],
@@ -220,7 +234,6 @@ class Trace:
         result = await generate_reading(
             question,
             evidence,
-            provider,
             approvals=approvals,
             mode=mode,
             current_at=current_at,

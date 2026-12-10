@@ -19,3 +19,15 @@ forbidden_modules =
     app.api
     app.db
     app.core
+
+[importlinter:contract:deterministic-chat]
+name = Public chat must remain independent of hosted and vector adapters
+type = forbidden
+source_modules =
+    app.api.v1.chat
+    app.services.chat_service
+forbidden_modules =
+    app.ai.gemini_developer_generation
+    app.ai.gemini_developer_embeddings
+    app.ai.gemini_embeddings
+    app.ai.hybrid_retrieval

@@ -19,7 +19,7 @@ from app.ai.intent import (
     question_options,
     resolve_intent,
 )
-from app.ai.local_selector import LocalSelector
+from app.ai.llm_adapter import OfflineSelection
 from app.ai.rendering import (
     FallbackCode,
     PassageApproval,
@@ -161,6 +161,7 @@ async def plan_response(
     current_at: datetime | None = None,
     matches: tuple[Match, ...] = (),
     approvals: frozenset[PassageApproval] = frozenset(),
+    offline_selection: OfflineSelection | None = None,
 ) -> ResponsePlan:
     """Plan from an offline pool. Serving resolves and loads each clause separately."""
     clauses = screen_question(question)
@@ -184,6 +185,7 @@ async def plan_response(
                 and applicability_condition(match.applicability, search) is not None
                 and len(match.content) <= MAX_CHAT_PASSAGE_CHARS
                 and passage_approval(match) in approvals
+                and (offline_selection is None or match.explanation_reviewed)
             ),
         )
         for item in resolved
@@ -197,6 +199,7 @@ async def plan_response(
         dasha=dasha,
         evaluation=evaluation,
         current_at=current_at,
+        offline_selection=offline_selection,
     )
 
 
@@ -209,6 +212,7 @@ async def plan_resolved_response(
     dasha: DashaResponse | None,
     evaluation: Evaluation | None,
     current_at: datetime | None,
+    offline_selection: OfflineSelection | None = None,
 ) -> ResponsePlan:
     parts: list[PlannedClaim | UnavailablePart] = []
     identities: set[ClaimIdentity] = set()
@@ -224,7 +228,6 @@ async def plan_resolved_response(
         ):
             code = FallbackCode.DASHA_UNAVAILABLE
         else:
-            target = resolution.intent.targets[0] if resolution.intent is not None else None
             candidates = pools[search] if search is not None else ()
             indexed = index_matches(candidates)
             if indexed is None:
@@ -240,10 +243,10 @@ async def plan_resolved_response(
                     evaluation if chart else None,
                     candidates,
                 ),
-                LocalSelector(target, candidates),
                 approvals=frozenset(passage_approval(match) for match in candidates),
                 mode=options.mode,
                 current_at=current_at,
+                offline_selection=offline_selection,
             )
             if result.fallback is None:
                 if (

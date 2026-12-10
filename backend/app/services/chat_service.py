@@ -19,7 +19,6 @@ from app.ai.intent import (
     question_options,
     resolve_intent,
 )
-from app.ai.local_selector import LocalSelector
 from app.ai.rendering import (
     FallbackCode,
     PassageApproval,
@@ -460,7 +459,6 @@ def respond_to_chat(
     effective_approvals = (
         frozenset(passage_approval(match) for match in matches) if approvals is None else approvals
     )
-    target = intent.intent.targets[0] if intent.intent is not None else None
     evidence = GroundingEvidence(intent, language, snapshot, dasha, evaluation, matches)
     db.rollback()
     # This service runs on FastAPI's synchronous route worker. DB work stays on that worker.
@@ -468,7 +466,6 @@ def respond_to_chat(
         generate_reading(
             request.question,
             evidence,
-            LocalSelector(target, matches),
             approvals=effective_approvals,
             mode=mode,
             current_at=evaluated_at,

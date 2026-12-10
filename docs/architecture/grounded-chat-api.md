@@ -269,4 +269,5 @@ becomes a localized `grounding_failed` fallback and keeps `no-store`.
 Approved passages are served whole. The API and workspace retain only transient
 conversation state. [Evidence purpose](evidence-adequacy-18.3.1.md#reviewed-explanation-purpose) ·
 [Grounding checks](grounding-validator.md#internal-response-planning) ·
+[Local routing and offline provider budget](safety-and-generation.md#controlled-hybrid-execution) ·
 [Practitioner review](astrologer-review.md#claim-selection-from-compound-chat)

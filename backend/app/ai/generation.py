@@ -2,7 +2,6 @@
 
 import asyncio
 import json
-import math
 import re
 from dataclasses import dataclass, replace
 from datetime import datetime
@@ -20,7 +19,12 @@ from app.ai.llm_adapter import (
     GenerationAbstained,
     GenerationProvider,
     GenerationRequest,
+    OfflineSelection,
+    ProviderError,
+    ProviderFailure,
+    selection_deadline,
 )
+from app.ai.local_selector import LocalSelector
 from app.ai.rendering import (
     FallbackCode,
     PassageApproval,
@@ -30,12 +34,14 @@ from app.ai.rendering import (
     passage_approval,
     render_claim,
 )
+from app.ai.routing import ExecutionMode, RoutingReason, SelectionRoute, local_selection_reason
 from app.ai.schemas import Abstention, Claim, GeneralExplanation, Interpretation, Locale
 from app.ai.validator import (
     GroundingCode,
     GroundingEvidence,
     ResponseDecodeError,
     decode_response,
+    index_matches,
     validate_reading,
 )
 from app.api.schemas.chart import ChartSnapshotResponse, MoonSnapshotResponse
@@ -64,11 +70,12 @@ class GenerationCode(StrEnum):
     GROUNDING_REJECTED = "grounding_rejected"
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, repr=False)
 class GenerationResult:
     language: Locale
     policy: SafetyDecision
     attempts: int
+    route: SelectionRoute
     claims: tuple[RenderedClaim, ...] = ()
     disclaimer: str | None = None
     fallback: FallbackCode | None = None
@@ -77,6 +84,8 @@ class GenerationResult:
     grounding_code: GroundingCode | None = None
     selected_options: tuple[int, ...] = ()
     validated_claims: tuple[Claim, ...] = ()
+    provider_failure: ProviderFailure | None = None
+    used_local_fallback: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -242,15 +251,15 @@ async def _ask(
     provider: GenerationProvider,
     request: GenerationRequest,
     deadline: float,
-) -> str | bytes | FallbackCode:
+) -> str | bytes | ProviderFailure | FallbackCode:
     loop = asyncio.get_running_loop()
     remaining = deadline - loop.time()
     if remaining <= 0:
-        return FallbackCode.PROVIDER_TIMEOUT
+        return ProviderFailure.TIMEOUT
     try:
         task = asyncio.create_task(provider.generate(request))
     except Exception:
-        return FallbackCode.PROVIDER_FAILURE
+        return ProviderFailure.UNEXPECTED
     try:
         done, _ = await asyncio.wait((task,), timeout=remaining)
     except asyncio.CancelledError:
@@ -258,57 +267,92 @@ async def _ask(
         raise
     if not done or loop.time() > deadline:
         _cancel(task)
-        return FallbackCode.PROVIDER_TIMEOUT
+        return ProviderFailure.TIMEOUT
     if task.cancelled():
-        return FallbackCode.PROVIDER_FAILURE
+        return ProviderFailure.UNEXPECTED
     try:
         return task.result()
     except GenerationAbstained:
         return FallbackCode.INSUFFICIENT_KNOWLEDGE
+    except ProviderError as exc:
+        return exc.reason
     except TimeoutError:
-        return FallbackCode.PROVIDER_TIMEOUT
+        return ProviderFailure.TIMEOUT
     except Exception:
-        return FallbackCode.PROVIDER_FAILURE
+        return ProviderFailure.UNEXPECTED
+
+
+_RECOVERABLE = frozenset(
+    {
+        ProviderFailure.TRANSPORT,
+        ProviderFailure.UNAVAILABLE,
+        ProviderFailure.TIMEOUT,
+        ProviderFailure.ATTEMPT_BUDGET,
+    }
+)
+
+
+def _provider_fallback(reason: ProviderFailure) -> FallbackCode:
+    return {
+        ProviderFailure.TIMEOUT: FallbackCode.PROVIDER_TIMEOUT,
+        ProviderFailure.SAFETY_REFUSAL: FallbackCode.RESTRICTED_REQUEST,
+        ProviderFailure.INTEGRITY: FallbackCode.GROUNDING_FAILED,
+    }.get(reason, FallbackCode.PROVIDER_FAILURE)
 
 
 async def generate_reading(
     question: str,
     evidence: GroundingEvidence,
-    provider: GenerationProvider,
+    provider: GenerationProvider | None = None,
     *,
     approvals: frozenset[PassageApproval] = frozenset(),
     mode: Literal["interpretation", "facts"] = "interpretation",
     current_at: datetime | None = None,
     timeout_seconds: float = 8.0,
+    offline_selection: OfflineSelection | None = None,
 ) -> GenerationResult:
+    """Prepare, select, validate and render locally unless a synthetic harness injects selection."""
+    if provider is not None and offline_selection is not None:
+        raise ValueError("Use one synthetic evaluation path")
     language = evidence.language
     policy = assess_input(question)
     disclaimer = disclaimer_text(language)
     attempts = 0
+    provider_failure = None
+    used_local_fallback = False
+    route = SelectionRoute(ExecutionMode.ABSTAIN, RoutingReason.EVIDENCE_INTEGRITY)
 
     def fallback(
         code: FallbackCode,
         failure: GenerationCode | None = None,
         grounding: GroundingCode | None = None,
+        *,
+        reason: RoutingReason | None = None,
     ) -> GenerationResult:
         return GenerationResult(
             language,
             policy,
             attempts,
+            SelectionRoute(ExecutionMode.ABSTAIN, reason) if reason is not None else route,
             fallback=code,
             message=fallback_text(code, language),
             disclaimer=None if code == FallbackCode.CRISIS_SUPPORT else disclaimer,
             failure=failure,
             grounding_code=grounding,
+            provider_failure=provider_failure,
+            used_local_fallback=used_local_fallback,
         )
 
     if policy.action == SafetyAction.CRISIS:
-        return fallback(FallbackCode.CRISIS_SUPPORT)
+        return fallback(FallbackCode.CRISIS_SUPPORT, reason=RoutingReason.CRISIS)
     if policy.action != SafetyAction.ALLOWED:
         return fallback(
             FallbackCode.UNSUPPORTED_REQUEST
             if policy.action == SafetyAction.ABSTAIN
-            else FallbackCode.RESTRICTED_REQUEST
+            else FallbackCode.RESTRICTED_REQUEST,
+            reason=RoutingReason.SAFETY_ABSTENTION
+            if policy.action == SafetyAction.ABSTAIN
+            else RoutingReason.SAFETY_RESTRICTED,
         )
 
     try:
@@ -319,17 +363,29 @@ async def generate_reading(
         )
         intent = resolve_intent(question, authorized)
         if intent.status != "resolved":
+            unavailable = intent.reason == "authorized_evidence_unavailable"
             return fallback(
                 FallbackCode.UNCERTAIN_BIRTH_TIME
-                if intent.reason == "authorized_evidence_unavailable"
-                and isinstance(evidence.snapshot, MoonSnapshotResponse)
-                else FallbackCode.UNSUPPORTED_REQUEST
+                if unavailable and isinstance(evidence.snapshot, MoonSnapshotResponse)
+                else FallbackCode.UNSUPPORTED_REQUEST,
+                reason=RoutingReason.INSUFFICIENT_EVIDENCE
+                if unavailable
+                else RoutingReason.AMBIGUOUS_INTENT
+                if intent.status == "ambiguous"
+                else RoutingReason.UNSUPPORTED_INTENT,
             )
         if intent != evidence.intent:
             return fallback(
                 FallbackCode.GROUNDING_FAILED,
                 GenerationCode.GROUNDING_REJECTED,
                 GroundingCode.TARGET_MISMATCH,
+            )
+        passages = index_matches(evidence.matches)
+        if passages is None:
+            return fallback(
+                FallbackCode.GROUNDING_FAILED,
+                GenerationCode.GROUNDING_REJECTED,
+                GroundingCode.INVALID_EVIDENCE,
             )
         options = _prepare_choices(evidence, approvals, mode)
     except (ValidationError, AttributeError, ValueError, OverflowError):
@@ -339,58 +395,118 @@ async def generate_reading(
             GroundingCode.INVALID_EVIDENCE,
         )
     if isinstance(options, _Failure):
-        return fallback(options.code, options.failure, options.grounding)
+        reason = {
+            FallbackCode.INSUFFICIENT_KNOWLEDGE: RoutingReason.INSUFFICIENT_EVIDENCE,
+            FallbackCode.RESTRICTED_REQUEST: RoutingReason.UNSAFE_EVIDENCE,
+        }.get(options.code, RoutingReason.EVIDENCE_INTEGRITY)
+        return fallback(options.code, options.failure, options.grounding, reason=reason)
 
-    if not math.isfinite(timeout_seconds) or not 0 < timeout_seconds <= 30:
-        raise ValueError("Generation timeout must be between zero and thirty seconds")
-    deadline = asyncio.get_running_loop().time() + timeout_seconds
-    request = GenerationRequest(language, _provider_choices(options), deadline=deadline)
-    for attempt in range(2):
-        if asyncio.get_running_loop().time() >= deadline:
-            return fallback(FallbackCode.PROVIDER_TIMEOUT)
-        attempts += 1
-        payload = await _ask(provider, request, deadline)
-        if isinstance(payload, FallbackCode):
-            return fallback(payload)
-        selected = _select(payload, len(options))
-        if isinstance(selected, GenerationCode):
-            if attempt == 0 and selected == GenerationCode.MALFORMED_SELECTION:
-                request = replace(
-                    request,
-                    correction=MALFORMED_SELECTION_CORRECTION,
-                )
-                continue
-            return fallback(FallbackCode.GROUNDING_FAILED, selected)
-
-        final = validate_reading(
-            _reading(
-                [options[number - 1].model_dump(mode="json") for number in selected], evidence
-            ),
-            evidence,
-        )
-        if final.reading is None:
-            return fallback(
-                FallbackCode.GROUNDING_FAILED, GenerationCode.GROUNDING_REJECTED, final.code
+    choices = _provider_choices(options)
+    reason = local_selection_reason(choices)
+    route = SelectionRoute(ExecutionMode.LOCAL, reason)
+    shared = (
+        offline_selection
+        if offline_selection is not None
+        and evidence.snapshot is None
+        and all(
+            isinstance(option, GeneralExplanation)
+            and passages[option.citation_id].explanation_reviewed
+            and not is_reference_only(
+                passages[option.citation_id].content, passages[option.citation_id].applicability
             )
-        rendered = []
-        passages = {item.citation_id: item for item in evidence.matches}
-        for claim in final.reading.claims:
-            assert not isinstance(claim, Abstention)
-            if isinstance(claim, GeneralExplanation | Interpretation):
-                match = passages[claim.citation_id]
-                if is_reference_only(match.content, match.applicability):
-                    return fallback(FallbackCode.INSUFFICIENT_KNOWLEDGE)
-            item = render_claim(claim, language, passages, approvals)
-            if item is None:
-                return fallback(FallbackCode.RESTRICTED_REQUEST, GenerationCode.UNSAFE_PASSAGE)
-            rendered.append(item)
-        return GenerationResult(
-            language,
-            policy,
-            attempts,
-            tuple(rendered),
-            disclaimer,
-            selected_options=selected,
-            validated_claims=final.reading.claims,
+            for option in options
         )
-    raise AssertionError("Generation attempts exhausted")
+        else None
+    )
+    selected: tuple[int, ...] | GenerationCode | None = None
+    if shared is not None:
+        provider = shared.provider
+    if provider is not None:
+        route = SelectionRoute(ExecutionMode.SYNTHETIC_PROVIDER, reason)
+        deadline = shared.deadline if shared is not None else selection_deadline(timeout_seconds)
+        request = GenerationRequest(language, choices, deadline=deadline)
+        for attempt in range(2):
+            exhausted = shared.reserve() if shared else None
+            if exhausted is not None:
+                payload: str | bytes | ProviderFailure | FallbackCode = exhausted
+            elif asyncio.get_running_loop().time() >= deadline:
+                payload = ProviderFailure.TIMEOUT
+            else:
+                attempts += 1
+                payload = await _ask(provider, request, deadline)
+            if isinstance(payload, FallbackCode):
+                if attempt:
+                    return fallback(
+                        FallbackCode.GROUNDING_FAILED, GenerationCode.MALFORMED_SELECTION
+                    )
+                return fallback(payload)
+            if isinstance(payload, ProviderFailure):
+                provider_failure = payload
+                if shared is not None and payload == ProviderFailure.TIMEOUT:
+                    shared.stop_after_timeout()
+                if attempt:
+                    # A failed correction cannot conceal the original invalid envelope.
+                    return fallback(
+                        FallbackCode.GROUNDING_FAILED, GenerationCode.MALFORMED_SELECTION
+                    )
+                if shared is not None and payload in _RECOVERABLE:
+                    used_local_fallback = True
+                    break
+                return fallback(_provider_fallback(payload))
+            selected = _select(payload, len(options))
+            if attempt == 0 and selected == GenerationCode.MALFORMED_SELECTION:
+                request = replace(request, correction=MALFORMED_SELECTION_CORRECTION)
+                continue
+            break
+
+    if selected is None:
+        local = LocalSelector(
+            choices[0].target,
+            tuple(
+                passages[option.citation_id]
+                for option in options
+                if isinstance(option, GeneralExplanation | Interpretation)
+            ),
+        )
+        try:
+            selected = _select(
+                await local.generate(GenerationRequest(language, choices)), len(options)
+            )
+        except GenerationAbstained:
+            return fallback(
+                FallbackCode.INSUFFICIENT_KNOWLEDGE, reason=RoutingReason.INSUFFICIENT_EVIDENCE
+            )
+    if isinstance(selected, GenerationCode):
+        return fallback(FallbackCode.GROUNDING_FAILED, selected)
+
+    final = validate_reading(
+        _reading([options[number - 1].model_dump(mode="json") for number in selected], evidence),
+        evidence,
+    )
+    if final.reading is None:
+        return fallback(
+            FallbackCode.GROUNDING_FAILED, GenerationCode.GROUNDING_REJECTED, final.code
+        )
+    rendered = []
+    for claim in final.reading.claims:
+        assert not isinstance(claim, Abstention)
+        if isinstance(claim, GeneralExplanation | Interpretation):
+            match = passages[claim.citation_id]
+            if is_reference_only(match.content, match.applicability):
+                return fallback(FallbackCode.INSUFFICIENT_KNOWLEDGE)
+        item = render_claim(claim, language, passages, approvals)
+        if item is None:
+            return fallback(FallbackCode.RESTRICTED_REQUEST, GenerationCode.UNSAFE_PASSAGE)
+        rendered.append(item)
+    return GenerationResult(
+        language,
+        policy,
+        attempts,
+        route,
+        tuple(rendered),
+        disclaimer,
+        selected_options=selected,
+        validated_claims=final.reading.claims,
+        provider_failure=provider_failure,
+        used_local_fallback=used_local_fallback,
+    )
