@@ -1,5 +1,6 @@
 """FastAPI application entry point."""
 
+import re
 from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import asynccontextmanager
 
@@ -10,6 +11,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 from pydantic import ValidationError
 from pydantic_settings import SettingsError
+from sqlalchemy import make_url
+from sqlalchemy.exc import ArgumentError
 
 from app.api.v1.admin import AI_QUALITY_PATH, CALCULATION_QUALITY_PATH
 from app.api.v1.admin import router as admin_router
@@ -22,10 +25,11 @@ from app.api.v1.birthplaces import router as birthplaces_router
 from app.api.v1.charts import router as charts_router
 from app.api.v1.chat import CHAT_PATH
 from app.api.v1.chat import router as chat_router
-from app.api.v1.contributions import CONTRIBUTION_PATHS
+from app.api.v1.contributions import CONTRIBUTION_PATHS, academic_router
 from app.api.v1.contributions import router as contributions_router
 from app.api.v1.conversations import CONVERSATIONS_PATH
 from app.api.v1.conversations import router as conversations_router
+from app.api.v1.milan import _local_request
 from app.api.v1.milan import router as milan_router
 from app.api.v1.moderation import MODERATION_PATH, REPORTS_PATH
 from app.api.v1.moderation import router as moderation_router
@@ -40,6 +44,7 @@ from app.api.v1.transits import router as transits_router
 from app.calc.bikram_sambat import CALENDAR_DATE_ERROR_CODES
 from app.core.config import Settings, get_settings
 from app.core.security import validate_fernet_key
+from app.knowledge.tier1_scope import DemoDatabase, demo_database
 
 _PROFILE_INPUT_CODES = CALENDAR_DATE_ERROR_CODES | {
     "dst_gap",
@@ -52,6 +57,36 @@ _PASSWORD_MANAGEMENT_PATHS = {
     "/api/v1/auth/reset-password",
     "/api/v1/auth/change-password",
 }
+
+
+def _tier1_demo_scope(settings: Settings) -> DemoDatabase | None:
+    match = re.fullmatch(
+        r"(kundali_tier1_[a-z0-9_]{1,32}):([1-9][0-9]{0,9})",
+        settings.TIER1_ACADEMIC_DEMO_DATABASE or "",
+    )
+    if (
+        settings.ENVIRONMENT not in {"dev", "test"}
+        or match is None
+        or not settings.KUNDALI_EDITORIAL_DATABASE_URL
+    ):
+        return None
+    database, oid = match.groups()
+    try:
+        urls = (make_url(settings.DATABASE_URL), make_url(settings.KUNDALI_EDITORIAL_DATABASE_URL))
+        if (
+            any(
+                url.get_backend_name() != "postgresql"
+                or url.host != "127.0.0.1"
+                or url.database != database
+                for url in urls
+            )
+            or urls[0].port != urls[1].port
+            or urls[0].username == urls[1].username
+        ):
+            return None
+    except (ArgumentError, ValueError):
+        return None
+    return DemoDatabase(database, int(oid))
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -102,6 +137,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             expose_headers=["Location", "Retry-After"],
         )
 
+    tier1_scope = _tier1_demo_scope(app_settings)
+
     # Mount API v1 router
     api_v1 = APIRouter(prefix="/api/v1")
     api_v1.include_router(auth_router)
@@ -118,6 +155,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     if app_settings.MILAN_ACADEMIC_DEMO_ENABLED and app_settings.ENVIRONMENT in {"dev", "test"}:
         api_v1.include_router(milan_router)
     api_v1.include_router(contributions_router)
+    if tier1_scope is not None:
+        api_v1.include_router(academic_router)
     api_v1.include_router(moderation_router)
     if app_settings.PANCHANG_ACADEMIC_DEMO_ENABLED and app_settings.ENVIRONMENT in {"dev", "test"}:
         api_v1.include_router(panchang_router)
@@ -130,7 +169,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         request: Request,
         call_next: Callable[[Request], Awaitable[Response]],
     ) -> Response:
-        response = await call_next(request)
+        token = demo_database.set(
+            tier1_scope if tier1_scope is not None and _local_request(request) else None
+        )
+        try:
+            response = await call_next(request)
+        finally:
+            demo_database.reset(token)
         path = request.url.path
         if (
             path.rstrip("/") in {CHAT_PATH, EXPORT_PATH} | _PASSWORD_MANAGEMENT_PATHS

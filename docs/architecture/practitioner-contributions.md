@@ -22,6 +22,6 @@ Owners use `/api/v1/astrologer/knowledge-contributions` for the paginated list a
 
 Editors use `/api/v1/admin/knowledge/contributions` for the paginated submission queue, `/{id}/revisions/{revision}` to inspect the queued snapshot, and `/{id}/decisions` to record a digest-bound decision. All these routes return `Cache-Control: no-store` and suppress request content in validation errors.
 
-## Before controlled promotion
+## Controlled promotion
 
-Approved practitioners can start a blank standalone draft from an eligible review they decided, and publication-authorized administrators can inspect accepted candidates and their qualification blockers. Publication requires approved terms, scope and authorization, plus the existing corpus gates and a qualified revocation lifecycle. [Controlled promotion](practitioner-promotion.md)
+Approved practitioners can start a blank standalone draft from an eligible review they decided, and publication-authorized administrators can inspect accepted candidates and their qualification blockers. The explicitly enabled isolated academic workflow adds an exact-revision synthetic permission, independent authorization and a separate publication action. Real or hosted publication still needs external clearance and authorization. [Controlled promotion](practitioner-promotion.md)

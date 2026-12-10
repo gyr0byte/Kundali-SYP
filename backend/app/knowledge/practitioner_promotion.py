@@ -80,6 +80,7 @@ def qualification_blockers(
     release_exists: bool,
     permission: PublicationPermission | None = None,
     authorization: PublicationAuthorization | None = None,
+    lifecycle_qualified: bool = False,
 ) -> list[PromotionBlocker]:
     """Check supplied trusted evidence. Release wiring remains gated in this milestone."""
     blockers: list[PromotionBlocker] = []
@@ -106,5 +107,6 @@ def qualification_blockers(
         or authorization.revoked_at is not None
     ):
         blockers.append("publication_authorization_required")
-    blockers.append("tier1_lifecycle_unqualified")
+    if not lifecycle_qualified:
+        blockers.append("tier1_lifecycle_unqualified")
     return blockers

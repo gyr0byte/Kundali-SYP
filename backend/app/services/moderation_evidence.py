@@ -87,7 +87,7 @@ def _eligible_approval(
     rule = parse_explanation_rule(chunk.applicability, topic=chunk.topic)
     if (
         rule is None
-        or not verify_display_approval(chunk, source, approval)
+        or not verify_display_approval(chunk, source, approval, session=db)
         or not explains_rule(rule, approval.review_reference)
         or is_reference_only(chunk.content, rule)
         or not passage_is_safe(chunk.content)

@@ -9,7 +9,12 @@ from sqlalchemy.orm import Session
 from app.core.clock import Clock
 from app.core.permissions import UserRole
 from app.db.models import AstrologerProfile, AstrologerStatus
-from app.services.account_locks import lock_administration, lock_user, require_active_admin
+from app.services.account_locks import (
+    lock_administration,
+    lock_knowledge_exclusive,
+    lock_user,
+    require_active_admin,
+)
 from app.services.audit_service import log_action
 from app.services.auth_service import revoke_all_tokens
 from app.services.review_cleanup import release_active_reviews_for_user
@@ -80,6 +85,7 @@ def approve_astrologer(
 ) -> None:
     """Approve an astrologer profile and upgrade the user's role to astrologer."""
     lock_administration(db)
+    lock_knowledge_exclusive(db)
     require_active_admin(db, admin_id)
     user = lock_user(db, user_id)
     if not user:
@@ -117,6 +123,7 @@ def suspend_astrologer(
 ) -> None:
     """Suspend an astrologer profile and revoke active sessions."""
     lock_administration(db)
+    lock_knowledge_exclusive(db)
     require_active_admin(db, admin_id)
     user = lock_user(db, user_id)
     if not user:

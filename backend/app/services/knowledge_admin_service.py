@@ -382,7 +382,7 @@ def list_knowledge_sources(
     offset: int = 0,
 ) -> KnowledgeSourceListResponse:
     verify_active_editorial_admin(db, actor_id)
-    stmt = select(KnowledgeSource)
+    stmt = select(KnowledgeSource).where(KnowledgeSource.tier.in_((2, 3)))
     if rights_clearance_status is not None:
         stmt = stmt.where(KnowledgeSource.rights_clearance_status == rights_clearance_status)
     if enabled is not None:
@@ -456,7 +456,7 @@ def get_knowledge_source_detail(
 ) -> KnowledgeSourceDetail:
     verify_active_editorial_admin(db, actor_id)
     source = db.get(KnowledgeSource, (source_id, version))
-    if source is None:
+    if source is None or source.tier == 1:
         raise KnowledgeNotFoundError("Knowledge source release not found")
     return build_source_detail(db, source)
 
@@ -476,7 +476,7 @@ def list_source_chunks(
 ) -> KnowledgeChunkListResponse:
     verify_active_editorial_admin(db, actor_id)
     source = db.get(KnowledgeSource, (source_id, version))
-    if source is None:
+    if source is None or source.tier == 1:
         raise KnowledgeNotFoundError("Knowledge source release not found")
 
     stmt = select(KnowledgeChunk).where(
@@ -575,7 +575,7 @@ def get_source_chunk_detail(
 ) -> KnowledgeChunkDetail:
     verify_active_editorial_admin(db, actor_id)
     source = db.get(KnowledgeSource, (source_id, version))
-    if source is None:
+    if source is None or source.tier == 1:
         raise KnowledgeNotFoundError("Knowledge source release not found")
     chunk = db.scalar(
         select(KnowledgeChunk).where(
@@ -633,7 +633,7 @@ def list_source_display_approvals(
 ) -> DisplayApprovalListResponse:
     verify_active_editorial_admin(db, actor_id)
     source = db.get(KnowledgeSource, (source_id, version))
-    if source is None:
+    if source is None or source.tier == 1:
         raise KnowledgeNotFoundError("Knowledge source release not found")
 
     predicates = [
@@ -676,7 +676,7 @@ def assert_source_manifest_digest(
     expected_manifest_sha256: str,
 ) -> KnowledgeSource:
     source = db.get(KnowledgeSource, (source_id, version))
-    if source is None:
+    if source is None or source.tier == 1:
         raise KnowledgeNotFoundError("Knowledge source release not found")
     if not hmac.compare_digest(source.manifest_sha256, expected_manifest_sha256):
         raise KnowledgeAdminValidationError(

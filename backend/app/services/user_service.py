@@ -9,7 +9,12 @@ from sqlalchemy.orm import Session
 from app.core.clock import Clock
 from app.core.permissions import UserRole
 from app.db.models import AlertNotification, AlertSubscription, ModerationReport, User
-from app.services.account_locks import lock_administration, lock_user, require_active_admin
+from app.services.account_locks import (
+    lock_administration,
+    lock_knowledge_exclusive,
+    lock_user,
+    require_active_admin,
+)
 from app.services.audit_service import log_action
 from app.services.auth_service import revoke_all_tokens
 from app.services.email_outbox import cancel_recovery
@@ -54,6 +59,7 @@ def deactivate_user(
         raise ValueError("Cannot deactivate your own account")
 
     lock_administration(db)
+    lock_knowledge_exclusive(db)
     target = lock_user(db, target_user_id)
     if not target:
         raise ValueError("User not found")
@@ -122,6 +128,7 @@ def reactivate_user(
 ) -> None:
     """Reactivate a previously deactivated user account."""
     lock_administration(db)
+    lock_knowledge_exclusive(db)
     require_active_admin(db, actor_user_id)
     target = lock_user(db, target_user_id)
     if not target:

@@ -24,10 +24,12 @@ from app.api.schemas.contributions import (
 )
 from app.api.v1.admin_knowledge import BoundedKnowledgeRoute
 from app.core.clock import Clock
-from app.core.dependencies import get_clock, get_db
+from app.core.dependencies import get_clock, get_db, get_editorial_db
 from app.core.permissions import Permission, require_permission
 from app.db.models import User
+from app.knowledge.tier1_scope import demo_database
 from app.services import contribution_service as service
+from app.services import tier1_publication as tier1
 
 OWNER_PATH = "/astrologer/knowledge-contributions"
 EDITOR_PATH = "/admin/knowledge/contributions"
@@ -145,3 +147,46 @@ def decide(
     entry_id: UUID, request: DecisionInput, user: Editor, db: Db, clock: Time
 ) -> RevisionView:
     return service.decide(db, user.id, entry_id, request, clock.now())
+
+
+def require_local_tier1() -> None:
+    if demo_database.get() is None:
+        raise HTTPException(404, "Item not found")
+
+
+academic_router = APIRouter(
+    route_class=ContributionRoute, dependencies=[Depends(require_local_tier1)]
+)
+RevisionNumber = Annotated[int, Path(ge=1, le=2_147_483_647)]
+
+
+@academic_router.get(OWNER_PATH + "/{entry_id}/revisions/{revision}/academic-release")
+def owner_release(
+    entry_id: UUID, revision: RevisionNumber, user: Owner, db: Db, clock: Time
+) -> tier1.ReleaseStatus:
+    return tier1.status(db, user.id, entry_id, revision, owner=True, now=clock.now())
+
+
+@academic_router.post(OWNER_PATH + "/{entry_id}/academic-release")
+def change_owner_release(
+    entry_id: UUID, request: tier1.ReleaseAction, user: Owner, db: Db, clock: Time
+) -> tier1.ReleaseStatus:
+    return tier1.transition(db, user.id, entry_id, request, owner=True, now=clock.now())
+
+
+@academic_router.get(EDITOR_PATH + "/accepted/{entry_id}/revisions/{revision}/academic-release")
+def editor_release(
+    entry_id: UUID, revision: RevisionNumber, user: PromotionReader, db: Db, clock: Time
+) -> tier1.ReleaseStatus:
+    return tier1.status(db, user.id, entry_id, revision, owner=False, now=clock.now())
+
+
+@academic_router.post(EDITOR_PATH + "/accepted/{entry_id}/academic-release")
+def change_editor_release(
+    entry_id: UUID,
+    request: tier1.ReleaseAction,
+    user: PromotionReader,
+    db: Annotated[Session, Depends(get_editorial_db)],
+    clock: Time,
+) -> tier1.ReleaseStatus:
+    return tier1.transition(db, user.id, entry_id, request, owner=False, now=clock.now())

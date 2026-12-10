@@ -30,7 +30,12 @@ class KnowledgeSource(Base):
             ["knowledge_sources.source_id", "knowledge_sources.version"],
         ),
         CheckConstraint("version > 0", name="ck_knowledge_source_version"),
-        CheckConstraint("tier IN (2, 3)", name="ck_knowledge_source_tier"),
+        CheckConstraint(
+            "(tier IN (2, 3) AND source_id NOT LIKE 'tier1-contribution-%') OR "
+            "(tier = 1 AND source_id LIKE 'tier1-contribution-%' AND length(source_id) = 51 "
+            "AND version = 1)",
+            name="ck_knowledge_source_tier",
+        ),
         CheckConstraint("collection IN ('production', 'test')", name="ck_knowledge_collection"),
         CheckConstraint(
             "rights_status IN ('public_domain_mark', 'licensed', 'project_owned', "

@@ -39,7 +39,12 @@ from app.knowledge.practitioner_promotion import (
     promotion_source_id,
     qualification_blockers,
 )
-from app.services.account_locks import lock_administration, lock_knowledge_shared, lock_user
+from app.services.account_locks import (
+    lock_administration,
+    lock_knowledge_exclusive,
+    lock_knowledge_shared,
+    lock_user,
+)
 from app.services.audit_service import log_action
 from app.services.review_service import (
     ReviewInvalidEvidenceError,
@@ -280,6 +285,7 @@ def withdraw(
     db: Session, owner: UUID, entry_id: UUID, version: int, now: datetime
 ) -> ContributionView | None:
     # The owner can withdraw consent even after losing credentialed authoring access.
+    lock_knowledge_exclusive(db)
     _account(db, owner)
     entry, latest = _owned(db, owner, entry_id)
     _expect(entry, version, "draft", "submitted", "accepted", "changes_requested", "rejected")

@@ -10,7 +10,7 @@ from app.core.clock import Clock, ensure_utc
 from app.core.permissions import UserRole
 from app.core.security import verify_password
 from app.db.models import BirthProfile, User
-from app.services.account_locks import lock_administration, lock_knowledge_shared, lock_user
+from app.services.account_locks import lock_administration, lock_knowledge_exclusive, lock_user
 from app.services.audit_service import log_action
 
 
@@ -34,7 +34,7 @@ def erase_account(db: Session, owner_id: UUID, role: UserRole, password: str, cl
     db.execute(text("SET LOCAL lock_timeout = '5s'"))
     db.execute(text("SET LOCAL statement_timeout = '30s'"))
     lock_administration(db)
-    lock_knowledge_shared(db)
+    lock_knowledge_exclusive(db)
     db.execute(text("LOCK TABLE public.users IN ROW EXCLUSIVE MODE"))
     if not db.scalar(
         text("""

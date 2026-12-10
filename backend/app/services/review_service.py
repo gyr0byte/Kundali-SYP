@@ -70,6 +70,7 @@ from app.knowledge.retrieval import (
     active_display_approval_tuples,
     approved_current_matches,
     current_matches,
+    tier1_review_evidence_current,
 )
 from app.services.account_locks import (
     AdministrativeAuthorizationError,
@@ -254,6 +255,8 @@ def _load_validated_evidence(item: ReviewItem) -> ReviewEvidenceV1:
 
 def _evidence_has_withdrawn_source(db: Session, evidence: ReviewEvidenceV1) -> bool:
     """Return True if any copied citation belongs to a rights-withdrawn source."""
+    if not tier1_review_evidence_current(db, evidence.model_dump(mode="json")):
+        return True
     for source_evidence in evidence.sources:
         row = db.execute(
             select(KnowledgeChunk, KnowledgeSource)
@@ -555,7 +558,8 @@ def _to_reviewer_detail_view(
         )
     )
     evidence = _load_validated_evidence(item) if can_expose_evidence else None
-    if evidence is not None and _evidence_has_withdrawn_source(db, evidence):
+    tier1_visible = tier1_review_evidence_current(db, item.evidence_payload)
+    if evidence is not None and (not tier1_visible or _evidence_has_withdrawn_source(db, evidence)):
         evidence = None
 
     decision_view: ReviewerDecisionView | None = None
@@ -565,8 +569,8 @@ def _to_reviewer_detail_view(
             decision_id=dec.id,
             decision=dec.decision,
             reason_code=dec.reason_code,
-            reviewer_note=dec.reviewer_note,
-            proposed_text=dec.proposed_text,
+            reviewer_note=dec.reviewer_note if tier1_visible else None,
+            proposed_text=dec.proposed_text if tier1_visible else None,
             evidence_schema_version=dec.evidence_schema_version,
             evidence_sha256=dec.evidence_sha256,
             decided_at=_require_utc(dec.decided_at),
@@ -600,6 +604,7 @@ def _to_submitter_view(db: Session, item: ReviewItem) -> SubmitterReviewView:
     decision_summary: SubmitterDecisionSummary | None = None
     if item.decision is not None:
         dec = item.decision
+        tier1_visible = tier1_review_evidence_current(db, item.evidence_payload)
         display_name: str | None = None
         if dec.reviewer_id is not None:
             profile = db.get(AstrologerProfile, dec.reviewer_id)
@@ -609,8 +614,8 @@ def _to_submitter_view(db: Session, item: ReviewItem) -> SubmitterReviewView:
             decision=dec.decision,
             reason_code=dec.reason_code,
             reviewer_display_name=display_name,
-            reviewer_note=dec.reviewer_note,
-            proposed_text=dec.proposed_text,
+            reviewer_note=dec.reviewer_note if tier1_visible else None,
+            proposed_text=dec.proposed_text if tier1_visible else None,
             decided_at=_require_utc(dec.decided_at),
             notes_redacted_at=_as_utc(dec.notes_redacted_at),
         )
@@ -714,6 +719,7 @@ def list_submitter_reviews(
     offset: int = 0,
 ) -> tuple[list[SubmitterReviewView], int]:
     """List review submissions belonging strictly to the authenticated submitter."""
+    lock_knowledge_shared(db)
     user = db.get(User, submitter_id, populate_existing=True)
     if user is None or not user.is_active or user.deleted_at is not None:
         raise ReviewAuthorizationError("Active user account required")
@@ -740,6 +746,7 @@ def get_submitter_review(
     submitter_id: UUID,
 ) -> SubmitterReviewView:
     """Return a single owned review item, hiding existence of foreign review IDs."""
+    lock_knowledge_shared(db)
     user = db.get(User, submitter_id, populate_existing=True)
     if user is None or not user.is_active or user.deleted_at is not None:
         raise ReviewAuthorizationError("Active user account required")
@@ -974,6 +981,7 @@ def get_review_for_reviewer(
     viewer_id: UUID,
 ) -> ReviewerReviewDetailView:
     """Inspect review evidence only for the assigned/historical approved astrologer or an admin."""
+    lock_knowledge_shared(db)
     viewer = _require_queue_viewer(db, viewer_id)
     item = db.scalar(
         select(ReviewItem)

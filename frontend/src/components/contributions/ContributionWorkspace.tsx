@@ -10,6 +10,7 @@ import {
   type Contribution, type ContributionRevision, type ContributionSummary, type PromotionInspection,
 } from "@/lib/api/contributions";
 import { createScopedAuthConfig } from "@/lib/api/reviews";
+import { AcademicRelease } from "./AcademicRelease";
 import type { Locale } from "@/lib/kundali/types";
 import {
   button, ContentDetails, contributionMessages, DecisionForm, DraftForm, heading,
@@ -185,6 +186,9 @@ export function ContributionWorkspace({ actorId, locale, view = "author", review
       <p className="w-fit rounded border border-[var(--kundali-border)] bg-[var(--kundali-strip)] px-2 py-1 text-sm font-semibold text-[var(--kundali-navy)]">{t[ownerEntry.status]}</p>
       {ownerEntry.draft && <ContentDetails locale={locale} content={ownerEntry.draft} />}
       {!ownerEntry.draft && ownerEntry.latest && <RevisionDetails locale={locale} revision={ownerEntry.latest} />}
+      {ownerEntry.latest && ["accepted", "withdrawn"].includes(ownerEntry.status) && <AcademicRelease
+        key={`${ownerEntry.id}:${ownerEntry.version}`} entry={ownerEntry} actorId={actorId} locale={locale}
+        digest={ownerEntry.latest.rights.digest} editor={false} />}
       {canEdit && <button type="button" className={`${button} justify-self-start`} disabled={busy} onClick={() => { setEditing(true); setNotice(null); }}>{ownerEntry.draft ? t.edit : t.revise}</button>}
       {ownerEntry.draft && author && <SubmissionForm key={ownerEntry.version} locale={locale} author={author} busy={busy}
         onSubmit={() => void run((request) => submitContribution(request, ownerEntry, author), (result) => update(result, "sent"))} />}
@@ -234,6 +238,8 @@ export function ContributionWorkspace({ actorId, locale, view = "author", review
       </section>
       <p className="text-sm font-semibold text-[var(--kundali-navy)]">{t.revision.replace("{number}", number.format(selected.inspection.binding.revision))}</p>
       <RevisionDetails locale={locale} revision={selected.inspection.revision} />
+      <AcademicRelease key={selected.entry.id} entry={selected.entry} actorId={actorId} locale={locale}
+        digest={selected.inspection.binding.digest} editor />
     </>}
   </section>;
 }

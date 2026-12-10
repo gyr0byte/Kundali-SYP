@@ -29,7 +29,17 @@ from app.knowledge.chunking import (
     Topic,
 )
 from app.knowledge.evidence_purpose import EXPLANATION_PREFIX, explains_rule
-from app.knowledge.provenance import CLEARED, Label, Language, Record, Rights, sha256
+from app.knowledge.provenance import (
+    CLEARED,
+    CONTRIBUTION_SOURCE_PREFIX,
+    Label,
+    Language,
+    Record,
+    Rights,
+    sha256,
+)
+from app.knowledge.tier1_eligibility import active_tier1
+from app.knowledge.tier1_scope import enabled as tier1_enabled
 
 
 class PlacementEvidence(Record):
@@ -179,12 +189,16 @@ def eligible_statement(*, current: bool) -> Select[KnowledgeChunk, KnowledgeSour
 
 
 def _citation(
-    chunk: KnowledgeChunk, source: KnowledgeSource, rule: Applicability
+    chunk: KnowledgeChunk,
+    source: KnowledgeSource,
+    rule: Applicability,
+    *,
+    tier1_verified: bool = False,
 ) -> Citation | None:
     try:
         rights = Rights.model_validate(source.rights)
         if (
-            source.tier not in (2, 3)
+            (source.tier not in (2, 3) and not (source.tier == 1 and tier1_verified))
             or rights.status != source.rights_status
             or source.rights_clearance_status != "cleared"
             or source.rights_cleared_at is None
@@ -263,7 +277,9 @@ def search_statement(search: Search) -> Select[KnowledgeChunk, KnowledgeSource]:
     )
 
 
-def match_candidate(chunk: KnowledgeChunk, source: KnowledgeSource, search: Search) -> Match | None:
+def match_candidate(
+    chunk: KnowledgeChunk, source: KnowledgeSource, search: Search, *, tier1_verified: bool = False
+) -> Match | None:
     if (
         not source.enabled
         or source.collection != "production"
@@ -287,7 +303,7 @@ def match_candidate(chunk: KnowledgeChunk, source: KnowledgeSource, search: Sear
     conditional = applicability_condition(rule, search)
     if conditional is None:
         return None
-    citation = _citation(chunk, source, rule)
+    citation = _citation(chunk, source, rule, tier1_verified=tier1_verified)
     if citation is None:
         return None
     return Match(**citation.model_dump(), applicability=rule, conditional=conditional)
@@ -297,10 +313,12 @@ def verify_display_approval(
     chunk: KnowledgeChunk,
     source: KnowledgeSource,
     approval: KnowledgeDisplayApproval,
+    *,
+    session: Session | None = None,
 ) -> bool:
     """Verify exact-text display approval binding and active publication invariants fail-closed."""
     if (
-        source.tier not in (2, 3)
+        source.tier not in (1, 2, 3)
         or source.collection != "production"
         or not source.enabled
         or source.rights_status not in CLEARED
@@ -339,12 +357,19 @@ def verify_display_approval(
     if rights.status != source.rights_status:
         return False
     computed = sha256(chunk.content.encode("utf-8"))
-    return hmac.compare_digest(computed, chunk.content_sha256) and hmac.compare_digest(
-        computed, approval.content_sha256
+    return (
+        hmac.compare_digest(computed, chunk.content_sha256)
+        and hmac.compare_digest(computed, approval.content_sha256)
+        and (
+            source.tier != 1
+            or (session is not None and active_tier1(session, chunk, source, approval))
+        )
     )
 
 
-def _approved_base_statement() -> Select[KnowledgeChunk, KnowledgeSource, KnowledgeDisplayApproval]:
+def _approved_base_statement(
+    *, include_tier1: bool = False
+) -> Select[KnowledgeChunk, KnowledgeSource, KnowledgeDisplayApproval]:
     return (
         select(KnowledgeChunk, KnowledgeSource, KnowledgeDisplayApproval)
         .join(
@@ -365,7 +390,7 @@ def _approved_base_statement() -> Select[KnowledgeChunk, KnowledgeSource, Knowle
             ),
         )
         .where(
-            KnowledgeSource.tier.in_((2, 3)),
+            KnowledgeSource.tier.in_((1, 2, 3) if include_tier1 else (2, 3)),
             KnowledgeSource.collection == "production",
             KnowledgeSource.enabled.is_(True),
             KnowledgeSource.rights_status.in_(CLEARED),
@@ -390,8 +415,10 @@ def _approved_base_statement() -> Select[KnowledgeChunk, KnowledgeSource, Knowle
 
 def approved_search_statement(
     search: Search,
+    *,
+    include_tier1: bool = False,
 ) -> Select[KnowledgeChunk, KnowledgeSource, KnowledgeDisplayApproval]:
-    return _approved_base_statement().where(
+    return _approved_base_statement(include_tier1=include_tier1).where(
         KnowledgeChunk.topic.in_(search.topics),
         KnowledgeChunk.language.in_(search.languages),
     )
@@ -408,7 +435,7 @@ def approved_current_matches(
 ) -> Iterator[Match]:
     if citation_ids == ():
         return
-    statement = approved_search_statement(search)
+    statement = approved_search_statement(search, include_tier1=tier1_enabled(session))
     if citation_ids is not None:
         statement = statement.where(KnowledgeChunk.citation_id.in_(citation_ids))
     if max_content_chars is not None:
@@ -443,9 +470,9 @@ def approved_current_matches(
     else:
         candidates = iter(rows)
     for chunk, source, approval in candidates:
-        if not verify_display_approval(chunk, source, approval):
+        if not verify_display_approval(chunk, source, approval, session=session):
             continue
-        match = match_candidate(chunk, source, search)
+        match = match_candidate(chunk, source, search, tier1_verified=source.tier == 1)
         if match is not None:
             reviewed = explains_rule(match.applicability, approval.review_reference)
             if reviewed or not require_explanation:
@@ -462,16 +489,42 @@ def active_display_approval_tuples(
     """Return verified active (citation_id, content_sha256, language) display approvals."""
     if citation_ids == ():
         return ()
-    statement = _approved_base_statement()
+    statement = _approved_base_statement(include_tier1=tier1_enabled(session))
     if citation_ids is not None:
         statement = statement.where(KnowledgeChunk.citation_id.in_(citation_ids))
     verified: list[tuple[str, str, str]] = []
     for chunk, source, approval in session.execute(
         statement.execution_options(populate_existing=True)
     ):
-        if verify_display_approval(chunk, source, approval):
+        if verify_display_approval(chunk, source, approval, session=session):
             verified.append((approval.citation_id, approval.content_sha256, approval.language))
     return tuple(verified)
+
+
+def tier1_review_evidence_current(session: Session, payload: object) -> bool:
+    """Copied review notes may only follow their currently eligible Tier 1 evidence."""
+    if not isinstance(payload, dict):
+        return True
+    sources = payload.get("sources")
+    if not isinstance(sources, list):
+        return True
+    refs: set[tuple[str, str, str]] = set()
+    for source in sources:
+        if not isinstance(source, dict):
+            continue
+        citation = source.get("citation_id")
+        if not isinstance(citation, str) or not citation.startswith(CONTRIBUTION_SOURCE_PREFIX):
+            continue
+        digest, language = source.get("content_sha256"), source.get("language")
+        if not isinstance(digest, str) or not isinstance(language, str):
+            return False
+        refs.add((citation, digest, language))
+    if not refs:
+        return True
+    current = active_display_approval_tuples(
+        session, citation_ids=tuple(sorted({ref[0] for ref in refs}))
+    )
+    return refs.issubset(current)
 
 
 def validated_citation(chunk: KnowledgeChunk, source: KnowledgeSource) -> Citation | None:

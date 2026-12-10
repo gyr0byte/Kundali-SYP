@@ -28,6 +28,7 @@ from app.db.models.review import (
     ReviewStatus,
     ReviewSubmissionReason,
 )
+from app.db.models.tier1 import Tier1Publication
 from app.db.models.user import User
 
 __all__ = [
@@ -63,6 +64,7 @@ __all__ = [
     "ReviewStatus",
     "ReviewSubmissionReason",
     "TimeCertainty",
+    "Tier1Publication",
     "TransitEvent",
     "TransitEmailDelivery",
     "TransitSchedulerProgress",

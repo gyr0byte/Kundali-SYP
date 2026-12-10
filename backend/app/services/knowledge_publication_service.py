@@ -34,7 +34,13 @@ from app.knowledge.ingestion import (
     _insert_release,
     manifest_digest,
 )
-from app.knowledge.provenance import CLEARED, SERVING_USES, Rights, sha256
+from app.knowledge.provenance import (
+    CLEARED,
+    CONTRIBUTION_SOURCE_PREFIX,
+    SERVING_USES,
+    Rights,
+    sha256,
+)
 from app.knowledge.retrieval import validated_citation, verify_display_approval
 from app.services.account_locks import (
     AdministrativeAuthorizationError,
@@ -136,6 +142,8 @@ def _authorize_publication_actor(db: Session, actor_id: uuid.UUID) -> User:
 
 
 def _lock_source(db: Session, source_id: str, version: int) -> KnowledgeSource:
+    if source_id.startswith(CONTRIBUTION_SOURCE_PREFIX):
+        raise KnowledgeNotFoundError("Knowledge source release not found")
     source = db.scalar(
         select(KnowledgeSource)
         .where(
@@ -151,6 +159,8 @@ def _lock_source(db: Session, source_id: str, version: int) -> KnowledgeSource:
 
 
 def _lock_source_lineage(db: Session, source_id: str) -> list[KnowledgeSource]:
+    if source_id.startswith(CONTRIBUTION_SOURCE_PREFIX):
+        raise KnowledgeNotFoundError("Knowledge source release not found")
     return list(
         db.scalars(
             select(KnowledgeSource)

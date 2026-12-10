@@ -79,6 +79,31 @@ const editorialPath = "/admin/knowledge/contributions";
 type Request = { config: ApiClientConfig; signal: AbortSignal };
 const resource = (root: string, id: string) => `${root}/${encodeURIComponent(id)}`;
 
+export type AcademicAction = "grant" | "revoke" | "authorize" | "publish" | "withdraw";
+export type AcademicRelease = {
+  revision: number;
+  digest: string | null;
+  attribution: string | null;
+  state: "unavailable" | "permission_required" | "authorization_required" | "ready" | "published" | "retired";
+  actions: AcademicAction[];
+  citation_id: string | null;
+  synthetic: true;
+};
+
+export function loadAcademicRelease(request: Request, entry: ContributionSummary, editor: boolean) {
+  const root = editor ? `${editorialPath}/accepted` : ownerPath;
+  return apiRequest<AcademicRelease>(`${resource(root, entry.id)}/revisions/${entry.current_revision}/academic-release`, request);
+}
+
+export function changeAcademicRelease(request: Request, entry: ContributionSummary, editor: boolean,
+  action: AcademicAction, digest: string, rights: boolean, explanation: boolean) {
+  const root = editor ? `${editorialPath}/accepted` : ownerPath;
+  return apiRequest<AcademicRelease>(`${resource(root, entry.id)}/academic-release`, {
+    ...request, method: "POST", body: { action, revision: entry.current_revision, digest,
+      confirm_synthetic: true, confirm_rights: rights, confirm_explanation: explanation },
+  });
+}
+
 export function listContributions(request: Request, editorial: boolean, offset: number) {
   const path = editorial ? editorialPath : ownerPath;
   return apiRequest<ContributionPage<ContributionSummary> & { author?: ContributionAuthor | null }>(

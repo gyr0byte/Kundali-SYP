@@ -17,6 +17,8 @@ from app.db.connection import (
 )
 
 HEAD = "0017_knowledge_contributions"
+TIER1_SCHEMA = "0018_tier1_academic_publication"
+COMPATIBLE_REVISIONS = (HEAD, TIER1_SCHEMA)
 
 
 def inspect_database(engine: Engine) -> tuple[str, str]:
@@ -30,8 +32,12 @@ def inspect_database(engine: Engine) -> tuple[str, str]:
             raise DatabaseConnectionError("PostgreSQL did not negotiate TLS.")
 
         revision = "not migrated"
-        if connection.scalar(text("SELECT to_regclass('public.alembic_version') IS NOT NULL")):
-            revisions = connection.scalars(text("SELECT version_num FROM public.alembic_version"))
+        if connection.scalar(
+            text("SELECT to_regclass('public.alembic_version') IS NOT NULL")
+        ):
+            revisions = connection.scalars(
+                text("SELECT version_num FROM public.alembic_version")
+            )
             known = {
                 "0001_initial_auth_tables",
                 "0002_birth_profiles_table",
@@ -49,12 +55,16 @@ def inspect_database(engine: Engine) -> tuple[str, str]:
                 "0014_transit_email",
                 "0015_assistant_conversations",
                 "0016_assistant_moderation",
-                HEAD,
+                *COMPATIBLE_REVISIONS,
             }
             detected = revisions.all()
-            revision = detected[0] if len(detected) == 1 and detected[0] in known else "unknown"
+            revision = (
+                detected[0]
+                if len(detected) == 1 and detected[0] in known
+                else "unknown"
+            )
 
-        if revision == HEAD and not connection.scalar(
+        if revision in COMPATIBLE_REVISIONS and not connection.scalar(
             text(
                 "SELECT to_regclass('public.review_items') IS NOT NULL "
                 "AND to_regclass('public.review_decisions') IS NOT NULL "
@@ -75,8 +85,8 @@ def inspect_database(engine: Engine) -> tuple[str, str]:
                 "AND to_regclass('public.uq_password_reset_current_user') IS NOT NULL"
             )
         ):
-            revision = f"{HEAD} (incomplete tables)"
-        if revision == HEAD and not connection.scalar(
+            revision = f"{revision} (incomplete tables)"
+        if revision in COMPATIBLE_REVISIONS and not connection.scalar(
             text("""
             SELECT EXISTS(SELECT FROM pg_catalog.pg_trigger
                 WHERE tgrelid = 'public.users'::regclass AND tgname = 'minimise_deleted_account'
@@ -84,16 +94,37 @@ def inspect_database(engine: Engine) -> tuple[str, str]:
                   AND tgfoid = to_regprocedure('public.minimise_deleted_account()'))
         """)
         ):
-            revision = f"{HEAD} (missing erasure trigger)"
+            revision = f"{revision} (missing erasure trigger)"
+        if revision == TIER1_SCHEMA and not connection.scalar(
+            text("""
+            SELECT to_regclass('public.tier1_publications') IS NOT NULL
+            AND to_regclass('public.tier1_accepted_candidates') IS NOT NULL
+            AND (SELECT count(*) = 6 FROM pg_catalog.pg_trigger
+                 WHERE tgenabled IN ('O', 'A') AND tgfoid IN (
+                    to_regprocedure('public.retire_tier1_publication()'),
+                    to_regprocedure('public.revoke_ineligible_tier1()')))
+            AND NOT has_function_privilege(current_user,
+                to_regprocedure('public.retire_tier1_publication()'), 'EXECUTE')
+            AND NOT has_function_privilege(current_user,
+                to_regprocedure('public.revoke_ineligible_tier1()'), 'EXECUTE')
+        """)
+        ):
+            revision = f"{revision} (incomplete Tier 1 lifecycle)"
 
         installed = connection.scalar(
             text("SELECT EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'vector')")
         )
         available = connection.scalar(
-            text("SELECT EXISTS (SELECT 1 FROM pg_available_extensions WHERE name = 'vector')")
+            text(
+                "SELECT EXISTS (SELECT 1 FROM pg_available_extensions WHERE name = 'vector')"
+            )
         )
         vector = (
-            "installed" if installed else "available, not installed" if available else "unavailable"
+            "installed"
+            if installed
+            else "available, not installed"
+            if available
+            else "unavailable"
         )
         return revision, vector
 
@@ -102,7 +133,9 @@ def main() -> int:
     """Return 0 for ready, 1 for reachable but incomplete, 2 for config, 3 for probe failure."""
     engine = None
     try:
-        url = postgres_url(os.environ.get("DATABASE_URL", ""), os.environ.get("KUNDALI_DB_CA_FILE"))
+        url = postgres_url(
+            os.environ.get("DATABASE_URL", ""), os.environ.get("KUNDALI_DB_CA_FILE")
+        )
         engine = postgres_engine(url)
         revision, vector = inspect_database(engine)
     except DatabaseConfigurationError as error:
@@ -118,7 +151,7 @@ def main() -> int:
     print("PostgreSQL reachable with verified TLS.")
     print(f"Alembic revision: {revision}")
     print(f"pgvector: {vector}")
-    return 0 if revision == HEAD and vector == "installed" else 1
+    return 0 if revision in COMPATIBLE_REVISIONS and vector == "installed" else 1
 
 
 if __name__ == "__main__":

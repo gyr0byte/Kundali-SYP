@@ -4,7 +4,7 @@ from collections.abc import Callable
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import Select, Text, cast, func, select, text
+from sqlalchemy import Select, Text, case, cast, func, select, text
 from sqlalchemy.orm import Session, defer, undefer
 
 from app.api.schemas.contributions import ContributionView
@@ -40,6 +40,8 @@ from app.db.models import (
     TransitEvent,
     User,
 )
+from app.knowledge.provenance import CONTRIBUTION_SOURCE_PREFIX
+from app.knowledge.retrieval import tier1_review_evidence_current
 from app.services.account_locks import lock_knowledge_shared
 from app.services.alert_service import serialize_notification, serialize_subscription
 from app.services.chart_service import serialize_chart_snapshot
@@ -121,7 +123,9 @@ def _read_account(db: Session, owner_id: UUID, authenticated_role: str) -> Expor
     return ExportAccount.model_validate(row)
 
 
-def _review_view(item: ReviewItem, decision: ReviewDecision | None) -> ExportReview:
+def _review_view(
+    item: ReviewItem, decision: ReviewDecision | None, *, tier1_visible: bool = True
+) -> ExportReview:
     summary = None
     if decision is not None:
         visible = (
@@ -129,6 +133,7 @@ def _review_view(item: ReviewItem, decision: ReviewDecision | None) -> ExportRev
             and item.evidence_purged_at is None
             and item.cancelled_at is None
             and decision.notes_redacted_at is None
+            and tier1_visible
         )
         summary = ExportReceivedDecision(
             decision=decision.decision,
@@ -233,9 +238,17 @@ def _read_export(
         + func.length(BirthProfile.timezone_enc)
     )
     # Four UTF-8 bytes per text character is a conservative input-size ceiling.
+    tier1_payload = case(
+        (
+            cast(ReviewItem.evidence_payload, Text).contains(CONTRIBUTION_SOURCE_PREFIX),
+            ReviewItem.evidence_payload,
+        ),
+        else_=None,
+    )
     review_lengths = 4 * (
         func.coalesce(func.length(ReviewDecision.reviewer_note), 0)
         + func.coalesce(func.length(ReviewDecision.proposed_text), 0)
+        + func.coalesce(func.length(cast(tier1_payload, Text)), 0)
     )
     budget.check(db, profiles.with_only_columns(profile_lengths))
     budget.check(db, snapshots.with_only_columns(func.length(ChartSnapshot.payload_enc)))
@@ -285,11 +298,11 @@ def _read_export(
             )
         ],
         submitted_reviews=[
-            _review_view(item, decision)
-            for item, decision in db.execute(
-                reviews.options(defer(ReviewItem.evidence_payload, raiseload=True)).order_by(
-                    ReviewItem.id
-                )
+            _review_view(item, decision, tier1_visible=tier1_review_evidence_current(db, payload))
+            for item, decision, payload in db.execute(
+                reviews.add_columns(tier1_payload)
+                .options(defer(ReviewItem.evidence_payload, raiseload=True))
+                .order_by(ReviewItem.id)
             )
         ],
         authored_review_decisions=[
