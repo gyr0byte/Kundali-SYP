@@ -34,6 +34,9 @@ forbidden_modules =
     app.ai.gemini_developer_embeddings
     app.ai.gemini_embeddings
     app.ai.hybrid_retrieval
+    app.ai.hosted_assistant
+    app.ai.hosted_config
+    app.ai.hosted_transport
     app.ai.provider_gateway
 
 [importlinter:contract:calculation-quality-independence]

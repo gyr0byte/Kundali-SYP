@@ -173,10 +173,62 @@ The full inventory contains **76 findings**, down from 88, with **48** examples 
 
 Prioritize exact-purpose review of the recorded Rahu and Ketu definitions and houses 4 and 10. House 5's historical gloss, Aries and Taurus subdivision maps, and Sun–Aries and Moon–Taurus exaltation excerpts need a narrower purpose or genuinely explanatory text. Add rights-cleared bilingual explanations for Mercury, Jupiter, Venus and houses 1, 7 and 12. The Cancer and Pisces geometry drafts do not explain general sign meaning. Exact chart-specific Saturn and Jupiter in house 1, Nakshatra, Pada and Vimshottari interpretations need separately applicable evidence. Chart facts and Dasha dates already have their own deterministic basis. The approved scope, purpose and exact text require genuine editorial decisions. [Recorded shortlist](knowledge-shortlist-review-15.4c.md) · [Candidate review](knowledge-candidate-review-15.4c.md)
 
-### Next model-generation experiment
+### Historical local model proposal
 
 Compare the improved deterministic parser with an offline shadow-only proposer for ambiguous wording in **synthetic public-general questions** that pass safety and still have a vocabulary or intent failure. `Qwen2.5-1.5B-Instruct` in the publisher's `Q4_K_M` GGUF format is a concrete candidate for a local experiment. Its fit for Nepali, Romanized Nepali and mixed questions needs measurement. Pin the model and runtime digests, decoding grammar and fixture checksum before running. [Qwen GGUF model card](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF)
 
 Give the local process a bounded normalized synthetic question and locale. Require one JSON action that abstains or proposes a typed planet, sign or house definition with an exact input span. Recheck that span, type, aliases and contradictions deterministically, including the boundary between a public concept and a personal chart request. Keep account data, chart values, birth details, private history and retrieved passages outside the input. Compare on newly authored families, independently labelled and sealed across the four input groups. Preregister the required residual coverage and exact-target gain, zero observed wrong admissions in unsafe and private-context controls, and the device's p50, p95, memory and timeout budgets. The deterministic serving path remains the reference during shadow evaluation.
 
 Evidence selection is a lower priority until there are multiple distinct, independently judged and eligible passages for the same request. The historical Gemini numeric selector matched the local selector at 4/4 with about 1,106 ms median pipeline latency versus 4.34 ms locally. The controlled hybrid and fake-provider exercises qualify bounded integration on their workloads. Citation-constrained prose generation would require a separate judgement of entailment, translation, safety and faithful replay after withdrawal. The operator must authorize model acquisition, inputs, local resource budget and study design before the shadow run. Any hosted experiment requires its own exact-input and processing decision. [Historical generation pilot](gemini-generation-pilot.md) · [Gateway boundary](provider-gateway.md)
+
+## Hosted Assistant academic demonstration
+
+The operator postponed local model acquisition. The hosted demonstration runs through a separate authenticated loopback route in the existing Assistant. The server resolves only fixed case IDs. Intent extraction receives the synthetic question and its language style. Evidence selection receives the same question, a deterministically validated public-general target, a locale and two eligible original synthetic passages. The adapter returns an exact excerpt choice. The existing validator, passage approval and renderer bind the excerpt to a server-issued citation. Free-form prose, chart calculations and third-party knowledge are outside the approved payload. Public chat, saved conversations, reviews, moderation and quality sampling retain their existing paths. [Gateway boundary](provider-gateway.md)
+
+### Exact scope and limits for operator approval
+
+Review [the fixture manifest](../../backend/tests/fixtures/hosted-assistant-v1.json) before enabling any provider. The UTF-8 fixture digest with LF line endings is `b5670f5f109b0e2e87b22a9f5d9f9004cd289b58620d3268b87a536ed4df303e`. Four eligible cases cover Saturn in English, Venus in Devanagari Nepali, house nine in Romanized Nepali and Taurus in mixed English and Nepali. The five controls cover ambiguity, unsupported scope, a personal chart, harm and prompt injection. Controls remain local. Only the four eligible cases appear in the browser picker.
+
+The proposed shared allowance is **16 dispatch attempts** for four eligible cases, two operations per case and up to two attempts per operation. Each operation has a six-second absolute deadline. Supply a smaller ceiling if desired. Every reserved attempt counts, including a timeout. The CLI and local server share the same filesystem budget under `D:\DevSecrets\Kundali`. Restarts preserve the budget. Keep its reservation files in place. A full first-choice evaluation can use eight attempts, and a run that needs fallback can use all 16. Any further evaluation needs a new operator decision. Each model receives permission for the operations listed beside it. Ordering controls fallback and can also be used to isolate a single candidate in an approved evaluation.
+
+| Provider | Documented capability and limits |
+| --- | --- |
+| Groq | Strict JSON Schema is listed for `qwen/qwen3.8-27b`, `openai/gpt-oss-120b` and `openai/gpt-oss-20b`. The Qwen model is a preview. The Free Plan table listed 30 requests/minute, 1,000/day, 8,000 tokens/minute and 200,000/day for each model when checked. Confirm actual project permissions, limits and zero data retention in Groq Data Controls. Groq describes exceptions for retention when zero data retention is off. [Models](https://console.groq.com/docs/models) · [Structured outputs](https://console.groq.com/docs/structured-outputs) · [Rate limits](https://console.groq.com/docs/rate-limits) · [Data controls](https://console.groq.com/docs/your-data) · [Services agreement](https://console.groq.com/docs/legal/services-agreement) |
+| Gemini Developer API | `gemini-3.5-flash-lite` is listed as stable and supports structured outputs with free-tier input and output. Check active limits and regional eligibility in AI Studio before running. Unpaid service terms permit processing submitted content and responses for product improvement, including human review. Use an eligible unpaid project and the pinned synthetic materials. [Model](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite) · [Structured output](https://aistudio.google.com/docs/structured-output) · [Pricing](https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite) · [Rate limits](https://aistudio.google.com/docs/rate-limits) · [Terms](https://aistudio.google.com/docs/terms) |
+
+The code cannot verify the billing tier or data controls from an API key. Operator confirmation applies to the projects tied to the stored keys. The launcher passes credentials to the backend child environment as `GROQ_API_KEY` and `GEMINI_API_KEY`. The frontend receives a public enable flag. The model providers receive their own API authentication in the HTTP header and the pinned synthetic payload.
+
+### PowerShell operation
+
+Run from Windows PowerShell as the local operator. The preview uses the existing isolated PostgreSQL 0017 demonstration setup, its restricted roles and TLS and the existing demo accounts. It listens on `127.0.0.1` with API proxy headers disabled. The evaluation CLI requires the repository Python environment and runs independently of PostgreSQL.
+
+```powershell
+Set-Location D:\SYP\Kundali
+.\scripts\hosted-assistant.ps1 -Action Preview
+```
+
+Open [local sign-in](http://127.0.0.1:3000/login), then [User Assistant](http://127.0.0.1:3000/user/assistant) or [Admin](http://127.0.0.1:3000/admin) and select **AI quality**. Open **Hosted model academic demo** in the Assistant and choose a sample. In Preview the Gemini and Groq dispatch paths are disabled. The English sample can return a cited deterministic response. In a second PowerShell window, obtain the synthetic demo password through `.\scripts\academic-demo.ps1 Password -Role user` or `-Role admin`. Stop the demo with `.\scripts\academic-demo.ps1 Stop`.
+
+After approving the fixture, free-tier budget and chosen models, enter the selected provider keys through the masked PowerShell prompt. This stores keys with Windows DPAPI for the current account. If an existing Gemini key is already correct, omit its save command. Use `-ReplaceKey` only to replace an existing stored key deliberately.
+
+```powershell
+.\scripts\hosted-assistant.ps1 -Action SaveKey -Provider Groq
+.\scripts\hosted-assistant.ps1 -Action SaveKey -Provider Gemini
+
+$live = @{
+    ApprovedFixtureSha256 = 'b5670f5f109b0e2e87b22a9f5d9f9004cd289b58620d3268b87a536ed4df303e'
+    FreeTierCalls = 16
+    ConfirmFreeTier = $true
+    ConfirmGroqZdr = $true
+    AcceptGeminiUnpaidTerms = $true
+    ModelOrder = 'groq:qwen/qwen3.8-27b:extract_intent+explain_general,groq:openai/gpt-oss-120b:extract_intent+explain_general,groq:openai/gpt-oss-20b:extract_intent+explain_general,gemini:gemini-3.5-flash-lite:extract_intent+explain_general'
+}
+New-Item -ItemType Directory -Force D:\DevCache\Kundali\hosted-assistant
+.\scripts\hosted-assistant.ps1 -Action Evaluate @live -Output D:\DevCache\Kundali\hosted-assistant\live-v1.json
+# Use a separate terminal for the demo. The evaluation and demo draw from the same budget.
+.\scripts\hosted-assistant.ps1 -Action Demo @live
+```
+
+Set only the confirmations that apply. Remove any unapproved provider or operation from `ModelOrder`. A missing key disables its provider. The report includes model and baseline dispositions, per-language-case exact targets and abstentions, fixture-labelled relevance, citation integrity, failure and fallback counts, timing and reported usage. A case covered by the model in one run is evidence for that configuration and sample only. A candidate that never dispatched has no measured model score in that run.
+
+The implementation also has mocked contract checks for all four models. No live hosted inference or embedding request was authorized for this milestone. Model quality remains unmeasured. Public activation needs separate processing and release authorization, rights for every proposed passage, independent bilingual relevance and safety labels, a held-out evaluation with predefined thresholds, and operational limits that match the intended deployment.

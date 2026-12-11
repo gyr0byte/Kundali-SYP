@@ -14,6 +14,7 @@ from pydantic_settings import SettingsError
 from sqlalchemy import make_url
 from sqlalchemy.exc import ArgumentError
 
+from app.ai.hosted_config import configured_demo
 from app.api.v1.admin import AI_QUALITY_PATH, CALCULATION_QUALITY_PATH
 from app.api.v1.admin import router as admin_router
 from app.api.v1.admin_knowledge import router as admin_knowledge_router
@@ -29,6 +30,8 @@ from app.api.v1.contributions import CONTRIBUTION_PATHS, academic_router
 from app.api.v1.contributions import router as contributions_router
 from app.api.v1.conversations import CONVERSATIONS_PATH
 from app.api.v1.conversations import router as conversations_router
+from app.api.v1.hosted_assistant import ADMIN_DEMO_PATH, ASSISTANT_DEMO_PATH
+from app.api.v1.hosted_assistant import router as hosted_assistant_router
 from app.api.v1.milan import _local_request
 from app.api.v1.milan import router as milan_router
 from app.api.v1.moderation import MODERATION_PATH, REPORTS_PATH
@@ -154,6 +157,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api_v1.include_router(charts_router)
     api_v1.include_router(chat_router)
     api_v1.include_router(conversations_router)
+    if app_settings.HOSTED_ASSISTANT_DEMO_ENABLED and app_settings.ENVIRONMENT in {"dev", "test"}:
+        app.state.hosted_assistant_demo = configured_demo()
+        app.state.hosted_assistant_origin = app_settings.KUNDALI_FRONTEND_ORIGIN
+        api_v1.include_router(hosted_assistant_router)
     if app_settings.MILAN_ACADEMIC_DEMO_ENABLED and app_settings.ENVIRONMENT in {"dev", "test"}:
         api_v1.include_router(milan_router)
     api_v1.include_router(contributions_router)
@@ -202,6 +209,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     "/api/v1/review/",
                     "/api/v1/admin/reviews",
                     "/api/v1/admin/quality-operations",
+                    f"/api/v1{ASSISTANT_DEMO_PATH}",
+                    f"/api/v1{ADMIN_DEMO_PATH}",
                     "/api/v1/admin/knowledge",
                     REPORTS_PATH,
                     MODERATION_PATH,

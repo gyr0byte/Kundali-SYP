@@ -27,6 +27,7 @@ import { ReportAction } from "../moderation/ReportAction";
 import { ReportCollection } from "../moderation/ReportCollection";
 import { moderationMessages } from "../moderation/ReportEvidence";
 import type { UserReviewMessages } from "./UserReviewsPanel";
+import { HostedAssistantDemo } from "./HostedAssistantDemo";
 import "./grounded-chat.css";
 
 export interface ChatMessages {
@@ -648,6 +649,8 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
       </aside>
       <section className="chat-reading" aria-label={t.conversation}>
         <p className="sr-only" role="status">{notice}</p>
+        {process.env.NEXT_PUBLIC_HOSTED_ASSISTANT_DEMO_ENABLED === "true" &&
+          <HostedAssistantDemo key={owner} owner={owner} locale={locale} />}
         {showEmpty && (
           <MotionDiv {...enter} className="chat-welcome">
             <div className="chat-welcome-copy">

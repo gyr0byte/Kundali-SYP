@@ -20,6 +20,7 @@ REPORTS = HOME.with_name("readiness-c8d8ede")
 AI_REPORTS = HOME.with_name("tier1-qualification") / "ai-quality"
 OPERATIONAL_AI_REPORTS = HOME.with_name("operational-quality") / "ai-quality"
 ASSISTANT_AI_REPORTS = HOME.with_name("assistant-quality-improvement") / "candidate"
+HOSTED_AI_REPORTS = HOME.with_name("hosted-assistant") / "regression"
 HOST = "127.0.0.1"
 WEB = f"http://{HOST}:3000"
 API = f"http://{HOST}:8000"
@@ -150,7 +151,7 @@ def main():
         TRANSIT_SCHEDULER_ENABLED="false",
         CALCULATION_QUALITY_REPORT_DIR=str(REPORTS / "calculation"),
         AI_QUALITY_REPORT_DIR=str(next(
-            (folder for folder in (ASSISTANT_AI_REPORTS, OPERATIONAL_AI_REPORTS, AI_REPORTS)
+            (folder for folder in (HOSTED_AI_REPORTS, ASSISTANT_AI_REPORTS, OPERATIONAL_AI_REPORTS, AI_REPORTS)
              if (folder / "ai-quality-v1.json").is_file()), REPORTS / "ai",
         )),
     )
@@ -161,6 +162,9 @@ def main():
         KUNDALI_API_BASE_URL=f"{API}/api/v1",
         NEXT_PUBLIC_API_BASE_URL=f"{API}/api/v1",
     )
+    hosted_enabled = os.environ.get("HOSTED_ASSISTANT_DEMO_ENABLED") == "true"
+    if hosted_enabled:
+        frontend_env["NEXT_PUBLIC_HOSTED_ASSISTANT_DEMO_ENABLED"] = "true"
 
     postgres = api = web = None
     try:
@@ -178,6 +182,19 @@ def main():
             check=True,
             timeout=15,
         )
+        if hosted_enabled:
+            for name in (
+                "HOSTED_ASSISTANT_DEMO_ENABLED",
+                "HOSTED_ASSISTANT_FIXTURE_SHA256",
+                "HOSTED_ASSISTANT_FREE_TIER_CALLS",
+                "HOSTED_ASSISTANT_MODEL_ORDER",
+                "HOSTED_ASSISTANT_GROQ_ZDR_CONFIRMED",
+                "HOSTED_ASSISTANT_GEMINI_UNPAID_TERMS_ACCEPTED",
+                "GROQ_API_KEY",
+                "GEMINI_API_KEY",
+            ):
+                if name in os.environ:
+                    api_env[name] = os.environ.pop(name)
         api = start(
             [
                 sys.executable,

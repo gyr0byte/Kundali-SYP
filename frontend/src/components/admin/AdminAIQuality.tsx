@@ -14,6 +14,7 @@ import type { Locale } from "@/lib/kundali/types";
 import { formatReviewTimestamp } from "@/lib/reviews/format";
 import { adminButton, adminSheet } from "./AdminDataView";
 import { AdminQualityOperations } from "./AdminQualityOperations";
+import { AdminHostedAssistant } from "./AdminHostedAssistant";
 import "./calculation-quality.css";
 
 type Messages = typeof en;
@@ -265,6 +266,8 @@ export function AdminAIQuality({ actorId, locale, onDenied }: {
   const data = current?.data;
   return <div className="calculation-quality ai-quality">
     <AdminQualityOperations actorId={actorId} locale={locale} />
+    {process.env.NEXT_PUBLIC_HOSTED_ASSISTANT_DEMO_ENABLED === "true" &&
+      <AdminHostedAssistant actorId={actorId} locale={locale} refresh={refresh} />}
     <div className="quality-toolbar">
       <div role="status" className="quality-note">{data ? t.states[data.status] : current ? "" : t.loading}</div>
       <button type="button" className={adminButton} aria-disabled={!current}

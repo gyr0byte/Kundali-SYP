@@ -65,6 +65,8 @@ class ProviderFailure(StrEnum):
     SAFETY_REFUSAL = "safety_refusal"
     INTEGRITY = "integrity"
     UNEXPECTED = "unexpected"
+    RETIRED = "retired"
+    INVALID_RESPONSE = "invalid_response"
 
 
 class ProviderError(RuntimeError):

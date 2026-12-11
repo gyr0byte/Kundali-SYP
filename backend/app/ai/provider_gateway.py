@@ -2,10 +2,12 @@
 
 import asyncio
 import re
-from collections.abc import Iterable
+from collections import Counter
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
 from enum import StrEnum
 from time import monotonic
+from typing import Protocol, TypeVar
 
 import httpx
 from pydantic import ValidationError
@@ -20,7 +22,7 @@ from app.ai.llm_adapter import (
     ProviderFailure,
     SelectionBudget,
 )
-from app.ai.validator import MAX_RESPONSE_BYTES
+from app.ai.validator import MAX_RESPONSE_BYTES, ResponseDecodeError, decode_response
 from app.knowledge.chunking import HouseGeneral, PlanetGeneral, SignGeneral
 from app.knowledge.provenance import canonical_bytes, sha256
 
@@ -41,6 +43,8 @@ class ExecutionScope(StrEnum):
 
 class Operation(StrEnum):
     SELECT_GENERAL = "select_general"
+    EXTRACT_INTENT = "extract_intent"
+    EXPLAIN_GENERAL = "explain_general"
 
 
 class InputClass(StrEnum):
@@ -441,3 +445,166 @@ class GatewaySelection:
         finally:
             self._finish(index, started, failure)
             self._active = None
+
+
+@dataclass(frozen=True, slots=True)
+class HostedUsage:
+    input_tokens: int | None = None
+    output_tokens: int | None = None
+    total_tokens: int | None = None
+
+
+class HostedAdapter(Protocol):
+    @property
+    def provider_id(self) -> str: ...
+
+    @property
+    def model_id(self) -> str: ...
+
+    async def send(
+        self, instruction: str, packet: bytes, schema: dict[str, object], deadline: float
+    ) -> tuple[bytes, HostedUsage]: ...
+
+
+class HostedFailure(ProviderError):
+    def __init__(self, reason: ProviderFailure, cooldown: float = 0):
+        super().__init__(reason)
+        self.cooldown = cooldown
+
+
+@dataclass(frozen=True, slots=True)
+class HostedRegistration:
+    adapter: HostedAdapter
+    operations: frozenset[Operation]
+
+
+@dataclass(frozen=True, slots=True)
+class HostedAttempt:
+    provider: str
+    model: str
+    operation: Operation
+    outcome: str
+    elapsed_ms: int
+    usage: HostedUsage
+
+
+_T = TypeVar("_T")
+_HOSTED_FAILOVER = _FAILOVER | {ProviderFailure.RETIRED, ProviderFailure.INVALID_RESPONSE}
+
+
+class HostedGateway:
+    """Process-local registry for separately approved synthetic operations."""
+
+    def __init__(
+        self,
+        registrations: tuple[HostedRegistration, ...],
+        max_calls: int,
+        reserve_call: Callable[[], bool] | None = None,
+    ):
+        identities = [(e.adapter.provider_id, e.adapter.model_id) for e in registrations]
+        if len(set(identities)) != len(identities) or not 0 <= max_calls <= 32:
+            raise ValueError("Invalid hosted registry or call budget")
+        self.registrations = registrations
+        self.max_calls = max_calls
+        self._reserve_call = reserve_call
+        self.attempts = 0
+        self.outcomes: Counter[str] = Counter()
+        self.provider_cooldowns: dict[str, float] = {}
+        self.model_cooldowns: dict[tuple[str, str], float] = {}
+        self.disabled_providers: set[str] = set()
+        self._active = False
+
+    async def run(
+        self,
+        operation: Operation,
+        instruction: str,
+        packet: bytes,
+        schema: dict[str, object],
+        verify: Callable[[object], _T],
+        trace: list[HostedAttempt],
+        *,
+        timeout_seconds: float = 6.0,
+    ) -> _T:
+        if operation not in (Operation.EXTRACT_INTENT, Operation.EXPLAIN_GENERAL):
+            raise ProviderError(ProviderFailure.NOT_AUTHORIZED)
+        if self._active:
+            raise ProviderError(ProviderFailure.UNAVAILABLE)
+        if len(packet) > 2048:
+            raise ProviderError(ProviderFailure.NOT_AUTHORIZED)
+        budget = SelectionBudget(timeout_seconds)
+        failure = ProviderFailure.UNAVAILABLE
+        self._active = True
+        try:
+            for entry in self.registrations:
+                adapter = entry.adapter
+                provider, model = adapter.provider_id, adapter.model_id
+                identity = provider, model
+                if operation not in entry.operations or provider in self.disabled_providers:
+                    continue
+                if (
+                    max(
+                        self.provider_cooldowns.get(provider, 0),
+                        self.model_cooldowns.get(identity, 0),
+                    )
+                    > monotonic()
+                ):
+                    continue
+                if budget.attempts >= 2:
+                    break
+                if self.attempts >= self.max_calls:
+                    raise ProviderError(ProviderFailure.ATTEMPT_BUDGET)
+                budget.reserve()
+                if self._reserve_call is not None and not self._reserve_call():
+                    raise ProviderError(ProviderFailure.ATTEMPT_BUDGET)
+                self.attempts += 1
+                started, usage, outcome = monotonic(), HostedUsage(), "accepted"
+                try:
+                    async with asyncio.timeout_at(budget.deadline):
+                        raw, usage = await adapter.send(
+                            instruction, packet, schema, budget.deadline
+                        )
+                        budget.check()
+                        _, decoded = decode_response(raw)
+                        return verify(decoded)
+                except (ResponseDecodeError, ValidationError):
+                    failure = ProviderFailure.INVALID_RESPONSE
+                    outcome = failure.value
+                except ProviderError as exc:
+                    failure = exc.reason
+                    outcome = failure.value
+                    if failure is ProviderFailure.RATE_LIMIT:
+                        cooldown = exc.cooldown if isinstance(exc, HostedFailure) else 60
+                        self.provider_cooldowns[provider] = monotonic() + max(60, cooldown)
+                    elif failure is ProviderFailure.RETIRED:
+                        self.model_cooldowns[identity] = float("inf")
+                    elif failure is ProviderFailure.UNAVAILABLE:
+                        self.model_cooldowns[identity] = monotonic() + 15
+                    elif failure is ProviderFailure.CONFIGURATION:
+                        self.disabled_providers.add(provider)
+                    if failure not in _HOSTED_FAILOVER:
+                        budget.stop(failure)
+                        raise
+                except (TimeoutError, httpx.TimeoutException):
+                    outcome = ProviderFailure.TIMEOUT.value
+                    raise ProviderError(budget.stop(ProviderFailure.TIMEOUT)) from None
+                except asyncio.CancelledError:
+                    outcome = ProviderFailure.CANCELLED.value
+                    raise
+                except Exception:
+                    outcome = ProviderFailure.UNEXPECTED.value
+                    raise ProviderError(budget.stop(ProviderFailure.UNEXPECTED)) from None
+                finally:
+                    self.outcomes[outcome] += 1
+                    trace.append(
+                        HostedAttempt(
+                            provider,
+                            model,
+                            operation,
+                            outcome,
+                            round((monotonic() - started) * 1000),
+                            usage,
+                        )
+                    )
+            raise ProviderError(failure)
+        finally:
+            self._active = False

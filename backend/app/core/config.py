@@ -104,6 +104,7 @@ class Settings(MailSettings):
     CORS_ALLOWED_ORIGINS: list[str] = []
     MILAN_ACADEMIC_DEMO_ENABLED: bool = False
     PANCHANG_ACADEMIC_DEMO_ENABLED: bool = False
+    HOSTED_ASSISTANT_DEMO_ENABLED: bool = False
     TIER1_ACADEMIC_DEMO_DATABASE: str | None = None
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7

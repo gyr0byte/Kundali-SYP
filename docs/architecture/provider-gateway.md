@@ -26,7 +26,7 @@ The direct in-process fake remains available for tests of that orchestrator.
 | Gemini Developer and Vertex embeddings | Existing evaluation adapters with their own input and transport boundaries. They are outside selection and public chat. |
 | Production hosted selection | Denied at admission. There is no qualified production capability. |
 
-## Registration, permission and payload
+## Offline registration, permission and payload
 
 Registration takes a unique canonical synthetic provider ID, model ID,
 operation, execution scope, input class, versioned selection contract and an
@@ -54,7 +54,7 @@ gateway admits only the offline synthetic class. It has no production
 outbound serializer or HTTP client. A historical hosted authorization cannot
 be reused as a gateway permit.
 
-## Dispatch, fallback and shutdown
+## Offline dispatch, fallback and shutdown
 
 One request receives two dispatch reservations total under an absolute
 monotonic deadline of eight seconds by default. A reservation precedes entry
@@ -114,6 +114,31 @@ scope and distinguishable candidate meaning, such as reviewed descriptions
 or excerpts explicitly cleared for the proposed processing. Evaluate that
 operation against canonical selection with independent English and Nepali
 judgments of relevance, abstention, safety and entailment.
+
+## Hosted academic dispatch
+
+The local academic Assistant separately registers fixed Groq and Gemini REST
+adapters against the exact synthetic manifest and a per-model operation
+order. It reuses the two-reservation budget, typed failure handling and
+bounded response decoder. Each operation gets six seconds covering both
+attempts. The dispatch ledger counts reservations across restarts and across
+the CLI and demo.
+
+HTTP 429 applies provider-wide cooldown using Retry-After with a 60-second
+floor, so another model from the throttled provider cannot take the remaining
+attempt. Known 5xx availability failures cool down the affected model for
+15 seconds. A 404 retires that model for the process. Pre-connection errors,
+retirement and unusable structured syntax may advance to the next eligible
+model. A 401 or 403 disables the provider for the process and ends the
+operation. Safety refusals, grounding violations, redirects, uncertain
+transport failures and expired deadlines are terminal. The Assistant may
+render its independently grounded baseline or abstain.
+
+The private Admin view shows model readiness, categorized counters and
+remaining dispatch allowance. The synthetic report contains model IDs,
+operation, elapsed time, categorized outcomes and reported token counts.
+Prompts, provider response bodies and credentials are excluded from both.
+See the [exact approval scope and operator commands](ai-evaluation-methodology.md#hosted-assistant-academic-demonstration).
 
 Production activation also requires approved provider and model identity,
 purpose, source-processing rights, an exact input allowlist and output

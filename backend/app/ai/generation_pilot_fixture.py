@@ -149,14 +149,23 @@ async def run_case(
 
 
 def _match(passage: PilotPassage, case: PilotCase) -> Match:
+    return fixture_match(passage, conditional=case.conditional)
+
+
+def fixture_match(
+    passage: PilotPassage,
+    *,
+    conditional: bool = False,
+    source_id: str = "synthetic-generation",
+) -> Match:
     return Match(
-        citation_id=f"synthetic-generation@1/{passage.id}@1",
+        citation_id=f"{source_id}@1/{passage.id}@1",
         content=passage.text,
         language=passage.language,
         tradition="engineering fixture",
         topic=passage.target.topic,
         locator={"page": "synthetic"},
-        source_id="synthetic-generation",
+        source_id=source_id,
         source_version=1,
         bibliography={"title": "Kundali synthetic generation evaluation"},
         rights=Rights(
@@ -172,7 +181,7 @@ def _match(passage: PilotPassage, case: PilotCase) -> Match:
         ),
         tier=3,
         applicability=passage.target,
-        conditional=case.conditional,
+        conditional=conditional,
     )
 
 
