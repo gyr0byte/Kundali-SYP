@@ -8,6 +8,7 @@ from app.ai.embeddings import DIMENSION, InvalidEmbedding
 from app.ai.evaluate_hybrid import (
     FIXTURE,
     FIXTURE_DIGEST,
+    LOCAL_E5,
     Adjudication,
     Benchmark,
     CaseJudgments,
@@ -195,3 +196,45 @@ def test_all_methods_share_approved_pool_and_reviewer_export_is_blind(benchmark)
     assert all(row["relevance_0_to_3"] == row["adjudication"] == "" for row in worksheet)
     assert all(str(row["passage_id"]).startswith("p-") for row in worksheet)
     assert "grade" not in worksheet[0] and "method" not in worksheet[0]
+
+
+def test_local_e5_archive_binds_individual_fixture_wordings(benchmark):
+    families = benchmark.families
+    with fixture_session(families) as session:
+        pools = {
+            f.id: approved_pool(session, f.search(), [c.id for c in f.candidates]) for f in families
+        }
+        manifest, docs, query_ids = embedding_manifest(families, pools, LOCAL_E5)
+        expected = {
+            sha256(f"query: {prompt.text}".encode()): f"query: {prompt.text}"
+            for family in families
+            if family.supported
+            for prompt in family.prompts
+        }
+        assert manifest["queries"] == expected and query_ids == expected.keys()
+        canonical, canonical_docs, canonical_ids = embedding_manifest(
+            families, pools, GeminiDeveloperEmbeddings.config
+        )
+        assert canonical_docs == docs
+        assert query_ids.isdisjoint(canonical_ids)
+        assert canonical["documents"] == manifest["documents"]
+        fingerprint = sha256(canonical_bytes(manifest))
+        archive = VectorArchive(
+            manifest_sha256=fingerprint,
+            config=LOCAL_E5,
+            documents=dict.fromkeys(docs, basis(0)),
+            queries=dict.fromkeys(query_ids, basis(0)),
+        )
+        with pytest.raises(ValueError, match="Incompatible"):
+            archive.bind(fingerprint, GeminiDeveloperEmbeddings.config, docs, query_ids)
+        vectors = archive.bind(fingerprint, LOCAL_E5, docs, query_ids)
+        rows, intents = asyncio.run(
+            evaluate(session, families, pools, vectors=vectors, config=LOCAL_E5)
+        )
+    assert len(rows) == 4 * len(intents)
+    assert {row["language"] for row in rows if row["method"] == "hybrid"} == {
+        "en",
+        "ne",
+        "roman-ne",
+        "mixed",
+    }

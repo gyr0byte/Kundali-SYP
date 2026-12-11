@@ -21,6 +21,7 @@ from app.ai.intent import (
     question_options,
     resolve_intent,
 )
+from app.ai.provider_gateway import HostedAttempt
 from app.ai.rendering import (
     FallbackCode,
     PassageApproval,
@@ -94,7 +95,9 @@ GeneralTarget = PlanetGeneral | SignGeneral | HouseGeneral
 class GeneralAssistance(Protocol):
     """Explicit internal port for qualifying single, stateless, general requests."""
 
-    async def recover(self, question: str, language: Locale) -> GeneralTarget | None: ...
+    async def recover(
+        self, question: str, language: Locale, *, trace: list[HostedAttempt] | None
+    ) -> GeneralTarget | None: ...
 
     async def choose(
         self,
@@ -102,6 +105,8 @@ class GeneralAssistance(Protocol):
         language: Locale,
         target: GeneralTarget,
         matches: tuple[Match, ...],
+        *,
+        trace: list[HostedAttempt] | None,
     ) -> Match | None: ...
 
 
@@ -308,6 +313,7 @@ def respond_to_multipart_chat(
     clock: Clock,
     approval_ids: dict[str, UUID] | None = None,
     general_assistance: GeneralAssistance | None = None,
+    assistance_trace: list[HostedAttempt] | None = None,
 ) -> MultipartChatResponse | None:
     """Keep release locks held until the caller has serialized the response."""
     language, snapshot_id = request.language, request.snapshot_id
@@ -364,7 +370,9 @@ def respond_to_multipart_chat(
         recheck_chat_account(db, owner_id)
         db.rollback()
         if resolved[0].intent.status != "resolved":
-            recovered = asyncio.run(general_assistance.recover(request.question, language))
+            recovered = asyncio.run(
+                general_assistance.recover(request.question, language, trace=assistance_trace)
+            )
             if recovered is not None:
                 normalized = screen_question(general_question(recovered))
                 if not isinstance(normalized, FallbackCode):
@@ -398,7 +406,9 @@ def respond_to_multipart_chat(
                 recheck_chat_account(db, owner_id)
                 db.rollback()
                 chosen = asyncio.run(
-                    general_assistance.choose(request.question, language, target, pools[search])
+                    general_assistance.choose(
+                        request.question, language, target, pools[search], trace=assistance_trace
+                    )
                 )
                 if chosen is not None and chosen in pools[search]:
                     pools[search] = (chosen,)

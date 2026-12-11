@@ -881,21 +881,31 @@ def test_historical_snapshot_identity_stays_visible_after_parent_revision_change
     assert data["snapshot"]["is_current_profile_revision"] is False
 
 
-def test_active_dasha_uses_one_server_instant_and_stored_periods(client, headers, test_clock):
+def test_active_dasha_uses_one_server_instant_and_stored_periods(
+    client, headers, test_clock, monkeypatch
+):
     _, path, _ = _chart(client, headers)
     instant = test_clock.now()
     expected = client.get(path + "/dasha", headers=headers, params={"as_of": instant.isoformat()})
     periods = expected.json()["lookup"]["periods"]
     calls = []
+    evaluations = []
+    derive = chat_service.derive_snapshot_dasha
+
+    def record_evaluation(snapshot, evaluated_at):
+        evaluations.append(evaluated_at)
+        return derive(snapshot, evaluated_at)
 
     class AdvancingClock:
         def now(self):
             calls.append(True)
             return instant + timedelta(days=len(calls) - 1)
 
+    monkeypatch.setattr(chat_service, "derive_snapshot_dasha", record_evaluation)
     client.app.dependency_overrides[get_clock] = AdvancingClock
     data = _ask(client, headers, "Which is my current AD?", snapshot_id=path.split("/")[-1]).json()
-    assert len(calls) == 1 and data["outcome"] == "answered"
+    assert evaluations == [instant]
+    assert data["outcome"] == "answered"
     assert data["evaluated_at"].replace("Z", "+00:00") == instant.isoformat()
     assert data["claims"][0]["target"] == {
         "topic": "dasha",

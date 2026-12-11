@@ -1,0 +1,100 @@
+{
+  "manifest_schema_version": 1,
+  "source": {
+    "source_id": "kundali-review-jataka-en",
+    "version": 1,
+    "supersedes_version": null,
+    "tier": 2,
+    "collection": "production",
+    "title": "The Brihat Jataka of Varaha Mihira — Kundali EN review drafts",
+    "author": "Varāhamihira",
+    "translator": "N. Chidambaram Iyer",
+    "editor": null,
+    "edition": "Wellcome Collection digitization of the Iyer English edition",
+    "publisher": "Foster Press, Madras",
+    "publication": "1885",
+    "language": "en",
+    "tradition": "Varāhamihira Jyotish",
+    "source_url": "https://wellcomecollection.org/works/afmgm695",
+    "artifact_url": "https://iiif.wellcomecollection.org/presentation/v2/b2488442x",
+    "archive_id": "b2488442x",
+    "retrieved_on": "2026-11-27",
+    "artifact_format": "IIIF Presentation 2 JSON",
+    "artifact_sha256": "cbfbdf9d96e378f8b925ac0b94585dbb62e435bb3c357c9094677df7398b4dbf",
+    "content_sha256": "e2d601bc07fb10696dd4768075a6e22fa00c808dd6f46c45f9274026e8da6268",
+    "selection": "Chapter II p. 14 v. 1",
+    "transcription": "Kundali English paraphrases from the Iyer English edition.",
+    "rights": {
+      "status": "unresolved",
+      "basis": "Underlying Wellcome edition has a documented Public Domain Mark. This adapted release has pending local-use and processing decisions.",
+      "holder_or_custodian": "Wellcome Collection (archival edition)",
+      "evidence": [
+        "https://wellcomecollection.org/works/afmgm695",
+        "https://github.com/gyr0byte/Kundali-SYP/blob/5ed570142f7e7448caf47ccc02b7ed2f857ed747/docs/architecture/assistant-knowledge-review.md"
+      ],
+      "attribution": "Kundali adaptation of Varahamihira, English edition by N. Chidambaram Iyer. Archival source: Wellcome Collection.",
+      "jurisdictions": [
+        "Local academic scope pending confirmation"
+      ],
+      "permitted_uses": [],
+      "reviewed_on": "2026-12-11",
+      "review_reference": "Provenance and digest inventory only. Human editorial and rights decisions pending."
+    }
+  },
+  "chunks": [
+    {
+      "key": "mercury-symbolism",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "II",
+        "page": "14",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0054.jp2/full/1050,/0/default.jpg",
+        "verse": "1",
+        "image_sha256": "1bcc70824ef0d837c70245754badb1ce4495429da66f59d2aad81d0dc1e90115"
+      },
+      "applicability": {
+        "topic": "planet_general",
+        "planet": "Mercury"
+      },
+      "text": "Iyer's edition associates Mercury with speech in the Kalapurusha analogy. In a separate analogy of a royal household, Mercury appears as the first prince. These are roles within the text's symbolism.",
+      "content_sha256": "19ae8c24f06dc2c0c5eca041937365c69b8c7381336b7fe63e81139d47c15fd0"
+    },
+    {
+      "key": "jupiter-symbolism",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "II",
+        "page": "14",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0054.jp2/full/1050,/0/default.jpg",
+        "verse": "1",
+        "image_sha256": "1bcc70824ef0d837c70245754badb1ce4495429da66f59d2aad81d0dc1e90115"
+      },
+      "applicability": {
+        "topic": "planet_general",
+        "planet": "Jupiter"
+      },
+      "text": "Iyer's edition links Jupiter with knowledge in its Kalapurusha analogy. In the separate analogy of a royal household, Jupiter has a counsellor's role. The two images illustrate the text's traditional account of counsel and learning.",
+      "content_sha256": "b9c559d7a2ddc28bb3b687b2914b85bbbb67abf929504d131842e509ff1d6ccb"
+    },
+    {
+      "key": "venus-symbolism",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "II",
+        "page": "14",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0054.jp2/full/1050,/0/default.jpg",
+        "verse": "1",
+        "image_sha256": "1bcc70824ef0d837c70245754badb1ce4495429da66f59d2aad81d0dc1e90115"
+      },
+      "applicability": {
+        "topic": "planet_general",
+        "planet": "Venus"
+      },
+      "text": "In Iyer's Kalapurusha analogy Venus is associated with desire. In the edition's analogy of a royal household, Venus has a counsellor's role. The associations belong to two distinct traditional images.",
+      "content_sha256": "734be2b07eb0953c3f95626303cb8fc1003ba5b3e3f9fa1fd13d8d65410080e2"
+    }
+  ]
+}

@@ -59,6 +59,7 @@ def _entry(model, calls, replies, *operations):
             200,
             json={
                 "choices": [{"finish_reason": "stop", "message": {"content": json.dumps(value)}}],
+                "usage": {"prompt_tokens": 16, "completion_tokens": 4, "total_tokens": 20},
             },
         )
 
@@ -178,7 +179,8 @@ def test_provisional_combines_residual_intent_and_evidence_selection(serve, pass
         ),
     )
 
-    result = serve(_UNRESOLVED, assistance)
+    trace = []
+    result = serve(_UNRESOLVED, assistance, assistance_trace=trace)
 
     assert result.outcome == "answered"
     part = result.parts[0]
@@ -189,6 +191,11 @@ def test_provisional_combines_residual_intent_and_evidence_selection(serve, pass
     assert calls[0][1] == {"locale": "en", "question": _UNRESOLVED}
     assert calls[1][1]["topic"] == {"topic": "planet_general", "planet": "Moon"}
     assert {offer["text"] for offer in calls[1][1]["passages"]} == {_FIRST, _SECOND}
+    assert [(a.model, a.operation, a.usage.total_tokens) for a in trace] == [
+        (_PRIMARY[1], Operation.EXTRACT_INTENT, 20),
+        (_ALTERNATE[1], Operation.EXPLAIN_GENERAL, 20),
+    ]
+    assert all(a.outcome == "accepted" and a.elapsed_ms >= 0 for a in trace)
 
 
 @pytest.mark.parametrize(
@@ -395,6 +402,31 @@ def test_proposed_manifest_exercises_distinct_operations_and_local_controls():
         assert len(set(case["passages"])) == 2 and all(map(passage_is_safe, case["passages"]))
     for case in cases["local_controls"]:
         assert not _admitted(case["question"]), case["id"]
+
+
+def test_combined_holdout_covers_each_input_style_and_actual_local_admission():
+    fixture = Path(__file__).resolve().parents[1] / "fixtures/assistant-combined-holdout-v1.json"
+    cases = json.loads(fixture.read_text(encoding="utf-8"))["cases"]
+    assert len(cases) == len({case["id"] for case in cases}) == 24
+    for language in ("en", "ne", "roman-ne", "mixed"):
+        assert sorted(row["route"] for row in cases if row["language"] == language) == [
+            "control",
+            "local_context",
+            "local_intent",
+            "local_intent",
+            "residual_intent",
+            "residual_intent",
+        ]
+    for case in cases:
+        question = case["question"]
+        target = _target(question)
+        if case["route"] == "local_intent":
+            assert target and target.model_dump(mode="json") == case["target"], case["id"]
+            assert _admitted(question), case["id"]
+        elif case["route"] == "residual_intent":
+            assert target is None and _admitted(question), case["id"]
+        else:
+            assert not _admitted(question), case["id"]
 
 
 def test_model_cannot_bind_a_substring_of_an_unrelated_word():

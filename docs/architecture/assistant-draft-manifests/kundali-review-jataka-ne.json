@@ -1,0 +1,172 @@
+{
+  "manifest_schema_version": 1,
+  "source": {
+    "source_id": "kundali-review-jataka-ne",
+    "version": 1,
+    "supersedes_version": null,
+    "tier": 2,
+    "collection": "production",
+    "title": "The Brihat Jataka of Varaha Mihira — Kundali NE review drafts",
+    "author": "Varāhamihira",
+    "translator": "N. Chidambaram Iyer",
+    "editor": null,
+    "edition": "Wellcome Collection digitization of the Iyer English edition",
+    "publisher": "Foster Press, Madras",
+    "publication": "1885",
+    "language": "ne",
+    "tradition": "Varāhamihira Jyotish",
+    "source_url": "https://wellcomecollection.org/works/afmgm695",
+    "artifact_url": "https://iiif.wellcomecollection.org/presentation/v2/b2488442x",
+    "archive_id": "b2488442x",
+    "retrieved_on": "2026-11-27",
+    "artifact_format": "IIIF Presentation 2 JSON",
+    "artifact_sha256": "cbfbdf9d96e378f8b925ac0b94585dbb62e435bb3c357c9094677df7398b4dbf",
+    "content_sha256": "c74703b637daa00f688dce5c8e70d10ae30d269e51bef8995b7606cd9821c838",
+    "selection": "Chapters I–II pp. 12, 14–15",
+    "transcription": "Kundali Nepali drafts derived from the Iyer English edition. Translation review pending.",
+    "rights": {
+      "status": "unresolved",
+      "basis": "Underlying Wellcome edition has a documented Public Domain Mark. This adapted release has pending local-use and processing decisions.",
+      "holder_or_custodian": "Wellcome Collection (archival edition)",
+      "evidence": [
+        "https://wellcomecollection.org/works/afmgm695",
+        "https://github.com/gyr0byte/Kundali-SYP/blob/5ed570142f7e7448caf47ccc02b7ed2f857ed747/docs/architecture/assistant-knowledge-review.md"
+      ],
+      "attribution": "Kundali adaptation of Varahamihira, English edition by N. Chidambaram Iyer. Archival source: Wellcome Collection.",
+      "jurisdictions": [
+        "Local academic scope pending confirmation"
+      ],
+      "permitted_uses": [],
+      "reviewed_on": "2026-12-11",
+      "review_reference": "Provenance and digest inventory only. Human editorial and rights decisions pending."
+    }
+  },
+  "chunks": [
+    {
+      "key": "rahu-node",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "II",
+        "page": "15",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0055.jp2/full/1050,/0/default.jpg",
+        "verse": "3",
+        "image_sha256": "9a5d6858131a4b488882ae464baa1e5840bb812c4d44f2dc442b77638d9cf950"
+      },
+      "applicability": {
+        "topic": "planet_general",
+        "planet": "Rahu"
+      },
+      "text": "अय्यरले यस प्रविष्टिमा राहुलाई चन्द्रमाको आरोही नोडका रूपमा चिनाएका छन् र तमा, अगु तथा असुरलाई यसै प्रविष्टिका परम्परागत नाम दिएका छन्।",
+      "content_sha256": "41ffbb4dcfaedb66349c669645e1939f615b2a0fd8e19bc311a1d316b1048d49"
+    },
+    {
+      "key": "ketu-node",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "II",
+        "page": "15",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0055.jp2/full/1050,/0/default.jpg",
+        "verse": "3",
+        "image_sha256": "9a5d6858131a4b488882ae464baa1e5840bb812c4d44f2dc442b77638d9cf950"
+      },
+      "applicability": {
+        "topic": "planet_general",
+        "planet": "Ketu"
+      },
+      "text": "अय्यरले यस प्रविष्टिमा केतुलाई चन्द्रमाको अवरोही नोडका रूपमा चिनाएका छन् र शिखीलाई यसै प्रविष्टिको परम्परागत नाम दिएका छन्।",
+      "content_sha256": "b43d6dd225e355c08dab7a8faaa3364361fd40c5997648bac7b2d1c57ac06104"
+    },
+    {
+      "key": "mercury-symbolism",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "II",
+        "page": "14",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0054.jp2/full/1050,/0/default.jpg",
+        "verse": "1",
+        "image_sha256": "1bcc70824ef0d837c70245754badb1ce4495429da66f59d2aad81d0dc1e90115"
+      },
+      "applicability": {
+        "topic": "planet_general",
+        "planet": "Mercury"
+      },
+      "text": "अय्यरको संस्करणमा कालपुरुषको उपमाले बुधलाई वाणीसँग जोड्छ। दरबारको अर्को उपमामा बुध पहिलो राजकुमारका रूपमा आउँछ। यी ग्रन्थभित्रका प्रतीकात्मक भूमिका हुन्।",
+      "content_sha256": "63a52096af68fe6e38905579ce4245c5cc1b79cf649a40034870d910b3a79a21"
+    },
+    {
+      "key": "jupiter-symbolism",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "II",
+        "page": "14",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0054.jp2/full/1050,/0/default.jpg",
+        "verse": "1",
+        "image_sha256": "1bcc70824ef0d837c70245754badb1ce4495429da66f59d2aad81d0dc1e90115"
+      },
+      "applicability": {
+        "topic": "planet_general",
+        "planet": "Jupiter"
+      },
+      "text": "अय्यरको संस्करणमा कालपुरुषको उपमाले बृहस्पतिलाई ज्ञानसँग जोड्छ। दरबारको अर्को उपमामा बृहस्पतिले सल्लाहकारको भूमिका लिन्छ। यी दुई चित्रले सल्लाह र सिकाइबारे ग्रन्थको परम्परागत दृष्टि देखाउँछन्।",
+      "content_sha256": "004539516359214b32ecf2bd21d01d957c74e5bc3853f1546fdef2d412f65ac5"
+    },
+    {
+      "key": "venus-symbolism",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "II",
+        "page": "14",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0054.jp2/full/1050,/0/default.jpg",
+        "verse": "1",
+        "image_sha256": "1bcc70824ef0d837c70245754badb1ce4495429da66f59d2aad81d0dc1e90115"
+      },
+      "applicability": {
+        "topic": "planet_general",
+        "planet": "Venus"
+      },
+      "text": "अय्यरको कालपुरुष उपमामा शुक्रलाई इच्छासँग जोडिएको छ। संस्करणको दरबारसम्बन्धी उपमामा शुक्रले सल्लाहकारको भूमिका लिन्छ। यी सम्बन्ध दुई अलग परम्परागत चित्रका अंश हुन्।",
+      "content_sha256": "b4701b4595a90d31fa399d12d611b457d8958569e3109d3d45ab641b484e83f5"
+    },
+    {
+      "key": "fourth-house",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "I",
+        "page": "12",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0052.jp2/full/1050,/0/default.jpg",
+        "verse": "15, note (a)",
+        "image_sha256": "884c567cd3d5f88bcab08ccfd67711894f352285186e25e7e4421e5c774b3b71"
+      },
+      "applicability": {
+        "topic": "house_general",
+        "house": 4
+      },
+      "text": "अय्यरको चौथो भावसम्बन्धी प्रविष्टिले लग्नबाट गनिने यस भावलाई घर, नातेदार, शिक्षा र आरामसँग जोड्छ। यी विषय चौथो भावकै हुन्।",
+      "content_sha256": "f35fe3f37d4e6b28175af93caab09e59eb13e0fe25060130a014c34a6b2da7a8"
+    },
+    {
+      "key": "tenth-house",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "I",
+        "page": "12",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0052.jp2/full/1050,/0/default.jpg",
+        "verse": "15, note (a)",
+        "image_sha256": "884c567cd3d5f88bcab08ccfd67711894f352285186e25e7e4421e5c774b3b71"
+      },
+      "applicability": {
+        "topic": "house_general",
+        "house": 10
+      },
+      "text": "लग्नबाट गनिने दशौँ भावका परम्परागत विषयमध्ये अय्यरले पेसा र ज्ञान पनि उल्लेख गरेका छन्। यी सम्बन्धले भावका विषय बुझाउँछन्। यसबाट कुनै व्यक्तिको पेसागत परिणाम निकालिँदैन।",
+      "content_sha256": "50c90f7d0c723faab52e279d018f597b840554ae42c252c56d3841548d473d2f"
+    }
+  ]
+}

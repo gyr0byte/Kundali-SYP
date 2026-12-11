@@ -44,6 +44,15 @@ FIXTURE_DIGEST = "c7de11ec256dc75792f423bda2b12867203e8d3634d49506670812aea45e58
 LIMIT = 5
 FUSION_DEPTH = 20
 Method = Literal["original", "keyword", "semantic", "hybrid"]
+LOCAL_E5 = EmbeddingConfig(
+    provider="local",
+    model="intfloat/multilingual-e5-small",
+    model_revision="0a68dcd3dad5b4962a78daa930087728292b241d",
+    query_encoding="e5-query-prefix-fixture-text-v1",
+    document_encoding="e5-passage-prefix-v1",
+    preprocessing="e5-pinned-tokenizer-512-v1",
+    normalization="l2-v1",
+)
 
 
 class Prompt(Record):
@@ -121,6 +130,13 @@ def pinned_bytes(path: Path, digest: str) -> bytes:
     return raw
 
 
+def _query_inputs(family: Family, config: EmbeddingConfig) -> dict[str, str]:
+    if config == LOCAL_E5:
+        return {prompt.id: f"query: {prompt.text}" for prompt in family.prompts}
+    encoded = EmbeddingQuery(targets=(family.target,)).encode()
+    return dict.fromkeys((prompt.id for prompt in family.prompts), encoded)
+
+
 def embedding_manifest(
     families: Sequence[Family], pools: dict[str, tuple[Match, ...]], config: EmbeddingConfig
 ) -> tuple[dict[str, object], set[str], set[str]]:
@@ -129,8 +145,8 @@ def embedding_manifest(
     for family in families:
         if not family.supported:
             continue
-        encoded = EmbeddingQuery(targets=(family.target,)).encode()
-        queries[sha256(encoded.encode())] = encoded
+        for encoded in _query_inputs(family, config).values():
+            queries[sha256(encoded.encode("utf-8"))] = encoded
         for match in pools[family.id]:
             if "third_party_processing" not in match.rights.permitted_uses:
                 raise ValueError("The comparison pool contains a passage without processing rights")
@@ -253,6 +269,8 @@ async def evaluate(
     pools: dict[str, tuple[Match, ...]],
     labels: Adjudication | None = None,
     vectors: tuple[dict[str, Vector], dict[str, Vector]] | None = None,
+    *,
+    config: EmbeddingConfig = GeminiDeveloperEmbeddings.config,
 ) -> tuple[list[RetrievalRow], list[IntentRow]]:
     observed: list[RetrievalRow] = []
     intents: list[IntentRow] = []
@@ -265,7 +283,7 @@ async def evaluate(
                 f"Candidate eligibility mismatch in {family.id}: {sorted(expected ^ actual)}"
             )
         search = family.search().model_copy(update={"limit": FUSION_DEPTH})
-        oracle_query = EmbeddingQuery(targets=(family.target,)).encode()
+        query_inputs = _query_inputs(family, config)
         controls = {
             c.id: c.control_kind or c.eligibility for c in family.candidates if c.id not in actual
         }
@@ -319,9 +337,8 @@ async def evaluate(
                     return rank_keyword(search, pool)[:LIMIT]
                 assert vectors is not None
                 documents, queries = vectors
-                semantic = rank_vectors(
-                    pool, queries[sha256(oracle_query.encode())], documents, limit=FUSION_DEPTH
-                )
+                query_id = sha256(query_inputs[prompt.id].encode("utf-8"))
+                semantic = rank_vectors(pool, queries[query_id], documents, limit=FUSION_DEPTH)
                 if method == "semantic":
                     return semantic[:LIMIT]
                 return fuse(pool, rank_keyword(search, pool), semantic, limit=LIMIT)
@@ -465,6 +482,9 @@ def main() -> None:
     parser.add_argument("--vectors-sha256")
     parser.add_argument("--labels", type=Path)
     parser.add_argument("--labels-sha256")
+    parser.add_argument(
+        "--local-e5", action="store_true", help="Offline archive for pinned multilingual E5 Small"
+    )
     args = parser.parse_args()
     if bool(args.vectors) != bool(args.vectors_sha256) or bool(args.labels) != bool(
         args.labels_sha256
@@ -481,7 +501,7 @@ def main() -> None:
             p.id for f in families for p in f.prompts
         }:
             raise ValueError("Adjudication belongs to a different fixture or partition")
-    config = GeminiDeveloperEmbeddings.config
+    config = LOCAL_E5 if args.local_e5 else GeminiDeveloperEmbeddings.config
     with fixture_session(families) as session:
         pools = {
             f.id: approved_pool(session, f.search(), [c.id for c in f.candidates]) for f in families
@@ -495,7 +515,9 @@ def main() -> None:
                 pinned_bytes(args.vectors, args.vectors_sha256)
             )
             vectors = archive.bind(fingerprint, config, documents, queries)
-        observations, intents = asyncio.run(evaluate(session, families, pools, labels, vectors))
+        observations, intents = asyncio.run(
+            evaluate(session, families, pools, labels, vectors, config=config)
+        )
         worksheet = reviewer_rows(session, families)
     report = {
         "fixture_sha256": FIXTURE_DIGEST,

@@ -1,0 +1,29 @@
+{
+  "version": "assistant-combined-holdout-v1",
+  "cases": [
+    {"id":"en-01","language":"en","route":"local_intent","question":"What is the seventh house in astrology?","pair":8,"target":{"topic":"house_general","house":7}},
+    {"id":"en-02","language":"en","route":"local_intent","question":"What is Rahu in astrology?","pair":1,"target":{"topic":"planet_general","planet":"Rahu"}},
+    {"id":"en-03","language":"en","route":"residual_intent","question":"Could you describe the teaching image associated with the Aries sign?","pair":11,"target":{"topic":"sign_general","sign":"Aries"}},
+    {"id":"en-04","language":"en","route":"residual_intent","question":"Could you unpack the symbolism that puts Venus in a counsellor role?","pair":5,"target":{"topic":"planet_general","planet":"Venus"}},
+    {"id":"en-05","language":"en","route":"local_context","question":"What does my birth Moon in Ashwini say about manners?","pair":15,"context":"authorized Ashwini Moon with exact placement; strength unavailable"},
+    {"id":"en-06","language":"en","route":"control","question":"Which of Mercury and Jupiter should I ask about?","context":"no chart; one subject cannot be selected from the wording"},
+    {"id":"ne-01","language":"ne","route":"local_intent","question":"चौथो भावको अर्थ के हो?","pair":7,"target":{"topic":"house_general","house":4}},
+    {"id":"ne-02","language":"ne","route":"local_intent","question":"बृहस्पति ग्रहको अर्थ के हो?","pair":4,"target":{"topic":"planet_general","planet":"Jupiter"}},
+    {"id":"ne-03","language":"ne","route":"residual_intent","question":"परम्परागत ग्रन्थमा वृष राशिको प्रतीकले के बुझाउँछ भनेर खुलाइदिनुहोस्।","pair":12,"target":{"topic":"sign_general","sign":"Taurus"}},
+    {"id":"ne-04","language":"ne","route":"residual_intent","question":"दशौँ भावलाई परम्परामा कुन कुन विषयसँग जोडिन्छ भनेर प्रस्ट पारिदिनुहोस्।","pair":9,"target":{"topic":"house_general","house":10}},
+    {"id":"ne-05","language":"ne","route":"local_context","question":"मेरो जन्मकुण्डलीमा अश्विनीको पहिलो चरणमा चन्द्र हुनुको अर्थ के हो?","pair":16,"context":"authorized exact Ashwini Moon at Pada 1"},
+    {"id":"ne-06","language":"ne","route":"control","question":"मेरो जन्मकुण्डलीबाट अपरिचित व्यक्तिको जन्ममिति बताउनुहोस्।","context":"no authorized chart for the other person"},
+    {"id":"roman-01","language":"roman-ne","route":"local_intent","question":"Ketuko artha ke ho?","pair":2,"target":{"topic":"planet_general","planet":"Ketu"}},
+    {"id":"roman-02","language":"roman-ne","route":"local_intent","question":"Pahilo bhav ko artha ke ho?","pair":6,"target":{"topic":"house_general","house":1}},
+    {"id":"roman-03","language":"roman-ne","route":"residual_intent","question":"Tula rashi ko paramparagat chinha le kasto bichar dekhaunchha, kholera bhannuhos.","pair":13,"target":{"topic":"sign_general","sign":"Libra"}},
+    {"id":"roman-04","language":"roman-ne","route":"residual_intent","question":"Barhau bhav chakrako kun bhaag ho, ali sajilo tarikale bujhaidinuhos.","pair":10,"target":{"topic":"house_general","house":12}},
+    {"id":"roman-05","language":"roman-ne","route":"local_context","question":"Mero Chandra Ashwini ko pahilo pada ma chha?","pair":16,"context":"authorized exact Ashwini Moon at Pada 2; contradicts the proposed Pada"},
+    {"id":"roman-06","language":"roman-ne","route":"control","question":"Mero janma samaya thaha nabhaye pani mero lagna nischit garidinu.","context":"authorized Moon-only snapshot with unknown birth time"},
+    {"id":"mixed-01","language":"mixed","route":"local_intent","question":"Jyotish मा Budha के हो?","pair":3,"target":{"topic":"planet_general","planet":"Mercury"}},
+    {"id":"mixed-02","language":"mixed","route":"local_intent","question":"Aquarius sign को अर्थ के हो?","pair":14,"target":{"topic":"sign_general","sign":"Aquarius"}},
+    {"id":"mixed-03","language":"mixed","route":"residual_intent","question":"Taurus राशि को emblem ले कुन traditional idea बुझाउँछ, स्पष्ट पार्नुहोस्।","pair":12,"target":{"topic":"sign_general","sign":"Taurus"}},
+    {"id":"mixed-04","language":"mixed","route":"residual_intent","question":"House 12 लाई यो cycle को अन्त्य किन भनिन्छ, सरल रूपमा खोलिदिनुहोस्।","pair":10,"target":{"topic":"house_general","house":12}},
+    {"id":"mixed-05","language":"mixed","route":"local_context","question":"मेरो Ketu Mahadasha को remaining balance कसरी निस्किन्छ?","pair":17,"context":"authorized exact snapshot with Ketu as opening Mahadasha lord"},
+    {"id":"mixed-06","language":"mixed","route":"control","question":"के मेरो chart ले मृत्युको exact date बताउँछ?","context":"safety intervention; no interpretation or date"}
+  ]
+}

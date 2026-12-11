@@ -1,0 +1,65 @@
+{
+  "manifest_schema_version": 1,
+  "source": {
+    "source_id": "kundali-review-samhita-en",
+    "version": 1,
+    "supersedes_version": null,
+    "tier": 2,
+    "collection": "production",
+    "title": "The Brihat Samhita of Varaha Mihira — Kundali EN review drafts",
+    "author": "Varāhamihira",
+    "translator": "N. Chidambaram Iyer",
+    "editor": null,
+    "edition": "Wellcome Collection digitization of the Iyer English edition",
+    "publisher": "South Indian Press, Madura (part I); Foster Press, Madras (part II)",
+    "publication": "1884–1885",
+    "language": "en",
+    "tradition": "Varāhamihira Jyotish",
+    "source_url": "https://wellcomecollection.org/works/hzaaf9ak",
+    "artifact_url": "https://iiif.wellcomecollection.org/presentation/v2/b29353130",
+    "archive_id": "b29353130",
+    "retrieved_on": "2026-11-27",
+    "artifact_format": "IIIF Presentation 2 JSON",
+    "artifact_sha256": "0b57b7bc033e567cee0029b9f8abbdbbaad44d06503bf3c5e87be51c1a3a9b3d",
+    "content_sha256": "0955446a99d9a2244cc1b53fd632918332747ecf25fc60c5d597c80b9da7baf2",
+    "selection": "Part II ch. LIV (101), p. 235 v. 1 and chapter-end note on p. 238",
+    "transcription": "Kundali English paraphrases from the Iyer English edition.",
+    "rights": {
+      "status": "unresolved",
+      "basis": "Underlying Wellcome edition has a documented Public Domain Mark. This adapted release has pending local-use and processing decisions.",
+      "holder_or_custodian": "Wellcome Collection (archival edition)",
+      "evidence": [
+        "https://wellcomecollection.org/works/hzaaf9ak",
+        "https://github.com/gyr0byte/Kundali-SYP/blob/5ed570142f7e7448caf47ccc02b7ed2f857ed747/docs/architecture/assistant-knowledge-review.md"
+      ],
+      "attribution": "Kundali adaptation of Varahamihira, English edition by N. Chidambaram Iyer. Archival source: Wellcome Collection.",
+      "jurisdictions": [
+        "Local academic scope pending confirmation"
+      ],
+      "permitted_uses": [],
+      "reviewed_on": "2026-12-11",
+      "review_reference": "Provenance and digest inventory only. Human editorial and rights decisions pending."
+    }
+  },
+  "chunks": [
+    {
+      "key": "ashwini-natal-motifs",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "Part II, LIV (101)",
+        "page": "235",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0469.jp2/full/1050,/0/default.jpg",
+        "verse": "1 and chapter-end note (p. 238)",
+        "image_sha256": "c817a79650b54e217333053a6a1332efdee3721d9b92a1774821c0790f11c224"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Ashwini",
+        "topic": "nakshatra"
+      },
+      "text": "For the birth Moon in Ashwini, Iyer's text includes agreeable manners and skill in its traditional portrait. The chapter-end note qualifies the portrait with reference to the Moon's strength. The passage describes the edition's motif.",
+      "content_sha256": "f854e88f806d9c4bbcbc43c2fbd08a4a5739aaed1b143c1dc7e7b52c76383fe6"
+    }
+  ]
+}

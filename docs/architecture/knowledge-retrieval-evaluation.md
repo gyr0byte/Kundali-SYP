@@ -13,6 +13,29 @@ appearances more weight while keeping small early-rank differences modest.
 An empty semantic list leaves canonical order intact. The parameters are
 fixed for this stage.
 
+### Local multilingual E5 preparation
+
+The current held-out retrieval fixture has 28 prompts and 20 positive oracle-ranking rows. The fresh canonical baseline measured Recall@1/3/5 of **.133/.467/.867**, nDCG@5 of **.633**, and 16 relevant selections among 24 selections. Rank-only median/p95 were **.130/.420 ms**. Canonical ranking scores coincide across the four input styles because the typed target and pool are shared. Selection results still vary by language. These labels are developer-authored and rank-only timing excludes encoding, database retrieval and provider latency. The existing semantic/hybrid comparisons remain unavailable for this fixture pending an archive of real vectors.
+
+| Candidate | Fit and resources | Processing terms and decision |
+| --- | --- | --- |
+| `intfloat/multilingual-e5-small` at `0a68dcd3dad5b4962a78daa930087728292b241d` | 384 dimensions fit the existing contract. Verify the 512-token tokenizer limit. The FP32 safetensors file is 471 MB, plus tokenizer and config files. Plan about 1 GB of free D: workspace and 4 GB of available RAM for a CPU pilot with small batches. These are planning estimates. | MIT. First candidate because inference can remain on-device and fits the current dimension. Compare all four input styles. Neither the model card nor a synthetic archive establishes Romanized or mixed Nepali performance. [Pinned files](https://huggingface.co/intfloat/multilingual-e5-small/tree/0a68dcd3dad5b4962a78daa930087728292b241d) · [Model card](https://huggingface.co/intfloat/multilingual-e5-small) |
+| `BAAI/bge-m3` at `80087bf0b7876bc948d3b5677706633f6c795fa2` | Dense output is 1024 dimensions and the model supports up to 8192 tokens. Its safetensors weights alone are about 2.27 GB. The current 384-dimensional store and evaluator do not accept that output. | MIT. Consider only if the smaller candidate leaves a demonstrated relevance gap and a separate dimension plan is approved. [Pinned model card](https://huggingface.co/BAAI/bge-m3/blob/80087bf0b7876bc948d3b5677706633f6c795fa2/README.md) · [Weight metadata](https://huggingface.co/BAAI/bge-m3/blob/80087bf0b7876bc948d3b5677706633f6c795fa2/model.safetensors) |
+| `gemini-embedding-001`, Developer API at 384 dimensions | The older pilot led with canonical keyword over semantic alone on Recall@1 (.95 vs .90) and nDCG@5 (.992 vs .969). That was a different pool of 13 passages. A hosted comparison includes transport latency and transmits eligible passage text and typed query data. | Unpaid Gemini terms permit product improvement and human review in applicable regions. Current project terms and rights for each exact passage must be confirmed before any dispatch. [Historical pilot](#completed-pilot-and-serving-decision) · [Embedding documentation](https://ai.google.dev/gemini-api/docs/embeddings) · [Developer API terms](https://ai.google.dev/gemini-api/terms) |
+
+The existing offline evaluator accepts a separate local E5 archive. In this profile each supported pinned fixture wording has its own `query: ` input. Typed applicability and the current eligible pool still constrain ranking. Compare original-question keyword, canonical keyword, cosine and existing RRF on the same pool. The default profile preserves the historical canonical-target input. Never use the local profile’s question-text manifest as an external request batch.
+
+```powershell
+Set-Location D:\SYP\Kundali\backend
+. ..\scripts\env.ps1
+$work = 'D:\DevCache\Kundali\rag-qualification-5ed5701'
+.\.venv\Scripts\python.exe -B -m app.ai.evaluate_hybrid --partition evaluation --local-e5 --output "$work\hybrid-e5-manifest"
+```
+
+The prepared input is `hybrid-e5-baseline\vectors-input.json` in that work directory, SHA-256 `4cbfe8a15a66ae745012c8c54fd2eda4faaca97dc9ec97779513d254c411c559`. After separate authorization, acquire only the pinned configuration, tokenizer, pooling configuration and safetensors weights on D: and record their checksums. Use the installed sentence-transformers runtime with the local path, offline mode, `local_files_only=True`, `trust_remote_code=False` and safetensors. Encode manifest queries as supplied and prefix the exact document text with `passage: `. Normalize each 384-value vector and write the existing `VectorArchive` fields `manifest_sha256`, `config`, `documents` keyed by citation ID and `queries` keyed by manifest input SHA-256. Record preprocessing, peak memory, disk use, cold load time and warm query latency separately. Replay with a fresh output directory and pass `--local-e5 --vectors <archive> --vectors-sha256 <archive SHA-256>`. Add the independently adjudicated labels through the existing `--labels` and `--labels-sha256` options.
+
+The archive path and eligibility checks passed with test vectors. The exact local weights were unavailable in the inspected cache. No real E5 or hybrid gain has been measured. The current fixture falls short of the activation sample size below. Serving remains on canonical keyword.
+
 ### Criteria for a future activation decision
 
 Freeze this protocol, scoring code and the future independently adjudicated

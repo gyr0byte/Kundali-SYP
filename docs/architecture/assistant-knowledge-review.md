@@ -24,6 +24,25 @@ For the four existing English passages, locate the cited passage in **Admin → 
 
 For each pair, enter **EN decision ___ / NE decision ___** as accept, reject or correction. Record the rationale, reviewer reference and exact revision in the existing workflow. For a correction, review the revised bytes and decide again. Provider use additionally needs an explicit processing grant for the exact passage and scope. Keep this packet off the serving corpus until decisions are recorded.
 
+## Ingestion and confirmation status
+
+The operator reported positive preliminary feedback from a practising astrologer. Individual decisions, credential verification, translation assent and permission records are still pending. The reviewed text inventory covers five planets or nodes, five houses, four signs, an Ashwini motif, an Ashwini Pada placement and a Ketu Mahadasha explanation. The four existing English display texts match their v1 citation IDs and UTF-8 digests. The remaining 30 language versions have draft status. The available evidence establishes zero new explanation attestations and zero external-processing grants.
+
+Both cached Wellcome IIIF manifests matched the recorded SHA-256 pins. The retained English scans support the edition locators for the nodes, houses 4 and 10, and the planetary analogies. The Saṃhitā copy shows the Ashwini motif on printed p. 235 and the strength qualifier at the end of the chapter on p. 238. The typed Nakshatra rule cannot establish lunar strength. Attest this passage only for the edition’s qualified description if reviewers approve that scope. If the requested claim depends on strength, withhold it. The original sign teaching images have project-draft provenance. The cited subdivision pages support geometry and identity, while emblem attribution and proposed traditional meanings need practitioner confirmation.
+
+| Draft import via Admin Knowledge | Passages | Canonical manifest SHA-256 |
+| --- | ---: | --- |
+| [Jātaka EN](assistant-draft-manifests/kundali-review-jataka-en.json) | 3 | `e9d944f8a2ffb7aba663c083d91fdceb6ee1e5ae849e1ad6257959eafa008305` |
+| [Jātaka NE](assistant-draft-manifests/kundali-review-jataka-ne.json) | 7 | `5b4e44381fdd9f46d657472a70320fc31e53bce4fc901fad65f9f4606da50cce` |
+| [Saṃhitā EN](assistant-draft-manifests/kundali-review-samhita-en.json) | 1 | `2cb8b470ea3a376c55d50215dcab3ec0b28cb21d4a73ac6e86ca03ab0666f91c` |
+| [Saṃhitā NE](assistant-draft-manifests/kundali-review-samhita-ne.json) | 1 | `d93d2694af6cb99e7cae775e8183e019ba4e81aee878328512ff6f6f89fe832a` |
+
+The four manifests use separate language and source lineages with unresolved rights and empty permitted-use lists. An in-memory import and repeat import verified 12 pending chunks and zero display approvals. The four legacy English passages keep their established citations. The other 18 original-draft language versions are ready for the Contributions form once the human contributor and contribution licence are established.
+
+Use `D:\DevCache\Kundali\rag-qualification-5ed5701\practitioner-confirmation.csv` for the actual review. Its 34 rows bind the exact UTF-8 text, language, source locator, typed rule and revision SHA-256. The packet it identifies is the version at commit `5ed570142f7e7448caf47ccc02b7ed2f857ed747`. For each language, have the reviewer record a confidential identity reference, date, accept/reject/correction, explanation scope, translation equivalence and rationale. The operator separately records the evidence for local display and, if granted, the named provider, exact inputs, purpose and terms for external processing. Keep the completed record private. Any text correction needs a new digest and a fresh decision.
+
+After the relevant decisions are recorded, use `.\scripts\academic-demo.ps1 Start` from the repository. In **Admin → Knowledge library**, check the current legacy citation and rights, preview only the intended draft manifest with its pin, and import it as pending. Use the existing rights, editorial, display, publication and explanation-purpose actions in that order. For the original drafts, submit the exact bytes and scope through **Astrologer → Knowledge authoring** and use the existing contribution review and publication controls. Confirm local cited answers for the accepted language and scope before considering external processing. An approved single passage can already support a local grounded answer. Qwen selection also needs two eligible, relevant alternatives and grants for both exact passages. The isolated demonstration database received no publication or attestation during preparation. [Local sign-in](http://127.0.0.1:3196/login)
+
 ### 01 · Rahu
 
 **Rule** `{"topic":"planet_general","planet":"Rahu"}`. **Scope** Which lunar node and names does Iyer’s entry identify? **Rights** recorded EN display, NE source-derived draft. Confirm edition-specific explanation purpose and transliteration. [Published citation `brihat-jataka-iyer-1885@1/rahu-node@1`, ch. II, p. 15, v. 3](knowledge-shortlist-review-15.4c.md#passage-review-evidence)
