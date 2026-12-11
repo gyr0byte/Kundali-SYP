@@ -16,7 +16,15 @@ from app.calc.facts import ChartFactPlacement
 from app.calc.nakshatra import NAKSHATRA_NAMES, nakshatra_of_stored
 from app.calc.stored_longitude import LEGACY_PADA_ENGINE_VERSION
 from app.db.models.profile import TimeCertainty
-from app.knowledge.chunking import Applicability, Planet, Sign, Topic
+from app.knowledge.chunking import (
+    Applicability,
+    HouseGeneral,
+    Planet,
+    PlanetGeneral,
+    Sign,
+    SignGeneral,
+    Topic,
+)
 from app.knowledge.provenance import Language
 from app.knowledge.retrieval import DashaEvidence, Evaluation, PlacementEvidence, Search
 
@@ -145,13 +153,13 @@ def _alias_group(names: list[str], aliases: list[str]) -> dict[tuple[str, ...], 
 _PLANETS = _alias_group(
     ["Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Rahu", "Ketu"],
     [
-        "सूर्य|surya",
-        "चन्द्र|चन्द्रमा|चंद्र|चंद्रमा|chandra|chandrama",
-        "मंगल|मङ्गल|mangal",
+        "सूर्य|सुर्य|surya|soorya",
+        "चन्द्र|चन्द्रमा|चंद्र|चंद्रमा|chandra|chandrama|chandramaa",
+        "मंगल|मङ्गल|mangal|mangala",
         "बुध|budh|budha",
         "बृहस्पति|गुरु|brihaspati|guru",
         "शुक्र|shukra|sukra",
-        "शनि|shani|sani",
+        "शनि|shani|sani|shanee",
         "राहु|rahu",
         "केतु|ketu",
     ],
@@ -244,31 +252,37 @@ _NUMBERS = _alias_group(
     ],
 )
 _WORDS = {
-    "chart": "my mine chart horoscope snapshot kundali kundli mero meri afno janma natal "
+    "chart": "my mine chart horoscope snapshot kundali kundli mero meri mera afno aafno "
+    "janma natal "
     "मेरो मेरी आफ्नो कुण्डली कुन्डली चार्ट जन्म",
     "current": "current active now running ahile aile chaldai अहिले हाल चलिरहेको",
-    "general": "meaning means define definition concept general generally symbolism interpretation "
-    "signify artha samanya parichaya अर्थ परिभाषा सामान्य प्रतीक व्याख्या परिचय चिनारी",
+    "general": "meaning meanings means define definition concept general generally symbolism "
+    "interpretation "
+    "signify artha arth matlab samanya saamanya parichaya अर्थ मतलब परिभाषा सामान्य "
+    "प्रतीक व्याख्या परिचय चिनारी जनाउँछ जनाउने",
     "planet": "planet graha grah ग्रह",
     "sign": "sign rashi raashi rasi राशि राशी",
     "house": "house bhava bhav bhaav ghar भाव घर भावस्थिति",
-    "nakshatra": "nakshatra naksatra nakshatram नक्षत्र",
+    "nakshatra": "nakshatra naksatra nakshatram nakshetra nakshattra नक्षत्र",
     "pada": "pada paada quarter पद पाद चरण charan",
     "dasha": "dasha dasa vimshottari vimshodari दशा विंशोत्तरी विम्शोत्तरी",
     "ambiguous": "or versus vs not होइन वा कि hoina athawa",
-    "question": "what which where explain introduce describe how ke k kun kaha kasari "
-    "bhaneko bhannus के कुन कहाँ कति भनेको भन्ने भन्नाले बताउनुहोस् बताइदिनु",
+    "question": "what which where explain introduce describe how ke k kun kaha kahan kata kasari "
+    "bhaneko bhannus bujhaunus के कुन कहाँ कता कति कसरी भनेको भन्ने भन्नाले बताउनुहोस् बताइदिनु "
+    "बताइदिनुहोस्",
     "grammar": "is are the a an in of for about tell me please does mean could can you "
     "as on with this that its give either simply only just holds contains contain occupies "
-    "occupy occupied by number numbered used to represent associated usually "
-    "zodiac sidereal glossary astrological traditional tradition traditionally symbol "
-    "jyotish saved historical old earlier approximate "
-    "ho cha chha ma ko bhanne pani chai na raicha dinus "
+    "occupy occupied by number numbered used to represent associated usually show briefly "
+    "help understand "
+    "zodiac sidereal glossary astrology astrological traditional tradition traditionally symbol "
+    "jyotish jyotisha saved historical old earlier approximate placed falls fall found located "
+    "ho cha chha ma maa ko ka ki lai malai bata sanga bhanne pani chai chahi na raicha dinus "
     "sakincha gharma baseko basya pareko parda huda bhaye bhayeko tesko purano "
-    "rupma barema bujhne bujhaidinus bhannuhos "
-    "हो छ को का की मा बारे र and रूपमा बुझिन्छ भनिन्छ "
+    "rupma barema bujhne bujhaidinus bujhaidinuhos bhannuhos yesko tesko kunchai madhye "
+    "हो छ को का की मा लाई मलाई बाट सँग बारे र and रूपमा बुझिन्छ भनिन्छ "
     "दिनुहोस् चाहियो मात्रै मात्र विवरण बसेको परेको पर्छ पर्नु कुनचाहिँ हुनुको "
-    "नम्बर दिनु देऊ भन्नु भन यो पुरानो पहिले पहिलेको परम्परागत प्रतीकात्मक स्थिति",
+    "नम्बर दिनु देऊ भन्नु भन यो यसको त्यसको एउटा मध्ये छोटकरीमा पुरानो पहिले पहिलेको "
+    "परम्परागत प्रतीकात्मक स्थिति",
 }
 _PHRASES = {
     "birth time": "grammar",
@@ -285,6 +299,9 @@ _PHRASES = {
     "janma kundali nabhaye pani": "grammar",
     "without a birth chart": "grammar",
     "without a chart": "grammar",
+    "without a saved chart": "grammar",
+    "in a chart": "grammar",
+    "chart terminology": "grammar",
     "समय नहुँदा पनि": "grammar",
     "nabhai": "grammar",
     "samanya rupma": "general",
@@ -366,27 +383,69 @@ _INFLECTED_KINDS = {
     "general",
     "question",
 }
+_PARTICLES = ("मध्ये", "लाई", "बाट", "सँग", "को", "मा", "का", "की", "ले")
+_ROMAN_PARTICLES = ("madhye", "sanga", "bata", "lai", "maa", "ko", "ma", "ka", "ki")
+_SELECTION_QUALIFIER = re.compile(
+    r"(?:^|[\s,])(?:if|when) (?:i|you) (?:haven['’]t|have not|didn['’]t|did not) "
+    r"(?:picked|selected|chosen) (?:one|(?:a|the) (?:saved |birth )?chart)[?!.\s]*$"
+)
+_WH_CONTRACTION = re.compile(r"\b(what|where)['’]s\b")
+_POSSESSIVE = re.compile(r"\b([a-z]+)['’]s\b")
+_ORDINAL = re.compile(r"([1-9]|1[0-2])(st|nd|rd|th)")
+_PLACEMENT_QUESTIONS = frozenset(
+    {"which", "where", "kun", "kaha", "kahan", "kata", "कुन", "कहाँ", "कता"}
+)
+
+
+def _latin_alias(word: str) -> str:
+    if word.isascii():
+        return word
+    folded = "".join(char for char in normalize("NFD", word) if category(char) != "Mn")
+    return folded if folded.isascii() and folded.isalpha() else word
 
 
 def _lookup(words: tuple[str, ...]) -> tuple[str, str] | None:
     if match := _LEXICON.get(words):
         return match
-    for ending in ("मध्ये", "लाई", "बाट", "सँग", "को", "मा", "का", "की", "ले"):
-        if words[-1].endswith(ending):
-            stem = words[-1][: -len(ending)]
-            match = _LEXICON.get((*words[:-1], stem))
+    # Latin transliteration may carry diacritics. Devanagari marks remain significant.
+    folded = tuple(map(_latin_alias, words))
+    last = folded[-1]
+    if folded != words and (match := _LEXICON.get(folded)) and match[0] in _INFLECTED_KINDS:
+        return match
+    for ending in (*_PARTICLES, *_ROMAN_PARTICLES):
+        if last.endswith(ending):
+            stem = last[: -len(ending)]
+            match = _LEXICON.get((*folded[:-1], _latin_alias(stem)))
             if match is not None and match[0] in _INFLECTED_KINDS:
                 return match
     return None
 
 
+def _ordinal_or_number(word: str) -> str | None:
+    if word.isdecimal() and len(word) <= 2 and 1 <= int(word) <= 12:
+        return str(int(word))
+    ordinal = _ORDINAL.fullmatch(word)
+    if ordinal:
+        number, suffix = ordinal.groups()
+        if suffix == {"1": "st", "2": "nd", "3": "rd"}.get(number, "th"):
+            return number
+    return None
+
+
+def _known_possessive(match: re.Match[str]) -> str:
+    word = match[1]
+    return f"{word} of" if (word,) in _PLANETS or (word,) in _SIGNS else match[0]
+
+
 def _parse(question: str) -> dict[str, set[str]] | None:
     if not 0 < len(question) <= 300:
         return None
-    local = normalize("NFKC", question)
+    local = normalize("NFKC", question).casefold()
     if "@" in local or re.search(r"\d[.:/-]\d", local):
         return None
-    words = _words(local)
+    local = _SELECTION_QUALIFIER.sub("", local)
+    local = _WH_CONTRACTION.sub(r"\1 is", local)
+    words = _words(_POSSESSIVE.sub(_known_possessive, local))
     result: dict[str, set[str]] = {}
     position = 0
     while position < len(words):
@@ -396,9 +455,10 @@ def _parse(question: str) -> dict[str, set[str]] | None:
             if match is not None:
                 break
         else:
-            if not word.isdecimal() or len(word) > 2 or not 1 <= int(word) <= 12:
+            number = _ordinal_or_number(word)
+            if number is None:
                 return None
-            width, match = 1, ("number", str(int(word)))
+            width, match = 1, ("number", number)
         kind, value = match
         result.setdefault(kind, set()).add(value)
         position += width
@@ -413,10 +473,20 @@ def _resolved(scope: Scope, **target: object) -> IntentResolution:
     )
 
 
+def _chart_scoped(parsed: dict[str, set[str]]) -> bool:
+    return bool({"chart", "current"} & parsed.keys()) or (
+        len(parsed.get("planet_name", ())) == 1
+        and bool(_PLACEMENT_QUESTIONS & parsed.get("question", set()))
+        and bool({"house", "sign", "nakshatra", "pada"} & parsed.keys())
+        and "general" not in parsed
+        and "ambiguous" not in parsed
+    )
+
+
 def question_options(question: str) -> QuestionOptions:
     """Identify which evidence to load without resolving meaning from unverified data."""
     parsed = _parse(question) or {}
-    chart = bool({"chart", "current"} & parsed.keys())
+    chart = _chart_scoped(parsed)
     return QuestionOptions(
         chart_scoped=chart,
         active_dasha=chart and len(parsed.get("level", ())) == 1,
@@ -456,7 +526,7 @@ def resolve_intent(
     topic = next(iter(scopes), None)
     if number and topic not in {"house", "pada"}:
         return ambiguous
-    if not set(parsed) & {"chart", "current"}:
+    if not _chart_scoped(parsed):
         if topic in {"dasha", "pada", "nakshatra"}:
             return IntentResolution("unsupported", "requires_chart_context")
         if not {"general", "question"} & parsed.keys():
@@ -528,6 +598,37 @@ def resolve_intent(
                 "chart", topic="pada", body=planet, nakshatra=fact.nakshatra, pada=fact.pada
             )
     return unavailable
+
+
+def general_question(target: PlanetGeneral | SignGeneral | HouseGeneral) -> str:
+    """Form an unambiguous prompt for an already typed public general concept."""
+    if isinstance(target, PlanetGeneral):
+        return f"What is {target.planet}?"
+    if isinstance(target, SignGeneral):
+        return f"What is the {target.sign} sign?"
+    return f"What is house {target.house}?"
+
+
+def general_continuation(previous: str, fragment: str) -> str | None:
+    """Carry general scope across a conjunction only to one explicit same-kind name."""
+    parsed = _parse(fragment)
+    if not parsed or len(parsed) != 1:
+        return None
+    kind, names = next(iter(parsed.items()))
+    if kind not in {"planet_name", "sign_name"} or len(names) != 1:
+        return None
+    intent = resolve_intent(previous)
+    if intent.scope != "general" or intent.intent is None:
+        return None
+    target = intent.intent.targets[0]
+    name = next(iter(names))
+    if isinstance(target, PlanetGeneral) and kind == "planet_name":
+        return general_question(
+            PlanetGeneral(topic="planet_general", planet=_PLANET.validate_python(name))
+        )
+    if isinstance(target, SignGeneral) and kind == "sign_name":
+        return general_question(SignGeneral(topic="sign_general", sign=_SIGN.validate_python(name)))
+    return None
 
 
 def canonical_keyword_text(intent: EmbeddingQuery) -> str:

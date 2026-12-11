@@ -8,6 +8,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 from sqlalchemy.sql.elements import ColumnElement
 
+from app.ai.intent import general_question
 from app.ai.rendering import FallbackCode
 from app.ai.response_planning import screen_question
 from app.ai.schemas import GeneralExplanation
@@ -30,7 +31,6 @@ from app.core.config import Settings
 from app.core.quality_observation import current as quality_observation
 from app.db.models import Conversation, ConversationTurn
 from app.db.models.conversation import CONVERSATION_LIMIT, TURN_BYTES, TURN_LIMIT
-from app.knowledge.chunking import PlanetGeneral, SignGeneral
 from app.services.account_locks import lock_knowledge_shared
 from app.services.chart_service import read_owned_snapshot_evidence
 from app.services.chat_service import (
@@ -334,12 +334,7 @@ def _resolve_question(
                 if not isinstance(part, SupportedChatPart) or part.id != request.follow_up.part_id:
                     continue
                 if isinstance(part.reviewable_claim, GeneralExplanation):
-                    target = part.reviewable_claim.target
-                    if isinstance(target, PlanetGeneral):
-                        return f"What is {target.planet}?"
-                    if isinstance(target, SignGeneral):
-                        return f"What is {target.sign}?"
-                    return f"What is house {target.house}?"
+                    return general_question(part.reviewable_claim.target)
     raise HTTPException(409, "follow_up_unavailable")
 
 

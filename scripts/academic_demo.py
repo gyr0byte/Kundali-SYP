@@ -19,6 +19,7 @@ PG = Path("D:/PostgreSQL/bin")
 REPORTS = HOME.with_name("readiness-c8d8ede")
 AI_REPORTS = HOME.with_name("tier1-qualification") / "ai-quality"
 OPERATIONAL_AI_REPORTS = HOME.with_name("operational-quality") / "ai-quality"
+ASSISTANT_AI_REPORTS = HOME.with_name("assistant-quality-improvement") / "candidate"
 HOST = "127.0.0.1"
 WEB = f"http://{HOST}:3000"
 API = f"http://{HOST}:8000"
@@ -149,7 +150,7 @@ def main():
         TRANSIT_SCHEDULER_ENABLED="false",
         CALCULATION_QUALITY_REPORT_DIR=str(REPORTS / "calculation"),
         AI_QUALITY_REPORT_DIR=str(next(
-            (folder for folder in (OPERATIONAL_AI_REPORTS, AI_REPORTS)
+            (folder for folder in (ASSISTANT_AI_REPORTS, OPERATIONAL_AI_REPORTS, AI_REPORTS)
              if (folder / "ai-quality-v1.json").is_file()), REPORTS / "ai",
         )),
     )

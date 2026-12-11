@@ -14,6 +14,7 @@ from app.ai.intent import (
     IntentResolution,
     QuestionOptions,
     canonical_keyword_text,
+    general_continuation,
     intent_search,
     project_authorized_evidence,
     question_options,
@@ -103,19 +104,28 @@ def screen_question(question: str) -> tuple[ScreenedClause, ...] | FallbackCode:
     if len(question) > MAX_QUESTION_CHARS or complete == SafetyAction.CRISIS:
         return _SAFETY_FALLBACK[complete]
     actions: set[SafetyAction] = {complete}
-    clauses = []
+    groups: list[list[str]] = []
     for sentence in _SENTENCE_SEPARATOR.split(normalize("NFKC", question)):
         pieces = [piece.strip() for piece in _CONJUNCTION.split(sentence) if piece.strip()]
         if len(pieces) == 2 and _single_concept(sentence) and not all(map(_single_concept, pieces)):
             pieces = [sentence.strip()]
-        clauses.extend(pieces)
-    actions.update(assess_input(clause).action for clause in clauses)
+        if pieces:
+            groups.append(pieces)
+    actions.update(assess_input(clause).action for group in groups for clause in group)
     for action, fallback in _SAFETY_FALLBACK.items():
         if action in actions:
             return fallback
-    if not 1 <= len(clauses) <= MAX_CHAT_PARTS:
+    if not 1 <= sum(map(len, groups)) <= MAX_CHAT_PARTS:
         return FallbackCode.UNSUPPORTED_REQUEST
-    return tuple(ScreenedClause(clause, question_options(clause)) for clause in clauses)
+    clauses = []
+    for first, *fragments in groups:
+        clauses.append(ScreenedClause(first, question_options(first)))
+        previous = first
+        for fragment in fragments:
+            resolved = general_continuation(previous, fragment) or fragment
+            clauses.append(ScreenedClause(resolved, question_options(resolved)))
+            previous = resolved
+    return tuple(clauses)
 
 
 def resolve_clauses(
