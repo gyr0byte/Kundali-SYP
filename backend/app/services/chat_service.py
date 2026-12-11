@@ -3,6 +3,7 @@
 import asyncio
 from collections.abc import Sequence
 from datetime import UTC
+from typing import Protocol
 from unicodedata import category
 from uuid import UUID
 
@@ -14,6 +15,7 @@ from app.ai.guardrails import SafetyAction, assess_input
 from app.ai.intent import (
     AuthorizedEvidence,
     canonical_keyword_text,
+    general_question,
     intent_search,
     project_authorized_evidence,
     question_options,
@@ -62,6 +64,7 @@ from app.calc.dasha import DashaInputError
 from app.core.clock import Clock
 from app.core.config import Settings
 from app.core.permissions import Permission, has_permission
+from app.knowledge.chunking import HouseGeneral, PlanetGeneral, SignGeneral
 from app.knowledge.retrieval import (
     Evaluation,
     Match,
@@ -84,6 +87,22 @@ from app.services.dasha_service import derive_snapshot_dasha
 _MAX_RETRIEVED = 6
 _MAX_SCANNED_PER_CLAUSE = 24
 _MAX_CHART_FACTS = 16
+
+GeneralTarget = PlanetGeneral | SignGeneral | HouseGeneral
+
+
+class GeneralAssistance(Protocol):
+    """Explicit internal port for qualifying single, stateless, general requests."""
+
+    async def recover(self, question: str, language: Locale) -> GeneralTarget | None: ...
+
+    async def choose(
+        self,
+        question: str,
+        language: Locale,
+        target: GeneralTarget,
+        matches: tuple[Match, ...],
+    ) -> Match | None: ...
 
 
 def get_chat_passage_approvals(
@@ -288,6 +307,7 @@ def respond_to_multipart_chat(
     settings: Settings,
     clock: Clock,
     approval_ids: dict[str, UUID] | None = None,
+    general_assistance: GeneralAssistance | None = None,
 ) -> MultipartChatResponse | None:
     """Keep release locks held until the caller has serialized the response."""
     language, snapshot_id = request.language, request.snapshot_id
@@ -334,6 +354,27 @@ def respond_to_multipart_chat(
         return multipart_fallback(language, FallbackCode.GROUNDING_FAILED)
 
     resolved = resolve_clauses(screened, authorized, candidate_limit=_MAX_RETRIEVED)
+    if (
+        general_assistance is not None
+        and snapshot_id is None
+        and approval_ids is None
+        and len(screened) == 1
+        and not screened[0].options.chart_scoped
+    ):
+        recheck_chat_account(db, owner_id)
+        db.rollback()
+        if resolved[0].intent.status != "resolved":
+            recovered = asyncio.run(general_assistance.recover(request.question, language))
+            if recovered is not None:
+                normalized = screen_question(general_question(recovered))
+                if not isinstance(normalized, FallbackCode):
+                    resolved = resolve_clauses(
+                        normalized,
+                        authorized,
+                        candidate_limit=_MAX_RETRIEVED,
+                    )
+    else:
+        general_assistance = None
     searches = dict.fromkeys(item.search for item in resolved if item.search is not None)
     pools = {
         search: rank_keyword(
@@ -349,6 +390,18 @@ def respond_to_multipart_chat(
         for search in searches
     }
     db.rollback()
+    if general_assistance is not None and len(resolved) == 1:
+        search = resolved[0].search
+        if search is not None and len(search.targets) == 1 and len(pools[search]) >= 2:
+            target = search.targets[0]
+            if isinstance(target, (PlanetGeneral, SignGeneral, HouseGeneral)):
+                recheck_chat_account(db, owner_id)
+                db.rollback()
+                chosen = asyncio.run(
+                    general_assistance.choose(request.question, language, target, pools[search])
+                )
+                if chosen is not None and chosen in pools[search]:
+                    pools[search] = (chosen,)
     plan = asyncio.run(
         plan_resolved_response(
             language,

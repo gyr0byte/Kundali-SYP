@@ -35,9 +35,11 @@ forbidden_modules =
     app.ai.gemini_embeddings
     app.ai.hybrid_retrieval
     app.ai.hosted_assistant
+    app.ai.hosted_general
     app.ai.hosted_config
     app.ai.hosted_transport
     app.ai.provider_gateway
+    app.ai.serving_assistance
 
 [importlinter:contract:calculation-quality-independence]
 name = Calculation quality evidence must remain offline and independent of AI or stored accounts

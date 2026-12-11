@@ -526,6 +526,7 @@ class HostedGateway:
         trace: list[HostedAttempt],
         *,
         timeout_seconds: float = 6.0,
+        allowed_models: frozenset[tuple[str, str]] | None = None,
     ) -> _T:
         if operation not in (Operation.EXTRACT_INTENT, Operation.EXPLAIN_GENERAL):
             raise ProviderError(ProviderFailure.NOT_AUTHORIZED)
@@ -541,7 +542,11 @@ class HostedGateway:
                 adapter = entry.adapter
                 provider, model = adapter.provider_id, adapter.model_id
                 identity = provider, model
-                if operation not in entry.operations or provider in self.disabled_providers:
+                if (
+                    operation not in entry.operations
+                    or provider in self.disabled_providers
+                    or (allowed_models is not None and identity not in allowed_models)
+                ):
                     continue
                 if (
                     max(

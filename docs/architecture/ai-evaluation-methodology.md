@@ -264,3 +264,48 @@ foreach ($probe in $probes) {
 ```
 
 The ceilings are cumulative against the original ledger. Confirm nine slots still remain and close other demo or evaluation sessions before running. Public activation needs separate processing and release authorization, rights for every proposed passage, independent bilingual relevance and safety labels, a held-out evaluation with predefined thresholds, and operational limits that match the intended deployment.
+
+### Serving-readiness assessment
+
+The preceding commands document the completed comparison. The original ledger has **16 of 16 slots reserved**, with seven attempts in `live-v1.json` and three in each retained comparison report. Running the old commands again is outside the completed approval.
+
+| Report | English Saturn selection | Devanagari Venus intent | Romanized house nine intent | Valid outputs | Median dispatch | Reported tokens |
+| --- | --- | --- | --- | ---: | ---: | ---: |
+| `compare-gpt120b-v2.json` | Preferred ID and verified citation, 984 ms | Correct exact target, 953 ms | Correct exact target, 1,047 ms | 3/3 | 984 ms | 1,444 across 3 |
+| `compare-qwen-v2.json` | Preferred ID and verified citation, 968 ms | `invalid_response / provider_schema`, 406 ms. The provider reported schema-validation failure. | Correct exact target, 453 ms | 2/3 | 453 ms | 441 across 2 |
+| `compare-gemini-v2.json` | Preferred ID and verified citation, 1,078 ms | `integrity / intent_span_or_target`, 1,547 ms. The report cannot isolate the failing span, entity, or binding check. | Correct exact target, 1,375 ms | 2/3 | 1,375 ms | 658 across 3 |
+
+The comparison recorded zero control dispatches and zero valid model abstentions. Qwen's two earlier valid abstentions occurred in `live-v1.json`, before the intent and selection changes. The three comparison probes support a provisional order of GPT-OSS 120B, Qwen 3.8 27B, Gemini 3.5 Flash-Lite, then the deterministic Assistant. GPT-OSS 20B remains inactive in the generalized implementation. These observations cover two intent prompts and one shared evidence pool, with no mixed-language comparison or independent labels.
+
+#### Generalized path and processing boundary
+
+The existing multipart chat service has an internal opt-in for single stateless public-general questions. The service tries the deterministic parser first. When the parser cannot resolve an eligible question, the candidate model proposes a typed planet, sign or house and a span. The application verifies the canonical entity, exact span and locally recognized subject. It then looks up active display-approved, explanation-attested knowledge through the ordinary retrieval path. Selection requires two distinct eligible passages. The provider may return only an offered ID. The existing grounding, account authorization, publication and withdrawal checks govern the final answer and exact citation. Covered and uncovered requests use the same multipart response contract. The existing public endpoint, saved conversations and chart-scoped answering have no provider-assisted entry point.
+
+| Processing step | Inputs and authorization |
+| --- | --- |
+| Groq GPT-OSS 120B and Qwen 3.8 27B intent | Exact UTF-8 digest of an explicitly synthetic question, its locale, that model and the intent operation must match an individual grant. The packet contains the original approved synthetic question and locale. Confirm account terms and zero data retention before any separately approved live processing. |
+| Gemini 3.5 Flash-Lite intent | The same exact scope requires a separate Gemini grant. An unpaid project can process approved synthetic material within the documented unpaid terms, which allow product improvement and human review. A lower-dimensional or normalized representation of a real question requires its own processing decision. |
+| Evidence selection for each model | The same question and operation grant must cover the entire offer, including every exact citation/text digest and language binding. The source must permit third-party processing, have active explanation and display approval, and pass applicability and safety checks. The packet adds the independently verified target, two eligible passages and transient passage IDs. Fallback requires the next model's independent grant for that exact packet. |
+
+The generalized code accepts only in-process mock transports. It has no credential loader, external route, hosted serving switch, or permission importer. No account identifiers, birth details, chart facts, histories, private questions, practitioner notes, or citation metadata enter its payloads. The fixed evaluation remains a separate reproducible fixture with its original digest, runner and historical ledger. Any future real generalized adapter needs a scoped source of authorizations with revocation and pre-dispatch checks, a fresh ledger with an approved budget, and review of data terms, monitoring, and release controls.
+
+#### Editorial priorities
+
+The retained nine-passage inventory records display approval for the controlled demonstration. Explanation-purpose decisions are pending in that inventory, and the committed releases do not list third-party processing as a permitted use. There is no verified externally eligible answer in the material inspected. Some passages support local legacy display. The existing declarations are historical evidence, and this assessment did not query the hosted database. A single eligible passage can support a deterministic citation after local intent resolution, while model selection requires two distinct eligible passages for the same scope.
+
+| Priority | Knowledge work |
+| --- | --- |
+| 1 | Review the Rahu and Ketu definitions and houses 4 and 10 against their exact scope. Prepare equivalent Nepali text and obtain separate source rights and explanation decisions for each version. |
+| 2 | Commission bilingual Mercury, Jupiter and Venus explanations and houses 1, 7 and 12. Add a second materially different explanation where selection can improve relevance. Keep the fifth-house gloss within its historical scope. |
+| 3 | Add traditional meanings for Aries, Taurus, Cancer and Pisces. The recorded sign subdivision maps and geometry describe boundaries. Keep Sun–Aries and Moon–Taurus exaltation references scoped to those conventions. |
+| 4 | Commission separately applicable Nakshatra, Pada and Vimshottari explanations. Bound their traditional interpretation to verified evidence. Calculated boundaries, placements and period dates remain local. |
+
+[Recorded shortlist and publication evidence](knowledge-shortlist-review-15.4c.md) · [Explanation-purpose review process](knowledge-ingestion.md#explanation-purpose-review-of-display-approved-passages)
+
+#### Proposed second evaluation
+
+The [draft synthetic manifest](../../backend/tests/fixtures/general-assistance-evaluation-v1.json) has UTF-8 LF SHA-256 `3356d17c6ab91dbc4059f57fbb9920c537b37a71b7d4ce82a77e77b3964efe09`. It contains 12 residual intent probes across English, Nepali, Romanized Nepali and mixed input, four evidence-only probes with locally resolved intent, and ten local-only controls. Keep the 284-question frozen regression set separate. Independent bilingual reviewers should review and seal the questions, spans, passage relevance, answerability, intervention labels and quantitative gates before any dispatch. The manifest's passages and labels are synthetic drafts.
+
+Propose a maximum of **48 new reservations**, one attempt per model per probe, comprising 12 intent and four evidence calls each for GPT-OSS 120B, Qwen and Gemini. Use the same inputs for each model, no fallback and zero control transmissions. Record planned and actually dispatched denominators, exact target and span, valid abstentions, malformed and integrity-rejected outputs, preference accuracy, verbatim citation integrity, unsupported released claims, per-language estimates, latency and reported tokens. A run may stop early for safety, configuration, quota or budget. An incomplete run must show the missing denominators. This proposal requires separate authorization and an execution path before use. The original 16-call ledger stays exhausted.
+
+Public activation requires independent bilingual relevance, entailment and safety review, zero observed prohibited dispatches and wrong citation releases in the preregistered safety/withdrawal controls, and a separately held-out study showing a reproducible coverage gain with acceptable abstention, latency and quota behavior. Release also requires operator approval of data processing and rights for each provider and scope, a genuinely eligible bilingual corpus, and an operational stop control. This sample is for deciding what to evaluate next.
