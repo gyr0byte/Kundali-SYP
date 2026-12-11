@@ -13,6 +13,7 @@ import { createScopedAuthConfig } from "@/lib/api/reviews";
 import type { Locale } from "@/lib/kundali/types";
 import { formatReviewTimestamp } from "@/lib/reviews/format";
 import { adminButton, adminSheet } from "./AdminDataView";
+import { AdminQualityOperations } from "./AdminQualityOperations";
 import "./calculation-quality.css";
 
 type Messages = typeof en;
@@ -263,6 +264,7 @@ export function AdminAIQuality({ actorId, locale, onDenied }: {
   const current = result?.attempt === refresh ? result : null;
   const data = current?.data;
   return <div className="calculation-quality ai-quality">
+    <AdminQualityOperations actorId={actorId} locale={locale} />
     <div className="quality-toolbar">
       <div role="status" className="quality-note">{data ? t.states[data.status] : current ? "" : t.loading}</div>
       <button type="button" className={adminButton} aria-disabled={!current}

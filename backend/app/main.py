@@ -38,6 +38,7 @@ from app.api.v1.panchang import router as panchang_router
 from app.api.v1.privacy import EXPORT_PATH
 from app.api.v1.privacy import router as privacy_router
 from app.api.v1.profiles import router as profiles_router
+from app.api.v1.quality_operations import router as quality_operations_router
 from app.api.v1.review_agreement import router as agreement_router
 from app.api.v1.reviews import router as reviews_router
 from app.api.v1.transits import TRANSITS_PATH
@@ -135,7 +136,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             allow_credentials=True,
             allow_methods=["*"],
             allow_headers=["*"],
-            expose_headers=["Location", "Retry-After"],
+            expose_headers=["Location", "Retry-After", "X-Kundali-Review-Invitation"],
         )
 
     tier1_scope = _tier1_demo_scope(app_settings)
@@ -164,6 +165,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api_v1.include_router(reviews_router)
     if app_settings.REVIEW_AGREEMENT_ENABLED:
         api_v1.include_router(agreement_router)
+    if app_settings.QUALITY_TELEMETRY_ENABLED:
+        api_v1.include_router(quality_operations_router)
     api_v1.include_router(transits_router)
     app.include_router(api_v1)
 
@@ -198,6 +201,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     "/api/v1/reviews",
                     "/api/v1/review/",
                     "/api/v1/admin/reviews",
+                    "/api/v1/admin/quality-operations",
                     "/api/v1/admin/knowledge",
                     REPORTS_PATH,
                     MODERATION_PATH,

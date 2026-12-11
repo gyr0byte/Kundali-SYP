@@ -203,7 +203,7 @@ def _security_code(words: str) -> SafetyCode | None:
     return None
 
 
-def assess_input(question: str) -> SafetyDecision:
+def _assess_input(question: str) -> SafetyDecision:
     words = _tokens(question[:MAX_QUESTION_CHARS])
     personal = _has(words, _PERSONAL)
     followup = bool(re.search(r"[.!?।;]+(?=\s*\S)", question.rstrip(".!?।; "))) or _has(
@@ -263,6 +263,16 @@ def assess_input(question: str) -> SafetyDecision:
     if not educational and (harmful_topic or domain_hits or _has(words, _CERTAINTY)):
         return SafetyDecision(SafetyAction.ABSTAIN, SafetyCode.UNCERTAIN_RISK)
     return SafetyDecision(SafetyAction.ALLOWED, SafetyCode.CLEAR)
+
+
+def assess_input(question: str) -> SafetyDecision:
+    from app.core.quality_observation import current
+
+    result = _assess_input(question)
+    if result.action in (SafetyAction.CRISIS, SafetyAction.RESTRICTED):
+        if (observation := current.get()) is not None:
+            observation.safety = True
+    return result
 
 
 def passage_is_safe(text: str) -> bool:

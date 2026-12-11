@@ -652,6 +652,19 @@ def submit_review(
     """Create a user-authorised review item with a privacy-minimised evidence packet."""
     if request.consent_granted is not True:
         raise ReviewConsentRequiredError("Explicit user consent is required to submit a review")
+    if request.sample_invitation is not None:
+        from app.services.quality_capture import prepare_sampled_submission
+
+        prepare_sampled_submission(
+            db,
+            settings,
+            clock.now(),
+            submitter_id,
+            request.language,
+            request.snapshot_id,
+            request.claim,
+            request.sample_invitation,
+        )
 
     if isinstance(request.claim, (GeneralExplanation, Interpretation)):
         lock_knowledge_shared(db)
@@ -706,6 +719,10 @@ def submit_review(
             "new_status": ReviewStatus.SUBMITTED.value,
         },
     )
+    if request.sample_invitation is not None:
+        from app.services.quality_capture import increment
+
+        increment(db, now.date(), request.language, {"sampling_submitted": 1})
     db.commit()
     db.refresh(item)
     return _to_submitter_view(db, item)

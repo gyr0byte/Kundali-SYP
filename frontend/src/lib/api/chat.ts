@@ -388,9 +388,19 @@ async function verifyPassage(part: SupportedChatPart | UnavailableChatPart) {
   return hex === part.citation.content_sha256;
 }
 
-export async function askCompoundChat(config: ApiClientConfig, request: ChatRequest, signal: AbortSignal) {
+export type ReviewInvitation = { partId: string; ticket: string };
+
+export function readReviewInvitation(headers: Headers): ReviewInvitation | undefined {
+  const match = /^(part-[123])\.([a-f0-9]{64})$/.exec(headers.get("X-Kundali-Review-Invitation") ?? "");
+  return match ? { partId: match[1], ticket: match[2] } : undefined;
+}
+
+export async function askCompoundChat(
+  config: ApiClientConfig, request: ChatRequest, signal: AbortSignal,
+  onHeaders?: (headers: Headers) => void,
+) {
   const response = await apiRequest<unknown>("/chat?format=parts-v1", {
-    method: "POST", body: request, config, signal,
+    method: "POST", body: request, config, signal, onHeaders,
   });
   // Older deployments ignore the format selector and return the original contract.
   if (isResponse(response, request) && isRecord(response) && !("format" in response)) return response;

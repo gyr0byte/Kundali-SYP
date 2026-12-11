@@ -19,3 +19,38 @@ Compound planner agreement is 25/25 requests and 38/38 clause slots. Seven reque
 The report retains the actual support for each metric and shows an undefined metric as not evaluated. Independent labels, bilingual relevance and entailment, practitioner acceptance, paired reviewer agreement and output-harm judgments are pending. Nine production passages await human explanation-purpose review. Real-vector retrieval qualification and a demonstrated production advantage for hosted generation remain open. The multi-provider gateway has synthetic transport qualification. No inference or embedding provider is used by this evaluation.
 
 [Frozen benchmark methodology](ai-evaluation-methodology.md) · [Milestone 18 comparisons](milestone-18-final-evaluation.md) · [Attestation and evidence adequacy](evidence-adequacy-18.3.1.md) · [Provider qualification](provider-gateway.md)
+
+## Operational quality on migration 0020
+
+Admin AI Quality has seven- and thirty-day UTC windows, including the current partial UTC day. Operational observations and retained decisions appear above the offline benchmark. Language means the requested response language for serving and the submitted evidence language for practitioner review. The legacy user-report records have no language field and appear separately. A rate with no denominator is unavailable. The local synthetic fixture has an explicit label.
+
+| Measure | Numerator, denominator and date |
+| --- | --- |
+| Assistant requests and outcomes | Counts of completed protected Assistant responses prepared by the server. Fully supported, partial and unavailable, including fallbacks, each divide by these requests. Authentication, transport failures, rejected HTTP requests and history reads are outside the population. Saved replays of stored turns are excluded. Identical transient saved operations are deduplicated within a UTC day. Stateless posts count as separate attempts. |
+| Structural citations | Bound citations divided by emitted citations checked on the response date. Multipart checks include exact passage digest and reference binding. The legacy format checks claim-reference binding and passage presence. This does not measure entailment. |
+| Validator and safety | Actual failed validation calls divided by all validation calls. Safety is requests with an observed input restriction or crisis action divided by completed requests. Ordinary abstention and runtime release failures do not imply validator rejection. |
+| Latency | Mean server time is the sum of measured processing milliseconds divided by counted requests. p50 and p95 use the upper bounds of fixed daily histogram buckets and display their sample counts. Excludes analytics writes, browser and transport time. Recorded values are bounded to 1–120,000 ms. |
+| Sampling | Eligible multipart responses with a supported part divided by completed requests. Invitations issued divide by eligible responses. Consented submissions divide by invitations issued. Draws occur once per eligible response, with one issued invitation per account per UTC day. The voluntary cohort is self-selected. |
+| Primary assessments and unsupported findings | Verified, correction, rejected and unsupported-claim findings divide by retained primary decisions dated in the window. The unsupported category excludes verified assessments. Confirmed user reports categorized as unsupported divide by all confirmations separately, on confirmation date. Neither rate estimates unsupported claims in all delivered responses. |
+| Agreement and resolution | Exact matching categories and disagreements divide by independently paired items on the second-decision date. Unresolved cases divide by disagreements in that pair cohort. Admin resolution counts use the separate resolution date and preserve the original ratings. |
+| User moderation | Submission, confirmation, most recent retained dismissal or resolution, and withdrawal counts use their own timestamps. User-report and human-review counts follow erasure, expiry and evidence removal and can change historically. Automated signal triage is separate from confirmed user-report outcomes. |
+
+Only day, language and categorical counts are retained for Assistant telemetry. Short-lived keyed replay markers use separate domains and omit raw identifiers and content. The scheduler removes daily counters after 60 UTC days and replay markers older than yesterday. The Admin projection exposes at most 30 days. PostgreSQL writes use a bounded statement and lock timeout, with generic failure logging. An observation that cannot be stored is missing from the measured cohort. The Assistant response still succeeds.
+
+Admin Moderation has a seven-day aggregate queue for actual validator and input-safety signals. Each category has at most one bucket per language and day. An Admin can dismiss or mark the current count for further investigation, with a stale-count check on concurrent observations. This creates no evidence copy, notification or confirmed harm finding. Any private evidence continues to require the existing user report and explicit consent. [Moderation evidence contract](assistant-moderation.md)
+
+Sampling offers an optional review of one supported part. The invitation is bound to the account, selected claim, snapshot, language and UTC day. Submission validates the current evidence, requires fresh consent and consumes the invitation atomically. Sampled submissions stop when 50 ordinary reviews are open. The existing separate opt-in for blinded second assessment is available after submission. [Independent review](astrologer-review.md#independent-second-assessment)
+
+### Local setup
+
+Keep the existing 0017 operator demo, 0018 Tier 1 demo and 0019 agreement environment at their current revisions. For a separately authorized synthetic copy, apply Alembic `0020_quality_observations` after 0019 and apply [the narrow runtime and scheduler grants](../../scripts/grant-quality-observations.sql) as owner using verified TLS and an explicit loopback target. Run `scripts/check_db.py` with the restricted runtime role. On the isolated candidate set `QUALITY_TELEMETRY_ENABLED=true` for FastAPI and `NEXT_PUBLIC_QUALITY_TELEMETRY_ENABLED=true` for Next. Set `QUALITY_SYNTHETIC_DATA=true` only for synthetic fixtures. Set the existing agreement flags separately to exercise paired assessments. Retention cleanup requires the scheduler runtime and its dedicated grants. The existing launcher defaults leave all operational quality flags unset.
+
+Run the retained synthetic qualification from the repository root. It creates a separate loopback PostgreSQL cluster on D:, generates ephemeral credentials, and stops the services after the run. The repository holds the HTTP assertions and connected browser probe. The workstation driver and screenshots remain outside Git.
+
+```powershell
+$env:TEMP = 'D:\DevCache\tmp'
+$env:TMP = $env:TEMP
+& .\backend\.venv\Scripts\python.exe -B D:\DevCache\Kundali\operational-quality\qualify.py
+```
+
+The connected 7-day fixture showed six English responses, four fully supported, one partial and one unavailable. Five of five emitted English citations passed structure checks. One of 12 validator calls was deliberately rejected. Three Nepali safety responses were unavailable and had no citation or validator denominator. Two of five eligible English responses issued invitations under the controlled draw, and both were submitted with consent. One synthetic reviewer pair disagreed and was resolved as inconclusive. A retained synthetic report exercised submission, confirmation and resolution counts. The three screenshots and service evidence remain under `D:\DevCache\Kundali\operational-quality`.

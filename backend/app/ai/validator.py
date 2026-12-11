@@ -345,7 +345,7 @@ def decode_response(payload: object) -> tuple[bytes, object]:
     raise ResponseDecodeError(GroundingCode.RESPONSE_TOO_LARGE)
 
 
-def validate_reading(payload: object, evidence: GroundingEvidence) -> GroundingResult:
+def _validate_payload(payload: object, evidence: GroundingEvidence) -> GroundingResult:
     """Return validated selections or the first safe diagnostic, never partial output."""
     try:
         raw, _ = decode_response(payload)
@@ -358,3 +358,12 @@ def validate_reading(payload: object, evidence: GroundingEvidence) -> GroundingR
         return _validate_reading(reading, evidence)
     except (ValidationError, AttributeError, ValueError, OverflowError):
         return GroundingResult(code=GroundingCode.INVALID_EVIDENCE)
+
+
+def validate_reading(payload: object, evidence: GroundingEvidence) -> GroundingResult:
+    """Observe the validator result independently of the response fallback."""
+    from app.core.quality_observation import record_validation
+
+    result = _validate_payload(payload, evidence)
+    record_validation(rejected=result.reading is None)
+    return result

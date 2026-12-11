@@ -88,6 +88,8 @@ class EmailWorkerSettings(MailSettings):
 
 class Settings(MailSettings):
     REVIEW_AGREEMENT_ENABLED: bool = False
+    QUALITY_TELEMETRY_ENABLED: bool = False
+    QUALITY_SYNTHETIC_DATA: bool = False
     """Application settings with environment variable overrides."""
 
     JWT_SECRET: str = Field(repr=False, exclude=True)

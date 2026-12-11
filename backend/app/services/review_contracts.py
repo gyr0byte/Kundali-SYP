@@ -208,6 +208,7 @@ class ReviewSubmissionRequest(Record):
     language: Locale = "en"
     snapshot_id: UUID | None = None
     claim: ReviewableClaim
+    sample_invitation: Digest | None = None
 
     @field_validator("consent_granted", mode="before")
     @classmethod

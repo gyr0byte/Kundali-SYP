@@ -12,6 +12,7 @@ import { AdminReviewsPanel } from "./AdminReviewsPanel";
 import { AdminCalculationQuality } from "./AdminCalculationQuality";
 import { AdminAIQuality } from "./AdminAIQuality";
 import { ReportCollection } from "../moderation/ReportCollection";
+import { AutomatedSignals } from "./AdminQualityOperations";
 import { ContributionWorkspace } from "@/components/contributions/ContributionWorkspace";
 import contributionEn from "@/i18n/contribution.en.json";
 import contributionNe from "@/i18n/contribution.ne.json";
@@ -99,7 +100,8 @@ function AdminConsole({ locale, setLocale, feedback, setFeedback }: {
           {feedback ? <p role="status" className={`${adminSheet} mb-4 p-4 text-sm`}>{feedback.message}</p> : null}
           {allowed && admin ? (
             section === "moderation" ? (
-              <section className={`${adminSheet} p-4 sm:p-6`}>
+              <section className={`${adminSheet} space-y-4 p-4 sm:p-6`}>
+                <AutomatedSignals key={`${admin.id}:signals`} actorId={admin.id} locale={locale} />
                 <ReportCollection key={admin.id} admin owner={admin.id} locale={locale} onDenied={setDenied} />
               </section>
             ) : section === "reviews" ? (

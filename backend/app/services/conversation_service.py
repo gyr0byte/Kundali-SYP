@@ -27,6 +27,7 @@ from app.api.schemas.conversation import (
 )
 from app.core.clock import Clock, ensure_utc
 from app.core.config import Settings
+from app.core.quality_observation import current as quality_observation
 from app.db.models import Conversation, ConversationTurn
 from app.db.models.conversation import CONVERSATION_LIMIT, TURN_BYTES, TURN_LIMIT
 from app.knowledge.chunking import PlanetGeneral, SignGeneral
@@ -366,6 +367,8 @@ def _prepare_turn(
     if previous is not None:
         if read_turn(row, previous, settings.ENCRYPTION_KEY).submission != submission:
             raise HTTPException(409, "request_conflict")
+        if (observation := quality_observation.get()) is not None:
+            observation.replayed = True
         return (
             row,
             view,

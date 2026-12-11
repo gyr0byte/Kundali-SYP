@@ -6,7 +6,8 @@ import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { div as MotionDiv, li as MotionItem } from "motion/react-m";
 import { useAuthSession } from "@/components/auth/AuthSessionProvider";
 import { HeritageMotionProvider, useHeritageMotion } from "@/components/design/HeritageMotionProvider";
-import { askCompoundChat, chatIssue, CHAT_QUESTION_LIMIT, type ChatClaimKind, type ChatOutcome, type ChatResponse, type MultipartChatResponse } from "@/lib/api/chat";
+import { askCompoundChat, chatIssue, CHAT_QUESTION_LIMIT, readReviewInvitation, type ReviewInvitation,
+  type ChatClaimKind, type ChatOutcome, type ChatResponse, type MultipartChatResponse } from "@/lib/api/chat";
 import { createSaved, deleteSaved, listSaved, readSavedTurns, renameSaved, savedError, sendSaved,
   type FollowUp, type SavedConversation, type SavedTurn, type TurnSubmission } from "@/lib/api/conversations";
 import { PLANET_LABELS, ZODIAC_SIGNS } from "@/lib/kundali/constants";
@@ -107,6 +108,7 @@ interface Turn {
   response: ChatResponse | MultipartChatResponse | null;
   transient?: boolean;
   followUp?: boolean;
+  invitation?: ReviewInvitation;
 }
 
 interface Pending {
@@ -147,6 +149,7 @@ function generalSubject(claim: ChatResponse["claims"][number] | undefined, local
 
 interface TurnReviewDraft {
   partKey: string;
+  sampleTicket?: string;
   reason: ReviewSubmissionReason;
   consentGranted: boolean;
   submitting: boolean;
@@ -407,6 +410,7 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
         cfg,
         {
           consent_granted: reviewDraft.consentGranted,
+          sample_invitation: reviewDraft.sampleTicket,
           submission_reason: reviewDraft.reason,
           language: response.language,
           snapshot_id: claim.kind === "general_explanation" ? null : (response.snapshot?.snapshot_id ?? null),
@@ -466,6 +470,8 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
       return active() && !controller.signal.aborted ? token : null;
     }
     try {
+      let invitation: ReviewInvitation | undefined;
+      const receiveInvitation = (headers: Headers) => { invitation = readReviewInvitation(headers); };
       const config = {
         getAccessToken: () => scopedToken(session.getAccessToken),
         onUnauthorizedRefresh: (token?: string) => scopedToken(() => session.onUnauthorizedRefresh(token)),
@@ -478,13 +484,13 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
             ...input, language: locale, expected_revision: saved.revision, request_id: crypto.randomUUID(),
           } };
         }
-        const receipt = await sendSaved({ config, signal: controller.signal }, saved.id, retry.current.body);
+        const receipt = await sendSaved({ config, signal: controller.signal }, saved.id, retry.current.body, receiveInvitation);
         if (!active()) return;
         retry.current = null;
         setSaved(receipt.conversation);
         upsertSaved(receipt.conversation);
         if (receipt.item) {
-          const next = asTurn(receipt.item, receipt.conversation);
+          const next = { ...asTurn(receipt.item, receipt.conversation), invitation };
           setTurns((previous) => [...previous.filter((turn) => turn.id !== next.id), next]
             .sort((a, b) => (a.position ?? Infinity) - (b.position ?? Infinity)));
         } else if (receipt.transient) {
@@ -495,9 +501,9 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
         return;
       }
       const response = await askCompoundChat(config,
-        { question, language: locale, ...(activeId ? { snapshot_id: activeId } : {}) }, controller.signal);
+        { question, language: locale, ...(activeId ? { snapshot_id: activeId } : {}) }, controller.signal, receiveInvitation);
       if (active()) {
-        setTurns((previous) => [...previous, { question, context, response }]);
+        setTurns((previous) => [...previous, { question, context, response, invitation }]);
         setDraft("");
       }
     } catch (error) {
@@ -707,13 +713,17 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
         </div>
         {(!showEmpty) && (
           <ol aria-label={t.conversation} aria-live="polite" aria-relevant="additions" className="chat-thread">
-            {turns.map(({ id, question, response: turnResponse, context, transient, followUp }, index) => {
+            {turns.map(({ id, question, response: turnResponse, context, transient, followUp, invitation }, index) => {
               const key = id ?? index;
               const responses = turnResponse ? replyParts(turnResponse) : [];
               const multipart = turnResponse && "format" in turnResponse;
               const grouped = !!(multipart && (responses.length > 1 || turnResponse.outcome === "partial" || turnResponse.outcome === "unavailable"));
               const renderPart = (response: ChatResponse, partKey: string, partId: string) => {
                 const claim = response.reviewable_claim;
+                const ticket = invitation?.partId === partId ? invitation.ticket : undefined;
+                const openReview = (sampleTicket?: string) => setReviewDraft({
+                  partKey, sampleTicket, reason: "user_requested", consentGranted: false, submitting: false, error: null,
+                });
                 const ReviewHeading = grouped ? "h5" : "h3";
                 const canReview = claim && (claim.kind === "general_explanation" ||
                   (activeId !== null && response.snapshot?.snapshot_id === activeId));
@@ -794,11 +804,15 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
                           </div>
                         </MotionDiv>
                       ) : (
-                        <button id={`chat-review-trigger-${partKey}`} type="button" disabled={reviewDraft?.submitting}
-                          aria-describedby={grouped ? `chat-part-claim-${partKey}` : undefined}
-                          onClick={() => setReviewDraft({ partKey, reason: "user_requested", consentGranted: false, submitting: false, error: null })}
-                          className={action}
-                        >{rt.requestReview}</button>
+                        <div className="flex flex-wrap gap-2">
+                          {ticket ? <button type="button" disabled={reviewDraft?.submitting} className={action}
+                            onClick={() => openReview(ticket)}>
+                            {locale === "ne" ? "चयनित उत्तरको वैकल्पिक समीक्षा" : "Optional review of this sampled answer"}
+                          </button> : null}
+                          <button id={`chat-review-trigger-${partKey}`} type="button" disabled={reviewDraft?.submitting}
+                            aria-describedby={grouped ? `chat-part-claim-${partKey}` : undefined}
+                            onClick={() => openReview()} className={action}>{rt.requestReview}</button>
+                        </div>
                       )}
                     </div>
                   ) : null}

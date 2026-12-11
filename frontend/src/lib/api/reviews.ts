@@ -202,6 +202,7 @@ export interface ReviewerReviewDetailView {
 
 export interface ReviewSubmissionInput {
   consent_granted: boolean;
+  sample_invitation?: string;
   submission_reason: ReviewSubmissionReason;
   language: Locale;
   snapshot_id: string | null;
@@ -621,6 +622,7 @@ export async function submitReview(
     method: "POST",
     body: {
       consent_granted: payload.consent_granted,
+      sample_invitation: payload.sample_invitation,
       submission_reason: payload.submission_reason,
       language: payload.language,
       snapshot_id: payload.snapshot_id,

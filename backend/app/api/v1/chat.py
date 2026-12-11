@@ -1,6 +1,7 @@
 """Authenticated, locally selected and template-rendered chart chat."""
 
 from collections.abc import Callable, Coroutine
+from time import monotonic
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
@@ -25,6 +26,7 @@ from app.core.clock import Clock
 from app.core.config import Settings
 from app.core.dependencies import get_clock, get_db, get_rate_limiter, get_settings
 from app.core.permissions import Permission, require_permission
+from app.core.quality_observation import observe
 from app.core.rate_limit import InMemoryRateLimiter
 from app.db.models import User
 from app.services.chat_service import (
@@ -33,6 +35,7 @@ from app.services.chat_service import (
     respond_to_chat,
     respond_to_multipart_chat,
 )
+from app.services.quality_capture import INVITATION_HEADER, capture
 
 CHAT_PATH = "/api/v1/chat"
 
@@ -119,26 +122,29 @@ def chat(
             429, "Too many chat requests", headers={"Retry-After": str(retry_after)}
         )
     try:
+        started = monotonic()
         respond = respond_to_multipart_chat if format == "parts-v1" else respond_to_chat
-        result = respond(
-            db,
-            request,
-            owner_id=owner_id,
-            settings=settings,
-            clock=clock,
-        )
+        with observe() as observation:
+            result = respond(db, request, owner_id=owner_id, settings=settings, clock=clock)
         if result is None:
             raise HTTPException(404, "Item not found")
         payload = result.model_dump_json().encode("utf-8")
         if len(payload) > MAX_CHAT_RESPONSE_BYTES:
             fallback = multipart_fallback if format == "parts-v1" else chat_fallback
-            payload = (
-                fallback(request.language, FallbackCode.GROUNDING_FAILED)
-                .model_dump_json()
-                .encode("utf-8")
-            )
-        return Response(
-            payload, media_type="application/json", headers={"Cache-Control": "no-store"}
+            result = fallback(request.language, FallbackCode.GROUNDING_FAILED)
+            payload = result.model_dump_json().encode("utf-8")
+        headers = {"Cache-Control": "no-store"}
+        invitation = capture(
+            db,
+            settings,
+            clock.now(),
+            owner_id,
+            result,
+            observation,
+            int((monotonic() - started) * 1000),
         )
+        if invitation is not None:
+            headers[INVITATION_HEADER] = invitation
+        return Response(payload, media_type="application/json", headers=headers)
     finally:
         db.rollback()

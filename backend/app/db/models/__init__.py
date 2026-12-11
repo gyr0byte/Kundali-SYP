@@ -18,6 +18,7 @@ from app.db.models.knowledge import KnowledgeChunk, KnowledgeDisplayApproval, Kn
 from app.db.models.moderation import ModerationEvidence, ModerationReport
 from app.db.models.password_reset_token import PasswordResetToken
 from app.db.models.profile import BirthProfile, InputCalendar, TimeCertainty
+from app.db.models.quality import QualityDaily, QualityReplayKey
 from app.db.models.refresh_token import RefreshToken
 from app.db.models.review import (
     ReviewDecision,
@@ -56,6 +57,8 @@ __all__ = [
     "KnowledgeDisplayApproval",
     "KnowledgeSource",
     "PasswordResetToken",
+    "QualityDaily",
+    "QualityReplayKey",
     "RefreshToken",
     "ReviewAgreement",
     "ReviewDecision",

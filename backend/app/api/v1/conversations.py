@@ -1,6 +1,7 @@
 """Private, owner-only saved Assistant routes."""
 
 from threading import BoundedSemaphore
+from time import monotonic
 from typing import Annotated
 from uuid import UUID
 
@@ -21,10 +22,12 @@ from app.core.clock import Clock
 from app.core.config import Settings
 from app.core.dependencies import get_clock, get_db, get_rate_limiter, get_settings
 from app.core.permissions import Permission, require_permission
+from app.core.quality_observation import observe
 from app.core.rate_limit import InMemoryRateLimiter
 from app.db.models import User
 from app.db.models.conversation import CONVERSATION_LIMIT, TURN_LIMIT
 from app.services import conversation_service as service
+from app.services.quality_capture import INVITATION_HEADER, capture
 
 CONVERSATIONS_PATH = "/api/v1/conversations"
 router = APIRouter(prefix="/conversations", tags=["conversations"], route_class=BoundedChatRoute)
@@ -115,8 +118,26 @@ def send(
     if not _send_slots.acquire(blocking=False):
         raise HTTPException(429, "Too many chat requests", headers={"Retry-After": "1"})
     try:
-        receipt = service.submit_turn(db, item_id, request, owner_id, settings, clock)
-        return Response(receipt.model_dump_json(), media_type="application/json")
+        started = monotonic()
+        with observe() as observation:
+            receipt = service.submit_turn(db, item_id, request, owner_id, settings, clock)
+        payload = receipt.model_dump_json()
+        result = receipt.turn.response if receipt.turn is not None else receipt.transient_response
+        headers = {}
+        if result is not None:
+            invitation = capture(
+                db,
+                settings,
+                clock.now(),
+                owner_id,
+                result,
+                observation,
+                int((monotonic() - started) * 1000),
+                saved_key=(item_id, request.request_id),
+            )
+            if invitation is not None:
+                headers[INVITATION_HEADER] = invitation
+        return Response(payload, media_type="application/json", headers=headers)
     finally:
         _send_slots.release()
         db.rollback()

@@ -97,8 +97,8 @@ export async function readSavedTurns(call: Call, id: string, before?: number) {
   return { conversation, items, before: data.before };
 }
 
-export async function sendSaved(call: Call, id: string, body: TurnSubmission) {
-  const data = await apiRequest<unknown>(`${root}/${id}/turns`, { ...call, method: "POST", body });
+export async function sendSaved(call: Call, id: string, body: TurnSubmission, onHeaders?: (headers: Headers) => void) {
+  const data = await apiRequest<unknown>(`${root}/${id}/turns`, { ...call, method: "POST", body, onHeaders });
   if (!record(data) || (data.turn === null) === (data.transient_response === null)) throw invalid();
   const conversation = metadata(data.conversation, id);
   const item = data.turn === null ? null : await turn(data.turn, conversation, call.signal);
