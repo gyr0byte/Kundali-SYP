@@ -33,7 +33,7 @@ from app.api.schemas.dasha import (
     DashaPeriodBoundary,
     DashaResponse,
 )
-from app.calc.facts import ChartFactPlacement, ChartFacts
+from app.calc.facts import ENGINE_VERSION, ChartFactPlacement, ChartFacts
 from app.db.models.profile import TimeCertainty
 from app.knowledge.retrieval import retrieve
 
@@ -150,7 +150,9 @@ def test_projection_uses_snapshot_placements_and_matching_local_dasha_lookup() -
         schema_version=1,
         time_certainty=TimeCertainty.APPROXIMATE,
         snapshot_id=snapshot_id,
-        chart=ChartFacts.model_construct(chart_id="fixture-chart", facts=[fact]),
+        chart=ChartFacts.model_construct(
+            chart_id="fixture-chart", engine_version=ENGINE_VERSION, facts=[fact]
+        ),
     )
     active = ActiveDashaPeriods(
         mahadasha=DashaPeriodBoundary.model_construct(level="MD", lord="Sun"),

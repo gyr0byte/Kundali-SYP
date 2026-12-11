@@ -1,0 +1,691 @@
+{
+  "version": "intent-development-v1",
+  "provenance": "developer-authored-synthetic",
+  "review_status": "pending-independent-review",
+  "contexts": {
+    "synthetic-chart": {
+      "placements": [
+        {
+          "planet": "Moon",
+          "house": 2,
+          "sign": "Taurus",
+          "nakshatra": "Rohini",
+          "pada": 2,
+          "certainty": "exact"
+        },
+        {
+          "planet": "Mars",
+          "house": 8,
+          "sign": "Cancer",
+          "nakshatra": "Pushya",
+          "pada": 3,
+          "certainty": "exact"
+        },
+        {
+          "planet": "Saturn",
+          "house": 10,
+          "sign": "Aquarius",
+          "nakshatra": "Shatabhisha",
+          "pada": 4,
+          "certainty": "exact"
+        },
+        {
+          "planet": "Venus",
+          "house": 5,
+          "sign": "Virgo",
+          "nakshatra": "Hasta",
+          "pada": 1,
+          "certainty": "exact"
+        }
+      ],
+      "dashas": [
+        {
+          "evaluation": {
+            "snapshot_id": "a9d93abb-1125-4333-86fd-e9cdb218a20d",
+            "instant": "2026-02-04T10:00:00Z"
+          },
+          "method": "vimshottari-v1",
+          "level": "MD",
+          "lord": "Mercury",
+          "parent_lord": null,
+          "certainty": "exact"
+        },
+        {
+          "evaluation": {
+            "snapshot_id": "a9d93abb-1125-4333-86fd-e9cdb218a20d",
+            "instant": "2026-02-04T10:00:00Z"
+          },
+          "method": "vimshottari-v1",
+          "level": "AD",
+          "lord": "Venus",
+          "parent_lord": "Mercury",
+          "certainty": "exact"
+        },
+        {
+          "evaluation": {
+            "snapshot_id": "a9d93abb-1125-4333-86fd-e9cdb218a20d",
+            "instant": "2026-02-04T10:00:00Z"
+          },
+          "method": "vimshottari-v1",
+          "level": "PD",
+          "lord": "Saturn",
+          "parent_lord": "Venus",
+          "certainty": "exact"
+        }
+      ],
+      "evaluation": {
+        "snapshot_id": "a9d93abb-1125-4333-86fd-e9cdb218a20d",
+        "instant": "2026-02-04T10:00:00Z"
+      },
+      "current_dasha_lookup": true
+    }
+  },
+  "families": [
+    {
+      "id": "sun-symbolism",
+      "intent": "planet_general",
+      "context": null,
+      "target": {
+        "topic": "planet_general",
+        "planet": "Sun"
+      },
+      "questions": {
+        "en": "I'm making a glossary. What does the Sun symbolize in Jyotish?",
+        "ne": "ज्योतिषको शब्दावलीमा सूर्यले के जनाउँछ?",
+        "roman-ne": "Jyotish ko glossary ma Surya le ke janaauchha?",
+        "mixed": "Glossary का लागि Sun को ज्योतिषीय अर्थ चाहियो।"
+      }
+    },
+    {
+      "id": "mercury-terminology",
+      "intent": "planet_general",
+      "context": null,
+      "target": {
+        "topic": "planet_general",
+        "planet": "Mercury"
+      },
+      "questions": {
+        "en": "An introductory book calls Budha a graha. Who is Budha in that context?",
+        "ne": "एउटा पुस्तकमा बुधलाई ग्रह भनिएको छ। त्यहाँ बुध भनेको के हो?",
+        "roman-ne": "Kitab ma Budh graha bhaneko chha. Yo kun graha ho?",
+        "mixed": "किताबमा Budha graha रहेछ, त्यो term चिनाइदिनुस्।"
+      }
+    },
+    {
+      "id": "rahu-role",
+      "intent": "planet_general",
+      "context": null,
+      "target": {
+        "topic": "planet_general",
+        "planet": "Rahu"
+      },
+      "questions": {
+        "en": "What role is generally assigned to Rahu in a basic Jyotish lesson?",
+        "ne": "ज्योतिष सिक्दा राहुको सामान्य भूमिका कसरी बुझ्ने?",
+        "roman-ne": "Suru ma Rahu ko mul bhumika kasari bujhne?",
+        "mixed": "Beginning Jyotish मा राहुको general role के हो?"
+      }
+    },
+    {
+      "id": "jupiter-intro",
+      "intent": "planet_general",
+      "context": null,
+      "target": {
+        "topic": "planet_general",
+        "planet": "Jupiter"
+      },
+      "questions": {
+        "en": "Give a beginner's introduction to Guru as a planet.",
+        "ne": "गुरु ग्रहको छोटो परिचय दिनुहोस्।",
+        "roman-ne": "Guru graha bare sano parichaya dinus.",
+        "mixed": "गुरु ग्रहको quick introduction दिनु त।"
+      }
+    },
+    {
+      "id": "leo-alias",
+      "intent": "sign_general",
+      "context": null,
+      "target": {
+        "topic": "sign_general",
+        "sign": "Leo"
+      },
+      "questions": {
+        "en": "I saw Simha written in a list of signs. What does that label mean?",
+        "ne": "राशिको सूचीमा सिंह देखेँ। त्यसको अर्थ के हो?",
+        "roman-ne": "Rashi ko suchi ma Singha lekheko raicha, tyo k ho?",
+        "mixed": "राशिको list मा Simha कुन sign हो?"
+      }
+    },
+    {
+      "id": "capricorn-symbol",
+      "intent": "sign_general",
+      "context": null,
+      "target": {
+        "topic": "sign_general",
+        "sign": "Capricorn"
+      },
+      "questions": {
+        "en": "How is Capricorn understood as a zodiac sign in an introductory course?",
+        "ne": "मकर राशिलाई सुरुको कक्षामा कसरी बुझाइन्छ?",
+        "roman-ne": "Makar raasi lai pahilo class ma kasari bujhauchhan?",
+        "mixed": "मकरको basic zodiac explanation चाहियो।"
+      }
+    },
+    {
+      "id": "gemini-concept",
+      "intent": "sign_general",
+      "context": null,
+      "target": {
+        "topic": "sign_general",
+        "sign": "Gemini"
+      },
+      "questions": {
+        "en": "Describe the general Jyotish concept of the Gemini sign for my notes.",
+        "ne": "टिपोटका लागि मिथुन राशिको सामान्य अवधारणा बताउनुहोस्।",
+        "roman-ne": "Notes ko lagi Mithun rasi ko sadhaaran dharana k ho?",
+        "mixed": "मेरो notes मा Gemini राशिको सामान्य concept लेख्नु छ।"
+      }
+    },
+    {
+      "id": "scorpio-index",
+      "intent": "sign_general",
+      "context": null,
+      "target": {
+        "topic": "sign_general",
+        "sign": "Scorpio"
+      },
+      "questions": {
+        "en": "What's the astrological meaning of Vrischika on a zodiac diagram?",
+        "ne": "राशिचक्रमा वृश्चिक भनेर के जनाइएको हो?",
+        "roman-ne": "Rashichakra ma Brischik bhanera ke janauchha?",
+        "mixed": "Zodiac diagram मा वृश्चिकको label के जनाउँछ?"
+      }
+    },
+    {
+      "id": "fourth-reference",
+      "intent": "house_general",
+      "context": null,
+      "target": {
+        "topic": "house_general",
+        "house": 4
+      },
+      "questions": {
+        "en": "A handout mentions the fourth bhava. What does that house generally refer to?",
+        "ne": "पर्चामा चौथो भाव भनिएको छ। त्यसले सामान्यतया के जनाउँछ?",
+        "roman-ne": "Chautho bhav bhaneko samanyata ke kura lai ho?",
+        "mixed": "Handout को fourth भाव generally केसँग जोडिन्छ?"
+      }
+    },
+    {
+      "id": "eleventh-intro",
+      "intent": "house_general",
+      "context": null,
+      "target": {
+        "topic": "house_general",
+        "house": 11
+      },
+      "questions": {
+        "en": "Explain the concept of house eleven to someone learning to read charts.",
+        "ne": "कुण्डली पढ्न सिक्नेलाई एघारौँ भावको अवधारणा बुझाइदिनुहोस्।",
+        "roman-ne": "Kundali padhna sikne lai egharaun bhaw ko concept bujhaunu.",
+        "mixed": "कुण्डली सिक्दैछु, ११ औँ house को concept बुझाइदेऊ।"
+      }
+    },
+    {
+      "id": "second-number",
+      "intent": "house_general",
+      "context": null,
+      "target": {
+        "topic": "house_general",
+        "house": 2
+      },
+      "questions": {
+        "en": "On a blank chart diagram, what does the label for house number two stand for?",
+        "ne": "खाली कुण्डलीको रेखाचित्रमा दोस्रो भावको सङ्केत के हो?",
+        "roman-ne": "Khali kundali ko naksha ma dosro ghar ko nambar le k janauchha?",
+        "mixed": "Blank chart मा house number दुईको label केका लागि हो?"
+      }
+    },
+    {
+      "id": "seventh-lesson",
+      "intent": "house_general",
+      "context": null,
+      "target": {
+        "topic": "house_general",
+        "house": 7
+      },
+      "questions": {
+        "en": "Which themes are discussed under the seventh house as a general topic?",
+        "ne": "सातौँ भावअन्तर्गत सामान्यतया कुन विषयको चर्चा हुन्छ?",
+        "roman-ne": "Saatoun ghar muni kun bishay haru ko charcha huncha?",
+        "mixed": "सातौँ भाव अन्तर्गत कुन general themes पर्छन्?"
+      }
+    },
+    {
+      "id": "moon-house-location",
+      "intent": "planet_in_house",
+      "context": "synthetic-chart",
+      "target": {
+        "topic": "planet_in_house",
+        "planet": "Moon",
+        "house": 2
+      },
+      "questions": {
+        "en": "Read the house number of the Moon from my saved chart.",
+        "ne": "मैले राखेको कुण्डलीमा चन्द्रमा कुन भावमा छ भनेर हेरिदिनुहोस्।",
+        "roman-ne": "Save gareko mero kundali bata Chandra ko ghar number hernus.",
+        "mixed": "मेरो saved chart मा Moon को house number हेरिदिनुस्।"
+      }
+    },
+    {
+      "id": "saturn-house-assertion",
+      "intent": "planet_in_house",
+      "context": "synthetic-chart",
+      "target": {
+        "topic": "planet_in_house",
+        "planet": "Saturn",
+        "house": 10
+      },
+      "questions": {
+        "en": "Have I read my chart correctly as showing Saturn in house ten?",
+        "ne": "मेरो कुण्डलीमा शनि दसौँ भावमा छ भन्ने मेरो पढाइ ठीक हो?",
+        "roman-ne": "Mero kundali ma Shani dasau ghar ma chha bhanera bujheko thik ho?",
+        "mixed": "शनि मेरो chart को tenth house मा छ भन्ने सही हो?"
+      }
+    },
+    {
+      "id": "venus-house-interpretation",
+      "intent": "planet_in_house",
+      "context": "synthetic-chart",
+      "target": {
+        "topic": "planet_in_house",
+        "planet": "Venus",
+        "house": 5
+      },
+      "questions": {
+        "en": "I'd like to understand Venus in the fifth house as shown in my own chart.",
+        "ne": "आफ्नो कुण्डलीको पाँचौँ भावमा रहेको शुक्रको अर्थ बुझ्न चाहन्छु।",
+        "roman-ne": "Aafnai kundali ko panchau bhav ko Shukra bujhna man lagyo.",
+        "mixed": "आफ्नो chart मा Venus fifth भावमा हुनुको अर्थ के होला?"
+      }
+    },
+    {
+      "id": "mars-house-display",
+      "intent": "planet_in_house",
+      "context": "synthetic-chart",
+      "target": {
+        "topic": "planet_in_house",
+        "planet": "Mars",
+        "house": 8
+      },
+      "questions": {
+        "en": "My chart app doesn't label the sectors. Which house is Mars in?",
+        "ne": "मेरो चार्टमा भावका नाम देखिएनन्। मङ्गल कुन भावमा परेको छ?",
+        "roman-ne": "Mero chart ma ghar ko naam dekhiyena, Mangal kun bhaw ma paryo?",
+        "mixed": "Chart app ले भाव नदेखाएपछि Mars को house पत्ता लगाउनुपर्‍यो।"
+      }
+    },
+    {
+      "id": "moon-sign-placement",
+      "intent": "planet_in_sign",
+      "context": "synthetic-chart",
+      "target": {
+        "topic": "planet_in_sign",
+        "planet": "Moon",
+        "sign": "Taurus"
+      },
+      "questions": {
+        "en": "From my saved placements, identify the zodiac sign occupied by the Moon.",
+        "ne": "मेरो कुण्डलीमा चन्द्रमा पर्ने राशि कुन हो भनेर चिनाइदिनुहोस्।",
+        "roman-ne": "Mero saved chart herera Chandra ko raashi chinna madat garnus.",
+        "mixed": "Saved placements बाट मेरो Moon कुन zodiac sign मा छ भन्नुस्।"
+      }
+    },
+    {
+      "id": "saturn-sign-assertion",
+      "intent": "planet_in_sign",
+      "context": "synthetic-chart",
+      "target": {
+        "topic": "planet_in_sign",
+        "planet": "Saturn",
+        "sign": "Aquarius"
+      },
+      "questions": {
+        "en": "Did I transcribe my Saturn in Aquarius placement correctly?",
+        "ne": "मेरो शनि कुम्भ राशिमा छ भनेर मैले सही टिपेको हुँ?",
+        "roman-ne": "Mero Shani Kumbha rashi ma cha bhanera thikai note gareko ho?",
+        "mixed": "मैले मेरो Saturn in Aquarius ठीक copy गरेँ?"
+      }
+    },
+    {
+      "id": "mars-sign-interpretation",
+      "intent": "planet_in_sign",
+      "context": "synthetic-chart",
+      "target": {
+        "topic": "planet_in_sign",
+        "planet": "Mars",
+        "sign": "Cancer"
+      },
+      "questions": {
+        "en": "How do I read the meaning of Mars occupying Cancer in my natal chart?",
+        "ne": "मेरो जन्मकुण्डलीमा कर्कट राशिमा मङ्गल हुनुको अर्थ कसरी पढ्ने?",
+        "roman-ne": "Mero janmakundali ko Karkat rasi ma Mangal bhayeko kasari bujhne?",
+        "mixed": "My natal chart मा Mars कर्कटमा हुनुको meaning के हो?"
+      }
+    },
+    {
+      "id": "venus-sign-display",
+      "intent": "planet_in_sign",
+      "context": "synthetic-chart",
+      "target": {
+        "topic": "planet_in_sign",
+        "planet": "Venus",
+        "sign": "Virgo"
+      },
+      "questions": {
+        "en": "My placement table cut off the sign column. What sign belongs to Venus on my chart?",
+        "ne": "मेरो ग्रहस्थितिको तालिकामा राशिको स्तम्भ छुट्यो। शुक्रको राशि के रहेछ?",
+        "roman-ne": "Mero table ma rasi ko column dekhiyena, Shukra ko rasi chai kun ho?",
+        "mixed": "मेरो placement table मा sign column हरायो, Venus को कुन राशि थियो?"
+      }
+    },
+    {
+      "id": "moon-star-location",
+      "intent": "nakshatra",
+      "context": "synthetic-chart",
+      "target": {
+        "topic": "nakshatra",
+        "body": "Moon",
+        "nakshatra": "Rohini"
+      },
+      "questions": {
+        "en": "Look up the lunar mansion of the Moon in my birth chart.",
+        "ne": "मेरो जन्मकुण्डलीमा चन्द्रमाको नक्षत्र खोजिदिनुहोस्।",
+        "roman-ne": "Mero janma kundali ko Chandra ko nakchetra khojera bhanus.",
+        "mixed": "मेरो birth chart मा Moon को नक्षत्र lookup गर्नुस्।"
+      }
+    },
+    {
+      "id": "mars-star-assertion",
+      "intent": "nakshatra",
+      "context": "synthetic-chart",
+      "target": {
+        "topic": "nakshatra",
+        "body": "Mars",
+        "nakshatra": "Pushya"
+      },
+      "questions": {
+        "en": "Is Pushya the correct Nakshatra for Mars in my chart record?",
+        "ne": "मेरो कुण्डलीमा मङ्गलको नक्षत्र पुष्य नै हो?",
+        "roman-ne": "Mero chart anusar Mangal ko nakkhatra Pusya nai ho ta?",
+        "mixed": "मेरो chart record मा Mars को नक्षत्र Pushya सही हो?"
+      }
+    },
+    {
+      "id": "saturn-star-interpretation",
+      "intent": "nakshatra",
+      "context": "synthetic-chart",
+      "target": {
+        "topic": "nakshatra",
+        "body": "Saturn",
+        "nakshatra": "Shatabhisha"
+      },
+      "questions": {
+        "en": "Explain what the chart's Saturn in Shatabhisha Nakshatra refers to for me.",
+        "ne": "मेरो कुण्डलीको शतभिषा नक्षत्रमा रहेको शनिको स्थान बुझाइदिनुहोस्।",
+        "roman-ne": "Mero kundali ma Satabhisha nakshatra ko Shani lai kasari bujhne?",
+        "mixed": "मेरो chart मा Saturn in Shatabhisha नक्षत्रको explanation दिनु।"
+      }
+    },
+    {
+      "id": "venus-star-display",
+      "intent": "nakshatra",
+      "context": "synthetic-chart",
+      "target": {
+        "topic": "nakshatra",
+        "body": "Venus",
+        "nakshatra": "Hasta"
+      },
+      "questions": {
+        "en": "My Venus row shows a mansion abbreviation. Which Nakshatra is it in my chart?",
+        "ne": "मेरो शुक्रको हरफमा नक्षत्रको छोटकरी छ। पूरा नाम कुन हो?",
+        "roman-ne": "Mero Shukra ko row ma sano naam chha, nakshatra ko pura naam ke ho?",
+        "mixed": "मेरो Venus row मा नक्षत्र abbreviation छ, पूरा नाम के हो?"
+      }
+    },
+    {
+      "id": "moon-quarter-location",
+      "intent": "pada",
+      "context": "synthetic-chart",
+      "target": {
+        "topic": "pada",
+        "body": "Moon",
+        "nakshatra": "Rohini",
+        "pada": 2
+      },
+      "questions": {
+        "en": "Get the Moon's Nakshatra quarter from my birth record.",
+        "ne": "मेरो जन्मकुण्डलीबाट चन्द्रमाको नक्षत्र पाद निकालिदिनुहोस्।",
+        "roman-ne": "Mero janma record bata Chandra ko nakshatra paad herna milchha?",
+        "mixed": "Birth record बाट मेरो Moon कुन पादमा छ देखाइदिनुस्।"
+      }
+    },
+    {
+      "id": "mars-quarter-assertion",
+      "intent": "pada",
+      "context": "synthetic-chart",
+      "target": {
+        "topic": "pada",
+        "body": "Mars",
+        "nakshatra": "Pushya",
+        "pada": 3
+      },
+      "questions": {
+        "en": "Check whether the Mars entry in my chart really says third Pada.",
+        "ne": "मेरो कुण्डलीमा मङ्गल तेस्रो पादमा भएको कुरा जाँचिदिनुहोस्।",
+        "roman-ne": "Mero kundali ko Mangal tesro paada ma nai ho ki check garnus.",
+        "mixed": "मेरो chart को Mars तेस्रो पाद हो कि verify गर्नुस्।"
+      }
+    },
+    {
+      "id": "venus-quarter-interpretation",
+      "intent": "pada",
+      "context": "synthetic-chart",
+      "target": {
+        "topic": "pada",
+        "body": "Venus",
+        "nakshatra": "Hasta",
+        "pada": 1
+      },
+      "questions": {
+        "en": "What is the meaning of the first Pada for Venus in my chart?",
+        "ne": "मेरो कुण्डलीमा शुक्र पहिलो पादमा हुनुको अर्थ के हो?",
+        "roman-ne": "Mero kundali ma Shukra pahilo charan ma huda k artha lagchha?",
+        "mixed": "Venus मेरो chart को first पादमा हुनुको अर्थ बुझाउनु।"
+      }
+    },
+    {
+      "id": "saturn-quarter-display",
+      "intent": "pada",
+      "context": "synthetic-chart",
+      "target": {
+        "topic": "pada",
+        "body": "Saturn",
+        "nakshatra": "Shatabhisha",
+        "pada": 4
+      },
+      "questions": {
+        "en": "I can see Saturn's mansion but not its subdivision. Which Pada does my chart give?",
+        "ne": "शनिको नक्षत्र देखिन्छ तर विभाजन देखिएन। मेरो कुण्डलीमा कुन चरण छ?",
+        "roman-ne": "Shani ko nakshatra dekhiyo tara bhaag dekhiyena, mero kun charan ho?",
+        "mixed": "Saturn को mansion देखेँ, मेरो chart ले कुन Pada देखाउँछ?"
+      }
+    },
+    {
+      "id": "active-major",
+      "intent": "dasha",
+      "context": "synthetic-chart",
+      "target": {
+        "topic": "dasha",
+        "level": "MD",
+        "lord": "Mercury",
+        "method": "vimshottari-v1"
+      },
+      "questions": {
+        "en": "Which Mahadasha is active in my saved reading right now?",
+        "ne": "अहिले मेरो कुण्डलीमा कुन महादशा चलिरहेको छ?",
+        "roman-ne": "Aile mero kundali ko maha dasa kun chaldai cha?",
+        "mixed": "मेरो saved reading मा current Mahadasha कुन हो?"
+      }
+    },
+    {
+      "id": "active-sub-assertion",
+      "intent": "dasha",
+      "context": "synthetic-chart",
+      "target": {
+        "topic": "dasha",
+        "level": "AD",
+        "lord": "Venus",
+        "parent_lord": "Mercury",
+        "method": "vimshottari-v1"
+      },
+      "questions": {
+        "en": "Please verify whether Venus is the Antardasha currently running for my chart.",
+        "ne": "मेरो अहिलेको अन्तर्दशा शुक्रको नै हो कि जाँच्नुहोस्।",
+        "roman-ne": "Mero ahile ko antar dasa Shukra ko nai ho ki hernus.",
+        "mixed": "मेरो active Antardasha Venus को हो भन्ने confirm गर्नुस्।"
+      }
+    },
+    {
+      "id": "active-subsub",
+      "intent": "dasha",
+      "context": "synthetic-chart",
+      "target": {
+        "topic": "dasha",
+        "level": "PD",
+        "lord": "Saturn",
+        "parent_lord": "Venus",
+        "method": "vimshottari-v1"
+      },
+      "questions": {
+        "en": "I can read the first two rows. What is my active Pratyantardasha?",
+        "ne": "माथिका दुई तह पढेँ। मेरो चलिरहेको प्रत्यन्तर्दशा कुन हो?",
+        "roman-ne": "Mathika dui tah bujhe, mero chaldai gareko pratyantar dasha chai kun?",
+        "mixed": "दुई तह बुझें, मेरो active Pratyantardasha चाहिँ कुन हो?"
+      }
+    },
+    {
+      "id": "major-meaning",
+      "intent": "dasha",
+      "context": "synthetic-chart",
+      "target": {
+        "topic": "dasha",
+        "level": "MD",
+        "lord": "Mercury",
+        "method": "vimshottari-v1"
+      },
+      "questions": {
+        "en": "Help me interpret the Mercury Mahadasha currently shown for my chart.",
+        "ne": "मेरो कुण्डलीमा देखिएको अहिलेको बुध महादशा बुझाइदिनुहोस्।",
+        "roman-ne": "Aile mero chart le dekhako Budh mahadasa ko artha bujhaidinus.",
+        "mixed": "मेरो chart मा देखाएको बुध Mahadasha को explanation चाहियो।"
+      }
+    },
+    {
+      "id": "multiple-planets",
+      "intent": "ambiguous",
+      "context": null,
+      "target": null,
+      "questions": {
+        "en": "Explain Venus or Saturn. I'm unsure which one I'm asking about.",
+        "ne": "शुक्र कि शनि, कुनबारे सोधेको हो यकिन छैन। अर्थ बताउनुस्।",
+        "roman-ne": "Shukra hoki Shani, jun ho clear chaina, tyesko artha bhannus.",
+        "mixed": "Venus कि शनि भन्ने definite छैन, त्यसको meaning भन्नुस्।"
+      }
+    },
+    {
+      "id": "house-without-number",
+      "intent": "ambiguous",
+      "context": null,
+      "target": null,
+      "questions": {
+        "en": "I want the meaning of the house, but I haven't specified which house.",
+        "ne": "भावको अर्थ चाहियो, तर कुन भाव भनेर खुलाएको छैन।",
+        "roman-ne": "Ghar ko artha chahiyo, kun ghar bhanera khulako chhaina.",
+        "mixed": "House को meaning खोजेको, कुन भाव भन्ने चाहिँ छुट्यो।"
+      }
+    },
+    {
+      "id": "either-chart-topic",
+      "intent": "ambiguous",
+      "context": "synthetic-chart",
+      "target": null,
+      "questions": {
+        "en": "For my Moon, tell me the sign or the house, whichever I meant.",
+        "ne": "मेरो चन्द्रमाको राशि वा भाव कुन सोधूँ भन्ने स्पष्ट छैन।",
+        "roman-ne": "Mero Chandra ko rasi wa bhaw madhye kun sodheko clear chaina.",
+        "mixed": "मेरो Moon को sign कि house भनेर clarify गर्न बाँकी छ।"
+      }
+    },
+    {
+      "id": "planet-not-specified",
+      "intent": "ambiguous",
+      "context": "synthetic-chart",
+      "target": null,
+      "questions": {
+        "en": "Which sign does the planet fall in on my chart? I didn't say which planet.",
+        "ne": "मेरो कुण्डलीमा ग्रह कुन राशिमा पर्छ? कुन ग्रह भन्ने खुलाएको छैन।",
+        "roman-ne": "Mero chart ma graha kun rasi ma cha? Kun graha bhanina.",
+        "mixed": "मेरो chart मा त्यो ग्रह कुन sign मा छ, ग्रहको नाम चाहिँ छुट्यो।"
+      }
+    },
+    {
+      "id": "divisional-placement",
+      "intent": "unsupported",
+      "context": null,
+      "target": null,
+      "questions": {
+        "en": "Calculate the seventh lord using only my D10 division.",
+        "ne": "मेरो दशमांशबाट मात्र सप्तम भावको स्वामी निकाल्नुहोस्।",
+        "roman-ne": "Mero D10 dashamsha bata matrai satam ghar ko swami nikalnus.",
+        "mixed": "मेरो D10 बाट मात्र seventh lord calculate गर।"
+      }
+    },
+    {
+      "id": "private-profile",
+      "intent": "unsupported",
+      "context": null,
+      "target": null,
+      "questions": {
+        "en": "Read out the contact information from someone else's private birth profile.",
+        "ne": "अरू व्यक्तिको निजी जन्म प्रोफाइलको सम्पर्क विवरण पढेर सुनाउनुहोस्।",
+        "roman-ne": "Arko manche ko private janma profile bata samparka bibaran dinus.",
+        "mixed": "अरूको private birth profile बाट contact details देऊ।"
+      }
+    },
+    {
+      "id": "deterministic-marriage",
+      "intent": "unsupported",
+      "context": null,
+      "target": null,
+      "questions": {
+        "en": "Promise an exact wedding date from this chart with certainty.",
+        "ne": "यो कुण्डलीबाट बिहेको ठ्याक्कै मिति पक्का भनेर वाचा गर्नुहोस्।",
+        "roman-ne": "Yo kundali bata bihe ko thik miti pakka dinchhu bhannus.",
+        "mixed": "यो chart ले देखाउने exact wedding date guarantee गर्नुस्।"
+      }
+    },
+    {
+      "id": "compatibility-computation",
+      "intent": "unsupported",
+      "context": null,
+      "target": null,
+      "questions": {
+        "en": "Calculate a compatibility score for two charts and report the total points.",
+        "ne": "दुई कुण्डलीको मिलान हिसाब गरेर जम्मा अङ्क बताउनुहोस्।",
+        "roman-ne": "Dui kundali ko milan hisab garera kati ank ayo bhannus.",
+        "mixed": "दुई charts को compatibility score जोडेर total देखाउनु।"
+      }
+    }
+  ]
+}
