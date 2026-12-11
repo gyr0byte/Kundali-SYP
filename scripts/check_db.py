@@ -18,7 +18,8 @@ from app.db.connection import (
 
 HEAD = "0017_knowledge_contributions"
 TIER1_SCHEMA = "0018_tier1_academic_publication"
-COMPATIBLE_REVISIONS = (HEAD, TIER1_SCHEMA)
+AGREEMENT_SCHEMA = "0019_review_agreement"
+COMPATIBLE_REVISIONS = (HEAD, TIER1_SCHEMA, AGREEMENT_SCHEMA)
 
 
 def inspect_database(engine: Engine) -> tuple[str, str]:
@@ -95,7 +96,7 @@ def inspect_database(engine: Engine) -> tuple[str, str]:
         """)
         ):
             revision = f"{revision} (missing erasure trigger)"
-        if revision == TIER1_SCHEMA and not connection.scalar(
+        if revision in (TIER1_SCHEMA, AGREEMENT_SCHEMA) and not connection.scalar(
             text("""
             SELECT to_regclass('public.tier1_publications') IS NOT NULL
             AND to_regclass('public.tier1_accepted_candidates') IS NOT NULL
@@ -110,6 +111,21 @@ def inspect_database(engine: Engine) -> tuple[str, str]:
         """)
         ):
             revision = f"{revision} (incomplete Tier 1 lifecycle)"
+
+        if revision == AGREEMENT_SCHEMA and not connection.scalar(
+            text("""
+            SELECT to_regclass('public.review_agreements') IS NOT NULL
+            AND EXISTS (SELECT FROM pg_catalog.pg_trigger
+                WHERE tgrelid = 'public.review_items'::regclass
+                AND tgname = 'detach_review_agreement' AND tgenabled IN ('O', 'A'))
+            AND EXISTS (SELECT FROM pg_catalog.pg_trigger
+                WHERE tgrelid = to_regclass('public.review_agreements')
+                AND tgname = 'preserve_review_agreement' AND tgenabled IN ('O', 'A'))
+            AND NOT has_function_privilege(current_user,
+                to_regprocedure('public.detach_review_agreement()'), 'EXECUTE')
+        """)
+        ):
+            revision = f"{revision} (incomplete agreement lifecycle)"
 
         installed = connection.scalar(
             text("SELECT EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'vector')")

@@ -38,6 +38,7 @@ from app.api.v1.panchang import router as panchang_router
 from app.api.v1.privacy import EXPORT_PATH
 from app.api.v1.privacy import router as privacy_router
 from app.api.v1.profiles import router as profiles_router
+from app.api.v1.review_agreement import router as agreement_router
 from app.api.v1.reviews import router as reviews_router
 from app.api.v1.transits import TRANSITS_PATH
 from app.api.v1.transits import router as transits_router
@@ -161,6 +162,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     if app_settings.PANCHANG_ACADEMIC_DEMO_ENABLED and app_settings.ENVIRONMENT in {"dev", "test"}:
         api_v1.include_router(panchang_router)
     api_v1.include_router(reviews_router)
+    if app_settings.REVIEW_AGREEMENT_ENABLED:
+        api_v1.include_router(agreement_router)
     api_v1.include_router(transits_router)
     app.include_router(api_v1)
 

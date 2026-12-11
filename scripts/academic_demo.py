@@ -17,6 +17,7 @@ HOME = Path("D:/DevCache/Kundali/academic-demo-0017")
 DATA = HOME / "cluster"
 PG = Path("D:/PostgreSQL/bin")
 REPORTS = HOME.with_name("readiness-c8d8ede")
+AI_REPORTS = HOME.with_name("tier1-qualification") / "ai-quality"
 HOST = "127.0.0.1"
 WEB = f"http://{HOST}:3000"
 API = f"http://{HOST}:8000"
@@ -146,7 +147,9 @@ def main():
         TRANSIT_EMAIL_ENABLED="false",
         TRANSIT_SCHEDULER_ENABLED="false",
         CALCULATION_QUALITY_REPORT_DIR=str(REPORTS / "calculation"),
-        AI_QUALITY_REPORT_DIR=str(REPORTS / "ai"),
+        AI_QUALITY_REPORT_DIR=str(
+            AI_REPORTS if (AI_REPORTS / "ai-quality-v1.json").is_file() else REPORTS / "ai"
+        ),
     )
     frontend_env = dict(
         env,
@@ -264,7 +267,8 @@ if __name__ == "__main__":
             else ""
         )
         print(
-            f"Academic demo failed ({type(error).__name__}{location}). Check the dedicated D: service logs and local prerequisites.",
+            f"Academic demo failed ({type(error).__name__}{location}). "
+            "Check the dedicated D: service logs and local prerequisites.",
             file=sys.stderr,
         )
         sys.exit(1)

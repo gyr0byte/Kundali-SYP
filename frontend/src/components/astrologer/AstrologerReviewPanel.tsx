@@ -32,6 +32,7 @@ import {
 import type { Locale } from "@/lib/kundali/types";
 import { formatReviewNumber, formatReviewTimestamp } from "@/lib/reviews/format";
 import { ReviewEvidenceView, type ReviewCommonMessages } from "../reviews/ReviewEvidenceView";
+import { ReviewAgreementPanel } from "../reviews/ReviewAgreementPanel";
 
 export type AstrologerMessages = typeof astroEn;
 
@@ -434,6 +435,7 @@ export function AstrologerReviewPanel({
 
   return (
     <div className="space-y-4">
+      {isPractitioner ? <ReviewAgreementPanel locale={locale} common={common} config={(signal) => createScopedAuthConfig(session, userId, signal)} /> : null}
       {!isPractitioner ? (
         <div
           role="note"

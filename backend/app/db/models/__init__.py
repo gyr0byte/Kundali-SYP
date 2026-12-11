@@ -28,6 +28,7 @@ from app.db.models.review import (
     ReviewStatus,
     ReviewSubmissionReason,
 )
+from app.db.models.review_agreement import ReviewAgreement
 from app.db.models.tier1 import Tier1Publication
 from app.db.models.user import User
 
@@ -56,6 +57,7 @@ __all__ = [
     "KnowledgeSource",
     "PasswordResetToken",
     "RefreshToken",
+    "ReviewAgreement",
     "ReviewDecision",
     "ReviewDecisionType",
     "ReviewEvidenceScope",

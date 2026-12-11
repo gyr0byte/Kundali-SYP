@@ -17,6 +17,7 @@ import {
 import type { Locale } from "@/lib/kundali/types";
 import { formatReviewNumber, formatReviewTimestamp } from "@/lib/reviews/format";
 import { ReviewEvidenceView, type ReviewCommonMessages } from "../reviews/ReviewEvidenceView";
+import { ReviewAgreementPanel } from "../reviews/ReviewAgreementPanel";
 import { adminButton, adminSheet, type AdminMessages } from "./AdminDataView";
 
 const LIMIT = 20;
@@ -225,6 +226,7 @@ export function AdminReviewsPanel({
 
   return (
     <div className="space-y-4">
+      <ReviewAgreementPanel locale={locale} common={common} inspect={(id) => void inspect(id)} config={(signal) => createScopedAuthConfig(auth, actorId, signal)} />
       <div
         role="note"
         className="rounded border border-[var(--kundali-border)] bg-[var(--kundali-strip)] px-4 py-3 text-xs leading-relaxed text-[var(--kundali-ink)]"

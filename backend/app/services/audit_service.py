@@ -121,6 +121,10 @@ ALLOWED_REVIEW_ACTIONS: frozenset[str] = frozenset(
         "review:cancel",
         "review:withdraw_consent",
         "review:purge_evidence",
+        "review:independent_consent",
+        "review:independent_claim",
+        "review:independent_decision",
+        "review:resolve_disagreement",
     }
 )
 _ALLOWED_REVIEW_REASONS: frozenset[str] = frozenset({"user_flagged", "user_requested"})

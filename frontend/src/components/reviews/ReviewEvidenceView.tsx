@@ -41,7 +41,7 @@ export function ReviewEvidenceView({
   locale,
   t,
 }: {
-  detail: ReviewerReviewDetailView;
+  detail: Pick<ReviewerReviewDetailView, "evidence" | "evidence_sha256"> & Partial<ReviewerReviewDetailView>;
   locale: Locale;
   t: ReviewCommonMessages;
 }) {
@@ -348,12 +348,12 @@ export function ReviewEvidenceView({
           </svg>
         </summary>
         <dl className="divide-y divide-[var(--kundali-border-subtle)] border-t border-[var(--kundali-border-subtle)] pb-2 pt-1">
-          <div className={dlRow}>
+          {detail.created_at ? <div className={dlRow}>
             <dt className={dtClass}>{ev.createdAt}</dt>
             <dd className={`${ddClass} tabular-data`}>
               {formatReviewTimestamp(detail.created_at, locale, ev.none)}
             </dd>
-          </div>
+          </div> : null}
           {detail.assigned_at ? (
             <div className={dlRow}>
               <dt className={dtClass}>{ev.assignedAt}</dt>

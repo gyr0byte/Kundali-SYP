@@ -18,6 +18,7 @@ import {
 import type { Locale } from "@/lib/kundali/types";
 import { formatReviewNumber, formatReviewTimestamp } from "@/lib/reviews/format";
 import type { ReviewCommonMessages } from "../reviews/ReviewEvidenceView";
+import { IndependentReviewConsent } from "../reviews/ReviewAgreementPanel";
 
 export type UserReviewMessages = typeof en.userReviews;
 
@@ -417,6 +418,10 @@ export function UserReviewsPanel({
 
       {selected ? (
         <section className={`${sheet} p-4 sm:p-5`} aria-label={t.detailHeading}>
+          {!selected.evidence_purged_at && !selected.consent_withdrawn_at ? (
+            <IndependentReviewConsent key={selected.review_id} id={selected.review_id} locale={locale}
+              config={(signal) => createScopedAuthConfig(session, ownerId, signal, { baseUrl: apiBaseUrl })} />
+          ) : null}
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--kundali-border-subtle)] pb-3">
             <div>
               <h3 className="text-base font-semibold text-[var(--kundali-navy)]">

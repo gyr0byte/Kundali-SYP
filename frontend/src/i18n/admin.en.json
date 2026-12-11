@@ -118,7 +118,7 @@
   "releaseAssignment": "Release assignment",
   "releaseAssignmentBody": "This returns an active astrologer assignment back to the submitted queue.",
   "releaseDone": "Assignment released back to submitted.",
-  "reviewsReadOnlyNote": "Administrators inspect privacy-minimised evidence and release assignments only. Recording practitioner verification decisions requires an approved astrologer account.",
+  "reviewsReadOnlyNote": "Administrators can inspect evidence and release assignments. Recording a practitioner assessment requires an approved astrologer account.",
   "eventKnowledgeIngestDraft": "Knowledge draft manifest ingested",
   "eventKnowledgeRightsClear": "Knowledge source rights cleared",
   "eventKnowledgeRightsReject": "Knowledge source rights rejected",

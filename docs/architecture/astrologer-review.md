@@ -275,3 +275,38 @@ is pending and replaces that part's action with a receipt after success. The
 existing server accepts distinct submission requests for equivalent evidence
 from other turns or clients. This change adds no review table or conversation
 identity.
+
+## Independent second assessment
+
+The owner can explicitly allow a second approved astrologer from User Review History. The original consent still covers one practitioner. Historical submissions enter the second queue only after new consent and while the evidence is eligible. The second queue opens once the first decision exists and exposes a separate ID, language and assignment state. Claiming it shows only the original minimized evidence and digest. The second practitioner sees neither the first decision nor its author. The submitter and first practitioner cannot claim or decide the second assessment.
+
+Both decisions bind the same evidence version and digest. The second assessment stores a categorical decision and reason under the original review, with no evidence copy or free text. The original rating and review status stay intact. A different category creates a disagreement in Admin Reviews. An Admin can record that the first or second assessment stands, or record an inconclusive resolution. Resolution preserves both decisions and confers no knowledge publication rights.
+
+Second evidence access and resolution close 30 days after the original review was submitted. Every claim and decision checks current approval, consent, chart presence, exact source approval and the evidence digest. A pending assignment with an invalid credential epoch can be claimed by another eligible practitioner. Purging evidence detaches the second reviewer from the record. Erasure clears the reviewer reference. Completed categorical decisions may remain in the redacted trail, following the existing minimization model. Follow the existing backup reconciliation gate before restoring access.
+
+Admin counts are current, consented English and Nepali populations. Reviewed items count one initial decision per eligible item. Paired items count one completed independent second assessment, with agreements measured by equal decision category. The agreement rate divides exact agreements by paired items and is unavailable with zero pairs. Unresolved disagreements include cases whose evidence window has closed. Resolution outcomes remain separate from the original ratings. These descriptive counts do not estimate inter-rater reliability or make a synthetic run a human study. [Independent study protocol](../evaluation/assistant-human-review-coordinator.md)
+
+### Isolated startup and compatibility
+
+Keep the existing 0017 launcher on its provisioned database. Both agreement flags default off. On a separately authorized synthetic database, apply `0019_review_agreement` after `0018`, then run [the agreement grants](../../scripts/grant-review-agreement.sql) as owner with `psql -X -v ON_ERROR_STOP=1 -v app_role=<restricted_runtime>`. Use an explicit loopback target and verified TLS. Run the readiness probe as runtime before setting `REVIEW_AGREEMENT_ENABLED=true` for FastAPI and `NEXT_PUBLIC_REVIEW_AGREEMENT_ENABLED=true` for Next. Leave the Tier 1 activation setting separate. Existing operator data stays on 0017 until an explicit upgrade is authorized. Downgrade refuses to discard agreement records.
+
+The synthetic HTTP scenario and connected browser probe live in the repository. The workstation runner at `D:\DevCache\Kundali\review-agreement\qualify.py` supplies the isolated database and generated synthetic credentials in memory. It uses the existing 0017 PostgreSQL provisioning tools on D:, creates a separate run directory, and stops its services. Run the following commands from the repository root.
+
+```powershell
+$env:TEMP = 'D:\DevCache\tmp'
+$env:TMP = $env:TEMP
+& .\backend\.venv\Scripts\python.exe -B D:\DevCache\Kundali\review-agreement\qualify.py
+```
+
+Run the existing 0017 demo with `& .\scripts\academic-demo.ps1 -Action Start`. It uses the newer Tier 1 AI artifact and retained calculation artifact where available, while leaving the independent review feature off. A live launcher smoke confirmed 0017 readiness, Admin sign-in, both dashboards reporting `current`, and clean shutdown without migration.
+
+### Observed synthetic qualification
+
+PostgreSQL 18.4 with pgvector 0.8.7 passed the isolated 0017-to-0019 upgrade, verified TLS, readiness and restricted grant checks. The harness denied self-review, unconsented access, a stale digest and duplicate decisions. It exercised evidence expiry, withdrawal, suspension and reassignment, and reviewer erasure. Direct restricted SQL could not overwrite either a completed second decision or a recorded resolution. Connected Chromium exercised the blinded queues in both languages and resolved the Nepali disagreement in Admin Reviews. All qualification accounts and ratings were synthetic.
+
+| Review language | Reviewed | Paired | Agreements | Disagreements | Unresolved after resolution | Inconclusive |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| English | 2 | 1 | 1 | 0 | 0 | 0 |
+| Nepali | 1 | 1 | 0 | 1 | 0 | 1 |
+
+Before any pairs existed the API returned an unavailable agreement rate. The Nepali disagreement appeared as unresolved until the Admin recorded its outcome. The Tier 1 qualification launcher remains pinned to 0018, and the independent review API confers no serving rights.
