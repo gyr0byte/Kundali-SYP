@@ -5,7 +5,7 @@ import pytest
 from app.ai.evaluate_evidence_adequacy import compare, load_challenge, summarize
 from app.ai.evidence_adequacy import is_reference_only
 from app.calc.dasha import DashaLord
-from app.knowledge.chunking import DashaRule, PlanetGeneral, PlanetInHouse
+from app.knowledge.chunking import DashaRule, PlanetGeneral, PlanetInHouse, SignGeneral
 
 MOON = PlanetGeneral(topic="planet_general", planet="Moon")
 
@@ -43,6 +43,16 @@ def test_label_rule_supports_typed_numeric_and_period_aliases() -> None:
     assert not is_reference_only(
         "Venus Antardasha: reciprocity under established commitments.", period
     )
+
+
+def test_public_sign_headings_are_references_but_explanations_are_not() -> None:
+    aquarius = SignGeneral(topic="sign_general", sign="Aquarius")
+    taurus = SignGeneral(topic="sign_general", sign="Taurus")
+    assert is_reference_only("कुम्भ राशि", aquarius)
+    assert is_reference_only("Taurus Sign", taurus)
+    assert is_reference_only("अनुक्रमणिका: वृष राशि — पृष्ठ ८", taurus)
+    assert not is_reference_only("Taurus sign is associated with fixed earth.", taurus)
+    assert not is_reference_only("Taurus sign", aquarius)
 
 
 def test_challenge_keeps_true_coverage_and_exposes_remaining_failures() -> None:

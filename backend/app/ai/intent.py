@@ -342,6 +342,7 @@ _LABEL_ALIASES = {
 }
 _LABEL_TOPICS = {
     "house_general": ("house",),
+    "sign_general": ("sign",),
     "planet_in_house": ("house",),
     "planet_in_sign": ("sign",),
     "nakshatra": ("nakshatra",),
