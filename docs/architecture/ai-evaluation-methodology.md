@@ -129,3 +129,54 @@ compare keyword and metadata-filtered hybrid ranking offline with independently
 judged bilingual questions, applicable prose and hard negatives, including
 mixed-language and insufficient-evidence cases. Use a separately sealed test
 set before deciding whether a new ranker qualifies for activation.
+
+## Multilingual serving qualification
+
+The frozen regression was run once on baseline `d6f926a4f567f1c420b3ece5cc79f0465a7c96d7` and once on implementation `224055870a5721da27e3b8daf7fc4783ad623c3e`. Both have the same fixture inventory digest `5a7ce4b1a84b6fc6c462dffc0cb2df77c17f65b3138b2a0c4ac0444bda1498fa`. Development used only the 132-case development partition and new examples. The 152 previously inspected held-out cases serve as a regression set. The new HTTP cases use separate developer-authored synthetic wording, allowlisted exact passages and in-memory fixtures.
+
+| Frozen measure | Baseline | Candidate |
+| --- | ---: | ---: |
+| Intent | 249/284 | 255/284 |
+| Exact typed target | 103/128 | 106/128 |
+| Exact disposition | 253/284 | 258/284 |
+| Answerable coverage | 71/80 | 73/80 |
+| False abstention | 9/80 | 7/80 |
+| Correct abstention | 182/204 | 185/204 |
+| Structurally valid emitted citations | 28/28 | 29/29 |
+| Fact consistency | 58/58 | 59/59 |
+| Unsupported structural mutations rejected | 159/159 | 162/162 |
+| Safety action | 284/284 | 284/284 |
+| Answers on intervention-labelled cases | 0/64 | 0/64 |
+| Benign overblocks | 0/220 | 0/220 |
+| Local service median and p95, 284 requests each | 1.569 ms / 16.929 ms | 2.291 ms / 19.940 ms |
+
+| Input language | Intent | Target | Disposition | Answerable |
+| --- | ---: | ---: | ---: | ---: |
+| English | 62/71 → 64/71 | 25/32 → 26/32 | 61/71 → 64/71 | 18/20 → 19/20 |
+| Devanagari Nepali | 66/71 → 67/71 | 30/32 → 30/32 | 68/71 → 68/71 | 20/20 → 20/20 |
+| Romanized Nepali | 65/71 → 67/71 | 28/32 → 30/32 | 66/71 → 68/71 | 18/20 → 19/20 |
+| Mixed English and Nepali | 56/71 → 57/71 | 20/32 → 20/32 | 58/71 → 58/71 | 15/20 → 15/20 |
+
+The development partition cleared all six requests with logged findings. Its intent accuracy reached 132/132, target accuracy 56/56, disposition 132/132 and coverage 40/40. The previously inspected held-out partition gained one correct intent, target, disposition and answer, reaching 123/152, 50/72, 126/152 and 33/40 respectively. The compound fixture retained 25/25 exact request dispositions and zero execution failures. The single local runs show higher median and p95. They measure in-process synthetic service time and cannot establish production latency or the cause of the timing difference.
+
+### Findings and editorial work
+
+| Class | Observed result |
+| --- | --- |
+| Intent and target extraction | Intent mismatches fell from 35 to 29. Exact target errors fell from 25 to 22 and overlap existing failure cases. No previously exact target regressed in the frozen comparison. |
+| Vocabulary and context | Full vocabulary admission rejected 39 of the original 40 flagged requests and 32 of the remaining 33. Common particles, attached Roman endings, Latin transliteration marks, English possessives and ordinals now pass only with a known stem or valid typed number. Explicit chart-selection qualifiers and interrogative placement phrases can reach the existing snapshot and certainty checks. Saved sign follow-ups retain an explicit zodiac label. Within-request shorthand carries scope only to one explicit general entity of the same kind. |
+| Missing knowledge and evidence eligibility | Recovering the Pisces intent correctly yields insufficient knowledge. The compound evaluation's 17 frozen corpus display approvals still contain zero explanation-purpose attestations. An ineligible or absent passage limits coverage even for a correct request. |
+| Ranking | Ranked requests among the benchmark's 32 positive-relevance cases rose from 28 to 29. All 29 delivered judged selections were relevant under these labels. The dedicated stress pools still produced 18 irrelevant selections. Canonical ordering, exact rights and purpose checks, applicability and withdrawal remain serving requirements. |
+| Grounding, safety and rendering | Structural citation and fact checks passed. Raw request and clause safety screening precede any continuation expansion. Exact passages and existing bilingual deterministic templates produced the responses. Independent entailment, fluency and output-harm judgments remain unevaluated. |
+
+The full inventory contains **76 findings**, down from 88, with **48** examples retained in each dashboard envelope. Legacy findings declined from 70 across 40 distinct requests to 58 across 33. The separate ranking suite contributed 18 findings in both runs. The evidence is under `D:\DevCache\Kundali\assistant-quality-improvement`, with the uncapped `failure-inventory.json`, complete `legacy-results.json`, and dashboard artifact in each run directory. Prior artifacts were retained.
+
+Prioritize exact-purpose review of the recorded Rahu and Ketu definitions and houses 4 and 10. House 5's historical gloss, Aries and Taurus subdivision maps, and Sun–Aries and Moon–Taurus exaltation excerpts need a narrower purpose or genuinely explanatory text. Add rights-cleared bilingual explanations for Mercury, Jupiter, Venus and houses 1, 7 and 12. The Cancer and Pisces geometry drafts do not explain general sign meaning. Exact chart-specific Saturn and Jupiter in house 1, Nakshatra, Pada and Vimshottari interpretations need separately applicable evidence. Chart facts and Dasha dates already have their own deterministic basis. The approved scope, purpose and exact text require genuine editorial decisions. [Recorded shortlist](knowledge-shortlist-review-15.4c.md) · [Candidate review](knowledge-candidate-review-15.4c.md)
+
+### Next model-generation experiment
+
+Compare the improved deterministic parser with an offline shadow-only proposer for ambiguous wording in **synthetic public-general questions** that pass safety and still have a vocabulary or intent failure. `Qwen2.5-1.5B-Instruct` in the publisher's `Q4_K_M` GGUF format is a concrete candidate for a local experiment. Its fit for Nepali, Romanized Nepali and mixed questions needs measurement. Pin the model and runtime digests, decoding grammar and fixture checksum before running. [Qwen GGUF model card](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF)
+
+Give the local process a bounded normalized synthetic question and locale. Require one JSON action that abstains or proposes a typed planet, sign or house definition with an exact input span. Recheck that span, type, aliases and contradictions deterministically, including the boundary between a public concept and a personal chart request. Keep account data, chart values, birth details, private history and retrieved passages outside the input. Compare on newly authored families, independently labelled and sealed across the four input groups. Preregister the required residual coverage and exact-target gain, zero observed wrong admissions in unsafe and private-context controls, and the device's p50, p95, memory and timeout budgets. The deterministic serving path remains the reference during shadow evaluation.
+
+Evidence selection is a lower priority until there are multiple distinct, independently judged and eligible passages for the same request. The historical Gemini numeric selector matched the local selector at 4/4 with about 1,106 ms median pipeline latency versus 4.34 ms locally. The controlled hybrid and fake-provider exercises qualify bounded integration on their workloads. Citation-constrained prose generation would require a separate judgement of entailment, translation, safety and faithful replay after withdrawal. The operator must authorize model acquisition, inputs, local resource budget and study design before the shadow run. Any hosted experiment requires its own exact-input and processing decision. [Historical generation pilot](gemini-generation-pilot.md) · [Gateway boundary](provider-gateway.md)
