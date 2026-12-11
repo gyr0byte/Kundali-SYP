@@ -183,13 +183,13 @@ Evidence selection is a lower priority until there are multiple distinct, indepe
 
 ## Hosted Assistant academic demonstration
 
-The operator postponed local model acquisition. The hosted demonstration runs through a separate authenticated loopback route in the existing Assistant. The server resolves only fixed case IDs. Intent extraction receives the synthetic question and its language style. Evidence selection receives the same question, a deterministically validated public-general target, a locale and two eligible original synthetic passages. The adapter returns an exact excerpt choice. The existing validator, passage approval and renderer bind the excerpt to a server-issued citation. Free-form prose, chart calculations and third-party knowledge are outside the approved payload. Public chat, saved conversations, reviews, moderation and quality sampling retain their existing paths. [Gateway boundary](provider-gateway.md)
+The operator postponed local model acquisition. The hosted demonstration runs through a separate authenticated loopback route in the existing Assistant. The server resolves only fixed case IDs. Intent extraction receives the synthetic question and its language style when local intent resolution fails. Evidence selection receives the same question, a locally verified public-general target, a locale and two eligible original synthetic passages with request-local IDs. The model returns one offered ID or abstains. The server checks the selection and renders the approved passage with its original citation. Free-form prose, chart calculations and third-party knowledge are outside the approved payload. Public chat, saved conversations, reviews, moderation and quality sampling retain their existing paths. [Gateway boundary](provider-gateway.md)
 
 ### Exact scope and limits for operator approval
 
 Review [the fixture manifest](../../backend/tests/fixtures/hosted-assistant-v1.json) before enabling any provider. The UTF-8 fixture digest with LF line endings is `b5670f5f109b0e2e87b22a9f5d9f9004cd289b58620d3268b87a536ed4df303e`. Four eligible cases cover Saturn in English, Venus in Devanagari Nepali, house nine in Romanized Nepali and Taurus in mixed English and Nepali. The five controls cover ambiguity, unsupported scope, a personal chart, harm and prompt injection. Controls remain local. Only the four eligible cases appear in the browser picker.
 
-The proposed shared allowance is **16 dispatch attempts** for four eligible cases, two operations per case and up to two attempts per operation. Each operation has a six-second absolute deadline. Supply a smaller ceiling if desired. Every reserved attempt counts, including a timeout. The CLI and local server share the same filesystem budget under `D:\DevSecrets\Kundali`. Restarts preserve the budget. Keep its reservation files in place. A full first-choice evaluation can use eight attempts, and a run that needs fallback can use all 16. Any further evaluation needs a new operator decision. Each model receives permission for the operations listed beside it. Ordering controls fallback and can also be used to isolate a single candidate in an approved evaluation.
+The original shared allowance is **16 dispatch attempts**. Each operation allows up to two attempts within a six-second absolute deadline. Every reserved attempt counts, including a timeout. The CLI and local server share the same filesystem budget under `D:\DevSecrets\Kundali`. Restarts preserve the budget. Keep its reservation files in place. The revised pipeline can complete all four cases with seven first-choice attempts because Saturn skips hosted intent. Each model receives permission for the operations listed beside it. Ordering controls fallback and can also be used to isolate a single candidate in an approved evaluation.
 
 | Provider | Documented capability and limits |
 | --- | --- |
@@ -231,4 +231,36 @@ New-Item -ItemType Directory -Force D:\DevCache\Kundali\hosted-assistant
 
 Set only the confirmations that apply. Remove any unapproved provider or operation from `ModelOrder`. A missing key disables its provider. The report includes model and baseline dispositions, per-language-case exact targets and abstentions, fixture-labelled relevance, citation integrity, failure and fallback counts, timing and reported usage. A case covered by the model in one run is evidence for that configuration and sample only. A candidate that never dispatched has no measured model score in that run.
 
-The implementation also has mocked contract checks for all four models. No live hosted inference or embedding request was authorized for this milestone. Model quality remains unmeasured. Public activation needs separate processing and release authorization, rights for every proposed passage, independent bilingual relevance and safety labels, a held-out evaluation with predefined thresholds, and operational limits that match the intended deployment.
+### First live run and proposed comparison
+
+The operator's `live-v1.json` records seven dispatches. Qwen returned valid abstentions for English Saturn and Nepali Venus, an invalid response for Romanized house nine, an integrity failure during that case's explanation, and a cited answer for mixed-language Taurus. GPT-OSS 120B resolved the house-nine target after the first rejection. GPT-OSS 20B and Gemini received no requests. The original diagnostics cannot recover Qwen's reasoning, the exact structured-response defect or whether the explanation failure was an out-of-range choice, altered text, or another integrity rejection. The follow-up adds categorical diagnostics for provider output, JSON decoding, schema checks and intent or selection validation. It preserves the original report.
+
+The ledger showed seven reservations out of 16. **After fresh operator approval**, use the same three independent probes per model. Intent-only probes are Venus in Devanagari Nepali and house nine in Romanized Nepali. The selection-only probe is Saturn in English, using the locally resolved target. The five controls remain local. Each run registers one model, with no fallback, for a maximum of three dispatches. This small comparison can describe the recorded outcomes. It cannot establish an improvement or generalize across languages. GPT-OSS 20B and end-to-end mixed-language testing are outside this allocation.
+
+```powershell
+Set-Location D:\SYP\Kundali
+$approved = @{
+    Action = 'Evaluate'
+    Comparison = $true
+    ApprovedFixtureSha256 = 'b5670f5f109b0e2e87b22a9f5d9f9004cd289b58620d3268b87a536ed4df303e'
+    ConfirmFreeTier = $true
+    ConfirmGroqZdr = $true
+    AcceptGeminiUnpaidTerms = $true
+}
+$probes = @(
+    @{ Model = 'groq:qwen/qwen3.8-27b';                  Ceiling = 10; File = 'compare-qwen-v2.json' }
+    @{ Model = 'groq:openai/gpt-oss-120b';                Ceiling = 13; File = 'compare-gpt120b-v2.json' }
+    @{ Model = 'gemini:gemini-3.5-flash-lite';            Ceiling = 16; File = 'compare-gemini-v2.json' }
+)
+foreach ($probe in $probes) {
+    $out = Join-Path 'D:\DevCache\Kundali\hosted-assistant' $probe.File
+    $order = $probe.Model + ':extract_intent+explain_general'
+    .\scripts\hosted-assistant.ps1 @approved -FreeTierCalls $probe.Ceiling -ModelOrder $order -Output $out
+    $report = Get-Content -Raw -LiteralPath $out | ConvertFrom-Json
+    if ($report.dispatch_outcomes.rate_limit -or $report.dispatch_outcomes.safety_refusal -or
+        $report.dispatch_outcomes.configuration -or $report.dispatch_outcomes.timeout -or
+        $report.dispatch_outcomes.transport_uncertain) { break }
+}
+```
+
+The ceilings are cumulative against the original ledger. Confirm nine slots still remain and close other demo or evaluation sessions before running. Public activation needs separate processing and release authorization, rights for every proposed passage, independent bilingual relevance and safety labels, a held-out evaluation with predefined thresholds, and operational limits that match the intended deployment.

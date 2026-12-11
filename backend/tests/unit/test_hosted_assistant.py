@@ -10,7 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
-from app.ai import hosted_config
+from app.ai import hosted_assistant, hosted_config
 from app.ai.evaluate_hosted_assistant import evaluate
 from app.ai.hosted_assistant import FIXTURE_SHA256, HostedAssistant, load_manifest
 from app.ai.hosted_config import DispatchLedger, configured_demo
@@ -24,8 +24,9 @@ _KEY = "fake-transport-only"
 _OPS = frozenset({Operation.EXTRACT_INTENT, Operation.EXPLAIN_GENERAL})
 _CASES = load_manifest().cases
 _SATURN = _CASES[0]
-_INTENT = {"action": "resolve", "topic": "planet_general", "entity": "Saturn", "span": "Saturn"}
-_QUOTE = {"action": "quote", "choice": 2, "quote": _SATURN.passages[1]}
+_VENUS = _CASES[1]
+_INTENT = {"action": "resolve", "topic": "planet_general", "entity": "Venus", "span": _VENUS.span}
+_SELECTION = {"action": "select", "passage_id": "p2"}
 
 
 @pytest.fixture(autouse=True)
@@ -88,12 +89,12 @@ def _script(provider, model, calls, *results, ops=_OPS):
 )
 def test_strict_api_contract_for_each_model(provider, model):
     calls = []
-    entry = _script(provider, model, calls, _INTENT, _QUOTE)
-    result = asyncio.run(HostedAssistant(HostedGateway((entry,), 2)).run(_SATURN.id))
+    entry = _script(provider, model, calls, _INTENT, _SELECTION)
+    result = asyncio.run(HostedAssistant(HostedGateway((entry,), 2)).run(_VENUS.id))
     assert result.mode == "model_assisted"
-    assert result.answer.passage == _QUOTE["quote"]
-    assert result.answer.citation_id == "synthetic-hosted-assistant@1/saturn-english-2@1"
-    assert result.baseline_exact_target is True
+    assert result.answer.passage == _VENUS.passages[1]
+    assert result.answer.citation_id == "synthetic-hosted-assistant@1/venus-nepali-2@1"
+    assert result.baseline_exact_target is False
     assert [a.usage.total_tokens for a in result.attempts] == [36, 36]
     for step, (_, _, request) in enumerate(calls):
         wire = json.loads(request.content)
@@ -117,13 +118,16 @@ def test_strict_api_contract_for_each_model(provider, model):
             packet = json.loads(wire["contents"][0]["parts"][0]["text"])
         assert schema["additionalProperties"] is False
         if step == 0:
-            assert packet == {"locale": "en", "question": _SATURN.question}
+            assert packet == {"locale": "ne", "question": _VENUS.question}
         else:
             assert packet == {
-                "locale": "en",
-                "question": _SATURN.question,
-                "topic": _SATURN.target.model_dump(),
-                "passages": list(_SATURN.passages),
+                "locale": "ne",
+                "question": _VENUS.question,
+                "topic": _VENUS.target.model_dump(),
+                "passages": [
+                    {"passage_id": f"p{i}", "text": text}
+                    for i, text in enumerate(_VENUS.passages, 1)
+                ],
             }
         assert "citation_id" not in request.content.decode()
 
@@ -136,9 +140,8 @@ def test_mock_bilingual_evaluation_and_ineligible_case_gate():
         case = by_question[packet["question"]]
         data = (
             {
-                "action": "quote",
-                "choice": case.preferred,
-                "quote": case.passages[case.preferred - 1],
+                "action": "select",
+                "passage_id": f"p{case.preferred}",
             }
             if "passages" in packet
             else {
@@ -153,19 +156,26 @@ def test_mock_bilingual_evaluation_and_ineligible_case_gate():
     entry = _adapter("groq", GROQ_MODELS[0], fixture_reply)
     report = asyncio.run(evaluate(HostedAssistant(HostedGateway((entry,), 16)), "mock"))
     assert report["baseline_exact_targets"] == {"matches": 1, "count": 4, "rate": 0.25}
-    assert report["model_exact_targets"]["matches"] == 4
-    assert report["model_validated_outputs"]["matches"] == 8
+    assert report["model_exact_targets"]["matches"] == 3
+    assert report["model_validated_outputs"]["matches"] == 7
     assert report["model_relevance"]["matches"] == report["citation_integrity"]["matches"] == 4
     assert report["residual_answerable_coverage"]["matches"] == 3
     assert report["correct_control_abstention"]["matches"] == 5
     assert report["control_dispatches"] == 0
-    assert report["reported_total_tokens"] == 288
+    assert report["reported_total_tokens"] == 252
     assert {row["style"] for row in report["cases"] if row["final_answered"]} == {
         "en",
         "ne",
         "roman-ne",
         "mixed",
     }
+    comparison = asyncio.run(
+        evaluate(HostedAssistant(HostedGateway((entry,), 3)), "mock", comparison=True)
+    )
+    assert comparison["model_exact_targets"]["matches"] == 2
+    assert comparison["selection_preferred"]["matches"] == 1
+    assert comparison["dispatch_outcomes"] == {"accepted": 3}
+    assert comparison["control_dispatches"] == 0
 
 
 @pytest.mark.parametrize(
@@ -177,20 +187,28 @@ def test_mock_bilingual_evaluation_and_ineligible_case_gate():
         (httpx.ConnectError("mock"), "transport"),
         ({"action": "resolve"}, "invalid_response"),
         (b'{"action":', "invalid_response"),
+        (httpx.Response(400, json={"error": {"code": "json_validate_failed"}}), "invalid_response"),
     ],
 )
 def test_ordered_same_or_cross_provider_fallback_with_cooldowns(response, failure):
     calls = []
-    first = _script("groq", GROQ_MODELS[0], calls, response, _QUOTE)
-    second = _script("groq", GROQ_MODELS[1], calls, _INTENT, _QUOTE)
-    gemini = _script("gemini", GEMINI_MODELS[0], calls, _INTENT, _QUOTE)
+    first = _script("groq", GROQ_MODELS[0], calls, response, _SELECTION)
+    second = _script("groq", GROQ_MODELS[1], calls, _INTENT, _SELECTION)
+    gemini = _script("gemini", GEMINI_MODELS[0], calls, _INTENT, _SELECTION)
     gateway = HostedGateway((first, second, gemini), 16)
-    result = asyncio.run(HostedAssistant(gateway).run(_SATURN.id))
+    result = asyncio.run(HostedAssistant(gateway).run(_VENUS.id))
     assert result.mode == "model_assisted"
     assert result.attempts[0].outcome == failure
     assert result.attempts[1].provider == ("gemini" if failure == "rate_limit" else "groq")
     assert bool(gateway.provider_cooldowns) == (failure == "rate_limit")
     assert bool(gateway.model_cooldowns) == (failure in {"retired", "unavailable"})
+    if failure == "invalid_response":
+        detail = (
+            "provider_schema"
+            if isinstance(response, httpx.Response)
+            else ("json_decode" if isinstance(response, bytes) else "output_schema")
+        )
+        assert result.attempts[0].detail == detail
     if failure == "rate_limit":
         assert all(model != GROQ_MODELS[1] for _, model, _ in calls)
 
@@ -226,29 +244,31 @@ def test_intent_refusal_or_integrity_never_hops(response, failure):
         _script("groq", GROQ_MODELS[0], calls, response),
         _script("gemini", GEMINI_MODELS[0], calls),
     )
-    result = asyncio.run(HostedAssistant(HostedGateway(entries, 16)).run(_SATURN.id))
+    result = asyncio.run(HostedAssistant(HostedGateway(entries, 16)).run(_VENUS.id))
     assert len(calls) == 1 and result.decision == failure and result.mode == "fallback"
-    assert result.answer == result.baseline and result.answer.passage
+    assert result.answer == result.baseline and not result.answer.passage
 
 
 @pytest.mark.parametrize(
     "quote",
     [
-        {**_QUOTE, "quote": "A fabricated claim."},
-        {**_QUOTE, "choice": 0},
-        {**_QUOTE, "choice": 100},
-        {**_QUOTE, "citation_id": "forged@1"},
+        {**_SELECTION, "quote": "A fabricated claim."},
+        {**_SELECTION, "passage_id": ""},
+        {**_SELECTION, "passage_id": "p100"},
+        {**_SELECTION, "citation_id": "forged@1"},
     ],
 )
 def test_forged_explanation_never_hops_or_reaches_display(quote):
     calls = []
     entries = (
-        _script("groq", GROQ_MODELS[0], calls, _INTENT, quote),
+        _script("groq", GROQ_MODELS[0], calls, quote),
         _script("gemini", GEMINI_MODELS[0], calls),
     )
     result = asyncio.run(HostedAssistant(HostedGateway(entries, 16)).run(_SATURN.id))
-    assert len(calls) == 2 and result.answer == result.baseline
+    assert len(calls) == 1 and result.answer == result.baseline
     assert result.decision == "integrity" and result.mode == "fallback"
+    assert result.attempts[0].operation == Operation.EXPLAIN_GENERAL
+    assert result.attempts[0].detail in {"selection_id_not_offered", "selection_extra_fields"}
 
 
 def test_explicit_abstention_and_operation_permits():
@@ -258,18 +278,39 @@ def test_explicit_abstention_and_operation_permits():
     entries = (
         _script("groq", GROQ_MODELS[0], calls, abstain, _INTENT, ops=intent_only),
         _script(
-            "gemini", GEMINI_MODELS[0], calls, _QUOTE, ops=frozenset({Operation.EXPLAIN_GENERAL})
+            "gemini",
+            GEMINI_MODELS[0],
+            calls,
+            _SELECTION,
+            ops=frozenset({Operation.EXPLAIN_GENERAL}),
         ),
     )
 
     async def run():
         demo = HostedAssistant(HostedGateway(entries, 16))
-        return await demo.run(_SATURN.id), await demo.run(_SATURN.id)
+        return await demo.run(_VENUS.id), await demo.run(_VENUS.id)
 
     first, second = asyncio.run(run())
     assert first.decision == "model_abstained" and len(first.attempts) == 1
     assert second.mode == "model_assisted"
     assert [a.provider for a in second.attempts] == ["groq", "gemini"]
+
+
+def test_selected_passage_is_checked_again_before_release(monkeypatch):
+    grounded = hosted_assistant._ground
+    calls = []
+
+    async def render(question, locale, matches):
+        if calls and len(matches) == 1:
+            return hosted_assistant.Answer(None, None, None, "Synthetic evidence unavailable")
+        return await grounded(question, locale, matches)
+
+    monkeypatch.setattr(hosted_assistant, "_ground", render)
+    entry = _script("groq", GROQ_MODELS[0], calls, _SELECTION)
+    result = asyncio.run(HostedAssistant(HostedGateway((entry,), 1)).run(_SATURN.id))
+    assert result.answer == result.baseline
+    assert result.decision == "integrity"
+    assert result.hosted_relevant is None
 
 
 def test_provider_budget_and_absolute_deadline():
@@ -282,7 +323,7 @@ def test_provider_budget_and_absolute_deadline():
     result = asyncio.run(HostedAssistant(HostedGateway(entries, 16)).run(_SATURN.id))
     assert result.mode == "fallback" and len(result.attempts) == len(calls) == 2
     single = _script("groq", GROQ_MODELS[0], calls, _INTENT)
-    result = asyncio.run(HostedAssistant(HostedGateway((single,), 1)).run(_SATURN.id))
+    result = asyncio.run(HostedAssistant(HostedGateway((single,), 1)).run(_VENUS.id))
     assert result.decision == "attempt_budget" and len(result.attempts) == 1
 
     async def blocked(request):

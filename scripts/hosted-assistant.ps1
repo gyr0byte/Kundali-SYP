@@ -9,12 +9,14 @@ param(
     [switch]$ConfirmFreeTier,
     [switch]$ConfirmGroqZdr,
     [switch]$AcceptGeminiUnpaidTerms,
+    [switch]$Comparison,
     [string]$Output
 )
 
 $ErrorActionPreference = 'Stop'
 $store = 'D:\DevSecrets\Kundali'
 $repo = Split-Path $PSScriptRoot -Parent
+if ($Comparison -and $Action -ne 'Evaluate') { throw 'Comparison requires Evaluate.' }
 if ($Action -eq 'SaveKey') {
     if (-not $Provider) { throw 'Select Groq or Gemini.' }
     [void][IO.Directory]::CreateDirectory($store)
@@ -64,6 +66,7 @@ if ($Action -eq 'Evaluate') {
     $start.FileName = Join-Path $repo 'backend\.venv\Scripts\python.exe'
     $start.WorkingDirectory = Join-Path $repo 'backend'
     $start.Arguments = '-B -m app.ai.evaluate_hosted_assistant --live --output "' + $path + '"'
+    if ($Comparison) { $start.Arguments += ' --comparison' }
 } else {
     $start.FileName = Join-Path $PSHOME 'powershell.exe'
     $start.WorkingDirectory = $repo

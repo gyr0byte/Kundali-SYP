@@ -467,9 +467,10 @@ class HostedAdapter(Protocol):
 
 
 class HostedFailure(ProviderError):
-    def __init__(self, reason: ProviderFailure, cooldown: float = 0):
+    def __init__(self, reason: ProviderFailure, cooldown: float = 0, *, detail: str | None = None):
         super().__init__(reason)
         self.cooldown = cooldown
+        self.detail = detail
 
 
 @dataclass(frozen=True, slots=True)
@@ -486,6 +487,7 @@ class HostedAttempt:
     outcome: str
     elapsed_ms: int
     usage: HostedUsage
+    detail: str | None = None
 
 
 _T = TypeVar("_T")
@@ -558,6 +560,7 @@ class HostedGateway:
                     raise ProviderError(ProviderFailure.ATTEMPT_BUDGET)
                 self.attempts += 1
                 started, usage, outcome = monotonic(), HostedUsage(), "accepted"
+                detail = None
                 try:
                     async with asyncio.timeout_at(budget.deadline):
                         raw, usage = await adapter.send(
@@ -566,12 +569,17 @@ class HostedGateway:
                         budget.check()
                         _, decoded = decode_response(raw)
                         return verify(decoded)
-                except (ResponseDecodeError, ValidationError):
+                except (ResponseDecodeError, ValidationError) as exc:
                     failure = ProviderFailure.INVALID_RESPONSE
                     outcome = failure.value
+                    detail = (
+                        "json_decode" if isinstance(exc, ResponseDecodeError) else "output_schema"
+                    )
                 except ProviderError as exc:
                     failure = exc.reason
                     outcome = failure.value
+                    if isinstance(exc, HostedFailure):
+                        detail = exc.detail
                     if failure is ProviderFailure.RATE_LIMIT:
                         cooldown = exc.cooldown if isinstance(exc, HostedFailure) else 60
                         self.provider_cooldowns[provider] = monotonic() + max(60, cooldown)
@@ -603,6 +611,7 @@ class HostedGateway:
                             outcome,
                             round((monotonic() - started) * 1000),
                             usage,
+                            detail,
                         )
                     )
             raise ProviderError(failure)

@@ -13,10 +13,29 @@ from app.ai.hosted_assistant import FIXTURE_SHA256, HostedAssistant, load_manife
 from app.ai.hosted_config import configured_demo
 from app.ai.provider_gateway import HostedGateway, Operation
 
+_COMPARISON = {
+    "venus-nepali": Operation.EXTRACT_INTENT,
+    "ninth-roman": Operation.EXTRACT_INTENT,
+    "saturn-english": Operation.EXPLAIN_GENERAL,
+}
 
-async def evaluate(assistant: HostedAssistant, source: str) -> dict[str, Any]:
+
+async def evaluate(
+    assistant: HostedAssistant,
+    source: str,
+    *,
+    comparison: bool = False,
+) -> dict[str, Any]:
     manifest = load_manifest()
-    rows = [await assistant.run(case.id) for case in manifest.cases]
+    cases = tuple(
+        case
+        for case in manifest.cases
+        if not comparison or case.id in _COMPARISON or case.admission != "public_general"
+    )
+    rows = [
+        await assistant.run(case.id, only=_COMPARISON.get(case.id) if comparison else None)
+        for case in cases
+    ]
     positive = [row for row in rows if row.baseline_exact_target is not None]
     controls = [row for row in rows if row.correct_abstention is not None]
     inspected = [
@@ -25,6 +44,11 @@ async def evaluate(assistant: HostedAssistant, source: str) -> dict[str, Any]:
         if any(attempt.operation == Operation.EXTRACT_INTENT for attempt in row.attempts)
     ]
     assisted = [row for row in positive if row.mode == "model_assisted"]
+    selection_attempted = [
+        row
+        for row in positive
+        if any(a.operation == Operation.EXPLAIN_GENERAL for a in row.attempts)
+    ]
     approved = {
         case.id: {
             f"synthetic-hosted-assistant@1/{case.id}-{number}@1": passage
@@ -47,6 +71,7 @@ async def evaluate(assistant: HostedAssistant, source: str) -> dict[str, Any]:
 
     return {
         "source": source,
+        "study": "paired_operations" if comparison else "pipeline",
         "fixture_sha256": FIXTURE_SHA256,
         "labels": "Developer-authored synthetic labels",
         "baseline_exact_targets": metric(
@@ -57,13 +82,17 @@ async def evaluate(assistant: HostedAssistant, source: str) -> dict[str, Any]:
         ),
         "residual_answerable_coverage": metric(
             sum(row.mode == "model_assisted" for row in residual),
-            len(residual) if inspected else 0,
+            len(residual) if inspected and not comparison else 0,
         ),
         "baseline_relevance": metric(
             sum(row.baseline_relevant is True for row in baseline_answers), len(baseline_answers)
         ),
         "model_relevance": metric(
             sum(row.hosted_relevant is True for row in assisted), len(assisted)
+        ),
+        "selection_preferred": metric(
+            sum(row.hosted_relevant is True for row in selection_attempted),
+            len(selection_attempted),
         ),
         "model_validated_outputs": metric(
             sum(a.outcome == "accepted" for a in attempts), len(attempts)
@@ -89,11 +118,12 @@ async def evaluate(assistant: HostedAssistant, source: str) -> dict[str, Any]:
                 },
                 "style": case.style,
                 "admission": case.admission,
+                "planned_operation": _COMPARISON.get(case.id) if comparison else None,
                 "baseline_answered": bool(row.baseline.passage),
                 "final_answered": bool(row.answer.passage),
                 "citation_bound": bool(row.answer.citation_id),
             }
-            for case, row in zip(manifest.cases, rows, strict=True)
+            for case, row in zip(cases, rows, strict=True)
         ],
     }
 
@@ -104,6 +134,7 @@ def main() -> int:
         "--live", action="store_true", help="Use separately approved free-tier configuration"
     )
     parser.add_argument("--output", type=Path, required=True, help="New JSON report on D:")
+    parser.add_argument("--comparison", action="store_true", help="Three single-model probes")
     args = parser.parse_args()
     output = args.output.resolve()
     if output.drive.upper() != "D:" or output.suffix != ".json" or not output.parent.is_dir():
@@ -113,13 +144,25 @@ def main() -> int:
         gateway = demo.assistant.gateway
         if not gateway.registrations or not demo.ledger.remaining():
             parser.error("No authorized, configured provider with budget remaining")
+        if args.comparison and (
+            len(gateway.registrations) != 1
+            or gateway.registrations[0].operations != frozenset(_COMPARISON.values())
+            or demo.ledger.remaining() < len(_COMPARISON)
+        ):
+            parser.error(
+                "Comparison requires one model authorized for both operations and three slots"
+            )
         assistant = demo.assistant
     else:
         assistant = HostedAssistant(HostedGateway((), 0))
     try:
         with output.open("x", encoding="utf-8") as stream:
             result = asyncio.run(
-                evaluate(assistant, "live_synthetic" if args.live else "local_baseline")
+                evaluate(
+                    assistant,
+                    "live_synthetic" if args.live else "local_baseline",
+                    comparison=args.comparison,
+                )
             )
             json.dump(result, stream, indent=2, ensure_ascii=False, allow_nan=False)
             stream.write("\n")

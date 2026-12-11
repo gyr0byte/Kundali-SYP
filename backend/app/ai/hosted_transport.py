@@ -48,7 +48,7 @@ def _failure(status: int, headers: httpx.Headers, data: Any) -> ProviderError:
     if code in ("content_filter", "content_policy_violation"):
         return ProviderError(ProviderFailure.SAFETY_REFUSAL)
     if status == 400 and code == "json_validate_failed":
-        return ProviderError(ProviderFailure.INVALID_RESPONSE)
+        return HostedFailure(ProviderFailure.INVALID_RESPONSE, detail="provider_schema")
     return ProviderError(ProviderFailure.INTEGRITY)
 
 
@@ -67,7 +67,7 @@ def _text(data: Any, groq: bool) -> tuple[bytes, HostedUsage]:
             if message.get("refusal") or choice["finish_reason"] == "content_filter":
                 raise ProviderError(ProviderFailure.SAFETY_REFUSAL)
             if choice["finish_reason"] == "length":
-                raise ProviderError(ProviderFailure.INVALID_RESPONSE)
+                raise HostedFailure(ProviderFailure.INVALID_RESPONSE, detail="output_truncated")
             if choice["finish_reason"] != "stop" or message.get("tool_calls"):
                 raise ProviderError(ProviderFailure.INTEGRITY)
             result = message["content"]
@@ -88,7 +88,7 @@ def _text(data: Any, groq: bool) -> tuple[bytes, HostedUsage]:
             }:
                 raise ProviderError(ProviderFailure.SAFETY_REFUSAL)
             if choice["finishReason"] == "MAX_TOKENS":
-                raise ProviderError(ProviderFailure.INVALID_RESPONSE)
+                raise HostedFailure(ProviderFailure.INVALID_RESPONSE, detail="output_truncated")
             if choice["finishReason"] != "STOP":
                 raise ProviderError(ProviderFailure.INTEGRITY)
             parts = choice["content"]["parts"]
@@ -101,7 +101,7 @@ def _text(data: Any, groq: bool) -> tuple[bytes, HostedUsage]:
             raise ValueError
         return result.encode(), HostedUsage(*(_tokens(meta, key) for key in names))
     except (AttributeError, KeyError, IndexError, TypeError, ValueError):
-        raise ProviderError(ProviderFailure.INVALID_RESPONSE) from None
+        raise HostedFailure(ProviderFailure.INVALID_RESPONSE, detail="provider_envelope") from None
 
 
 @dataclass(frozen=True, slots=True, repr=False)
@@ -187,7 +187,7 @@ class RestAdapter:
                             if response.status_code == 200
                             else ProviderFailure.INTEGRITY
                         )
-                        raise ProviderError(reason) from None
+                        raise HostedFailure(reason, detail="provider_json") from None
                     if response.status_code != 200:
                         raise _failure(response.status_code, response.headers, data)
                     return _text(data, self.provider_id == "groq")
