@@ -11,6 +11,8 @@ from app.db.models import AstrologerStatus
 def test_astrologer_apply_endpoint(client: TestClient, user_factory: Any) -> None:
     """Authenticated user submits astrologer application."""
     user_factory(email="applicant@example.com", role=UserRole.USER)
+    application_path = "/api/v1/astrologer/application"
+    assert client.get(application_path).status_code == 401
 
     login_resp = client.post(
         "/api/v1/auth/login",
@@ -18,6 +20,7 @@ def test_astrologer_apply_endpoint(client: TestClient, user_factory: Any) -> Non
     )
     token = login_resp.json()["access_token"]
     headers = {"Authorization": f"Bearer {token}"}
+    assert client.get(application_path, headers=headers).json() == {"status": None}
 
     resp = client.post(
         "/api/v1/astrologer/apply",
@@ -32,6 +35,21 @@ def test_astrologer_apply_endpoint(client: TestClient, user_factory: Any) -> Non
     data = resp.json()
     assert data["status"] == "pending"
     assert data["display_name"] == "Pt. Shastri"
+    standing = client.get(application_path, headers=headers)
+    assert standing.status_code == 200
+    assert standing.headers["cache-control"] == "no-store"
+    assert standing.json() == {"status": "pending"}
+
+    user_factory(email="other@example.com", role=UserRole.USER)
+    other = client.post(
+        "/api/v1/auth/login",
+        json={"email": "other@example.com", "password": "TestPassword2026!"},
+    ).json()["access_token"]
+    assert client.get(
+        application_path,
+        headers={"Authorization": f"Bearer {other}"},
+        params={"user_id": data["user_id"]},
+    ).json() == {"status": None}
 
 
 def test_review_queue_access_permissions(client: TestClient, user_factory: Any) -> None:
@@ -75,6 +93,9 @@ def test_review_queue_access_permissions(client: TestClient, user_factory: Any) 
     assert resp_astro.status_code == 200
     assert resp_astro.headers.get("cache-control") == "no-store"
     assert resp_astro.json() == {"items": [], "total": 0, "limit": 20, "offset": 0}
+    assert client.get(
+        "/api/v1/astrologer/application", headers={"Authorization": f"Bearer {astro_token}"}
+    ).json() == {"status": "approved"}
 
     # Pending Astrologer -> 403 Forbidden
     pending_token = get_token("pending@example.com")

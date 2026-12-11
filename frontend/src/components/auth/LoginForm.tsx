@@ -1,10 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useAuthSession } from "@/components/auth/AuthSessionProvider";
 import { AuthPanelLayout } from "@/components/auth/AuthPanelLayout";
-import { resolveSafePostLoginRedirect, validateLoginInputs } from "@/lib/auth/navigation";
+import { AuthPasswordInput } from "./AuthPasswordInput";
+import { AuthWorkspaceChoice } from "./AuthWorkspaceChoice";
+import { getApplicationStanding } from "@/lib/api/astrologer";
+import { createScopedAuthConfig } from "@/lib/api/reviews";
+import {
+  authIntentHref, needsProfessionalStanding, resolveWorkspaceDestination, validateLoginInputs,
+  type WorkspaceIntent,
+} from "@/lib/auth/navigation";
 import {
   resolveLocalizedAuthErrors,
   type AuthLocale,
@@ -14,6 +21,7 @@ import {
 export interface LoginFormProps {
   messagesByLocale: Record<AuthLocale, AuthMessages>;
   initialLocale?: AuthLocale;
+  initialIntent?: WorkspaceIntent | null;
   redirectParam?: string | null;
   registeredParam?: string | null;
   onNavigate?: (href: string) => void;
@@ -22,12 +30,14 @@ export interface LoginFormProps {
 export function LoginForm({
   messagesByLocale,
   initialLocale = "en",
+  initialIntent = null,
   redirectParam = null,
   registeredParam = null,
   onNavigate,
 }: LoginFormProps) {
   const session = useAuthSession();
   const [locale, setLocale] = useState<AuthLocale>(initialLocale);
+  const [intent, setIntent] = useState<WorkspaceIntent | null>(initialIntent);
   const [email, setEmail] = useState<string>("");
   const [password, setPassword] = useState<string>("");
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
@@ -38,14 +48,34 @@ export function LoginForm({
   >(null);
 
   const submitLockRef = useRef<boolean>(false);
+  const errorSummaryRef = useRef<HTMLDivElement>(null);
   const t = messagesByLocale[locale];
-  const safeDestination = resolveSafePostLoginRedirect(redirectParam);
+  const userId = session.user?.id;
+  const role = session.user?.role;
+  const navigate = useEffectEvent(async (id: string, verifiedRole: string, signal: AbortSignal) => {
+    let approved = false;
+    if (needsProfessionalStanding(verifiedRole, intent, redirectParam)) {
+      const config = createScopedAuthConfig(session, id, signal);
+      approved = (await getApplicationStanding(config, signal).catch(() => null)) === "approved";
+    }
+    const latest = session.getSnapshot();
+    if (!signal.aborted && latest.isAuthenticated && latest.user?.id === id && latest.user.role === verifiedRole) {
+      onNavigate?.(resolveWorkspaceDestination({
+        role: verifiedRole, approved, intent, rawRedirect: redirectParam, locale,
+      }));
+    }
+  });
 
   useEffect(() => {
-    if (session.status === "authenticated" && onNavigate) {
-      onNavigate(safeDestination);
-    }
-  }, [onNavigate, safeDestination, session.status]);
+    if (session.status !== "authenticated" || !onNavigate || !userId || !role) return;
+    const request = new AbortController();
+    void navigate(userId, role, request.signal);
+    return () => request.abort();
+  }, [onNavigate, userId, role, session.status, intent, redirectParam, locale]);
+
+  useEffect(() => {
+    if (errorMessages.length) errorSummaryRef.current?.focus();
+  }, [errorMessages]);
 
   async function handleRetrySession() {
     if (isRetryingSession || isSubmitting) {
@@ -57,7 +87,6 @@ export function LoginForm({
       const next = await session.retrySession();
       if (next.status === "authenticated") {
         setPassword("");
-        onNavigate?.(safeDestination);
       } else if (next.status === "unavailable") {
         setErrorMessages([t.errorSessionRecovery]);
       }
@@ -76,6 +105,9 @@ export function LoginForm({
     if (validation.errorKey) {
       setValidationFieldError(validation.errorKey);
       setErrorMessages([]);
+      event.currentTarget.querySelector<HTMLInputElement>(
+        validation.errorKey === "emailInvalid" ? "#login-email" : "#login-password",
+      )?.focus();
       return;
     }
 
@@ -88,7 +120,6 @@ export function LoginForm({
       const result = await session.login(validation.email, password);
       if (result.ok) {
         setPassword("");
-        onNavigate?.(safeDestination);
         return;
       }
       if (result.code === "SESSION_RECOVERY_UNAVAILABLE") {
@@ -110,7 +141,7 @@ export function LoginForm({
       ]
     : errorMessages;
 
-  const isChecking = session.status === "checking";
+  const isChecking = session.status === "checking" || (session.status === "authenticated" && Boolean(onNavigate));
   const isUnavailable = session.status === "unavailable";
   const isFormBusy = isSubmitting || isRetryingSession;
 
@@ -121,6 +152,7 @@ export function LoginForm({
       messages={t}
       title={t.loginTitle}
       subtitle={t.loginSubtitle}
+      workspace={null}
     >
       {isChecking ? (
         <div
@@ -164,11 +196,14 @@ export function LoginForm({
       ) : null}
 
       {!isChecking ? (
-        <form onSubmit={handleSubmit} className="space-y-4 text-xs" noValidate>
+        <form onSubmit={handleSubmit} className="auth-form" noValidate aria-busy={isFormBusy}>
+          <AuthWorkspaceChoice intent={intent} onChange={setIntent} messages={t} disabled={isFormBusy} />
           {displayedErrors.length > 0 ? (
             <div
               id="login-form-error"
+              ref={errorSummaryRef}
               role="alert"
+              tabIndex={-1}
               className="rounded border border-[var(--kundali-crimson-border)] bg-[var(--kundali-crimson-bg)] px-3.5 py-2.5 font-medium text-[var(--kundali-crimson)]"
             >
               {displayedErrors.length === 1 ? (
@@ -210,10 +245,11 @@ export function LoginForm({
             >
               {t.loginPasswordLabel}
             </label>
-            <input
+            <AuthPasswordInput
               id="login-password"
               name="password"
-              type="password"
+              messages={t}
+              fieldLabel={t.loginPasswordLabel}
               autoComplete="current-password"
               required
               disabled={isFormBusy}
@@ -229,7 +265,7 @@ export function LoginForm({
           <Link
             href={locale === "ne" ? "/auth/forgot-password?lang=ne" : "/auth/forgot-password"}
             prefetch={false}
-            className="inline-flex min-h-11 items-center font-semibold text-[var(--kundali-navy)] underline underline-offset-4"
+            className="auth-recovery-link inline-flex min-h-11 items-center font-semibold text-[var(--kundali-navy)] underline underline-offset-4"
           >
             {t.forgotPasswordLink}
           </Link>
@@ -242,10 +278,10 @@ export function LoginForm({
             {isSubmitting ? t.loginSubmitting : t.loginSubmit}
           </button>
 
-          <p className="border-t border-[var(--kundali-border-subtle)] pt-4 text-center text-xs text-[var(--kundali-muted)]">
+          <p className="auth-form-footer">
             {t.noAccountPrompt}{" "}
             <Link
-              href={locale === "ne" ? "/register?lang=ne" : "/register"}
+            href={authIntentHref("/register", intent, locale)}
               className="font-semibold text-[var(--kundali-navy)] underline decoration-[var(--kundali-border)] underline-offset-2 hover:text-[var(--kundali-emerald)]"
             >
               {t.createAccountLink}

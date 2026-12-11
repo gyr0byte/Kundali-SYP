@@ -6,6 +6,22 @@ export interface AstrologerApplication {
   tradition: string;
 }
 
+export type ApplicationStanding = "pending" | "approved" | "suspended" | null;
+
+export async function getApplicationStanding(
+  config: ApiClientConfig,
+  signal?: AbortSignal,
+): Promise<ApplicationStanding> {
+  const result = await apiRequest<unknown>("/astrologer/application", { config, signal });
+  if (result && typeof result === "object" && "status" in result) {
+    const { status } = result;
+    if (status === null || status === "pending" || status === "approved" || status === "suspended") {
+      return status;
+    }
+  }
+  throw new Error("Unexpected astrologer application status.");
+}
+
 export function validateApplication(input: AstrologerApplication) {
   const payload = {
     display_name: input.display_name.trim(),

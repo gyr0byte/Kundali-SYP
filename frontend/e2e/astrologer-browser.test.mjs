@@ -31,6 +31,7 @@ async function scenario({ role, queue, apply, stats, sessionAvailable = () => tr
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
   const errors = [];
   const calls = [];
+  let standing = role === "astrologer" ? "approved" : null;
   try {
     await context.route("**/*", (route) => (
       new URL(route.request().url()).origin === origin ? route.continue() : route.abort()
@@ -60,9 +61,14 @@ async function scenario({ role, queue, apply, stats, sessionAvailable = () => tr
         assert.equal(url.search, "");
         return stats(route);
       }
+      if (endpoint === "/api/v1/astrologer/application") {
+        assert.equal(request.method(), "GET");
+        return route.fulfill({ json: { status: standing } });
+      }
       assert.equal(endpoint, "/api/v1/astrologer/apply");
       assert.equal(request.method(), "POST");
       assert.deepEqual(request.postDataJSON(), credentials);
+      if (apply.status === 201) standing = "pending";
       return route.fulfill(apply);
     });
     const page = await context.newPage();
@@ -122,6 +128,9 @@ try {
     await localizedScreens(page, "pending", { en: "Application pending approval", ne: "आवेदन स्वीकृतिको प्रतीक्षामा छ" });
     assert.equal(await page.getByText(credentials.credentials).isVisible(), true);
     assert.equal(await page.getByRole("button", { name: "Submit application" }).count(), 0);
+    await page.goto(`${origin}/astrologer?view=application`);
+    await visible(page, "Application pending approval");
+    assert.equal(await page.getByText(credentials.credentials).count(), 0);
   });
 
   await scenario({ role: "user", queue: [403, forbidden], apply: {
@@ -129,7 +138,7 @@ try {
   } }, async (page) => {
     await page.getByRole("button", { name: "Go to professional profile" }).click();
     await fillApplication(page);
-    await visible(page, "An application already exists for this account. Its current status is unavailable here.");
+    await visible(page, "An application already exists for this account. Check again to see its current status.");
     assert.equal(await page.getByText("Application pending approval", { exact: true }).count(), 0);
   });
 
@@ -159,7 +168,7 @@ try {
         await page.setViewportSize({ width: 375, height: 812 });
         await page.getByRole("button", { name: "Workspace menu" }).click();
         await page.getByRole("button", { name: "Planned features" }).click();
-        await visible(page, "Knowledge contributions");
+        await visible(page, "How review will work");
         const account = page.locator("header summary");
         await account.focus();
         await page.keyboard.press("Enter");

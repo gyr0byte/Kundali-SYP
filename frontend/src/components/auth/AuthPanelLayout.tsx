@@ -11,7 +11,7 @@ interface AuthPanelLayoutProps {
   messages: AuthMessages;
   title: string;
   subtitle: string;
-  workspace?: { href: string; label: string };
+  workspace?: { href: string; label: string } | null;
   children: React.ReactNode;
 }
 
@@ -29,7 +29,7 @@ export function AuthPanelLayout({
     <div
       lang={locale}
       data-heritage-surface="light"
-      className="account-surface flex min-h-screen flex-col"
+      className="account-surface account-auth-surface flex min-h-screen flex-col"
     >
       <a
         href="#auth-form-panel"
@@ -40,7 +40,7 @@ export function AuthPanelLayout({
 
       <AccountHeader
         locale={locale}
-        workspace={workspace}
+        workspace={workspace ?? undefined}
         language={{ label: messages.localeLabel, onChange: onLocaleChange }}
       />
 

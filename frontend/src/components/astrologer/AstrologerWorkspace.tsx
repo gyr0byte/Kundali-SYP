@@ -9,8 +9,8 @@ import ne from "@/i18n/astrologer.ne.json";
 import commonEn from "@/i18n/en.json";
 import commonNe from "@/i18n/ne.json";
 import {
-  astrologerIssue, submitAstrologerApplication, validateApplication, verifyReviewAccess,
-  type AstrologerApplication,
+  astrologerIssue, getApplicationStanding, submitAstrologerApplication, validateApplication, verifyReviewAccess,
+  type ApplicationStanding, type AstrologerApplication,
 } from "@/lib/api/astrologer";
 import { WorkspaceAccountDisclosure } from "@/components/auth/WorkspaceAccountDisclosure";
 import { OperationalHeader } from "@/components/design/OperationalHeader";
@@ -75,42 +75,55 @@ function AuthenticatedWorkspace({ user, section, visit, locale, openSection, onS
   const [queue, setQueue] = useState<QueueState>("loading");
   const [initialPage, setInitialPage] = useState<{ visit: number; page: ReviewerQueueListResponse } | null>(null);
   const [application, setApplication] = useState<ApplicationState>({ status: "idle" });
+  const [standing, setStanding] = useState<ApplicationStanding>();
   const [draft, setDraft] = useState<AstrologerApplication>(blankApplication);
   const [errors, setErrors] = useState({ display_name: false, credentials: false, tradition: false });
   const submission = useRef<AbortController | null>(null);
   const checkAccess = useEffectEvent(async (signal: AbortSignal) => {
     const config = createScopedAuthConfig(auth, user.id, signal);
-    if (section === "review" && user.role !== "user") {
-      const page = await listReviewQueue(config, initialReviewQueueQuery, signal);
-      return { visit, page };
+    let standing: ApplicationStanding | undefined;
+    if (section === "profile" && user.role !== "admin") {
+      standing = await getApplicationStanding(config, signal);
+      if (standing !== "approved" || user.role !== "astrologer") {
+        return { standing, queue: "forbidden" as const, page: null };
+      }
     }
-    await verifyReviewAccess(config, signal);
-    return null;
+    let page = null;
+    if (section === "review" && user.role !== "user") {
+      page = { visit, page: await listReviewQueue(config, initialReviewQueueQuery, signal) };
+    } else {
+      await verifyReviewAccess(config, signal);
+    }
+    return { standing, queue: "verified" as const, page };
   });
 
   useEffect(() => {
+    if (section === "planned") return;
     const request = new AbortController();
-    void checkAccess(request.signal).then((page) => {
+    void checkAccess(request.signal).then(({ standing, queue, page }) => {
       if (request.signal.aborted) return;
+      setStanding(standing);
       setInitialPage(page);
-      setQueue("verified");
+      setQueue(queue);
     }).catch((error: unknown) => {
       if (request.signal.aborted) return;
       const issue = astrologerIssue(error);
       setQueue(issue === "auth" || issue === "forbidden" ? issue : "unavailable");
     });
     return () => request.abort();
-  }, [attempt]);
+  }, [attempt, section]);
 
   useEffect(() => () => submission.current?.abort(), []);
 
   function retry() {
     setInitialPage(null);
     setQueue("loading");
+    setStanding(undefined);
+    setApplication({ status: "idle" });
     setAttempt((count) => count + 1);
   }
 
-  const applicationAllowed = user.role === "user" && (queue === "forbidden" || queue === "unavailable");
+  const applicationAllowed = user.role === "user" && standing === null && queue === "forbidden";
 
   async function apply(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -147,7 +160,8 @@ function AuthenticatedWorkspace({ user, section, visit, locale, openSection, onS
   ) : queue === "verified" ? (
     <p role="status" className="role-standing inline-flex w-fit rounded border border-[var(--kundali-emerald-border)] bg-[var(--kundali-emerald-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--kundali-emerald)]">{t.accessVerified}</p>
   ) : queue === "forbidden" ? (
-    <p role="status" className={note}>{user.role === "user" ? t.accessDeniedBody : t.standingUnknown}</p>
+    <p role="status" className={note}>{section === "profile" ? t.approvalRequired
+      : user.role === "user" ? t.accessDeniedBody : t.standingUnknown}</p>
   ) : (
     <p role="alert" className="text-sm text-[var(--kundali-crimson)]">{queue === "auth" ? t.expired : t.accessError}</p>
   );
@@ -205,17 +219,21 @@ function AuthenticatedWorkspace({ user, section, visit, locale, openSection, onS
   return (
     <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(17rem,1fr)]">
       <section className={sheet}>
-        {application.status === "pending" ? (
+        {application.status === "pending" || standing === "pending" ? (
           <>
             <h2 className={sectionTitle}>{t.pending}</h2>
             <p role="status" className={`mt-2 ${note}`}>{t.pendingBody}</p>
-            <dl className="mt-4 divide-y divide-[var(--kundali-border-subtle)] border-y border-[var(--kundali-border-subtle)] text-sm">
+            {application.status === "pending" ? <dl className="mt-4 divide-y divide-[var(--kundali-border-subtle)] border-y border-[var(--kundali-border-subtle)] text-sm">
               {fields.map((field) => <div className="py-2.5" key={field}>
                 <dt className="font-semibold">{fieldText[field][0]}</dt>
                 <dd className="whitespace-pre-wrap [overflow-wrap:anywhere]">{application.profile[field]}</dd>
               </div>)}
-            </dl>
+            </dl> : null}
           </>
+        ) : standing === "suspended" ? (
+          <p role="status" className={note}>{t.applicationSuspended}</p>
+        ) : standing === "approved" && user.role === "astrologer" ? (
+          <p role="status" className={note}>{t.applicationApproved}</p>
         ) : application.status === "duplicate" ? (
           <p role="status" className={note}>{t.duplicate}</p>
         ) : applicationAllowed ? (
@@ -257,23 +275,28 @@ function AuthenticatedWorkspace({ user, section, visit, locale, openSection, onS
               <p role="status" className="sr-only">{application.status === "sending" ? t.submitting : ""}</p>
             </form>
           </>
-        ) : <p className={note}>{t.professionalUnavailable}</p>}
+        ) : <p className={note}>{standing === undefined && queue !== "unavailable"
+          ? t.checkingApplication : t.professionalUnavailable}</p>}
       </section>
       <section className={sheet}>
         <h2 className={sectionTitle}>{t.reviewQueue}</h2>
         <div className="mt-2">{accessStatus}</div>
         {accessActions}
-        {user.role === "user" && queue !== "verified" ? <p className={`mt-4 border-t border-[var(--kundali-border)] pt-3 ${note}`}>{t.applicationStatusUnavailable}</p> : null}
       </section>
     </div>
   );
 }
 
-export function AstrologerWorkspace() {
+export function AstrologerWorkspace({ initialLocale = "en", showApplication = false }: {
+  initialLocale?: Locale;
+  showApplication?: boolean;
+} = {}) {
   const auth = useAuthSession();
-  const [locale, setLocale] = useState<Locale>("en");
+  const [locale, setLocale] = useState<Locale>(initialLocale);
   useDocumentLanguage(locale);
-  const [navigation, setNavigation] = useState<{ section: Section; visit: number; origin?: { owner: string; id: string } }>({ section: "review", visit: 0 });
+  const [navigation, setNavigation] = useState<{ section: Section; visit: number; origin?: { owner: string; id: string } }>({
+    section: showApplication ? "profile" : "review", visit: 0,
+  });
   const canViewStats = auth.status === "authenticated" && auth.user?.role === "astrologer";
   const section = navigation.section === "stats" && !canViewStats ? "review" : navigation.section;
   const [menuOpen, setMenuOpen] = useState(false);
@@ -306,7 +329,8 @@ export function AstrologerWorkspace() {
         setLocale={setLocale}
         languageLabel={t.language}
         roleLabel={t.title}
-        account={auth.user ? <WorkspaceAccountDisclosure key={auth.user.id} label={t.account} locale={locale} onFeedback={setFeedback} /> : null}
+        account={auth.user ? <WorkspaceAccountDisclosure key={auth.user.id} label={t.account}
+          locale={locale} current="professional" onFeedback={setFeedback} /> : null}
       />
       <div className="mx-auto grid w-full role-frame max-w-[1600px] flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr] lg:grid-cols-[13rem_minmax(0,1fr)] lg:grid-rows-1">
         <aside className="role-navigation border-b border-[var(--kundali-border)] bg-[var(--kundali-strip)] px-4 py-2.5 lg:border-r lg:border-b-0 lg:px-5 lg:py-8">

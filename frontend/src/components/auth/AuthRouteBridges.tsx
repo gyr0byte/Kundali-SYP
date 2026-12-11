@@ -16,6 +16,8 @@ export function LoginRouteView({ messagesByLocale }: RouteViewProps) {
   const locale = searchParams.get("lang") === "ne" ? "ne" : "en";
   const redirectParam = searchParams.get("redirect") ?? searchParams.get("next");
   const registeredParam = searchParams.get("registered");
+  const workspace = searchParams.get("workspace");
+  const intent = workspace === "professional" || workspace === "personal" ? workspace : null;
 
   const handleNavigate = useCallback(
     (href: string) => {
@@ -26,8 +28,9 @@ export function LoginRouteView({ messagesByLocale }: RouteViewProps) {
 
   return (
     <LoginForm
-      key={locale}
+      key={`${locale}:${intent}`}
       initialLocale={locale}
+      initialIntent={intent}
       messagesByLocale={messagesByLocale}
       redirectParam={redirectParam}
       registeredParam={registeredParam}
@@ -38,7 +41,9 @@ export function LoginRouteView({ messagesByLocale }: RouteViewProps) {
 
 export function RegisterRouteView({ messagesByLocale }: RouteViewProps) {
   const router = useRouter();
-  const locale = useSearchParams().get("lang") === "ne" ? "ne" : "en";
+  const searchParams = useSearchParams();
+  const locale = searchParams.get("lang") === "ne" ? "ne" : "en";
+  const intent = searchParams.get("workspace") === "professional" ? "professional" : "personal";
   const handleNavigate = useCallback(
     (href: string) => {
       router.replace(href);
@@ -46,5 +51,6 @@ export function RegisterRouteView({ messagesByLocale }: RouteViewProps) {
     [router]
   );
 
-  return <RegisterForm key={locale} initialLocale={locale} messagesByLocale={messagesByLocale} onNavigate={handleNavigate} />;
+  return <RegisterForm key={`${locale}:${intent}`} initialLocale={locale} initialIntent={intent}
+    messagesByLocale={messagesByLocale} onNavigate={handleNavigate} />;
 }

@@ -4,11 +4,15 @@ import Link from "next/link";
 import React, { useEffect, useRef, useState } from "react";
 import { useAuthSession } from "@/components/auth/AuthSessionProvider";
 import { AuthPanelLayout } from "@/components/auth/AuthPanelLayout";
+import { AuthPasswordInput } from "./AuthPasswordInput";
+import { AuthWorkspaceChoice } from "./AuthWorkspaceChoice";
 import {
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
+  authIntentHref,
   validateRegistrationInputs,
   type RegisterValidationErrorKey,
+  type WorkspaceIntent,
 } from "@/lib/auth/navigation";
 import {
   resolveLocalizedAuthErrors,
@@ -19,16 +23,19 @@ import {
 export interface RegisterFormProps {
   messagesByLocale: Record<AuthLocale, AuthMessages>;
   initialLocale?: AuthLocale;
+  initialIntent?: WorkspaceIntent;
   onNavigate?: (href: string) => void;
 }
 
 export function RegisterForm({
   messagesByLocale,
   initialLocale = "en",
+  initialIntent = "personal",
   onNavigate,
 }: RegisterFormProps) {
   const session = useAuthSession();
   const [locale, setLocale] = useState<AuthLocale>(initialLocale);
+  const [intent, setIntent] = useState<WorkspaceIntent>(initialIntent);
   const [email, setEmail] = useState<string>("");
   const [password, setPassword] = useState<string>("");
   const [confirmPassword, setConfirmPassword] = useState<string>("");
@@ -40,13 +47,17 @@ export function RegisterForm({
     useState<RegisterValidationErrorKey | null>(null);
 
   const submitLockRef = useRef<boolean>(false);
+  const errorSummaryRef = useRef<HTMLDivElement>(null);
   const t = messagesByLocale[locale];
+  const signIn = authIntentHref("/login", intent, locale);
 
   useEffect(() => {
-    if (session.status === "authenticated" && onNavigate) {
-      onNavigate("/user");
-    }
-  }, [onNavigate, session.status]);
+    if (session.status === "authenticated") onNavigate?.(signIn);
+  }, [onNavigate, session.status, signIn]);
+
+  useEffect(() => {
+    if (errorMessages.length) errorSummaryRef.current?.focus();
+  }, [errorMessages]);
 
   async function handleRetrySession() {
     if (isRetryingSession || isSubmitting) {
@@ -54,10 +65,7 @@ export function RegisterForm({
     }
     setIsRetryingSession(true);
     try {
-      const next = await session.retrySession();
-      if (next.status === "authenticated") {
-        onNavigate?.("/user");
-      }
+      await session.retrySession();
     } finally {
       setIsRetryingSession(false);
     }
@@ -73,6 +81,9 @@ export function RegisterForm({
     if (validation.errorKey) {
       setValidationFieldError(validation.errorKey);
       setErrorMessages([]);
+      const field = validation.errorKey === "emailInvalid" ? "email"
+        : validation.errorKey === "passwordMismatch" ? "confirm-password" : "password";
+      event.currentTarget.querySelector<HTMLInputElement>(`#register-${field}`)?.focus();
       return;
     }
 
@@ -88,7 +99,7 @@ export function RegisterForm({
         setPassword("");
         setConfirmPassword("");
         setRegistrationComplete(true);
-        onNavigate?.(locale === "ne" ? "/login?registered=1&lang=ne" : "/login?registered=1");
+        onNavigate?.(authIntentHref("/login", intent, locale, true));
         return;
       }
       setErrorMessages(resolveLocalizedAuthErrors(result, t));
@@ -115,7 +126,7 @@ export function RegisterForm({
     ? [resolveClientValidationMessage(validationFieldError)]
     : errorMessages;
 
-  const isChecking = session.status === "checking";
+  const isChecking = session.status === "checking" || (session.status === "authenticated" && Boolean(onNavigate));
   const isUnavailable = session.status === "unavailable";
   const isFormBusy = isSubmitting || isRetryingSession;
 
@@ -126,6 +137,7 @@ export function RegisterForm({
       messages={t}
       title={t.registerTitle}
       subtitle={t.registerSubtitle}
+      workspace={null}
     >
       {isChecking ? (
         <div
@@ -167,11 +179,14 @@ export function RegisterForm({
       ) : null}
 
       {!isChecking ? (
-        <form onSubmit={handleSubmit} className="space-y-4 text-xs" noValidate>
+        <form onSubmit={handleSubmit} className="auth-form" noValidate aria-busy={isFormBusy}>
+          <AuthWorkspaceChoice intent={intent} onChange={setIntent} messages={t} registering disabled={isFormBusy} />
           {displayedErrors.length > 0 ? (
             <div
               id="register-form-error"
+              ref={errorSummaryRef}
               role="alert"
+              tabIndex={-1}
               className="rounded border border-[var(--kundali-crimson-border)] bg-[var(--kundali-crimson-bg)] px-3.5 py-2.5 font-medium text-[var(--kundali-crimson)]"
             >
               {displayedErrors.length === 1 ? (
@@ -216,10 +231,11 @@ export function RegisterForm({
             >
               {t.registerPasswordLabel}
             </label>
-            <input
+            <AuthPasswordInput
               id="register-password"
               name="password"
-              type="password"
+              messages={t}
+              fieldLabel={t.registerPasswordLabel}
               autoComplete="new-password"
               required
               minLength={PASSWORD_MIN_LENGTH}
@@ -256,10 +272,11 @@ export function RegisterForm({
             >
               {t.registerConfirmPasswordLabel}
             </label>
-            <input
+            <AuthPasswordInput
               id="register-confirm-password"
               name="confirmPassword"
-              type="password"
+              messages={t}
+              fieldLabel={t.registerConfirmPasswordLabel}
               autoComplete="new-password"
               required
               minLength={PASSWORD_MIN_LENGTH}
@@ -282,10 +299,10 @@ export function RegisterForm({
             {isSubmitting ? t.registerSubmitting : t.registerSubmit}
           </button>
 
-          <p className="border-t border-[var(--kundali-border-subtle)] pt-4 text-center text-xs text-[var(--kundali-muted)]">
+          <p className="auth-form-footer">
             {t.alreadyHaveAccountPrompt}{" "}
             <Link
-              href={locale === "ne" ? "/login?lang=ne" : "/login"}
+              href={signIn}
               className="font-semibold text-[var(--kundali-navy)] underline decoration-[var(--kundali-border)] underline-offset-2 hover:text-[var(--kundali-emerald)]"
             >
               {t.signInLink}

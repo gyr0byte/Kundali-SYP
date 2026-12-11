@@ -1,6 +1,10 @@
 const DEFAULT_POST_LOGIN_PATH = "/user";
 
-const PERMITTED_POST_LOGIN_EXACT_PATHS = new Set<string>(["/", "/user", "/user/assistant", "/user/reviews", "/user/transits", "/user/notifications", "/user/history", "/admin", "/astrologer", "/privacy", "/privacy/password"]);
+const PERMITTED_POST_LOGIN_EXACT_PATHS = new Set([
+  "/", "/user", "/user/assistant", "/user/reviews", "/user/transits", "/user/notifications",
+  "/user/history", "/user/milan", "/user/panchang", "/admin", "/astrologer", "/privacy",
+  "/privacy/password",
+]);
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -12,13 +16,13 @@ export const PASSWORD_MAX_LENGTH = 128;
  * internal application paths, rejecting external, protocol-relative, backslash,
  * control-character, or encoded-bypass inputs.
  */
-export function resolveSafePostLoginRedirect(rawRedirect?: string | null): string {
+function validatePostLoginRedirect(rawRedirect?: string | null): string | null {
   if (typeof rawRedirect !== "string") {
-    return DEFAULT_POST_LOGIN_PATH;
+    return null;
   }
   const trimmed = rawRedirect.trim();
   if (!trimmed) {
-    return DEFAULT_POST_LOGIN_PATH;
+    return null;
   }
 
   // Reject ASCII control characters, backslashes, or non-leading-slash / protocol-relative paths early.
@@ -28,7 +32,7 @@ export function resolveSafePostLoginRedirect(rawRedirect?: string | null): strin
     !trimmed.startsWith("/") ||
     trimmed.startsWith("//")
   ) {
-    return DEFAULT_POST_LOGIN_PATH;
+    return null;
   }
 
   // Reject malformed or obfuscated encodings (e.g. %5c backslash, %2f%2f, scheme colons, control chars).
@@ -38,10 +42,10 @@ export function resolveSafePostLoginRedirect(rawRedirect?: string | null): strin
     try {
       decoded = decodeURIComponent(current);
     } catch {
-      return DEFAULT_POST_LOGIN_PATH;
+      return null;
     }
     if (/[\u0000-\u001f\u007f]/.test(decoded) || decoded.includes("\\") || decoded.startsWith("//")) {
-      return DEFAULT_POST_LOGIN_PATH;
+      return null;
     }
     if (decoded === current) {
       break;
@@ -52,26 +56,92 @@ export function resolveSafePostLoginRedirect(rawRedirect?: string | null): strin
   // Disallow literal %2f / %5c tricks in the raw pathname segment before query/hash.
   const rawPathSegment = trimmed.split(/[?#]/, 1)[0] ?? "";
   if (/%2f|%5c/i.test(rawPathSegment) || rawPathSegment.includes(":")) {
-    return DEFAULT_POST_LOGIN_PATH;
+    return null;
   }
 
   let parsed: URL;
   try {
     parsed = new URL(trimmed, "https://kundali.local");
   } catch {
-    return DEFAULT_POST_LOGIN_PATH;
+    return null;
   }
 
   if (parsed.origin !== "https://kundali.local" || parsed.username || parsed.password) {
-    return DEFAULT_POST_LOGIN_PATH;
+    return null;
   }
 
   const normalizedPath = parsed.pathname;
   if (!PERMITTED_POST_LOGIN_EXACT_PATHS.has(normalizedPath)) {
-    return DEFAULT_POST_LOGIN_PATH;
+    return null;
   }
 
   return `${normalizedPath}${parsed.search}${parsed.hash}`;
+}
+
+export function resolveSafePostLoginRedirect(rawRedirect?: string | null): string {
+  return validatePostLoginRedirect(rawRedirect) ?? DEFAULT_POST_LOGIN_PATH;
+}
+
+export const workspacePaths = { personal: "/user", professional: "/astrologer", admin: "/admin" } as const;
+export type Workspace = keyof typeof workspacePaths;
+export type WorkspaceIntent = Exclude<Workspace, "admin">;
+
+export function canOpenProfessionalWorkspace(role: string, approved: boolean): boolean {
+  return role === "admin" || (role === "astrologer" && approved);
+}
+
+export function needsProfessionalStanding(
+  role: string,
+  intent: WorkspaceIntent | null,
+  rawRedirect: string | null,
+): boolean {
+  const destination = validatePostLoginRedirect(rawRedirect);
+  return role === "astrologer" && (destination
+    ? destination.split(/[?#]/, 1)[0] === workspacePaths.professional
+    : intent !== "personal");
+}
+
+export function resolveWorkspaceDestination({
+  role, approved, intent, rawRedirect, locale,
+}: {
+  role: string;
+  approved: boolean;
+  intent: WorkspaceIntent | null;
+  rawRedirect: string | null;
+  locale: "en" | "ne";
+}): string {
+  const destination = validatePostLoginRedirect(rawRedirect);
+  const path = destination?.split(/[?#]/, 1)[0];
+  const canOpenProfessional = canOpenProfessionalWorkspace(role, approved);
+  const professional = canOpenProfessional ? workspacePaths.professional : "/astrologer?view=application";
+  const home = role === "admin" ? workspacePaths.admin
+    : canOpenProfessional ? workspacePaths.professional : workspacePaths.personal;
+  let href: string;
+  if (path === workspacePaths.admin && role !== "admin") {
+    href = "/user?workspace=restricted";
+  } else if (destination && path === workspacePaths.professional) {
+    href = canOpenProfessional ? destination : professional;
+  } else {
+    href = destination ?? (intent === "professional" ? professional
+      : intent === "personal" ? workspacePaths.personal : home);
+  }
+  if (locale === "en") return href;
+  const url = new URL(href, "https://kundali.local");
+  if (!url.searchParams.has("lang")) url.searchParams.set("lang", locale);
+  return `${url.pathname}${url.search}${url.hash}`;
+}
+
+export function authIntentHref(
+  path: "/login" | "/register",
+  intent: WorkspaceIntent | null,
+  locale: "en" | "ne",
+  registered = false,
+): string {
+  const params = new URLSearchParams();
+  if (registered) params.set("registered", "1");
+  if (intent === "professional" || (registered && intent === "personal")) params.set("workspace", intent);
+  if (locale === "ne") params.set("lang", locale);
+  return params.size ? `${path}?${params}` : path;
 }
 
 export type LoginValidationErrorKey = "emailInvalid" | "passwordRequired";

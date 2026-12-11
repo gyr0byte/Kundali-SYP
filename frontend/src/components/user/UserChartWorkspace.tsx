@@ -6,6 +6,9 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import React, { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useDocumentLanguage } from "@/lib/i18n/useDocumentLanguage";
 import { useOptionalAuthSession } from "@/components/auth/AuthSessionProvider";
+import { WorkspaceLinks } from "@/components/auth/WorkspaceLinks";
+import authEn from "@/i18n/en.json";
+import authNe from "@/i18n/ne.json";
 import { calculateChart, getChartIssue, matchesChartProfile, type ChartIssue } from "@/lib/api/charts";
 import { DashaTimeline, type DashaLabels } from "./DashaTimeline";
 import { ApiClientError } from "@/lib/api/client";
@@ -341,6 +344,16 @@ function WorkspaceLocale({ onLocale }: { onLocale: (locale: Locale) => void }) {
   return null;
 }
 
+function WorkspaceEntryNotice({ locale }: { locale: Locale }) {
+  const restricted = useSearchParams().get("workspace") === "restricted";
+  if (!restricted) return null;
+  return (
+    <p role="status" className="workspace-session mb-4 rounded border border-[var(--kundali-amber-border)] px-4 py-3 text-sm">
+      {(locale === "ne" ? authNe : authEn).auth.restrictedWorkspace}
+    </p>
+  );
+}
+
 export function UserChartWorkspace({
   messagesByLocale,
   chatMessagesByLocale,
@@ -413,6 +426,7 @@ export function UserChartWorkspace({
   const page = assistantPage ? "assistant" : reviewsPage ? "reviews" : transitPage ? "transits" : inboxPage ? "notifications" : historyPage ? "history" : milanPage ? "milan" : panchangPage ? "panchang" : workspacePage;
   const [navigationOpen, setNavigationOpen] = useState(false);
   const accountMenuRef = useRef<HTMLDetailsElement>(null);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const logoutCancelRef = useRef<HTMLButtonElement>(null);
   const deleteProfileTriggerRef = useRef<HTMLButtonElement>(null);
   const deleteProfileCancelRef = useRef<HTMLButtonElement>(null);
@@ -1224,7 +1238,8 @@ export function UserChartWorkspace({
               ))}
             </div>
             {session?.user || (session && isAuthenticated) ? (
-              <details ref={accountMenuRef} className="workspace-account group/account relative" onBlur={(event) => {
+              <details ref={accountMenuRef} className="workspace-account group/account relative"
+                onToggle={(event) => setAccountMenuOpen(event.currentTarget.open)} onBlur={(event) => {
                 if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
                   event.currentTarget.open = false;
                 }
@@ -1232,13 +1247,15 @@ export function UserChartWorkspace({
                 <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded border border-white/35 px-2 text-xs font-semibold hover:bg-white/10 sm:px-3 [&::-webkit-details-marker]:hidden">
                   {t.accountMenu}<span aria-hidden="true">⌄</span>
                 </summary>
-                <div className="absolute right-0 top-full mt-2 hidden w-64 max-w-[calc(100vw-2rem)] rounded border border-[var(--kundali-border)] bg-white p-2 text-[var(--kundali-ink)] shadow-lg group-open/account:block">
+                <div className="absolute right-0 top-full mt-2 hidden max-h-[65dvh] w-[min(19rem,calc(100vw-2rem))] overflow-auto rounded border border-[var(--kundali-border)] bg-white p-2 text-[var(--kundali-ink)] shadow-lg group-open/account:block">
                   {session.user ? (
                     <div className="border-b border-[var(--kundali-border-subtle)] px-2 pb-2 text-xs leading-relaxed">
                       <p className="font-semibold [overflow-wrap:anywhere]">{session.user.email}</p>
                       <p className="text-[var(--kundali-muted)]">{t.signedInRolePrefix} {session.user.role}</p>
                     </div>
                   ) : null}
+                  {accountMenuOpen && session.user ? <WorkspaceLinks session={session} locale={locale} current="personal"
+                    onNavigate={() => { if (accountMenuRef.current) accountMenuRef.current.open = false; }} /> : null}
                   <Link href={`/privacy?lang=${locale}`} onClick={() => { if (accountMenuRef.current) accountMenuRef.current.open = false; }}
                     className="flex min-h-11 items-center rounded px-2 text-sm font-semibold hover:bg-[var(--kundali-strip)]">{t.privacyHeading}</Link>
                   <button type="button" disabled={isSigningOut || isSigningOutAll}
@@ -1322,6 +1339,7 @@ export function UserChartWorkspace({
         </aside>
 
         <main ref={workspaceMainRef} id="workspace-main" tabIndex={-1} data-workspace-page={page} className="workspace-main min-w-0 px-4 pt-5 pb-10 sm:px-6 sm:pt-6 xl:px-8">
+          {isAuthenticated ? <Suspense><WorkspaceEntryNotice locale={locale} /></Suspense> : null}
           {transitPage || inboxPage ? (
             <div className="mx-auto mb-5 max-w-[76rem]">
               <TransitHeading title={pageLabels[page].title}>{pageLabels[page].description}</TransitHeading>

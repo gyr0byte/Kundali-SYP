@@ -105,7 +105,10 @@ const { AuthSessionProvider } = await import("./AuthSessionProvider.tsx");
 const { LoginForm } = await import("./LoginForm.tsx");
 const { RegisterForm } = await import("./RegisterForm.tsx");
 const {
+  authIntentHref,
+  needsProfessionalStanding,
   resolveSafePostLoginRedirect,
+  resolveWorkspaceDestination,
   validateLoginInputs,
   validateRegistrationInputs,
 } = await import("../../lib/auth/navigation.ts");
@@ -172,6 +175,31 @@ describe("Post-login redirect validation and form input rules", () => {
     for (const candidate of unsafe) {
       assert.equal(resolveSafePostLoginRedirect(candidate), "/user", `Failed to reject ${candidate}`);
     }
+  });
+
+  it("routes by verified workspace access, preserves authorized deep links, and carries enrollment intent", () => {
+    const route = (options) => resolveWorkspaceDestination({
+      role: "user", approved: false, intent: null, rawRedirect: null, locale: "en", ...options,
+    });
+    assert.equal(route({}), "/user");
+    assert.equal(route({ role: "user", approved: true, intent: "professional" }), "/astrologer?view=application");
+    assert.equal(route({ role: "astrologer", intent: "professional" }), "/astrologer?view=application");
+    assert.equal(route({ role: "astrologer", approved: true, intent: "professional" }), "/astrologer");
+    assert.equal(route({ role: "astrologer", approved: true }), "/astrologer");
+    assert.equal(route({ role: "astrologer", approved: true, intent: "personal" }), "/user");
+    assert.equal(route({ role: "admin" }), "/admin");
+    assert.equal(route({ role: "admin", intent: "personal" }), "/user");
+    assert.equal(route({ role: "admin", rawRedirect: "/user/assistant" }), "/user/assistant");
+    assert.equal(route({ rawRedirect: "/admin" }), "/user?workspace=restricted");
+    assert.equal(route({ rawRedirect: "/astrologer" }), "/astrologer?view=application");
+    assert.equal(route({ role: "astrologer", approved: true, intent: "professional",
+      rawRedirect: "/user/history?view=chart#latest", locale: "ne" }), "/user/history?view=chart&lang=ne#latest");
+    assert.equal(route({ rawRedirect: "/user/milan?lang=en", locale: "ne" }), "/user/milan?lang=en");
+    assert.equal(route({ rawRedirect: "//example.test/admin" }), "/user");
+    assert.equal(needsProfessionalStanding("astrologer", "personal", "/astrologer?lang=ne"), true);
+    assert.equal(needsProfessionalStanding("astrologer", "professional", "/user/panchang"), false);
+    assert.equal(needsProfessionalStanding("user", "professional", null), false);
+    assert.equal(authIntentHref("/login", "professional", "ne", true), "/login?registered=1&workspace=professional&lang=ne");
   });
 
   it("enforces login email/password checks and registration 10..128 + confirmation rules without fake strength meters", () => {

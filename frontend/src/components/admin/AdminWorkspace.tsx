@@ -29,9 +29,9 @@ const reviewCommon = { en: commonEn.reviewCommon, ne: commonNe.reviewCommon };
 const sections = ["overview", "users", "astrologers", "reviews", "knowledgeLibrary", "calculationQuality", "aiQuality", "moderation", "audit"] as const;
 const signIn = "/login?redirect=%2Fadmin";
 
-export function AdminWorkspace() {
+export function AdminWorkspace({ initialLocale = "en" }: { initialLocale?: Locale } = {}) {
   const auth = useAuthSession();
-  const [locale, setLocale] = useState<Locale>("en");
+  const [locale, setLocale] = useState<Locale>(initialLocale);
   useDocumentLanguage(locale);
   const [feedback, setFeedback] = useState<LogoutOutcomeBanner | null>(null);
   return <AdminConsole key={`${auth.status}:${auth.user?.id}:${auth.user?.role}`}
@@ -72,7 +72,7 @@ function AdminConsole({ locale, setLocale, feedback, setFeedback }: {
         setLocale={setLocale}
         languageLabel={t.language}
         roleLabel={t.title}
-        account={auth.user ? <WorkspaceAccountDisclosure locale={locale} label={t.account} onFeedback={setFeedback} /> : null}
+        account={auth.user ? <WorkspaceAccountDisclosure locale={locale} label={t.account} current="admin" onFeedback={setFeedback} /> : null}
       />
       <div className={`mx-auto grid w-full role-frame max-w-[1600px] flex-1 ${allowed ? "grid-rows-[auto_1fr] lg:grid-cols-[13rem_minmax(0,1fr)] lg:grid-rows-1" : ""}`}>
         {allowed ? (
