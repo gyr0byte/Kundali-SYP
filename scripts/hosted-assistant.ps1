@@ -90,7 +90,7 @@ if ($Action -eq 'Evaluate') {
 } else {
     $start.FileName = Join-Path $PSHOME 'powershell.exe'
     $start.WorkingDirectory = $repo
-    $start.Arguments = '-NoProfile -File "' + (Join-Path $PSScriptRoot 'academic-demo.ps1') + '" Start'
+    $start.Arguments = '-NoProfile -File "' + (Join-Path $PSScriptRoot 'academic-demo.ps1') + '" Start -Legacy'
     $start.EnvironmentVariables['HOSTED_ASSISTANT_DEMO_ENABLED'] = 'true'
 }
 

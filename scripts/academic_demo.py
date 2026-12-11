@@ -1,5 +1,6 @@
 """Run the provisioned local-only academic demonstration until stopped."""
 
+import argparse
 import json
 import os
 import socket
@@ -10,21 +11,21 @@ from pathlib import Path
 from urllib.error import URLError
 from urllib.request import ProxyHandler, build_opener
 
+from academic_demo_processes import AppJob, demo_lock
 from sqlalchemy import URL
 
 REPO = Path(__file__).resolve().parents[1]
-HOME = Path("D:/DevCache/Kundali/academic-demo-0017")
+HOME = Path("D:/DevCache/Kundali/academic-demo-0020")
 DATA = HOME / "cluster"
 PG = Path("D:/PostgreSQL/bin")
 REPORTS = HOME.with_name("readiness-c8d8ede")
 AI_REPORTS = HOME.with_name("tier1-qualification") / "ai-quality"
 OPERATIONAL_AI_REPORTS = HOME.with_name("operational-quality") / "ai-quality"
 ASSISTANT_AI_REPORTS = HOME.with_name("assistant-quality-improvement") / "candidate"
-HOSTED_AI_REPORTS = HOME.with_name("hosted-assistant") / "regression"
+HOSTED_AI_REPORTS = HOME.with_name("hosted-assistant") / "coverage-readiness-regression"
 HOST = "127.0.0.1"
-WEB = f"http://{HOST}:3000"
-API = f"http://{HOST}:8000"
-DATABASE = "kundali_academic_demo"
+WEB_PORT, API_PORT = 3196, 8421
+DATABASE = "kundali_tier1_integrated_demo"
 NO_WINDOW = subprocess.CREATE_NO_WINDOW
 DIRECT_HTTP = build_opener(ProxyHandler({}))
 
@@ -42,7 +43,7 @@ def start(args, cwd, env, log):
         )
 
 
-def wait_until(process, ready, seconds):
+def wait_until(process, ready, seconds, label):
     deadline = time.monotonic() + seconds
     while time.monotonic() < deadline and process.poll() is None:
         if (HOME / "stop.request").is_file():
@@ -50,7 +51,7 @@ def wait_until(process, ready, seconds):
         if ready():
             return
         time.sleep(0.25)
-    raise RuntimeError("Service did not become ready. Inspect the logs on D:.")
+    raise RuntimeError(f"{label} did not become ready. Inspect the dedicated D: log.")
 
 
 def postgres_ready(process, port):
@@ -71,17 +72,116 @@ def postgres_ready(process, port):
     return True
 
 
-def http_ready(url):
+def http_ready(url, timeout):
     try:
-        with DIRECT_HTTP.open(url, timeout=4) as result:
+        with DIRECT_HTTP.open(url, timeout=timeout) as result:
             return result.status == 200
     except (OSError, URLError):
         return False
 
 
-def main():
-    private = json.loads(os.environ.pop("KUNDALI_LOCAL_DEMO_PRIVATE", ""))
-    port = private["port"]
+def listening(port):
+    with socket.socket() as probe:
+        probe.settimeout(0.2)
+        return probe.connect_ex((HOST, port)) == 0
+
+
+def postgres_args(port):
+    return [str(PG / "postgres.exe"), "-D", str(DATA), "-h", HOST, "-p", str(port)]
+
+
+def stop_postgres(port, owned=None):
+    pid_file = DATA / "postmaster.pid"
+    if owned is not None:
+        # Stop can arrive while PostgreSQL is still creating its identity file.
+        deadline = time.monotonic() + 12
+        while owned.poll() is None and time.monotonic() < deadline:
+            if pid_file.is_file() and len(pid_file.read_text().splitlines()) >= 6:
+                break
+            time.sleep(0.2)
+    if not pid_file.is_file():
+        return
+    lines = pid_file.read_text().splitlines()
+    if (
+        len(lines) < 6
+        or Path(lines[1]).resolve() != DATA
+        or int(lines[3]) != port
+        or lines[5] != HOST
+    ):
+        raise RuntimeError("PostgreSQL PID file does not identify this demo cluster.")
+    pid = int(lines[0])
+    if pid <= 0:
+        raise RuntimeError("Invalid PostgreSQL process identity.")
+    found = subprocess.run(
+        [
+            "powershell.exe",
+            "-NoProfile",
+            "-NonInteractive",
+            "-Command",
+            (
+                f"$ErrorActionPreference='Stop'; Get-CimInstance Win32_Process -Filter 'ProcessId={pid}' "
+                "| Select-Object ExecutablePath,CommandLine | ConvertTo-Json -Compress"
+            ),
+        ],
+        text=True,
+        capture_output=True,
+        check=True,
+        timeout=12,
+        creationflags=NO_WINDOW,
+    ).stdout.strip()
+    if not found:
+        return  # PostgreSQL can resolve its own stale PID file on next start.
+    identity = json.loads(found)
+    expected = subprocess.list2cmdline(postgres_args(port))
+    if (
+        not identity.get("ExecutablePath")
+        or Path(identity["ExecutablePath"]).resolve() != PG / "postgres.exe"
+        or identity.get("CommandLine") != expected
+    ):
+        raise RuntimeError(
+            "Refusing to stop a process outside the dedicated PostgreSQL cluster."
+        )
+    subprocess.run(
+        [PG / "pg_ctl.exe", "-D", DATA, "-m", "fast", "-w", "-t", "40", "stop"],
+        check=True,
+        timeout=45,
+        creationflags=NO_WINDOW,
+        capture_output=True,
+    )
+
+
+def confirm_closed():
+    deadline = time.monotonic() + 12
+    while time.monotonic() < deadline and any(
+        listening(port) for port in (WEB_PORT, API_PORT)
+    ):
+        time.sleep(0.25)
+    if any(listening(port) for port in (WEB_PORT, API_PORT)):
+        raise RuntimeError(
+            "An application port is still occupied. Unowned processes were left alone."
+        )
+
+
+def stop(port):
+    deadline = time.monotonic() + 100
+    while time.monotonic() < deadline:
+        with demo_lock(HOME / "running.lock") as acquired:
+            if acquired:
+                stop_postgres(port)
+                confirm_closed()
+                if listening(port):
+                    raise RuntimeError("The database port is still occupied.")
+                print(
+                    "Demo stopped. Application and database ports are closed.",
+                    flush=True,
+                )
+                return
+            (HOME / "stop.request").touch()
+        time.sleep(0.4)
+    raise RuntimeError("Demo shutdown timed out. Check the dedicated logs.")
+
+
+def verify_paths(port):
     if type(port) is not int or not 1024 <= port <= 65535:
         raise ValueError("Invalid dedicated PostgreSQL port.")
     if (
@@ -90,11 +190,11 @@ def main():
         or (HOME / "provisioned").read_text().strip() != DATABASE
     ):
         raise ValueError("Invalid dedicated cluster path or marker.")
-    if (DATA / "postmaster.pid").exists():
-        raise RuntimeError(
-            "The dedicated PostgreSQL cluster already has a postmaster PID file."
-        )
-    for service_port in (port, 3000, 8000):
+
+
+def run(private, port, legacy):
+    stop_postgres(port)
+    for service_port in (port, WEB_PORT, API_PORT):
         with socket.socket() as probe:
             probe.bind((HOST, service_port))
 
@@ -132,6 +232,7 @@ def main():
     frontend = REPO / "frontend"
     if (backend / ".env").exists() or any(frontend.glob(".env*")):
         raise RuntimeError("Unexpected dotenv files in the demo service directories.")
+    web_origin, api_origin = f"http://{HOST}:{WEB_PORT}", f"http://{HOST}:{API_PORT}"
     api_env = dict(
         env,
         ENVIRONMENT="dev",
@@ -142,47 +243,82 @@ def main():
         KUNDALI_DB_CA_FILE=str(HOME / "ca.crt"),
         JWT_SECRET=private["jwt"],
         ENCRYPTION_KEY=private["fernet"],
-        CORS_ALLOWED_ORIGINS=json.dumps([WEB]),
-        KUNDALI_FRONTEND_ORIGIN=WEB,
+        CORS_ALLOWED_ORIGINS=json.dumps([web_origin]),
+        KUNDALI_FRONTEND_ORIGIN=web_origin,
         MILAN_ACADEMIC_DEMO_ENABLED="true",
         PANCHANG_ACADEMIC_DEMO_ENABLED="true",
         MAIL_PROVIDER="disabled",
         TRANSIT_EMAIL_ENABLED="false",
         TRANSIT_SCHEDULER_ENABLED="false",
         CALCULATION_QUALITY_REPORT_DIR=str(REPORTS / "calculation"),
-        AI_QUALITY_REPORT_DIR=str(next(
-            (folder for folder in (HOSTED_AI_REPORTS, ASSISTANT_AI_REPORTS, OPERATIONAL_AI_REPORTS, AI_REPORTS)
-             if (folder / "ai-quality-v1.json").is_file()), REPORTS / "ai",
-        )),
+        AI_QUALITY_REPORT_DIR=str(
+            next(
+                (
+                    folder
+                    for folder in (
+                        HOSTED_AI_REPORTS,
+                        ASSISTANT_AI_REPORTS,
+                        OPERATIONAL_AI_REPORTS,
+                        AI_REPORTS,
+                    )
+                    if (folder / "ai-quality-v1.json").is_file()
+                ),
+                REPORTS / "ai",
+            )
+        ),
     )
     frontend_env = dict(
         env,
         NEXT_TELEMETRY_DISABLED="1",
-        KUNDALI_FRONTEND_ORIGIN=WEB,
-        KUNDALI_API_BASE_URL=f"{API}/api/v1",
-        NEXT_PUBLIC_API_BASE_URL=f"{API}/api/v1",
+        KUNDALI_FRONTEND_ORIGIN=web_origin,
+        KUNDALI_API_BASE_URL=f"{api_origin}/api/v1",
+        NEXT_PUBLIC_API_BASE_URL=f"{api_origin}/api/v1",
     )
-    hosted_enabled = os.environ.get("HOSTED_ASSISTANT_DEMO_ENABLED") == "true"
+    if not legacy:
+        oid = private["oid"]
+        if type(oid) is not int or oid <= 0:
+            raise ValueError("Invalid dedicated database identity.")
+        api_env.update(
+            TIER1_ACADEMIC_DEMO_DATABASE=f"{DATABASE}:{oid}",
+            REVIEW_AGREEMENT_ENABLED="true",
+            QUALITY_TELEMETRY_ENABLED="true",
+            QUALITY_SYNTHETIC_DATA="true",
+            HOSTED_ASSISTANT_DEMO_ENABLED="true",
+        )
+        frontend_env.update(
+            NEXT_PUBLIC_REVIEW_AGREEMENT_ENABLED="true",
+            NEXT_PUBLIC_QUALITY_TELEMETRY_ENABLED="true",
+            KUNDALI_INTEGRATED_NEXT="true",
+        )
+    hosted_enabled = (
+        not legacy or os.environ.get("HOSTED_ASSISTANT_DEMO_ENABLED") == "true"
+    )
     if hosted_enabled:
         frontend_env["NEXT_PUBLIC_HOSTED_ASSISTANT_DEMO_ENABLED"] = "true"
 
     postgres = api = web = None
+    job = AppJob()
     try:
         postgres = start(
-            [PG / "postgres.exe", "-D", DATA, "-h", HOST, "-p", str(port)],
+            postgres_args(port),
             HOME,
             env,
             "postgres.log",
         )
-        wait_until(postgres, lambda: postgres_ready(postgres, port), 25)
-        subprocess.run(
+        wait_until(postgres, lambda: postgres_ready(postgres, port), 40, "PostgreSQL")
+        ready = subprocess.run(
             [sys.executable, "-B", REPO / "scripts/check_db.py"],
             cwd=backend,
             env=api_env,
             check=True,
             timeout=15,
+            capture_output=True,
+            text=True,
         )
-        if hosted_enabled:
+        if not legacy and "0020_quality_observations" not in ready.stdout:
+            raise RuntimeError("Integrated demo requires migration 0020.")
+        print(ready.stdout, end="", flush=True)
+        if legacy and hosted_enabled:
             for name in (
                 "HOSTED_ASSISTANT_DEMO_ENABLED",
                 "HOSTED_ASSISTANT_STUDY_SHA256",
@@ -197,7 +333,8 @@ def main():
             ):
                 if name in os.environ:
                     api_env[name] = os.environ.pop(name)
-        api = start(
+        api = job.launch(
+            __file__,
             [
                 sys.executable,
                 "-B",
@@ -208,15 +345,16 @@ def main():
                 "--host",
                 HOST,
                 "--port",
-                "8000",
+                str(API_PORT),
                 "--no-proxy-headers",
                 "--no-access-log",
             ],
             backend,
             api_env,
-            "api.log",
+            HOME / "api.log",
         )
-        web = start(
+        web = job.launch(
+            __file__,
             [
                 "node.exe",
                 frontend / "node_modules/next/dist/bin/next",
@@ -224,16 +362,22 @@ def main():
                 "--hostname",
                 HOST,
                 "--port",
-                "3000",
+                str(WEB_PORT),
             ],
             frontend,
             frontend_env,
-            "frontend.log",
+            HOME / "frontend.log",
         )
-        wait_until(api, lambda: http_ready(f"{API}/health"), 30)
-        wait_until(web, lambda: http_ready(f"{WEB}/login"), 100)
+        wait_until(api, lambda: http_ready(f"{api_origin}/health", 3), 45, "FastAPI")
+        wait_until(web, lambda: listening(WEB_PORT), 90, "Next.js listener")
         print(
-            f"Kundali demo ready at {WEB}. Use Ctrl+C or academic-demo.ps1 Stop to stop it.",
+            "Next.js is listening. Waiting for the login page to compile.", flush=True
+        )
+        wait_until(
+            web, lambda: http_ready(f"{web_origin}/login", 65), 180, "Next.js login"
+        )
+        print(
+            f"Kundali demo ready at {web_origin}. Use Ctrl+C or academic-demo.ps1 Stop.",
             flush=True,
         )
         while not (HOME / "stop.request").exists():
@@ -244,39 +388,52 @@ def main():
         pass
     finally:
         try:
+            job.close()
             for process in (web, api):
-                if process is not None and process.poll() is None:
-                    subprocess.run(
-                        ["taskkill.exe", "/PID", str(process.pid), "/T", "/F"],
-                        env=env,
-                        stdout=subprocess.DEVNULL,
-                        timeout=15,
-                        check=True,
-                    )
+                if process is not None:
                     process.wait(timeout=10)
+            confirm_closed()
         finally:
             if postgres is not None and postgres.poll() is None:
-                subprocess.run(
-                    [
-                        PG / "pg_ctl.exe",
-                        "-D",
-                        DATA,
-                        "-m",
-                        "fast",
-                        "-w",
-                        "-t",
-                        "25",
-                        "stop",
-                    ],
-                    env=env,
-                    check=True,
-                    timeout=30,
-                )
+                stop_postgres(port, postgres)
                 postgres.wait(timeout=10)
         print("Demo services stopped. Synthetic database retained on D:.", flush=True)
 
 
+def main():
+    global HOME, DATA, WEB_PORT, API_PORT, DATABASE
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--legacy", action="store_true")
+    parser.add_argument("--stop", type=int, metavar="DB_PORT")
+    args = parser.parse_args()
+    if args.legacy:
+        HOME = HOME.with_name("academic-demo-0017")
+        DATA = HOME / "cluster"
+        WEB_PORT, API_PORT = 3000, 8000
+        DATABASE = "kundali_academic_demo"
+    if args.stop is not None:
+        verify_paths(args.stop)
+        stop(args.stop)
+        return
+    entered = time.time()
+    private = json.loads(os.environ.pop("KUNDALI_LOCAL_DEMO_PRIVATE", ""))
+    port = private["port"]
+    verify_paths(port)
+    with demo_lock(HOME / "running.lock") as acquired:
+        if not acquired:
+            raise RuntimeError("The demo supervisor is already running.")
+        request = HOME / "stop.request"
+        if request.exists() and request.stat().st_mtime < entered:
+            request.unlink()
+        (HOME / "supervisor.pid").write_text(str(os.getpid()), encoding="ascii")
+        run(private, port, args.legacy)
+
+
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["_child"]:
+        sys.exit(
+            subprocess.call(sys.argv[2:]) if sys.stdin.buffer.read(1) == b"1" else 1
+        )
     try:
         main()
     except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
@@ -290,7 +447,8 @@ if __name__ == "__main__":
         )
         print(
             f"Academic demo failed ({type(error).__name__}{location}). "
-            "Check the dedicated D: service logs and local prerequisites.",
+            + (f"{error} " if type(error) is RuntimeError else "")
+            + "Check the dedicated D: service logs and local prerequisites.",
             file=sys.stderr,
         )
         sys.exit(1)

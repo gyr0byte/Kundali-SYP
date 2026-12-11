@@ -207,7 +207,7 @@ Set-Location D:\SYP\Kundali
 .\scripts\hosted-assistant.ps1 -Action Preview
 ```
 
-Open [local sign-in](http://127.0.0.1:3000/login), then [User Assistant](http://127.0.0.1:3000/user/assistant) or [Admin](http://127.0.0.1:3000/admin) and select **AI quality**. Open **Hosted model academic demo** in the Assistant and choose a sample. In Preview the Gemini and Groq dispatch paths are disabled. The English sample can return a cited deterministic response. In a second PowerShell window, obtain the synthetic demo password through `.\scripts\academic-demo.ps1 Password -Role user` or `-Role admin`. Stop the demo with `.\scripts\academic-demo.ps1 Stop`.
+Open [local sign-in](http://127.0.0.1:3000/login), then [User Assistant](http://127.0.0.1:3000/user/assistant) or [Admin](http://127.0.0.1:3000/admin) and select **AI quality**. Open **Hosted model academic demo** in the Assistant and choose a sample. In Preview the Gemini and Groq dispatch paths are disabled. The English sample can return a cited deterministic response. In a second PowerShell window, obtain the synthetic demo password through `.\scripts\academic-demo.ps1 Password -Legacy -Role user` or `-Role admin`. Stop this legacy demo with `.\scripts\academic-demo.ps1 Stop -Legacy`.
 
 After approving the fixture, free-tier budget and chosen models, enter the selected provider keys through the masked PowerShell prompt. This stores keys with Windows DPAPI for the current account. If an existing Gemini key is already correct, omit its save command. Use `-ReplaceKey` only to replace an existing stored key deliberately.
 
@@ -352,7 +352,7 @@ $gemini = 'gemini:gemini-3.5-flash-lite:extract_intent+explain_general'
 .\scripts\hosted-assistant.ps1 -Action Evaluate @approved -ModelOrder $gemini -AcceptGeminiUnpaidTerms -Output D:\DevCache\Kundali\hosted-assistant\study-gemini-v1.json
 ```
 
-To spend the selection slots interactively instead, use `.\scripts\hosted-assistant.ps1 -Action Demo @approved -ModelOrder $gpt -ConfirmGroqZdr`. Open [local sign-in](http://127.0.0.1:3000/login) and [Assistant](http://127.0.0.1:3000/user/assistant). Select a sample from the academic demo picker. Stop with `.\scripts\academic-demo.ps1 Stop` from a separate terminal. A later CLI report can evaluate remaining probes. It must report consumed browser slots as absent from the CLI run, so use CLI first for a complete comparison.
+To spend the selection slots interactively instead, use `.\scripts\hosted-assistant.ps1 -Action Demo @approved -ModelOrder $gpt -ConfirmGroqZdr`. Open [local sign-in](http://127.0.0.1:3000/login) and [Assistant](http://127.0.0.1:3000/user/assistant). Select a sample from the academic demo picker. Stop this legacy study environment with `.\scripts\academic-demo.ps1 Stop -Legacy` from a separate terminal. A later CLI report can evaluate remaining probes. It must report consumed browser slots as absent from the CLI run, so use CLI first for a complete comparison.
 
 Public activation requires independent bilingual relevance, entailment and safety review, zero observed prohibited dispatches and wrong citation releases in the preregistered safety/withdrawal controls, and a separately held-out study showing a reproducible coverage gain with acceptable abstention, latency and quota behavior. Release also requires operator approval of data processing and rights for each provider and scope, a genuinely eligible bilingual corpus, and an operational stop control. This sample is for deciding what to evaluate next.
 

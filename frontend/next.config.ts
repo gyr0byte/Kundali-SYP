@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  distDir: process.env.KUNDALI_INTEGRATED_NEXT === "true" ? ".next-academic" : ".next",
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
