@@ -14,7 +14,7 @@ from app.ai.provider_gateway import HostedAttempt, HostedRegistration, Operation
 from app.ai.rendering import passage_approval
 from app.ai.schemas import Locale
 from app.ai.serving_assistance import (
-    PROVISIONAL_ORDER,
+    SCREENING_MODEL_ORDER,
     SyntheticGeneralAssistance,
     SyntheticPermission,
     _admitted,
@@ -170,10 +170,11 @@ class StudyAssistant:
                 registration.adapter.model_id,
             )
         )
-        if model is not None and model not in PROVISIONAL_ORDER:
+        if model is not None and model not in SCREENING_MODEL_ORDER:
             raise ValueError("Model is outside the approved study order")
         self.ledger = StudyLedger(
-            _LEDGER_ROOT / (f"model-{PROVISIONAL_ORDER.index(model) + 1}" if model else "preview"),
+            _LEDGER_ROOT
+            / (f"model-{SCREENING_MODEL_ORDER.index(model) + 1}" if model else "preview"),
             frozenset(case.id for case, op in self.probes if op is not None and model is not None),
         )
         if registration is None or model is None:

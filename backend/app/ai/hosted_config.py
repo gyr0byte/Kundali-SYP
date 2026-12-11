@@ -11,6 +11,7 @@ from app.ai.hosted_assistant import FIXTURE_SHA256, HostedAssistant
 from app.ai.hosted_study import STUDY_SHA256, StudyAssistant, StudyLedger
 from app.ai.hosted_transport import GEMINI_MODELS, GROQ_MODELS, RestAdapter
 from app.ai.provider_gateway import HostedGateway, HostedRegistration, Operation
+from app.ai.serving_assistance import SCREENING_MODEL_ORDER
 
 MAX_APPROVED_CALLS = 16
 MODEL_IDS = {"groq": GROQ_MODELS, "gemini": GEMINI_MODELS}
@@ -148,10 +149,8 @@ def configured_demo() -> HostedDemo:
             raise ValueError("Study requires its approved checksum, one model and sixteen probes")
         (provider, model), operations = next(iter(order.items()))
         key = _key(provider) if flags[provider] else None
-        from app.ai.serving_assistance import PROVISIONAL_ORDER
-
         if (
-            (provider, model) not in PROVISIONAL_ORDER
+            (provider, model) not in SCREENING_MODEL_ORDER
             or operations != frozenset(_OPERATIONS.values())
             or key is None
         ):

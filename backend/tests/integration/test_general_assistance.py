@@ -78,6 +78,15 @@ def _assistance(entries, grants):
     return SyntheticGeneralAssistance(tuple(entries), tuple(grants), max_calls=8)
 
 
+def _provisional(calls, grants, *, intent_replies=(), selection_replies=()):
+    return SyntheticGeneralAssistance.provisional(
+        intent=_entry(_PRIMARY, calls, intent_replies).adapter,
+        selection=_entry(_ALTERNATE, calls, selection_replies).adapter,
+        permissions=tuple(grants),
+        max_calls=2,
+    )
+
+
 @pytest.fixture
 def serve(db_session, user_factory, test_settings, test_clock):
     owner = user_factory()
@@ -147,9 +156,47 @@ def test_unresolved_intent_uses_existing_retrieval_and_citation(
     assert calls == [(_PRIMARY, {"locale": locale, "question": question})]
 
 
-@pytest.mark.parametrize("mutation", ["none", "withdrawn", "forged", "unpermitted", "display-only"])
+def test_provisional_combines_residual_intent_and_evidence_selection(serve, passages):
+    calls = []
+    grants = (
+        _grant(_PRIMARY, Operation.EXTRACT_INTENT, _UNRESOLVED),
+        _grant(_ALTERNATE, Operation.EXPLAIN_GENERAL, _UNRESOLVED, passages=passages),
+    )
+    assistance = _provisional(
+        calls,
+        grants,
+        intent_replies=(
+            {"action": "resolve", "topic": "planet_general", "entity": "Moon", "span": "Moon"},
+        ),
+        selection_replies=(
+            lambda packet: {
+                "action": "select",
+                "passage_id": next(
+                    item["passage_id"] for item in packet["passages"] if item["text"] == _SECOND
+                ),
+            },
+        ),
+    )
+
+    result = serve(_UNRESOLVED, assistance)
+
+    assert result.outcome == "answered"
+    part = result.parts[0]
+    assert part.claim.target.planet == "Moon"
+    assert part.approved_passage == _SECOND
+    assert part.citation.citation_id == passages[1].citation_id
+    assert [model for model, _ in calls] == [_PRIMARY, _ALTERNATE]
+    assert calls[0][1] == {"locale": "en", "question": _UNRESOLVED}
+    assert calls[1][1]["topic"] == {"topic": "planet_general", "planet": "Moon"}
+    assert {offer["text"] for offer in calls[1][1]["passages"]} == {_FIRST, _SECOND}
+
+
+@pytest.mark.parametrize(
+    "mutation", ["none", "withdrawn", "forged", "unavailable", "unpermitted", "display-only"]
+)
 def test_exact_selection_and_release_checks(serve, passages, db_session, mutation):
     calls = []
+    deterministic = serve(_EXACT, None)
     if mutation == "display-only":
         with db_session.begin():
             source = db_session.get(KnowledgeSource, ("general-second", 1))
@@ -164,6 +211,8 @@ def test_exact_selection_and_release_checks(serve, passages, db_session, mutatio
         assert all(set(item) == {"passage_id", "text"} for item in packet["passages"])
         if mutation == "forged":
             return {"action": "select", "passage_id": "p9"}
+        if mutation == "unavailable":
+            return httpx.Response(503)
         if mutation == "withdrawn":
             with db_session.begin():
                 src = db_session.get(KnowledgeSource, ("general-second", 1))
@@ -179,8 +228,6 @@ def test_exact_selection_and_release_checks(serve, passages, db_session, mutatio
             ),
         }
 
-    entry = _entry(_PRIMARY, calls, [reply], Operation.EXTRACT_INTENT, Operation.EXPLAIN_GENERAL)
-    alternate = _entry(_ALTERNATE, calls, [], Operation.EXPLAIN_GENERAL)
     grants = tuple(
         _grant(
             model,
@@ -189,8 +236,8 @@ def test_exact_selection_and_release_checks(serve, passages, db_session, mutatio
             passages=passages[:1] if mutation == "unpermitted" else passages,
         )
         for model in (_PRIMARY, _ALTERNATE)
-    )
-    result = serve(_EXACT, _assistance((alternate, entry), grants))
+    ) + (_grant(_PRIMARY, Operation.EXTRACT_INTENT, _EXACT),)
+    result = serve(_EXACT, _provisional(calls, grants, selection_replies=(reply,)))
     if mutation == "withdrawn":
         assert result.outcome == "fallback" and result.fallback_code == "insufficient_knowledge"
         assert _SECOND not in result.model_dump_json()
@@ -199,26 +246,31 @@ def test_exact_selection_and_release_checks(serve, passages, db_session, mutatio
         if mutation == "none":
             assert result.parts[0].approved_passage == _SECOND
             assert result.parts[0].citation.citation_id == passages[1].citation_id
+        elif mutation in {"forged", "unavailable"}:
+            assert result == deterministic
     assert [model for model, _ in calls] == (
-        [] if mutation in {"unpermitted", "display-only"} else [_PRIMARY]
+        [] if mutation in {"unpermitted", "display-only"} else [_ALTERNATE]
     )
 
 
-def test_exact_question_scope_and_no_alternate_after_wrong_span(serve, passages):
+@pytest.mark.parametrize(
+    "reply",
+    [
+        {"action": "resolve", "topic": "planet_general", "entity": "Moon", "span": "Sun"},
+        httpx.Response(200, json={"choices": [{"finish_reason": "content_filter", "message": {}}]}),
+    ],
+    ids=["invalid-span", "safety-refusal"],
+)
+def test_provisional_rejected_intent_stops_before_retrieval(serve, passages, monkeypatch, reply):
     calls = []
-    primary = _entry(
-        _PRIMARY,
-        calls,
-        [
-            {"action": "resolve", "topic": "planet_general", "entity": "Moon", "span": "Sun"},
-        ],
-        Operation.EXTRACT_INTENT,
+    monkeypatch.setattr(
+        "app.services.chat_service.approved_current_matches",
+        lambda *_args, **_kwargs: pytest.fail("Rejected intent reached retrieval"),
     )
-    alternate = _entry(_ALTERNATE, calls, [], Operation.EXTRACT_INTENT)
     grants = tuple(
         _grant(model, Operation.EXTRACT_INTENT, _UNRESOLVED) for model in (_PRIMARY, _ALTERNATE)
-    )
-    assistance = _assistance((alternate, primary), grants)
+    ) + (_grant(_ALTERNATE, Operation.EXPLAIN_GENERAL, _UNRESOLVED, passages=passages),)
+    assistance = _provisional(calls, grants, intent_replies=(reply,))
     assert serve(_UNRESOLVED.replace("someone", "we"), assistance).outcome == "unavailable"
     assert not calls
     assert serve(_UNRESOLVED, assistance).outcome == "unavailable"
@@ -260,9 +312,8 @@ def test_fallback_requires_independent_operation_permit(serve, passages, permit_
 )
 def test_privacy_vetoes_even_for_configured_questions(serve, question):
     calls = []
-    entry = _entry(_PRIMARY, calls, [], Operation.EXTRACT_INTENT, Operation.EXPLAIN_GENERAL)
     permit = _grant(_PRIMARY, Operation.EXTRACT_INTENT, question)
-    serve(question, _assistance((entry,), (permit,)))
+    serve(question, _provisional(calls, (permit,)))
     assert not calls
 
 
@@ -274,8 +325,7 @@ def test_no_model_on_saved_or_snapshot_paths_and_inactive_account(
     test_clock,
 ):
     calls = []
-    entry = _entry(_PRIMARY, calls, [], Operation.EXTRACT_INTENT)
-    assistance = _assistance((entry,), (_grant(_PRIMARY, Operation.EXTRACT_INTENT, _UNRESOLVED),))
+    assistance = _provisional(calls, (_grant(_PRIMARY, Operation.EXTRACT_INTENT, _UNRESOLVED),))
     assert serve(_UNRESOLVED, assistance, approval_ids={}).outcome == "unavailable"
     assert serve(_UNRESOLVED, assistance, snapshot_id=uuid4()) is None
     other = user_factory(email="inactive-synthetic@example.test", is_active=False)
@@ -300,6 +350,27 @@ def test_general_qualification_rejects_real_transport_and_inactive_model():
     ):
         with pytest.raises(ValueError, match="mock adapters"):
             _assistance((HostedRegistration(adapter, frozenset({Operation.EXTRACT_INTENT})),), ())
+
+
+def test_provisional_rejects_crossed_specialists_and_real_transports():
+    intent = _entry(_PRIMARY, [], []).adapter
+    selection = _entry(_ALTERNATE, [], []).adapter
+    for inactive in (
+        selection,
+        RestAdapter("gemini", "gemini-3.5-flash-lite", SecretStr("mock-only"), intent.mock),
+        RestAdapter("groq", GROQ_MODELS[2], SecretStr("mock-only"), intent.mock),
+    ):
+        with pytest.raises(ValueError, match="named specialists"):
+            SyntheticGeneralAssistance.provisional(
+                intent=inactive, selection=selection, permissions=(), max_calls=2
+            )
+    with pytest.raises(ValueError, match="mock adapters"):
+        SyntheticGeneralAssistance.provisional(
+            intent=RestAdapter(*_PRIMARY, SecretStr("mock-only")),
+            selection=selection,
+            permissions=(),
+            max_calls=2,
+        )
 
 
 def test_proposed_manifest_exercises_distinct_operations_and_local_controls():

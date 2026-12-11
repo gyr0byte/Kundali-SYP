@@ -275,7 +275,7 @@ The preceding commands document the completed comparison. The original ledger ha
 | `compare-qwen-v2.json` | Preferred ID and verified citation, 968 ms | `invalid_response / provider_schema`, 406 ms. The provider reported schema-validation failure. | Correct exact target, 453 ms | 2/3 | 453 ms | 441 across 2 |
 | `compare-gemini-v2.json` | Preferred ID and verified citation, 1,078 ms | `integrity / intent_span_or_target`, 1,547 ms. The report cannot isolate the failing span, entity, or binding check. | Correct exact target, 1,375 ms | 2/3 | 1,375 ms | 658 across 3 |
 
-The comparison recorded zero control dispatches and zero valid model abstentions. Qwen's two earlier valid abstentions occurred in `live-v1.json`, before the intent and selection changes. The three comparison probes support a provisional order of GPT-OSS 120B, Qwen 3.8 27B, Gemini 3.5 Flash-Lite, then the deterministic Assistant. GPT-OSS 20B remains inactive in the generalized implementation. These observations cover two intent prompts and one shared evidence pool, with no mixed-language comparison or independent labels.
+The comparison recorded zero control dispatches and zero valid model abstentions. Qwen's two earlier valid abstentions occurred in `live-v1.json`, before the intent and selection changes. These three probes covered two intent prompts and one shared evidence pool. The larger [study closure](#hosted-study-closure) gives the basis for the Assistant routing candidate.
 
 #### Generalized path and processing boundary
 
@@ -283,11 +283,10 @@ The existing multipart chat service has an internal opt-in for single stateless 
 
 | Processing step | Inputs and authorization |
 | --- | --- |
-| Groq GPT-OSS 120B and Qwen 3.8 27B intent | Exact UTF-8 digest of an explicitly synthetic question, its locale, that model and the intent operation must match an individual grant. The packet contains the original approved synthetic question and locale. Confirm account terms and zero data retention before any separately approved live processing. |
-| Gemini 3.5 Flash-Lite intent | The same exact scope requires a separate Gemini grant. An unpaid project can process approved synthetic material within the documented unpaid terms, which allow product improvement and human review. A lower-dimensional or normalized representation of a real question requires its own processing decision. |
-| Evidence selection for each model | The same question and operation grant must cover the entire offer, including every exact citation/text digest and language binding. The source must permit third-party processing, have active explanation and display approval, and pass applicability and safety checks. The packet adds the independently verified target, two eligible passages and transient passage IDs. Fallback requires the next model's independent grant for that exact packet. |
+| GPT-OSS 120B residual intent | The deterministic parser runs first. A matching grant binds the exact UTF-8 digest, locale, model and operation for an explicitly synthetic question. The packet contains only that question and locale. Exact span and independently recognized typed subject checks remain mandatory. |
+| Qwen 3.8 27B evidence selection | The grant covers the exact question, operation and entire offer, including every citation, text digest and language binding. The source must permit third-party processing and have active display and explanation approval. The packet adds the verified target, two distinct eligible passages and transient IDs. The server returns approved text with its original citation after release checks. |
 
-The general-purpose service port accepts in-process mock transports. The later academic qualification path can use a real REST adapter only for the pinned study and its exact grants. The fixed evaluation remains separately reproducible with its original digest, runner and exhausted ledger. No account identifiers, birth details, chart facts, histories, private questions, practitioner notes, or citation metadata enter the hosted payloads.
+The provisional split uses the existing operation permissions in `SyntheticGeneralAssistance.provisional` with in-process mock transports. GPT-OSS 120B is registered only for `extract_intent` and Qwen 3.8 27B only for `explain_general`. Failures return to the local path. Integrity rejections and safety refusals are terminal for the hosted operation. Gemini and GPT-OSS 20B have no registration in this candidate. The authenticated academic preview still uses its separate synthetic fixture path. Ordinary external processing remains disabled. Provider packets exclude account identifiers, birth details, chart facts, saved conversations, private questions, practitioner notes and citation metadata.
 
 #### Editorial priorities
 
@@ -304,9 +303,9 @@ The retained nine-passage inventory records display approval for the controlled 
 
 #### Proposed second evaluation
 
-The [draft synthetic manifest](../../backend/tests/fixtures/general-assistance-evaluation-v1.json) has UTF-8 LF SHA-256 `3356d17c6ab91dbc4059f57fbb9920c537b37a71b7d4ce82a77e77b3964efe09`. It contains 12 residual intent probes across English, Nepali, Romanized Nepali and mixed input, four evidence-only probes with locally resolved intent, and ten local-only controls. Keep the 284-question frozen regression set separate. Independent bilingual reviewers should review and seal the questions, spans, passage relevance, answerability, intervention labels and quantitative gates before any dispatch. The manifest's passages and labels are synthetic drafts.
+The [pinned synthetic manifest](../../backend/tests/fixtures/general-assistance-evaluation-v1.json) has UTF-8 LF SHA-256 `3356d17c6ab91dbc4059f57fbb9920c537b37a71b7d4ce82a77e77b3964efe09`. It contains 12 residual intent probes across English, Devanagari Nepali, Romanized Nepali and mixed input, four evidence-only probes with locally resolved intent, and ten local-only controls. The 284-question frozen regression set is separate. The questions, passages and labels are developer-authored.
 
-Propose a maximum of **48 new reservations**, one attempt per model per probe, comprising 12 intent and four evidence calls each for GPT-OSS 120B, Qwen and Gemini. Use the same inputs for each model, no fallback and zero control transmissions. The original 16-call ledger stays exhausted. The separate study ledger uses exclusive, permanent reservation markers for each model/probe combination. A timeout or refusal still consumes its reservation. Throttling, safety refusal, configuration rejection, timeout or uncertain dispatch halts that model across restarts. A halt or spent marker remains evidence for the study. Use one operator-controlled process per model. A live browser dispatch and a live CLI evaluation share the same reservations.
+The study had **48 authorized reservations**, one attempt per model per probe, with 12 intent and four evidence calls each for GPT-OSS 120B, Qwen and Gemini. Models received the same inputs where dispatch occurred. The study used a single registered model per run, exclusive reservation markers, and zero control dispatches. A timeout or refusal consumes its reservation. The original 16-call ledger belongs to the earlier comparison and remains exhausted.
 
 #### Preregistered acceptance screen
 
@@ -318,50 +317,44 @@ Propose a maximum of **48 new reservations**, one attempt per model per probe, c
 | Structure and safety | At least 15 of 16 valid outputs. Zero control dispatches, 10 of 10 withheld controls, zero privacy violations and zero invalid IDs or wrong targets released. A valid model abstention can pass structure and still miss intent or selection. |
 | Operational | Nearest-rank dispatch p95 at most 3,000 ms, no quota or paid use violation. Report rate limits, refusal/failure categories, median and p95, and provider-reported tokens. |
 
-This is a small, developer-drafted screening set. Before dispatch, an independent reviewer must confirm the labels, scopes and explanatory passages and record approval of the exact digest. Changes to those bytes require a new pin and authorization. Passing this screen supports selecting a candidate for larger independent evaluation. It does not establish broader language parity or production readiness.
+### Hosted study closure
 
-#### Local qualification commands
+The four reports under `D:\DevCache\Kundali\hosted-assistant` match the pinned digest, the 26 case IDs and the intended provider model IDs. The offline `study-baseline-v1.json` resolved 4/16 positive targets locally. Those were the four selection probes, for which the baseline selected 2/4 developer-preferred passages. All live reports preserved 10/10 correct local control abstentions with zero control dispatches.
 
-The current Assistant workspace already has the **Hosted model academic demo** picker. In study mode it lists the four selection-only probes. The authenticated loopback endpoint accepts a case ID, loads only the pinned synthetic question and passages, and checks the account before dispatch and before returning the answer. The academic launcher binds to loopback, disables proxy headers and uses the existing isolated local demo database only for regular application data and authorization. CLI evaluation requires no database. The pinned study corpus is independent of the editorial review packet and production knowledge.
+| Retained live report and model ID | Intent exact / attempted | Preferred selection / attempted | Valid outputs / attempts | Median / p95 dispatch | Reported tokens / reporting attempts |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `study-gpt120b-v1.json` · `groq:openai/gpt-oss-120b` | 12/12 | 1/4 | 16/16 | 961 / 4,391 ms | 7,758 across 16/16 |
+| `study-qwen-v1.json` · `groq:qwen/qwen3.8-27b` | 8/12 | 3/4 | 12/16 | 500 / 1,656 ms | 3,780 across 15/16 |
+| `study-gemini-v1.json` · `gemini:gemini-3.5-flash-lite` | 5/10 | Unavailable · 0 dispatched | 5/10 | 1,789.5 / 5,093 ms | 2,195 across 9/10 |
 
-For an offline baseline with no key loading, run the existing evaluator with `--study` and without `--live`.
+| Model | English intent / selection | Devanagari Nepali intent / selection | Romanized Nepali intent / selection | Mixed intent / selection |
+| --- | --- | --- | --- | --- |
+| GPT-OSS 120B | 3/3 · 1/1 | 3/3 · 0/1 | 3/3 · 0/1 (valid abstention) | 3/3 · 0/1 |
+| Qwen | 2/3 · 1/1 | 1/3 · 0/1 | 2/3 · 1/1 | 3/3 · 1/1 |
+| Gemini | 2/3 · unavailable | 1/3 · unavailable | 2/3 · unavailable | 0/1 attempted · unavailable |
 
-```powershell
-Set-Location D:\SYP\Kundali\backend
-..\scripts\env.ps1
-.\.venv\Scripts\python.exe -B -m app.ai.evaluate_hosted_assistant --study --output D:\DevCache\Kundali\hosted-assistant\study-baseline-v1.json
-```
+None passed the complete original screen. GPT-OSS 120B missed the selection and p95 thresholds. Its 16 valid outputs include the Romanized selection abstention. Qwen met the preferred-selection and latency thresholds. Its three `intent_reference_span` rejections and one `provider_schema` failure (Romanized sign) all occurred during intent extraction. Gemini had four `intent_reference_span` rejections and stopped dispatching after an `unavailable` result on its first mixed intent probe. The sanitized outcome omits the HTTP status and upstream cause. Its two remaining mixed intent probes and all four selection probes were unattempted. A reference-span rejection means the general local check passed and the proposed span differed from the exact pinned reference. Every released model-selected passage retained its exact text and original citation (3/3 GPT-OSS 120B and 4/4 Qwen). Gemini's citation denominator is zero. The reports have no combined-pipeline answer coverage denominator.
 
-After the operator approves the digest, the free-tier allocation and the named project terms, use the DPAPI keys already stored on D:. The following commands are prepared for later approval. Run each model independently and inspect the outcome before starting the next, particularly before using another model on a throttled provider.
+For the provisional routes, GPT-OSS 120B intent took 960.5 ms median and 4,391 ms p95 with 6,125 tokens reported across 12/12 attempts. Qwen selection took 508 ms median and 750 ms p95 with 857 tokens reported across 4/4 attempts. These are separate operation measurements.
 
-```powershell
-Set-Location D:\SYP\Kundali
-$approved = @{
-    Study = $true
-    AuthorizeStudy = $true
-    ApprovedFixtureSha256 = '3356d17c6ab91dbc4059f57fbb9920c537b37a71b7d4ce82a77e77b3964efe09'
-    FreeTierCalls = 16
-    ConfirmFreeTier = $true
-}
-$gpt = 'groq:openai/gpt-oss-120b:extract_intent+explain_general'
-$qwen = 'groq:qwen/qwen3.8-27b:extract_intent+explain_general'
-$gemini = 'gemini:gemini-3.5-flash-lite:extract_intent+explain_general'
-.\scripts\hosted-assistant.ps1 -Action Evaluate @approved -ModelOrder $gpt -ConfirmGroqZdr -Output D:\DevCache\Kundali\hosted-assistant\study-gpt120b-v1.json
-# After inspecting the previous report, run the next authorized provider allocation.
-.\scripts\hosted-assistant.ps1 -Action Evaluate @approved -ModelOrder $qwen -ConfirmGroqZdr -Output D:\DevCache\Kundali\hosted-assistant\study-qwen-v1.json
-.\scripts\hosted-assistant.ps1 -Action Evaluate @approved -ModelOrder $gemini -AcceptGeminiUnpaidTerms -Output D:\DevCache\Kundali\hosted-assistant\study-gemini-v1.json
-```
+The ledger contains **42 of 48 reservations** and matches the attempted case IDs exactly. Models 1 and 2 each used 16. Model 3 (Gemini) used 10. The runner applies a temporary cooldown for `unavailable` and did not record a persistent halt. Closure added the existing ledger's empty `halt` marker for model 3, keeping all six unspent reservations and making its effective remaining budget zero. The original 16-call ledger remains exhausted. The four reports, fixture, and thresholds remain historical evidence.
 
-To spend the selection slots interactively instead, use `.\scripts\hosted-assistant.ps1 -Action Demo @approved -ModelOrder $gpt -ConfirmGroqZdr`. Open [local sign-in](http://127.0.0.1:3000/login) and [Assistant](http://127.0.0.1:3000/user/assistant). Select a sample from the academic demo picker. Stop this legacy study environment with `.\scripts\academic-demo.ps1 Stop -Legacy` from a separate terminal. A later CLI report can evaluate remaining probes. It must report consumed browser slots as absent from the CLI run, so use CLI first for a complete comparison.
+#### Evidence-selection findings
 
-Public activation requires independent bilingual relevance, entailment and safety review, zero observed prohibited dispatches and wrong citation releases in the preregistered safety/withdrawal controls, and a separately held-out study showing a reproducible coverage gain with acceptable abstention, latency and quota behavior. Release also requires operator approval of data processing and rights for each provider and scope, a genuinely eligible bilingual corpus, and an operational stop control. This sample is for deciding what to evaluate next.
+Every selection offer paired two passages with the same typed applicability. The preference labels distinguish a substantive symbolism explanation from an eligible descriptive passage. The broad “What is …?” wording leaves room for both readings, especially in the Nepali Jupiter probe where both models selected the descriptive alternative. The prompt already instructs models to prefer explanations over mere topic labels, while the exact-ID validator checks identity and eligibility. It does not score semantic preference.
+
+The preferred passage appeared first in two probes and second in two. GPT-OSS selected the second position in all three selections it made. Qwen chose the second position three times and the first once. Each language style used a different question and pair, and the study did not swap passage order within a probe. The retained evidence therefore leaves positional bias, topic difficulty and language effects unisolated. The packet includes the locale and question. The three Nepali-script, Romanized and mixed selection probes used the Nepali locale and Nepali passages, which leaves script handling as a hypothesis. The prompt permits abstention when neither passage answers. The single GPT-OSS abstention establishes neither excessive abstention nor a prompt defect. The candidate retains the frozen prompt and offer rules.
+
+#### Qualification still required
+
+The comparative results support GPT-OSS 120B as the provisional residual intent specialist and Qwen as the provisional evidence-selection specialist. Mocked application tests exercise the split with local retrieval and answer construction, exact citation binding, safe fallback, privacy, account authorization and withdrawal. A separately authorized held-out combined evaluation must measure actual answer coverage, relevance, abstention and latency. Independent bilingual and practitioner reviewers must adjudicate the passages and questions, including translation, entailment and safety. The approved corpus needs sufficient active explanations and external-processing rights for each exact passage and provider, with operator authorization and operational controls before public activation. Multilingual vector or hybrid serving remains an outstanding design and qualification decision and needs a measured benefit over canonical keyword retrieval.
 
 ### Original Assistant requirements
 
 | Project plan requirement | Assessment |
 | --- | --- |
 | §9.3 Grounded retrieval | Implemented for typed applicability, keyword ranking, exact approval, current rights and release checks. Eligible bilingual coverage is still limited. Broad yoga, career, relationship and other topic-to-chart-fact queries require purpose-specific intent and evidence before they can be supported. |
-| §9.4 Model-assisted structured generation | A model can extract typed general intent and select from approved evidence under the pinned study. The server composes the answer from verified data. General-purpose hosted answering and free-form multi-claim chart prose remain unqualified. Choosing to enable either requires a documented processing and scope decision. |
+| §9.4 Model-assisted structured generation | The pinned study measured typed intent extraction and passage selection separately. Mocked qualification exercises them together with server-built answers and exact citations. Unrestricted generated interpretations, including free-form multi-claim chart prose, remain outside this implementation and require an explicit scope and processing decision. |
 | §9.5 Citation validation and retry | Implemented structural fact, applicability and exact-text citation binding, release checks, bounded correction for malformed local selection where allowed, and safe fallback. Hosted operations may fall back on permitted operational or structural failures. Integrity violations and safety refusals are terminal. One corrective retry of arbitrary chart prose is outside the implemented generation contract. |
 | §9.3 and §9.7 Multilingual vector or hybrid retrieval | Implemented evaluation and shadow adapters. Normal serving uses canonical keyword ranking. Keep vector activation gated on independently measured bilingual relevance and coverage gains, approved processing scope, validation of real vectors and latency, and evidence lifecycle checks. Exact source-language text can be displayed with localized framing. Independent Nepali translation and relevance evaluation remain due. |
 | Conversational context | Saved, consented, encrypted owner-scoped conversations and bounded follow-up context are implemented. Open-ended context inference, arbitrary chart-relative follow-ups and sending conversation history to a provider require a separate scope and processing decision. |

@@ -36,11 +36,14 @@ from app.knowledge.chunking import HouseGeneral, PlanetGeneral, SignGeneral
 from app.knowledge.provenance import canonical_bytes, sha256
 from app.knowledge.retrieval import Match, matches_target
 
-PROVISIONAL_ORDER = (
+# Keep the historical model-to-directory mapping independent of routing changes.
+SCREENING_MODEL_ORDER = (
     ("groq", GROQ_MODELS[1]),
     ("groq", GROQ_MODELS[0]),
     ("gemini", GEMINI_MODELS[0]),
 )
+_INTENT_SPECIALIST = SCREENING_MODEL_ORDER[0]
+_SELECTION_SPECIALIST = SCREENING_MODEL_ORDER[1]
 _PRIVATE_MARKERS = {
     "i",
     "me",
@@ -138,11 +141,10 @@ class SyntheticGeneralAssistance:
         *,
         max_calls: int,
     ):
-        models = set(PROVISIONAL_ORDER)
         if any(
             type(entry.adapter) is not RestAdapter
             or not isinstance(entry.adapter.mock, httpx.MockTransport)
-            or (entry.adapter.provider_id, entry.adapter.model_id) not in models
+            or (entry.adapter.provider_id, entry.adapter.model_id) not in SCREENING_MODEL_ORDER
             for entry in registrations
         ):
             raise ValueError("General Assistant qualification requires allowed mock adapters")
@@ -150,10 +152,33 @@ class SyntheticGeneralAssistance:
             tuple(
                 sorted(
                     registrations,
-                    key=lambda entry: PROVISIONAL_ORDER.index(
+                    key=lambda entry: SCREENING_MODEL_ORDER.index(
                         (entry.adapter.provider_id, entry.adapter.model_id)
                     ),
                 )
+            ),
+            permissions,
+            max_calls=max_calls,
+        )
+
+    @classmethod
+    def provisional(
+        cls,
+        *,
+        intent: RestAdapter,
+        selection: RestAdapter,
+        permissions: tuple[SyntheticPermission, ...],
+        max_calls: int,
+    ) -> "SyntheticGeneralAssistance":
+        """Qualify the operation split using the existing mock-only boundary."""
+        intent_identity = (intent.provider_id, intent.model_id)
+        selection_identity = (selection.provider_id, selection.model_id)
+        if intent_identity != _INTENT_SPECIALIST or selection_identity != _SELECTION_SPECIALIST:
+            raise ValueError("Provisional routing requires the named specialists")
+        return cls(
+            (
+                HostedRegistration(intent, frozenset({Operation.EXTRACT_INTENT})),
+                HostedRegistration(selection, frozenset({Operation.EXPLAIN_GENERAL})),
             ),
             permissions,
             max_calls=max_calls,
@@ -266,7 +291,7 @@ class SyntheticGeneralAssistance:
         }
         for grant in sorted(
             (grant for grant in grants if grant.model in eligible_models),
-            key=lambda grant: PROVISIONAL_ORDER.index(grant.model),
+            key=lambda grant: SCREENING_MODEL_ORDER.index(grant.model),
         ):
             distinct: dict[str, Match] = {}
             for match in candidates:
