@@ -17,7 +17,7 @@ from app.ai.hosted_config import DispatchLedger, configured_demo
 from app.ai.hosted_transport import GEMINI_MODELS, GROQ_MODELS, RestAdapter
 from app.ai.llm_adapter import ProviderError, ProviderFailure
 from app.ai.provider_gateway import HostedGateway, HostedRegistration, Operation
-from app.core.dependencies import get_current_user
+from app.core.dependencies import get_current_user, get_db
 from app.main import create_app
 
 _KEY = "fake-transport-only"
@@ -388,6 +388,7 @@ def test_loopback_http_authorization_body_and_no_store(test_settings):
     path = "/api/v1/assistant-academic"
     admin = "/api/v1/admin/assistant-academic"
     local.dependency_overrides[get_current_user] = lambda: None
+    local.dependency_overrides[get_db] = lambda: None
     params = {"base_url": "http://127.0.0.1:8000", "client": ("127.0.0.1", 41101)}
     with TestClient(local, **params) as client:
         assert client.get(f"{path}/cases").status_code == 401

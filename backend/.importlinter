@@ -36,6 +36,7 @@ forbidden_modules =
     app.ai.hybrid_retrieval
     app.ai.hosted_assistant
     app.ai.hosted_general
+    app.ai.hosted_study
     app.ai.hosted_config
     app.ai.hosted_transport
     app.ai.provider_gateway

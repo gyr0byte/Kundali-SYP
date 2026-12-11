@@ -10,6 +10,8 @@ param(
     [switch]$ConfirmGroqZdr,
     [switch]$AcceptGeminiUnpaidTerms,
     [switch]$Comparison,
+    [switch]$Study,
+    [switch]$AuthorizeStudy,
     [string]$Output
 )
 
@@ -17,6 +19,10 @@ $ErrorActionPreference = 'Stop'
 $store = 'D:\DevSecrets\Kundali'
 $repo = Split-Path $PSScriptRoot -Parent
 if ($Comparison -and $Action -ne 'Evaluate') { throw 'Comparison requires Evaluate.' }
+if ($Study -and ($Comparison -or $Action -notin @('Evaluate','Demo'))) {
+    throw 'Study requires Evaluate or Demo and a separate authorization.'
+}
+if ($Study -ne $AuthorizeStudy) { throw 'Supply -Study and -AuthorizeStudy together after approval.' }
 if ($Action -eq 'SaveKey') {
     if (-not $Provider) { throw 'Select Groq or Gemini.' }
     [void][IO.Directory]::CreateDirectory($store)
@@ -43,16 +49,29 @@ $names = @(
     'HOSTED_ASSISTANT_FIXTURE_SHA256', 'HOSTED_ASSISTANT_FREE_TIER_CALLS',
     'HOSTED_ASSISTANT_MODEL_ORDER', 'HOSTED_ASSISTANT_GROQ_ZDR_CONFIRMED',
     'HOSTED_ASSISTANT_GEMINI_UNPAID_TERMS_ACCEPTED'
+    'HOSTED_ASSISTANT_STUDY_SHA256'
+    'HOSTED_ASSISTANT_STUDY_AUTHORIZED'
 )
 foreach ($name in $names) { $start.EnvironmentVariables.Remove($name) }
 
 if ($Action -ne 'Preview') {
     $pin = 'b5670f5f109b0e2e87b22a9f5d9f9004cd289b58620d3268b87a536ed4df303e'
+    if ($Study) {
+        $pin = '3356d17c6ab91dbc4059f57fbb9920c537b37a71b7d4ce82a77e77b3964efe09'
+        if ($FreeTierCalls -ne 16 -or $ModelOrder -match ',') {
+            throw 'A study run requires one model and a sixteen-probe allocation.'
+        }
+    }
     if (-not $ConfirmFreeTier -or $ApprovedFixtureSha256 -cne $pin -or
         $ModelOrder -cnotmatch '\A[a-z0-9.,:/_+-]{1,600}\z') {
         throw 'Provide the approved fixture digest, free-tier confirmation and per-model order.'
     }
-    $start.EnvironmentVariables['HOSTED_ASSISTANT_FIXTURE_SHA256'] = $pin
+    if ($Study) {
+        $start.EnvironmentVariables['HOSTED_ASSISTANT_STUDY_SHA256'] = $pin
+        $start.EnvironmentVariables['HOSTED_ASSISTANT_STUDY_AUTHORIZED'] = 'true'
+    } else {
+        $start.EnvironmentVariables['HOSTED_ASSISTANT_FIXTURE_SHA256'] = $pin
+    }
     $start.EnvironmentVariables['HOSTED_ASSISTANT_FREE_TIER_CALLS'] = [string]$FreeTierCalls
     $start.EnvironmentVariables['HOSTED_ASSISTANT_MODEL_ORDER'] = $ModelOrder
     $start.EnvironmentVariables['HOSTED_ASSISTANT_GROQ_ZDR_CONFIRMED'] = ([bool]$ConfirmGroqZdr).ToString().ToLowerInvariant()
@@ -67,6 +86,7 @@ if ($Action -eq 'Evaluate') {
     $start.WorkingDirectory = Join-Path $repo 'backend'
     $start.Arguments = '-B -m app.ai.evaluate_hosted_assistant --live --output "' + $path + '"'
     if ($Comparison) { $start.Arguments += ' --comparison' }
+    if ($Study) { $start.Arguments += ' --study' }
 } else {
     $start.FileName = Join-Path $PSHOME 'powershell.exe'
     $start.WorkingDirectory = $repo

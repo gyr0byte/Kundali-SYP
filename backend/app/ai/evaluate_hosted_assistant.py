@@ -5,12 +5,14 @@ import asyncio
 import json
 from collections import Counter
 from dataclasses import asdict
+from math import ceil
 from pathlib import Path
 from statistics import median
 from typing import Any
 
 from app.ai.hosted_assistant import FIXTURE_SHA256, HostedAssistant, load_manifest
 from app.ai.hosted_config import configured_demo
+from app.ai.hosted_study import STUDY_SHA256, StudyAssistant
 from app.ai.provider_gateway import HostedGateway, Operation
 
 _COMPARISON = {
@@ -21,21 +23,23 @@ _COMPARISON = {
 
 
 async def evaluate(
-    assistant: HostedAssistant,
+    assistant: HostedAssistant | StudyAssistant,
     source: str,
     *,
     comparison: bool = False,
 ) -> dict[str, Any]:
-    manifest = load_manifest()
-    cases = tuple(
-        case
-        for case in manifest.cases
-        if not comparison or case.id in _COMPARISON or case.admission != "public_general"
+    study = isinstance(assistant, StudyAssistant)
+    probes = (
+        assistant.probes
+        if isinstance(assistant, StudyAssistant)
+        else tuple(
+            (case, _COMPARISON.get(case.id) if comparison else None)
+            for case in load_manifest().cases
+            if not comparison or case.id in _COMPARISON or case.admission != "public_general"
+        )
     )
-    rows = [
-        await assistant.run(case.id, only=_COMPARISON.get(case.id) if comparison else None)
-        for case in cases
-    ]
+    cases = tuple(case for case, _ in probes)
+    rows = [await assistant.run(case.id, only=operation) for case, operation in probes]
     positive = [row for row in rows if row.baseline_exact_target is not None]
     controls = [row for row in rows if row.correct_abstention is not None]
     inspected = [
@@ -54,7 +58,7 @@ async def evaluate(
             f"synthetic-hosted-assistant@1/{case.id}-{number}@1": passage
             for number, passage in enumerate(case.passages, 1)
         }
-        for case in manifest.cases
+        for case in cases
     }
     grounded = sum(
         row.answer.passage is not None
@@ -65,14 +69,20 @@ async def evaluate(
     residual = [row for row in positive if not row.baseline.passage]
     attempts = [attempt for row in rows for attempt in row.attempts]
     token_reports = [a.usage.total_tokens for a in attempts if a.usage.total_tokens is not None]
+    timings = sorted(a.elapsed_ms for a in attempts)
+    p95 = timings[ceil(0.95 * len(timings)) - 1] if timings else None
 
     def metric(matches: int, count: int) -> dict[str, int | float | None]:
         return {"matches": matches, "count": count, "rate": matches / count if count else None}
 
     return {
         "source": source,
-        "study": "paired_operations" if comparison else "pipeline",
-        "fixture_sha256": FIXTURE_SHA256,
+        "study": "general_assistance_v1"
+        if study
+        else "paired_operations"
+        if comparison
+        else "pipeline",
+        "fixture_sha256": STUDY_SHA256 if study else FIXTURE_SHA256,
         "labels": "Developer-authored synthetic labels",
         "baseline_exact_targets": metric(
             sum(row.baseline_exact_target is True for row in positive), len(positive)
@@ -82,7 +92,7 @@ async def evaluate(
         ),
         "residual_answerable_coverage": metric(
             sum(row.mode == "model_assisted" for row in residual),
-            len(residual) if inspected and not comparison else 0,
+            len(residual) if inspected and not comparison and not study else 0,
         ),
         "baseline_relevance": metric(
             sum(row.baseline_relevant is True for row in baseline_answers), len(baseline_answers)
@@ -107,6 +117,8 @@ async def evaluate(
         "fallbacks": sum(row.mode == "fallback" for row in rows),
         "dispatch_outcomes": dict(Counter(a.outcome for a in attempts)),
         "dispatch_latency_ms_median": median(a.elapsed_ms for a in attempts) if attempts else None,
+        "dispatch_latency_ms_p95": p95,
+        "planned_probe_counts": dict(Counter(op for _, op in probes if op is not None)),
         "reported_total_tokens": sum(token_reports) if token_reports else None,
         "token_reporting_attempts": metric(len(token_reports), len(attempts)),
         "cases": [
@@ -118,12 +130,12 @@ async def evaluate(
                 },
                 "style": case.style,
                 "admission": case.admission,
-                "planned_operation": _COMPARISON.get(case.id) if comparison else None,
+                "planned_operation": operation,
                 "baseline_answered": bool(row.baseline.passage),
                 "final_answered": bool(row.answer.passage),
                 "citation_bound": bool(row.answer.citation_id),
             }
-            for case, row in zip(cases, rows, strict=True)
+            for (case, operation), row in zip(probes, rows, strict=True)
         ],
     }
 
@@ -135,12 +147,17 @@ def main() -> int:
     )
     parser.add_argument("--output", type=Path, required=True, help="New JSON report on D:")
     parser.add_argument("--comparison", action="store_true", help="Three single-model probes")
+    parser.add_argument("--study", action="store_true", help="Pinned sixteen-probe study per model")
     args = parser.parse_args()
+    if args.study and args.comparison:
+        parser.error("Choose one evaluation manifest")
     output = args.output.resolve()
     if output.drive.upper() != "D:" or output.suffix != ".json" or not output.parent.is_dir():
         parser.error("Choose a new JSON path in an existing D: directory")
     if args.live:
         demo = configured_demo()
+        if args.study != isinstance(demo.assistant, StudyAssistant):
+            parser.error("The selected evaluation must match the approved manifest")
         gateway = demo.assistant.gateway
         if not gateway.registrations or not demo.ledger.remaining():
             parser.error("No authorized, configured provider with budget remaining")
@@ -153,6 +170,8 @@ def main() -> int:
                 "Comparison requires one model authorized for both operations and three slots"
             )
         assistant = demo.assistant
+    elif args.study:
+        assistant = StudyAssistant(None)
     else:
         assistant = HostedAssistant(HostedGateway((), 0))
     try:

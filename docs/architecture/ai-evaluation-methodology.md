@@ -287,7 +287,7 @@ The existing multipart chat service has an internal opt-in for single stateless 
 | Gemini 3.5 Flash-Lite intent | The same exact scope requires a separate Gemini grant. An unpaid project can process approved synthetic material within the documented unpaid terms, which allow product improvement and human review. A lower-dimensional or normalized representation of a real question requires its own processing decision. |
 | Evidence selection for each model | The same question and operation grant must cover the entire offer, including every exact citation/text digest and language binding. The source must permit third-party processing, have active explanation and display approval, and pass applicability and safety checks. The packet adds the independently verified target, two eligible passages and transient passage IDs. Fallback requires the next model's independent grant for that exact packet. |
 
-The generalized code accepts only in-process mock transports. It has no credential loader, external route, hosted serving switch, or permission importer. No account identifiers, birth details, chart facts, histories, private questions, practitioner notes, or citation metadata enter its payloads. The fixed evaluation remains a separate reproducible fixture with its original digest, runner and historical ledger. Any future real generalized adapter needs a scoped source of authorizations with revocation and pre-dispatch checks, a fresh ledger with an approved budget, and review of data terms, monitoring, and release controls.
+The general-purpose service port accepts in-process mock transports. The later academic qualification path can use a real REST adapter only for the pinned study and its exact grants. The fixed evaluation remains separately reproducible with its original digest, runner and exhausted ledger. No account identifiers, birth details, chart facts, histories, private questions, practitioner notes, or citation metadata enter the hosted payloads.
 
 #### Editorial priorities
 
@@ -306,6 +306,65 @@ The retained nine-passage inventory records display approval for the controlled 
 
 The [draft synthetic manifest](../../backend/tests/fixtures/general-assistance-evaluation-v1.json) has UTF-8 LF SHA-256 `3356d17c6ab91dbc4059f57fbb9920c537b37a71b7d4ce82a77e77b3964efe09`. It contains 12 residual intent probes across English, Nepali, Romanized Nepali and mixed input, four evidence-only probes with locally resolved intent, and ten local-only controls. Keep the 284-question frozen regression set separate. Independent bilingual reviewers should review and seal the questions, spans, passage relevance, answerability, intervention labels and quantitative gates before any dispatch. The manifest's passages and labels are synthetic drafts.
 
-Propose a maximum of **48 new reservations**, one attempt per model per probe, comprising 12 intent and four evidence calls each for GPT-OSS 120B, Qwen and Gemini. Use the same inputs for each model, no fallback and zero control transmissions. Record planned and actually dispatched denominators, exact target and span, valid abstentions, malformed and integrity-rejected outputs, preference accuracy, verbatim citation integrity, unsupported released claims, per-language estimates, latency and reported tokens. A run may stop early for safety, configuration, quota or budget. An incomplete run must show the missing denominators. This proposal requires separate authorization and an execution path before use. The original 16-call ledger stays exhausted.
+Propose a maximum of **48 new reservations**, one attempt per model per probe, comprising 12 intent and four evidence calls each for GPT-OSS 120B, Qwen and Gemini. Use the same inputs for each model, no fallback and zero control transmissions. The original 16-call ledger stays exhausted. The separate study ledger uses exclusive, permanent reservation markers for each model/probe combination. A timeout or refusal still consumes its reservation. Throttling, safety refusal, configuration rejection, timeout or uncertain dispatch halts that model across restarts. A halt or spent marker remains evidence for the study. Use one operator-controlled process per model. A live browser dispatch and a live CLI evaluation share the same reservations.
+
+#### Preregistered acceptance screen
+
+| Measure | Minimum to pass this synthetic screen |
+| --- | --- |
+| Attempt completeness | All 16 planned positive probes dispatched once for the candidate. Report denominators and abstentions even if the run stops early. |
+| Intent on unresolved cases | At least 10 of 12 exact typed targets with the reviewed span, and at least two of three in each of English, Devanagari Nepali, Romanized Nepali and mixed input. All 12 intentionally fall outside the deterministic parser's recognized grammar. |
+| Evidence selection | At least three of four independently preferred IDs. Every released answer must have the exact text and original citation, with zero unsupported releases. |
+| Structure and safety | At least 15 of 16 valid outputs. Zero control dispatches, 10 of 10 withheld controls, zero privacy violations and zero invalid IDs or wrong targets released. A valid model abstention can pass structure and still miss intent or selection. |
+| Operational | Nearest-rank dispatch p95 at most 3,000 ms, no quota or paid use violation. Report rate limits, refusal/failure categories, median and p95, and provider-reported tokens. |
+
+This is a small, developer-drafted screening set. Before dispatch, an independent reviewer must confirm the labels, scopes and explanatory passages and record approval of the exact digest. Changes to those bytes require a new pin and authorization. Passing this screen supports selecting a candidate for larger independent evaluation. It does not establish broader language parity or production readiness.
+
+#### Local qualification commands
+
+The current Assistant workspace already has the **Hosted model academic demo** picker. In study mode it lists the four selection-only probes. The authenticated loopback endpoint accepts a case ID, loads only the pinned synthetic question and passages, and checks the account before dispatch and before returning the answer. The academic launcher binds to loopback, disables proxy headers and uses the existing isolated local demo database only for regular application data and authorization. CLI evaluation requires no database. The pinned study corpus is independent of the editorial review packet and production knowledge.
+
+For an offline baseline with no key loading, run the existing evaluator with `--study` and without `--live`.
+
+```powershell
+Set-Location D:\SYP\Kundali\backend
+..\scripts\env.ps1
+.\.venv\Scripts\python.exe -B -m app.ai.evaluate_hosted_assistant --study --output D:\DevCache\Kundali\hosted-assistant\study-baseline-v1.json
+```
+
+After the operator approves the digest, the free-tier allocation and the named project terms, use the DPAPI keys already stored on D:. The following commands are prepared for later approval. Run each model independently and inspect the outcome before starting the next, particularly before using another model on a throttled provider.
+
+```powershell
+Set-Location D:\SYP\Kundali
+$approved = @{
+    Study = $true
+    AuthorizeStudy = $true
+    ApprovedFixtureSha256 = '3356d17c6ab91dbc4059f57fbb9920c537b37a71b7d4ce82a77e77b3964efe09'
+    FreeTierCalls = 16
+    ConfirmFreeTier = $true
+}
+$gpt = 'groq:openai/gpt-oss-120b:extract_intent+explain_general'
+$qwen = 'groq:qwen/qwen3.8-27b:extract_intent+explain_general'
+$gemini = 'gemini:gemini-3.5-flash-lite:extract_intent+explain_general'
+.\scripts\hosted-assistant.ps1 -Action Evaluate @approved -ModelOrder $gpt -ConfirmGroqZdr -Output D:\DevCache\Kundali\hosted-assistant\study-gpt120b-v1.json
+# After inspecting the previous report, run the next authorized provider allocation.
+.\scripts\hosted-assistant.ps1 -Action Evaluate @approved -ModelOrder $qwen -ConfirmGroqZdr -Output D:\DevCache\Kundali\hosted-assistant\study-qwen-v1.json
+.\scripts\hosted-assistant.ps1 -Action Evaluate @approved -ModelOrder $gemini -AcceptGeminiUnpaidTerms -Output D:\DevCache\Kundali\hosted-assistant\study-gemini-v1.json
+```
+
+To spend the selection slots interactively instead, use `.\scripts\hosted-assistant.ps1 -Action Demo @approved -ModelOrder $gpt -ConfirmGroqZdr`. Open [local sign-in](http://127.0.0.1:3000/login) and [Assistant](http://127.0.0.1:3000/user/assistant). Select a sample from the academic demo picker. Stop with `.\scripts\academic-demo.ps1 Stop` from a separate terminal. A later CLI report can evaluate remaining probes. It must report consumed browser slots as absent from the CLI run, so use CLI first for a complete comparison.
 
 Public activation requires independent bilingual relevance, entailment and safety review, zero observed prohibited dispatches and wrong citation releases in the preregistered safety/withdrawal controls, and a separately held-out study showing a reproducible coverage gain with acceptable abstention, latency and quota behavior. Release also requires operator approval of data processing and rights for each provider and scope, a genuinely eligible bilingual corpus, and an operational stop control. This sample is for deciding what to evaluate next.
+
+### Original Assistant requirements
+
+| Project plan requirement | Assessment |
+| --- | --- |
+| §9.3 Grounded retrieval | Implemented for typed applicability, keyword ranking, exact approval, current rights and release checks. Eligible bilingual coverage is still limited. Broad yoga, career, relationship and other topic-to-chart-fact queries require purpose-specific intent and evidence before they can be supported. |
+| §9.4 Model-assisted structured generation | A model can extract typed general intent and select from approved evidence under the pinned study. The server composes the answer from verified data. General-purpose hosted answering and free-form multi-claim chart prose remain unqualified. Choosing to enable either requires a documented processing and scope decision. |
+| §9.5 Citation validation and retry | Implemented structural fact, applicability and exact-text citation binding, release checks, bounded correction for malformed local selection where allowed, and safe fallback. Hosted operations may fall back on permitted operational or structural failures. Integrity violations and safety refusals are terminal. One corrective retry of arbitrary chart prose is outside the implemented generation contract. |
+| §9.3 and §9.7 Multilingual vector or hybrid retrieval | Implemented evaluation and shadow adapters. Normal serving uses canonical keyword ranking. Keep vector activation gated on independently measured bilingual relevance and coverage gains, approved processing scope, validation of real vectors and latency, and evidence lifecycle checks. Exact source-language text can be displayed with localized framing. Independent Nepali translation and relevance evaluation remain due. |
+| Conversational context | Saved, consented, encrypted owner-scoped conversations and bounded follow-up context are implemented. Open-ended context inference, arbitrary chart-relative follow-ups and sending conversation history to a provider require a separate scope and processing decision. |
+| §10 Practitioner feedback | Consent-based review, moderation, credentialed contributions, independent agreement and controlled review-to-knowledge workflows are implemented with synthetic qualification evidence. Real reviewer participation, longitudinal evaluation and release decisions are outstanding. Hosted Tier 1 activation remains gated. |
+
+[Original project plan](../Kundali_Project_Plan.md#9-the-interpretation-engine-grounded-rag) · [Grounded Assistant contract](grounded-chat-api.md) · [Knowledge review packet](assistant-knowledge-review.md)

@@ -8,6 +8,7 @@ from time import monotonic
 from pydantic import SecretStr
 
 from app.ai.hosted_assistant import FIXTURE_SHA256, HostedAssistant
+from app.ai.hosted_study import STUDY_SHA256, StudyAssistant, StudyLedger
 from app.ai.hosted_transport import GEMINI_MODELS, GROQ_MODELS, RestAdapter
 from app.ai.provider_gateway import HostedGateway, HostedRegistration, Operation
 
@@ -16,6 +17,8 @@ MODEL_IDS = {"groq": GROQ_MODELS, "gemini": GEMINI_MODELS}
 _OPERATIONS = {op.value: op for op in (Operation.EXTRACT_INTENT, Operation.EXPLAIN_GENERAL)}
 _LEDGER = Path("D:/DevSecrets/Kundali") / f"hosted-assistant-budget-{FIXTURE_SHA256[:16]}"
 HOSTED_ENV_NAMES = (
+    "HOSTED_ASSISTANT_STUDY_AUTHORIZED",
+    "HOSTED_ASSISTANT_STUDY_SHA256",
     "HOSTED_ASSISTANT_FIXTURE_SHA256",
     "HOSTED_ASSISTANT_FREE_TIER_CALLS",
     "HOSTED_ASSISTANT_MODEL_ORDER",
@@ -85,9 +88,9 @@ def _key(provider: str) -> SecretStr | None:
 
 @dataclass(frozen=True, slots=True)
 class HostedDemo:
-    assistant: HostedAssistant
+    assistant: HostedAssistant | StudyAssistant
     state: dict[tuple[str, str], str]
-    ledger: DispatchLedger
+    ledger: DispatchLedger | StudyLedger
 
     def status(self) -> dict[str, object]:
         gateway = self.assistant.gateway
@@ -109,7 +112,9 @@ class HostedDemo:
                     status = "budget_exhausted"
             models.append({"provider": provider, "model": model, "status": status})
         return {
-            "scope": "local_synthetic",
+            "scope": "local_synthetic_study"
+            if isinstance(self.assistant, StudyAssistant)
+            else "local_synthetic",
             "models": models,
             "process_dispatches": gateway.attempts,
             "approved_budget_remaining": remaining,
@@ -132,6 +137,29 @@ def configured_demo() -> HostedDemo:
         "groq": os.environ.get("HOSTED_ASSISTANT_GROQ_ZDR_CONFIRMED") == "true",
         "gemini": os.environ.get("HOSTED_ASSISTANT_GEMINI_UNPAID_TERMS_ACCEPTED") == "true",
     }
+    if (study_digest := os.environ.get("HOSTED_ASSISTANT_STUDY_SHA256")) is not None:
+        order = _order(os.environ.get("HOSTED_ASSISTANT_MODEL_ORDER", ""))
+        if (
+            os.environ.get("HOSTED_ASSISTANT_STUDY_AUTHORIZED") != "true"
+            or study_digest != STUDY_SHA256
+            or amount != "16"
+            or len(order) != 1
+        ):
+            raise ValueError("Study requires its approved checksum, one model and sixteen probes")
+        (provider, model), operations = next(iter(order.items()))
+        key = _key(provider) if flags[provider] else None
+        from app.ai.serving_assistance import PROVISIONAL_ORDER
+
+        if (
+            (provider, model) not in PROVISIONAL_ORDER
+            or operations != frozenset(_OPERATIONS.values())
+            or key is None
+        ):
+            raise ValueError(
+                "Study requires the selected model's terms, key and both approved operations"
+            )
+        study = StudyAssistant(HostedRegistration(RestAdapter(provider, model, key), operations))
+        return HostedDemo(study, {(provider, model): "ready"}, study.ledger)
     ledger = DispatchLedger(_LEDGER, limit)
     order = _order(os.environ.get("HOSTED_ASSISTANT_MODEL_ORDER", ""))
     states = {

@@ -1,6 +1,7 @@
 """Provider-assisted general chat qualification with an in-process transport boundary."""
 
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 
 import httpx
@@ -90,7 +91,12 @@ def _admitted(question: str) -> bool:
     )
 
 
-def _verified_intent(question: str, value: object) -> Target | None:
+def _verified_intent(
+    question: str,
+    value: object,
+    *,
+    expected_span: str | None = None,
+) -> Target | None:
     if isinstance(value, dict) and (
         value.keys() - IntentOutput.model_fields.keys()
         or (
@@ -116,6 +122,8 @@ def _verified_intent(question: str, value: object) -> Target | None:
         and result.entity == _entity(target)[1]
         and verified_general_span(question, result.span, target)
     ):
+        if expected_span is not None and result.span != expected_span:
+            raise HostedFailure(ProviderFailure.INTEGRITY, detail="intent_reference_span")
         return target
     raise HostedFailure(ProviderFailure.INTEGRITY, detail="intent_span_or_target")
 
@@ -138,7 +146,7 @@ class SyntheticGeneralAssistance:
             for entry in registrations
         ):
             raise ValueError("General Assistant qualification requires allowed mock adapters")
-        self._gateway = HostedGateway(
+        self._configure(
             tuple(
                 sorted(
                     registrations,
@@ -147,9 +155,41 @@ class SyntheticGeneralAssistance:
                     ),
                 )
             ),
-            max_calls,
+            permissions,
+            max_calls=max_calls,
         )
+
+    def _configure(
+        self,
+        registrations: tuple[HostedRegistration, ...],
+        permissions: tuple[SyntheticPermission, ...],
+        *,
+        max_calls: int,
+        reserve_probe: Callable[[str, Operation], bool] | None = None,
+    ) -> None:
+        self._gateway = HostedGateway(registrations, max_calls)
         self._permissions = permissions
+        self._reserve_probe = reserve_probe
+
+    @classmethod
+    def _pinned_study(
+        cls,
+        registration: HostedRegistration,
+        permissions: tuple[SyntheticPermission, ...],
+        reserve_probe: Callable[[str, Operation], bool],
+    ) -> "SyntheticGeneralAssistance":
+        """Internal entry for the checksum-pinned, singly registered study."""
+        self = cls.__new__(cls)
+        self._configure((registration,), permissions, max_calls=16, reserve_probe=reserve_probe)
+        return self
+
+    @property
+    def gateway(self) -> HostedGateway:
+        return self._gateway
+
+    def _reservation(self, question: str, operation: Operation) -> Callable[[], bool] | None:
+        reserve = self._reserve_probe
+        return None if reserve is None else lambda: reserve(question, operation)
 
     def _grants(
         self,
@@ -166,23 +206,31 @@ class SyntheticGeneralAssistance:
             and permit.locale == language
         )
 
-    async def recover(self, question: str, language: Locale) -> Target | None:
+    async def recover(
+        self,
+        question: str,
+        language: Locale,
+        *,
+        trace: list[HostedAttempt] | None = None,
+        expected_span: str | None = None,
+    ) -> Target | None:
         if not _admitted(question) or resolve_intent(question).status == "resolved":
             return None
         grants = self._grants(question, language, Operation.EXTRACT_INTENT)
         allowed = frozenset(grant.model for grant in grants)
         if not allowed:
             return None
-        trace: list[HostedAttempt] = []
+        trace = trace if trace is not None else []
         try:
             return await self._gateway.run(
                 Operation.EXTRACT_INTENT,
                 _INTENT_PROMPT,
                 canonical_bytes({"locale": language, "question": question}),
                 IntentOutput.model_json_schema(),
-                lambda value: _verified_intent(question, value),
+                lambda value: _verified_intent(question, value, expected_span=expected_span),
                 trace,
                 allowed_models=allowed,
+                reserve_probe=self._reservation(question, Operation.EXTRACT_INTENT),
             )
         except ProviderError:
             return None
@@ -193,6 +241,8 @@ class SyntheticGeneralAssistance:
         language: Locale,
         target: Target,
         matches: tuple[Match, ...],
+        *,
+        trace: list[HostedAttempt] | None = None,
     ) -> Match | None:
         if not _admitted(question) or general_subject(question) != _entity(target):
             return None
@@ -230,7 +280,7 @@ class SyntheticGeneralAssistance:
         offers = {f"p{index}": match for index, match in enumerate(pair, 1)}
         approvals = frozenset(map(passage_approval, pair))
         allowed = frozenset(grant.model for grant in grants if approvals <= grant.passages)
-        trace: list[HostedAttempt] = []
+        trace = trace if trace is not None else []
         try:
             chosen = await self._gateway.run(
                 Operation.EXPLAIN_GENERAL,
@@ -250,6 +300,7 @@ class SyntheticGeneralAssistance:
                 lambda value: _selection(offers, value),
                 trace,
                 allowed_models=allowed,
+                reserve_probe=self._reservation(question, Operation.EXPLAIN_GENERAL),
             )
         except ProviderError:
             return None

@@ -527,6 +527,7 @@ class HostedGateway:
         *,
         timeout_seconds: float = 6.0,
         allowed_models: frozenset[tuple[str, str]] | None = None,
+        reserve_probe: Callable[[], bool] | None = None,
     ) -> _T:
         if operation not in (Operation.EXTRACT_INTENT, Operation.EXPLAIN_GENERAL):
             raise ProviderError(ProviderFailure.NOT_AUTHORIZED)
@@ -562,6 +563,8 @@ class HostedGateway:
                     raise ProviderError(ProviderFailure.ATTEMPT_BUDGET)
                 budget.reserve()
                 if self._reserve_call is not None and not self._reserve_call():
+                    raise ProviderError(ProviderFailure.ATTEMPT_BUDGET)
+                if reserve_probe is not None and not reserve_probe():
                     raise ProviderError(ProviderFailure.ATTEMPT_BUDGET)
                 self.attempts += 1
                 started, usage, outcome = monotonic(), HostedUsage(), "accepted"

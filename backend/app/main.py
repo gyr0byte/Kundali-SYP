@@ -15,6 +15,7 @@ from sqlalchemy import make_url
 from sqlalchemy.exc import ArgumentError
 
 from app.ai.hosted_config import configured_demo
+from app.ai.hosted_study import StudyAssistant
 from app.api.v1.admin import AI_QUALITY_PATH, CALCULATION_QUALITY_PATH
 from app.api.v1.admin import router as admin_router
 from app.api.v1.admin_knowledge import router as admin_knowledge_router
@@ -94,6 +95,22 @@ def _tier1_demo_scope(settings: Settings) -> DemoDatabase | None:
     return DemoDatabase(database, int(oid))
 
 
+def _isolated_study_database(settings: Settings) -> bool:
+    try:
+        url = make_url(settings.DATABASE_URL)
+        return (
+            url.drivername == "postgresql+psycopg"
+            and url.host == "127.0.0.1"
+            and url.port is not None
+            and url.database == "kundali_academic_demo"
+            and url.username == "kundali_dev_app"
+            and not url.query
+            and bool(settings.KUNDALI_DB_CA_FILE)
+        )
+    except (ArgumentError, ValueError):
+        return False
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     """Application factory configuring routers, middleware, and lifespan checks."""
     try:
@@ -158,7 +175,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api_v1.include_router(chat_router)
     api_v1.include_router(conversations_router)
     if app_settings.HOSTED_ASSISTANT_DEMO_ENABLED and app_settings.ENVIRONMENT in {"dev", "test"}:
-        app.state.hosted_assistant_demo = configured_demo()
+        demo = configured_demo()
+        if isinstance(demo.assistant, StudyAssistant) and not _isolated_study_database(
+            app_settings
+        ):
+            raise RuntimeError("Hosted study requires the isolated academic demo database")
+        app.state.hosted_assistant_demo = demo
         app.state.hosted_assistant_origin = app_settings.KUNDALI_FRONTEND_ORIGIN
         api_v1.include_router(hosted_assistant_router)
     if app_settings.MILAN_ACADEMIC_DEMO_ENABLED and app_settings.ENVIRONMENT in {"dev", "test"}:

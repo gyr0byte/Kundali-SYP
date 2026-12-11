@@ -185,6 +185,8 @@ def main():
         if hosted_enabled:
             for name in (
                 "HOSTED_ASSISTANT_DEMO_ENABLED",
+                "HOSTED_ASSISTANT_STUDY_SHA256",
+                "HOSTED_ASSISTANT_STUDY_AUTHORIZED",
                 "HOSTED_ASSISTANT_FIXTURE_SHA256",
                 "HOSTED_ASSISTANT_FREE_TIER_CALLS",
                 "HOSTED_ASSISTANT_MODEL_ORDER",
