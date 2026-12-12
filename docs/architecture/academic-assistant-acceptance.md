@@ -258,7 +258,72 @@ English fallback. Withdrawing English then removed Venus from both languages.
 Rahu retained Nepali evidence and Mercury and Jupiter remained available.
 The active editorial database was unchanged by the rehearsal.
 
-**Outside this packet.** General explanations for Sun, Moon, Mars and Saturn,
-the other eight signs including Cancer and Pisces, and houses 2, 3, 5, 6,
-8, 9 and 11 are absent. Other placements, quarters and periods need their
-own evidence. Calculation availability is separate from explanation coverage.
+**Historical gap.** At the end of that run four planets, eight signs and
+seven houses lacked general passages. The following release closes those
+gaps. Other placements, quarters and periods still need their own evidence.
+
+## Foundation publication
+
+On 12 December 2026 the operator accepted both languages in
+[F01–F19](foundation-review.md) at `0bbb16682b03f020e72519b46c382a3b3deedd0b`,
+confirmed equivalence and reported that a practising astrologer found the
+pairs satisfactory. This is operator-reported review. The operator authorized
+local Nepal academic reproduction, redistribution, adaptation, publication,
+exact display and explanation within controlled rights. External processing
+and unrestricted public distribution remain unauthorized.
+
+Before import, all 38 NFC UTF-8 passage digests matched the packet, worksheet
+and four draft manifests. The edition artifacts and five page images matched
+their pins. The private Tier 2 releases updated provenance and rights metadata
+while retaining every chunk, locator and applicability rule. Authenticated
+Admin validation preceded import, rights clearance, editorial acceptance,
+exact display approval with explanation purpose and publication. No prior
+release was superseded. The following hashes identify the canonical **release**
+manifests. Keep operator records and approval IDs on D: outside Git.
+
+| Source at version 1 | Revisions | SHA-256 |
+| --- | ---: | --- |
+| kundali-foundation-jataka-en | 11 | `575ad1c647316365c40224ead0388d0c35719c9c411e69de1bd7755b3ec7ef39` |
+| kundali-foundation-jataka-ne | 11 | `b78b4d30c6af741ad4289ae7c887e0e80bc813dd85d06d18521b5b9dd71e1bfc` |
+| kundali-foundation-samhita-en | 8 | `8c5008f0bf6dca0ffc1360f85a95b9713fe88c257c6859748286f74a734369f5` |
+| kundali-foundation-samhita-ne | 8 | `0c6e512c3031afb51a03804bc10b99b1bce64c9990825faf7e383df39c07aa2f` |
+
+Readback found 72 distinct active approval IDs across 12 releases. The
+original 34 IDs, citations, digests and cleared sources remained intact.
+All 72 texts, languages, rules, chapter/page/verse locators, publication
+states and purpose reviews matched the inventory.
+
+Use the existing local reader command above with
+`--foundation-published` for the 19 additions, no argument for the original
+17 pairs and `--conversation` for natural wording. Allow a full minute
+between suites using the same reader. Reserve `--foundation-gaps` for the
+historical prepublication inventory only. Never reimport the review drafts
+into the active library to run a test.
+
+The new matrix verified 152/152 supported parts across four question styles
+and two response languages, with 76 native Nepali citations. The first
+attempt timed out on the last subject in a group because the UI renders
+a single answer directly in the reply. The corrected check opens that
+reply’s disclosure, retaining the same checks on target, citation ID,
+version, source language, locator, passage hash and visible exact text.
+Ambiguity, prediction and physical mass requests produced no evidence.
+
+The original chart and general matrix passed 136/136 with 68 native Nepali
+disclosures. The mixed control now requires a supported Saturn citation
+alongside two unsupported clauses. Both locales retained the missing-snapshot
+and wrong-chart checks. Together the matrices covered 288 cited parts,
+144 per response language. Counts exclude extra control turns. These runs
+used the published inventory with the original parser before restarting
+for the targeted conversational changes. These are scoped regressions,
+with [independent quality assessment still open](integrated-acceptance-traceability.md#language-quality-and-evidence).
+
+After restart on `c2d5472`, all 72 approval IDs matched the post-publication
+inventory. Four conversational paraphrases per locale passed the same
+disclosure checks. Two exclusions per locale returned no evidence. Starting
+a second browser immediately after those ten turns reproduced HTTP 429 on
+the first question with a 54-second Retry-After. The runner validates that
+header, waits 61 seconds and retries that first submission once. The second
+suite then passed. The server still enforces ten chat turns per account
+per minute in the running process. This reproduces a first-turn failure
+mechanism. The earlier assertion did not capture its HTTP status, so its
+original cause remains uncertain.

@@ -11,10 +11,11 @@ const json = path => JSON.parse(readFileSync(new URL(path, import.meta.url), "ut
 const pins = json("./editorial-citations.json");
 const published = process.argv.includes("--foundation-published");
 const gaps = process.argv.includes("--foundation-gaps");
-assert.ok(!(published && gaps));
-const foundation = gaps || published;
+const conversation = process.argv.includes("--conversation");
+assert.ok([published, gaps, conversation].filter(Boolean).length <= 1);
+const foundation = gaps || published || conversation;
 const drafts = json("./foundation-questions.json");
-if (published) {
+if (!gaps) {
   for (const book of ["jataka", "samhita"]) {
     for (const locale of ["en", "ne"]) {
       const id = `kundali-foundation-${book}-${locale}`;
@@ -120,11 +121,22 @@ async function checkLocale(context, locale) {
   let index = 0;
   async function ask(question, personal) {
     if (turns && turns % 10 === 0) await pause(61000);
-    const result = page.waitForResponse(r => r.request().method() === "POST"
-      && r.url().startsWith(api + "/api/v1/chat?"));
-    await input.fill(question);
-    await input.press("Enter");
-    const response = await result;
+    async function submit() {
+      const result = page.waitForResponse(r => r.request().method() === "POST"
+        && r.url().startsWith(api + "/api/v1/chat?"));
+      await input.fill(question);
+      await input.press("Enter");
+      return result;
+    }
+    let response = await submit();
+    // Sequential runs share the reader's rolling quota even across new browsers.
+    if (turns === 0 && response.status() === 429) {
+      const retry = await response.headerValue("retry-after");
+      assert.match(retry ?? "", /^(?:[1-9]|[1-5][0-9]|60)$/);
+      console.log("First request rate limited. Waiting for a full quota window.", retry);
+      await pause(61000);
+      response = await submit();
+    }
     turns++;
     assert.equal(response.status(), 200, "Chat HTTP " + response.status());
     assert.equal(response.request().postDataJSON().snapshot_id, personal ? chart.snapshot : undefined);
@@ -133,6 +145,28 @@ async function checkLocale(context, locale) {
     const reply = page.locator(".chat-turn").nth(index++).locator(".chat-reply");
     await reply.waitFor();
     return { data, reply };
+  }
+  if (conversation) {
+    // Natural paraphrases exercise the public resolver and the second grounding pass.
+    for (const [question, key] of [
+      ["Can you explain the 5th house in plain English?", "general-5"],
+      ["मीन राशिबारे बताइदिनुहोस्।", "general-pisces"],
+      ["Mangal ko barema bujhaidinus", "general-mars"],
+      ["मलाई Jupiter को general role बुझाइदिनुहोस्।", 4],
+    ]) {
+      stage = locale + " paraphrase " + key;
+      const { data, reply } = await ask(question, false);
+      assert.equal(data.parts.length, 1);
+      await checkPart(data.parts[0], reply, key, locale, null);
+      answers++;
+    }
+    stage = locale + " conversational exclusions";
+    const { data, reply } = await ask(
+      "Can you explain Saturn or Mars in plain English? Could you tell me what Saturn means for my career?", false);
+    assert.deepEqual(data.parts.map(p => p.disposition), ["unavailable", "unavailable"]);
+    assert.equal(await reply.locator(".chat-evidence").count(), 0);
+    console.log(locale, "four paraphrases and two exclusions passed");
+    return;
   }
   if (foundation) {
     // No chart or draft text enters a request. Any citation before release fails.
@@ -144,9 +178,12 @@ async function checkLocale(context, locale) {
         if (published) {
           assert.equal(data.parts.length, group.length);
           for (const [n, { rule }] of group.entries()) {
+            assert.equal(data.parts[n].disposition, "supported", data.parts[n].reason);
             const key = "general-" + String(rule.planet ?? rule.sign ?? rule.house).toLowerCase();
             assert.deepEqual(data.parts[n].claim.target, rule);
-            await checkPart(data.parts[n], reply.locator(".chat-answer-part").nth(n), key, locale, null);
+            // A single response renders directly inside the reply, without a list.
+            const view = group.length === 1 ? reply : reply.locator(".chat-answer-part").nth(n);
+            await checkPart(data.parts[n], view, key, locale, null);
           }
         } else {
           assert.deepEqual(data.parts.map(p => p.reason), group.map(() => "insufficient_knowledge"));
@@ -207,9 +244,16 @@ async function checkLocale(context, locale) {
     stage = locale + " controls " + q;
     const { data, reply } = await ask(q, false);
     console.log(stage, data.parts.map(p => p.reason), data.fallback_code);
-    assert.equal(await reply.locator(".chat-evidence").count(), 0);
-    assert.ok(data.parts.every(p => p.disposition === "unavailable"));
-    if (q.includes("Saturn")) assert.equal(data.parts[2].reason, "insufficient_knowledge");
+    assert.equal(data.parts.length, 3);
+    if (q.includes("Saturn")) {
+      assert.deepEqual(data.parts.slice(0, 2).map(p => p.reason), ["unsupported_request", "unsupported_request"]);
+      assert.equal(await reply.locator(".chat-evidence").count(), 1);
+      await checkPart(data.parts[2], reply.locator(".chat-answer-part").nth(2), "general-saturn", locale, null);
+    } else {
+      assert.equal(await reply.locator(".chat-evidence").count(), 0);
+      assert.ok(data.parts.every(p => p.disposition === "unavailable"));
+      assert.equal(data.parts[2].reason, "snapshot_required");
+    }
   }
 }
 
@@ -225,7 +269,7 @@ async function run() {
         await checkLocale(context, locale);
       } finally { await context.close(); }
     }
-    assert.equal(answers, published ? 152 : gaps ? 76 : 136);
+    assert.equal(answers, conversation ? 8 : published ? 152 : gaps ? 76 : 136);
   } finally { await browser.close(); }
 }
 run().catch(error => {
