@@ -42,7 +42,7 @@ requires a complete passage with only the listed meaning-preserving edits.
 Those developer rules still need independent assessment. Entity, script,
 safety and reference checks are vetoes only. They cannot establish entailment.
 
-## One proposed study
+## Bounded study protocol
 
 Groq lists [openai/gpt-oss-120b](https://console.groq.com/docs/model/openai/gpt-oss-120b)
 with 131,072 context and 65,536 maximum output tokens. Its earlier 12/12
@@ -53,7 +53,7 @@ and [use policy](https://console.groq.com/docs/legal/ai-policy). Section 4.2
 requires input rights and evaluation of outputs. No training permission is proposed.
 Model licensing confers no passage rights. Use low effort and [strict JSON
 Schema](https://console.groq.com/docs/structured-outputs) without tools or streaming.
-Account access and live schema acceptance remain unverified.
+The connected run below exercised this schema. Dispatch is now closed.
 
 Use the [local editorial launcher](academic-assistant-acceptance.md) only
 after authorization. The restricted dev database, loopback origin on 3198,
@@ -80,7 +80,10 @@ with a 5,120-byte serialized body ceiling and 1,536 completion token cap.
 Provider framing and billed input are not exactly measurable locally.
 
 For authorized review only, each case folder holds categorical metrics and
-at most one DPAPI-protected candidate. No request text or provider envelope
+at most one DPAPI-protected reading. Assessment-only readings and separate
+encrypted schema diagnostics cannot enter replay. Review requires a current
+permit. A persistent halt marker blocks reservations after a rate limit or
+study closure. No request text or provider envelope
 is logged. Use [read_draft and Verdict](../../backend/app/ai/reading_review.py)
 locally. The coordinator binds a private verdict.json to the metrics review
 digest and an independent review record. Reject invented conclusions even
@@ -98,3 +101,72 @@ per negative control. Controls include wrong Moon, missing interpretation,
 prediction, ambiguity, injection, foreign reader, valid IDs with invented
 meaning and simulated withdrawal. Never revoke live approvals for testing.
 No automatic quality claim or broader activation follows from mock success.
+
+## Connected results, 12 December 2026
+
+The synthetic reader ran all 24 cases through the multipart API twice,
+first with generation disabled. The same approved excerpts and underlying
+facts matched across runs. Dasha fact IDs include evaluation time, so each
+was checked against its own timestamp and the same period and chart.
+All 48 possible primary and repair packets matched the pinned bytes and
+digests before dispatch. The largest was 3,149 bytes. All 72 published
+revisions and 12 manifests matched before and after. The launcher session
+ended unexpectedly after results were saved. PostgreSQL recovered on restart
+before the final checks and then shut down cleanly.
+
+| Outcome | English | Nepali | Total |
+| --- | ---: | ---: | ---: |
+| Structured prose | 3 | 3 | 6 |
+| Structured insufficient evidence | 9 | 8 | 17 |
+| Failed schema after repair | 0 | 1 | 1 |
+| Eligible for independent release review | 1 | 1 | 2 |
+| Automatic or reviewed releases | 0 | 0 | 0 |
+| Deterministic fallbacks | 12 | 12 | 24 |
+
+There were 24 primary calls and one repair, with 23 valid responses in
+25 attempts. Neither failed Nepali Sun response was retained beyond usage
+and failure classification. Separate schema diagnostics were added afterward.
+No other case qualified for repair. No rate limit occurred. Five further
+connected controls made zero calls. Contradiction, prediction, ambiguity
+and injection produced no generated answer. Missing interpretation kept
+the calculated Moon fact separate from the knowledge gap.
+
+The deterministic path answered all 18 general questions. Generation
+produced no general explanations. General packets had typed scope without
+chart facts or raw questions. This design may contribute to abstention,
+but the study did not isolate the cause.
+
+### Developer comparison with the paired evidence
+
+All six prose claims referred to the correct fact and citation and retained
+the required caveat list. Character similarity to the excerpt uses Python
+SequenceMatcher and measures wording overlap only.
+
+| Case | Similarity | Assessment |
+| --- | ---: | --- |
+| 15 English | 48% | Substantial paraphrase retains manners, skill and lunar strength. Awkward subject attributes personal qualities to the Moon and loses specific attribution. |
+| 15 Nepali | 58% | Retains the strength condition but risks turning a textual motif into a personal characterization. |
+| 16 English | 76% | Clear, close restatement of the first quarter under the sidereal convention. Possible false safety veto. |
+| 16 Nepali | 69% | Substitutes the lunar cycle for the arc of Ashwini and drops the sidereal convention. The entity check flagged a new term for pada. |
+| 17 English | 49% | Distinguishes full and remaining duration but invents a year-start rule and overstates date precision. The entity check flagged an ordinal. |
+| 17 Nepali | 83% | Near-copy preserves the balance caveat but changes an opening period into being early within a period. Safety veto. |
+
+Only the two case 15 drafts passed preliminary review gates. Independent
+practitioner assessment and native Nepali review remain pending. Freeze
+answerability before viewing responses. Check every claim and qualification,
+grade language, readability and relevance, and adjudicate missed answers
+and possible false vetoes. No confirmed false-rejection rate or independently
+verified gain in explanatory quality is available. Ordinary accounts remain
+disabled for generation.
+
+### Latency and usage
+
+Across 24 paired requests, median / nearest-rank p95 / maximum elapsed
+milliseconds were 31 / 344 / 1,344 for deterministic answers and
+1,148.5 / 1,641 / 2,406 with generation enabled. Usage totaled 15,207
+input and 2,981 output tokens, with per-call maxima of 680 and 243.
+The confirmed free tier implies zero spend. Billing was not independently
+audited. At the [listed uncached rates](https://console.groq.com/docs/models)
+of $0.33 per million input and $0.71 per million output tokens, usage
+would cost $0.00713482 and the full 28-call allowance $0.08730624.
+No paid dispatch was authorized.
