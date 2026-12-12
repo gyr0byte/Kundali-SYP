@@ -29,7 +29,7 @@ from app.knowledge.chunking import (
     Sign,
     Topic,
 )
-from app.knowledge.conditions import ConditionStatus
+from app.knowledge.conditions import ConditionStatus, InterpretationScope, UnsupportedFactor
 from app.knowledge.evidence_purpose import EXPLANATION_PREFIX, explains_rule
 from app.knowledge.provenance import (
     CLEARED,
@@ -110,6 +110,11 @@ class Match(Citation):
     explanation_reviewed: bool = False
     display_approval_id: UUID | None = None
 
+    @property
+    def scope(self) -> InterpretationScope:
+        """The maximum explanatory use of the passage, independent of approval."""
+        return interpretation_scope(self.applicability, self.citation_id)
+
 
 _RULE = TypeAdapter(Applicability)
 
@@ -162,8 +167,44 @@ _OPENING_LESSONS = frozenset(
 )
 
 
+def interpretation_scope(rule: Applicability, citation_id: str) -> InterpretationScope:
+    if citation_id in _OPENING_LESSONS:
+        return InterpretationScope.OPENING
+    if isinstance(rule, DashaRule):
+        return InterpretationScope.PERIOD
+    if isinstance(rule, PlanetInHouse):
+        return InterpretationScope.HOUSE
+    if isinstance(rule, PlanetInSign):
+        return InterpretationScope.DIGNITY if rule.dignity else InterpretationScope.SIGN
+    if isinstance(rule, NakshatraRule) and rule.body == "Moon":
+        return InterpretationScope.LUNAR
+    if isinstance(rule, NakshatraRule | PadaRule):
+        return InterpretationScope.SUBDIVISION
+    return InterpretationScope.GENERAL
+
+
+def unsupported_factors(scope: InterpretationScope) -> tuple[UnsupportedFactor, ...]:
+    """Additional premises for stronger claims in the selected Iyer chapters.
+
+    None of these can be inferred from matching the educational passage.
+    An empty tuple never authorizes personal outcomes.
+    """
+    if scope == InterpretationScope.SIGN:
+        return (UnsupportedFactor.PLANET, UnsupportedFactor.SIGN, UnsupportedFactor.SIGN_LORD)
+    if scope == InterpretationScope.HOUSE:
+        return (
+            UnsupportedFactor.HOUSE,
+            UnsupportedFactor.HOUSE_LORD,
+            UnsupportedFactor.COMBUSTION,
+            UnsupportedFactor.WEIGHTING,
+        )
+    if scope == InterpretationScope.LUNAR:
+        return (UnsupportedFactor.MOON,)
+    return ()
+
+
 def passage_condition(rule: Applicability, search: Search, citation_id: str) -> bool | None:
-    if citation_id in _OPENING_LESSONS and (
+    if interpretation_scope(rule, citation_id) == InterpretationScope.OPENING and (
         not isinstance(rule, DashaRule)
         or rule.lord != DashaLord.KETU
         or dasha_status(rule, search, opening=True) != ConditionStatus.SATISFIED

@@ -62,7 +62,8 @@ def project_placement(
     # A sign name alone cannot resolve degree-dependent dignity subdivisions.
     dignity = None
     if (
-        0 <= fact.longitude < 360
+        {"longitude", "degree", "sign_index"} <= fact.model_fields_set
+        and 0 <= fact.longitude < 360
         and fact.sign_index == sign_of(fact.longitude)
         and fact.sign == sign_name(fact.sign_index)
         and fact.degree == round(degree_in_sign(fact.longitude), 6)
@@ -95,7 +96,11 @@ def project_authorized_evidence(
     *,
     current_at: datetime | None = None,
 ) -> AuthorizedEvidence:
-    if not isinstance(snapshot, ChartSnapshotResponse) or snapshot.schema_version != 1:
+    if (
+        not isinstance(snapshot, ChartSnapshotResponse)
+        or snapshot.schema_version != 1
+        or snapshot.time_certainty not in (TimeCertainty.EXACT, TimeCertainty.APPROXIMATE)
+    ):
         return AuthorizedEvidence()
     certainty: Literal["exact", "approximate"] = (
         "approximate" if snapshot.time_certainty == TimeCertainty.APPROXIMATE else "exact"
@@ -107,6 +112,15 @@ def project_authorized_evidence(
     )
     if (
         dasha is None
+        or sum(p.planet == "Moon" for p in placements) != 1
+        or not {
+            "timeline_id",
+            "year_days",
+            "profile_revision",
+            "birth_utc",
+            "start_utc",
+            "end_utc_exclusive",
+        }.issubset(dasha.model_fields_set)
         or dasha.snapshot_id != snapshot.snapshot_id
         or dasha.chart_id != snapshot.chart.chart_id
         or dasha.time_certainty != certainty
@@ -262,8 +276,8 @@ _NAKSHATRAS = _alias_group(
         "पुष्य|pushya",
         "आश्लेषा|ashlesha",
         "मघा|magha",
-        "पूर्व फाल्गुनी|purva falguni",
-        "उत्तर फाल्गुनी|uttar falguni",
+        "पूर्व फाल्गुनी|पूर्वाफाल्गुनी|purva falguni",
+        "उत्तर फाल्गुनी|उत्तराफाल्गुनी|uttar falguni",
         "हस्त|hasta",
         "चित्रा|chitra",
         "स्वाती|swati",

@@ -33,9 +33,16 @@ from app.api.schemas.dasha import (
     DashaPeriodBoundary,
     DashaResponse,
 )
-from app.calc.facts import ENGINE_VERSION, ChartFactPlacement, ChartFacts
+from app.calc.facts import (
+    ENGINE_VERSION,
+    ChartFactPlacement,
+    ChartFacts,
+    ChartMetadata,
+    ChartSettings,
+)
 from app.db.models.profile import TimeCertainty
 from app.knowledge.retrieval import retrieve
+from app.services.dasha_service import derive_snapshot_dasha
 
 
 def test_multilingual_labels_and_equivalents() -> None:
@@ -167,6 +174,47 @@ def test_projection_uses_snapshot_placements_and_matching_local_dasha_lookup() -
         method="vimshottari-v1",
         lookup=DashaLookup(status="active", as_of=instant, periods=active),
     )
+    # The legacy label-only fixture lacks the Moon longitude and period bounds.
+    partial = project_authorized_evidence(snapshot, dasha, current_at=instant)
+    assert partial.placements[0].dignity is None
+    assert not partial.dashas
+
+    snapshot = snapshot.model_copy(
+        update={
+            "profile_revision": 1,
+            "is_current_profile_revision": True,
+            "chart": ChartFacts(
+                chart_id="fixture-chart",
+                engine_version=ENGINE_VERSION,
+                settings=ChartSettings(),
+                metadata=ChartMetadata(
+                    ephemeris_source="swieph",
+                    julian_day=2451545.0,
+                    utc_offset_hours=0,
+                    datetime_utc_iso="2000-01-01T12:00:00Z",
+                ),
+                facts=[
+                    ChartFactPlacement(
+                        id="f_moon",
+                        planet="Moon",
+                        house=5,
+                        sign="Taurus",
+                        sign_index=1,
+                        longitude=46.0,
+                        degree=16.0,
+                        nakshatra="Rohini",
+                        pada=2,
+                        speed=12.0,
+                        retrograde=False,
+                    )
+                ],
+            ),
+        }
+    )
+    timeline = derive_snapshot_dasha(snapshot, None)
+    sun = next(p for p in timeline.mahadashas if p.lord == "Sun")
+    instant = next(p.start_utc for p in sun.children if p.lord == "Venus")
+    dasha = derive_snapshot_dasha(snapshot, instant)
     data = project_authorized_evidence(snapshot, dasha, current_at=instant)
     assert data.placements[0].certainty == "approximate"
     assert len(data.dashas) == 3
