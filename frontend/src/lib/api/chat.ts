@@ -92,7 +92,13 @@ interface ChatClaim {
   citation_id: string | null;
 }
 
-export interface ChatResponse {
+interface Qualification {
+  generation?: "generated" | "fallback";
+  explanation?: string | null;
+  caveat?: string | null;
+}
+
+export interface ChatResponse extends Qualification {
   language: Locale;
   outcome: ChatOutcome;
   answer: string;
@@ -134,7 +140,7 @@ export interface UnavailableChatPart {
   message: string;
 }
 
-export interface MultipartChatResponse {
+export interface MultipartChatResponse extends Qualification {
   format: "parts-v1";
   language: Locale;
   outcome: "answered" | "partial" | "unavailable" | "fallback";
@@ -222,7 +228,8 @@ function isCitation(value: unknown): value is ChatCitation {
 }
 
 function isResponse(value: unknown, request: ChatRequest): value is ChatResponse {
-  if (!isRecord(value) || value.language !== request.language || !member(value.outcome, outcomes) ||
+  if (!isRecord(value) || "generation" in value || "explanation" in value || "caveat" in value ||
+    value.language !== request.language || !member(value.outcome, outcomes) ||
     !bounded(value.answer, 2000) || (value.disclaimer !== null && !bounded(value.disclaimer, 400)) ||
     !Array.isArray(value.claims) || !Array.isArray(value.citations) || value.citations.length > 1 ||
     !value.citations.every(isCitation)) return false;
@@ -336,8 +343,18 @@ function validPart(value: unknown, id: string, request: ChatRequest): value is S
 }
 
 function isMultipart(value: unknown, request: ChatRequest): value is MultipartChatResponse {
-  if (!isRecord(value) || value.format !== "parts-v1" || value.language !== request.language ||
-    !hasFields(value, ["format", "language", "outcome", "parts", "fallback_code", "message", "disclaimer"]) ||
+  if (!isRecord(value)) return false;
+  const extra = Object.hasOwn(value, "generation") ? ["generation", "explanation", "caveat"] : [];
+  if (extra.length) {
+    if (value.generation === "generated") {
+      if (value.outcome !== "answered" || !Array.isArray(value.parts) || value.parts.length !== 1 ||
+        !isRecord(value.parts[0]) || !isRecord(value.parts[0].citation) ||
+        value.parts[0].citation.language !== request.language || !bounded(value.explanation, 500) ||
+        (value.parts[0].snapshot === null ? value.caveat !== null : !bounded(value.caveat, 200))) return false;
+    } else if (value.generation !== "fallback" || value.explanation !== null || value.caveat !== null) return false;
+  }
+  if (value.format !== "parts-v1" || value.language !== request.language ||
+    !hasFields(value, ["format", "language", "outcome", "parts", "fallback_code", "message", "disclaimer", ...extra]) ||
     !Array.isArray(value.parts) || value.parts.length > 3 ||
     (value.fallback_code === "crisis_support" ? value.disclaimer !== null : !bounded(value.disclaimer, 400))) return false;
   if (value.outcome === "fallback") {
@@ -404,11 +421,12 @@ export async function askCompoundChat(
   });
   // Older deployments ignore the format selector and return the original contract.
   if (isResponse(response, request) && isRecord(response) && !("format" in response)) return response;
-  return parseCompoundChat(response, request, signal);
+  return parseCompoundChat(response, request, signal, true);
 }
 
-export async function parseCompoundChat(value: unknown, request: ChatRequest, signal: AbortSignal) {
-  if (isMultipart(value, request) && (await Promise.all(value.parts.map(verifyPassage))).every(Boolean)) {
+export async function parseCompoundChat(value: unknown, request: ChatRequest, signal: AbortSignal, unsaved = false) {
+  if (isMultipart(value, request) && (unsaved || !value.generation) &&
+    (await Promise.all(value.parts.map(verifyPassage))).every(Boolean)) {
     signal.throwIfAborted();
     return value;
   }

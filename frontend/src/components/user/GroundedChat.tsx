@@ -54,6 +54,9 @@ export interface ChatMessages {
   partialAnswer: string;
   unavailableAnswer: string;
   compoundHint: string;
+  generatedExplanation: string;
+  calculatedFact: string;
+  generationFallback: string;
   you: string;
   assistant: string;
   clear: string;
@@ -123,7 +126,8 @@ const action = "chat-action";
 
 function replyParts(response: ChatResponse | MultipartChatResponse): { id: string; response: ChatResponse }[] {
   if (!("format" in response)) return [{ id: "legacy", response }];
-  const base = { language: response.language, disclaimer: response.disclaimer, snapshot: null, evaluated_at: null };
+  const base = { generation: response.generation, explanation: response.explanation, caveat: response.caveat,
+    language: response.language, disclaimer: response.disclaimer, snapshot: null, evaluated_at: null };
   if (response.outcome === "fallback" && response.fallback_code && response.message) {
     return [{ id: "fallback", response: {
       ...base, outcome: response.fallback_code, answer: response.message, claims: [], citations: [],
@@ -894,6 +898,8 @@ function ReplyContent({ response, t, locale, nested }: {
       {!nested && <span>{t.assistant}</span>}
       <Heading>{heading}</Heading>
     </div>
+    {response.generation === "fallback" && <p className="chat-answer-note">{t.generationFallback}</p>}
+    {response.explanation && response.snapshot && <strong>{t.calculatedFact}</strong>}
     <p className="chat-answer">{subject ?? (response.approved_passage ? claim.text : response.answer)}</p>
     {nextStep && <p className="chat-answer-note" lang={locale}>{nextStep}</p>}
     {claim?.conditional && <p className="chat-conditional" lang={locale}>{t.conditional}</p>}
@@ -907,6 +913,11 @@ function ReplyContent({ response, t, locale, nested }: {
         <time dateTime={response.evaluated_at}>{formatReviewTimestamp(response.evaluated_at, locale, "—", false, "UTC")} UTC</time>
       </dd></div>}
     </dl>}
+    {response.generation === "generated" && <div lang={locale}>
+      <strong>{t.generatedExplanation}</strong>
+      <p className="chat-answer">{response.explanation}</p>
+      {response.caveat && <p className="chat-conditional">{response.caveat}</p>}
+    </div>}
     {response.approved_passage && response.citations[0] && <div className="chat-passage">
       <p lang={locale}>{t.approvedText}</p>
       <p lang={response.citations[0].language}>{response.approved_passage}</p>

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { askCompoundChat, askGroundedChat, chatIssue } from "./chat.ts";
+import { askCompoundChat, askGroundedChat, chatIssue, parseCompoundChat } from "./chat.ts";
 import { createSaved, readSavedTurns, savedError, sendSaved } from "./conversations.ts";
 import { resolveSafePostLoginRedirect } from "../auth/navigation.ts";
 
@@ -159,7 +159,15 @@ test("negotiates parts-v1 and rejects contradictory claims, changed text and nei
   }, input, new AbortController().signal);
   assert.deepEqual(await get(response), response);
   assert.deepEqual(await get(body), body);
+  const generated = { ...response, parts: [first], outcome: "answered", generation: "generated",
+    explanation: "A synthetic explanation.", caveat: null };
+  assert.deepEqual(await get(generated), generated);
+  await assert.rejects(parseCompoundChat(generated, input, new AbortController().signal));
   for (const bad of [
+    { ...generated, generation: "fallback" },
+    { ...generated, parts: [first, second] },
+    { ...generated, explanation: "" },
+    { ...body, generation: "generated", explanation: "Unbound." },
     { ...response, outcome: "answered" },
     { ...response, parts: [first, { ...first, id: "part-2" }, unavailable] },
     { ...response, parts: [{ ...first, approved_passage: text + " " }, second, unavailable] },

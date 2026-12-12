@@ -223,6 +223,25 @@ for (const locale of ["en", "ne"]) {
       await picker.selectOption("");
       assert.equal(await chartTrigger.count(), 0);
       assert.equal(await latest.getByRole("group", { name: reviews.submitTitle }).count(), 0);
+      const explanation = locale === "en" ? "A synthetic explanation." : "परीक्षणको व्याख्या।";
+      const part = { ...payload.parts[0], citation: { ...payload.parts[0].citation, language: locale } };
+      const generated = { ...payload, outcome: "answered", parts: [part], generation: "generated",
+        explanation, caveat: null };
+      controls.respond = route => route.fulfill({ headers, json: generated });
+      await page.setViewportSize({ width: 320, height: 720 });
+      await composer.fill("What is Moon?");
+      await composer.press("Enter");
+      await latest.getByText(chat.generatedExplanation, { exact: true }).waitFor();
+      await latest.getByText(explanation, { exact: true }).waitFor();
+      await latest.locator(".chat-passage").waitFor();
+      await latest.locator(".chat-evidence summary").click();
+      await latest.getByText(citation.title, { exact: true }).waitFor();
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+      controls.respond = route => route.fulfill({ headers, json: { ...generated, generation: "fallback", explanation: null } });
+      await composer.fill("What is Moon?");
+      await composer.press("Enter");
+      await latest.getByText(chat.generationFallback, { exact: true }).waitFor();
+      assert.equal(await latest.getByText(explanation, { exact: true }).count(), 0);
     } finally { await browser.close(); }
   });
 }
