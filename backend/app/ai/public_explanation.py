@@ -17,19 +17,26 @@ from app.ai.intent import (
 from app.knowledge.chunking import HouseGeneral, PlanetGeneral, SignGeneral
 
 _SUBJECT = r"(?P<subject>.+?)"
-_CONCEPT = r"(?:meaning|symbolism|significance|role|themes|definition)"
-_MODIFIER = r"(?:(?:traditional|symbolic|astrological|traditional astrological)\s+)?"
+_CONCEPT = r"(?:meaning|symbolism|significance|role|themes|definition|concept)"
+_MODIFIER = r"(?:(?:general|basic|traditional|symbolic)\s+)?(?:(?:astrological|jyotish)\s+)?"
+_STUDY_SUFFIX = r"(?:\s+(?:for (?:my )?notes|for beginners|in (?:jyotish|vedic astrology)))?"
 _ENGLISH_LEAD = r"(?:(?:in (?:plain|simple) language|in (?:jyotish|vedic astrology)),?\s+)?"
-_NE_LEAD = r"(?:(?:ज्योतिषमा|वैदिक ज्योतिषमा|परम्परामा|परम्परागत ज्योतिषमा)\s+)?"
+_NE_LEAD = (
+    r"(?:(?:ज्योतिषमा|वैदिक ज्योतिषमा|परम्परामा|परम्परागत ज्योतिषमा|"
+    r"(?:ज्योतिषको )?शब्दावलीमा|(?:टिपोट|नोट|notes|glossary)\s*का लागि)\s+)?"
+)
 _NE_SCOPE = (
     r"(?:(?:परम्परागत|प्रतीकात्मक|ज्योतिषीय|सामान्य|छोटो)\s+)*"
-    r"(?:अर्थ|भूमिका|महत्त्व|परिभाषा|परिचय|symbolism|meaning|role)"
+    r"(?:अर्थ|भूमिका|महत्त्व|परिभाषा|परिचय|अवधारणा|concept|symbolism|meaning|role)"
 )
 _NE_DETAIL = r"(?:\s+(?:सरल|छोटो|सजिलो)\s+भाषामा|\s+छोटकरीमा)?"
-_NE_REQUEST = r"(?:बुझाउनुहोस्|बुझाइदिनुहोस्|बताउनुहोस्|बताइदिनुहोस्|खोलिदिनुहोस्|व्याख्या गर्नुहोस्|दिनुहोस्|के हो)"
+_NE_REQUEST = (
+    r"(?:बुझाउनुहोस्|बुझाइदिनुहोस्|बताउनुहोस्|बताइदिनुहोस्|खोलिदिनुहोस्|"
+    r"व्याख्या गर्नुहोस्|दिनुहोस्|के हो|चाहियो)"
+)
 _ROMAN_SCOPE = (
-    r"(?:(?:paramparagat|paramparik|samanya|jyotishiya|sano|chhoto)\s+)*"
-    r"(?:artha|arth|matlab|bhumika|parichaya|symbolism|meaning)"
+    r"(?:(?:paramparagat|paramparik|samanya|sadharan|sadhaaran|jyotishiya|sano|chhoto)\s+)*"
+    r"(?:artha|arth|matlab|bhumika|parichaya|symbolism|meaning|concept|dharana)"
 )
 _ROMAN_REQUEST = (
     r"(?:bujhaunus|bujhaidinus|bujhaidinuhos|bhannus|bhannuhos|dinus|dinuhos|ke ho|k ho)"
@@ -44,7 +51,7 @@ _FORMS = tuple(
         + _CONCEPT
         + r"\s+(?:of|(?:traditionally\s+)?associated with)\s+"
         + _SUBJECT
-        + r"(?:\s+in (?:jyotish|vedic astrology))?",
+        + _STUDY_SUFFIX,
         _ENGLISH_LEAD
         + r"what\s+"
         + _MODIFIER
@@ -64,12 +71,15 @@ _FORMS = tuple(
         + r"(?:\s+in (?:jyotish|vedic astrology))?",
         _NE_LEAD + _SUBJECT + r"\s*को\s+" + _NE_SCOPE + _NE_DETAIL + r"\s+" + _NE_REQUEST,
         _NE_LEAD + _SUBJECT + r"\s*ले\s+(?:सामान्यतया\s+)?के\s+(?:जनाउँछ|बुझाउँछ)",
-        r"(?:(?:jyotish|vedic astrology) ma\s+)?"
+        r"(?:(?:(?:jyotish|vedic astrology) ma|notes ko lagi)\s+)?"
         + _SUBJECT
         + r"\s+(?:ko|bare)\s+"
         + _ROMAN_SCOPE
         + r"(?:\s+(?:halka|sajilo tarikale|chhoto ma))?(?:\s+kholera)?\s+"
         + _ROMAN_REQUEST,
+        r"(?:(?:jyotish(?: ko glossary)?|glossary) ma\s+)?"
+        + _SUBJECT
+        + r"\s+le\s+(?:ke|k)\s+(?:janaauchha|janauchha|bujhauchha)",
     )
 )
 _SUBJECT_TERMS = {"planet_name", "planet", "sign_name", "sign", "house", "number", "grammar"}

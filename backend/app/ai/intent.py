@@ -242,7 +242,7 @@ _NUMBERS = _alias_group(
         "third|three|तेस्रो|tesro|tin",
         "fourth|four|चौथो|chauttho|chautho|char",
         "fifth|five|पाँचौँ|पाँचौं|पाँचौ|panchau|pancham|paanch",
-        "sixth|six|छैटौँ|chhaitau|chha",
+        "sixth|six|छैटौँ|छैटौं|chhaitau|chhaithau|chhaitou|chha",
         "seventh|seven|सातौँ|सातौं|satau|saatau|saatou|sat",
         "eighth|eight|आठौँ|aathau|aath",
         "ninth|nine|नवौँ|nawau|nau",
