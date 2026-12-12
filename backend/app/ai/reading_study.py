@@ -58,7 +58,7 @@ class Study:
             return False
 
     def reserve(self, case: str, retry: bool) -> bool:
-        if case not in CASES or not self.current():
+        if case not in CASES or not self.current() or (self.root / "halt").exists():
             return False
         if retry:
             return DispatchLedger(self.root / "repairs", self.permit.retry_limit).reserve()

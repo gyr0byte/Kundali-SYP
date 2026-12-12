@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.ai.llm_adapter import HostedAttempt
 from app.ai.reading_contract import CASES, STUDY, ProseReading
-from app.ai.reading_study import Study
+from app.ai.reading_study import Study, read_permit
 from app.knowledge.provenance import canonical_bytes, sha256
 from app.recovery.journal import dpapi
 
@@ -45,7 +45,7 @@ def binding(study: Study, case: str, candidate: ProseReading) -> str:
 def reviewed(study: Study, case: str) -> ProseReading | None:
     folder = study.root / case
     verdict = folder / "verdict.json"
-    if not verdict.is_file():
+    if not study.current() or not verdict.is_file() or not (folder / "draft.dpapi").is_file():
         return None
     decision = Verdict.model_validate_json(verdict.read_bytes())
     candidate = read_draft(folder)
@@ -64,8 +64,10 @@ def reviewed(study: Study, case: str) -> ProseReading | None:
     return None
 
 
-def read_draft(folder: Path) -> ProseReading:
-    raw = (folder / "draft.dpapi").read_bytes()
+def read_draft(folder: Path, *, assessment_only: bool = False) -> ProseReading:
+    if folder.name not in CASES or not read_permit(folder.parent).valid():
+        raise PermissionError("Study review unavailable")
+    raw = (folder / ("assessment.dpapi" if assessment_only else "draft.dpapi")).read_bytes()
     return ProseReading.model_validate_json(dpapi(raw, protect=False))
 
 
@@ -76,14 +78,24 @@ def record(
     elapsed_ms: int,
     released: bool,
     draft: ProseReading | None,
+    *,
+    eligible: bool,
+    rejected: list[bytes],
 ) -> None:
     if not attempts or not study.current():
         return
     folder = study.root / case
+    failures = []
+    for index, data in enumerate(rejected, 1):
+        with (folder / f"schema-{index}.dpapi").open("xb") as output:
+            output.write(dpapi(data, protect=True))
+        failures.append(sha256(data))
     digest = None
     if draft:
         digest = binding(study, case, draft)
-        with (folder / "draft.dpapi").open("xb") as output:
+        # A vetoed candidate can be assessed for false rejection but never replayed.
+        name = "draft.dpapi" if eligible else "assessment.dpapi"
+        with (folder / name).open("xb") as output:
             output.write(dpapi(draft.model_dump_json().encode(), protect=True))
     with (folder / "metrics.json").open("xb") as output:
         output.write(
@@ -94,7 +106,9 @@ def record(
                     "attempts": [asdict(a) for a in attempts],
                     "initial_release": released,
                     "elapsed_ms": elapsed_ms,
-                    "review_digest": digest,
+                    "review_digest": digest if eligible else None,
+                    "assessment_digest": digest,
+                    "schema_failure_digests": failures,
                 }
             )
         )

@@ -9,6 +9,7 @@ from langchain_core.messages import AIMessage, BaseMessage
 from langchain_core.output_parsers import PydanticOutputParser
 from langchain_core.outputs import ChatGeneration, ChatResult
 from langchain_core.prompts import ChatPromptTemplate
+from pydantic import ValidationError
 
 from app.ai.provider_gateway import HostedAttempt, HostedGateway, Operation
 from app.ai.reading_contract import MODEL, REPAIR, SYSTEM, Evidence, ProseReading
@@ -42,9 +43,28 @@ def generate(
     reserve: Callable[[], bool],
     attempts: list[HostedAttempt],
     retry: bool,
+    rejected: list[bytes],
 ) -> ProseReading:
     instruction = SYSTEM + (REPAIR if retry else "")
     payload = canonical_bytes(evidence.model_dump())
+
+    def validate(decoded: object) -> ProseReading:
+        try:
+            return ProseReading.model_validate(decoded)
+        except ValidationError as exc:
+            # Keep schema failures separate from readings, never as repair context.
+            rejected.append(
+                canonical_bytes(
+                    {
+                        "attempt": 2 if retry else 1,
+                        "errors": exc.errors(
+                            include_input=False, include_context=False, include_url=False
+                        ),
+                        "decoded": decoded,
+                    }
+                )
+            )
+            raise
 
     def dispatch(system: str, packet: bytes) -> ProseReading:
         if system != instruction or packet != payload:
@@ -55,7 +75,7 @@ def generate(
                 system,
                 packet,
                 ProseReading.model_json_schema(),
-                ProseReading.model_validate,
+                validate,
                 attempts,
                 timeout_seconds=6,
                 allowed_models=frozenset({("groq", MODEL)}),

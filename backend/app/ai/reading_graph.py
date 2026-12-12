@@ -94,6 +94,7 @@ def qualify(
     # Keep database handles, account data and the actual question outside graph state.
     started = monotonic()
     attempts: list[HostedAttempt] = []
+    rejected: list[bytes] = []
     original: Evidence | None = None
     response: MultipartChatResponse | None = None
 
@@ -120,10 +121,17 @@ def qualify(
         retry = state["retry"]
         try:
             reading = generate(
-                study.gateway, original, lambda: study.reserve(case, retry), attempts, retry
+                study.gateway,
+                original,
+                lambda: study.reserve(case, retry),
+                attempts,
+                retry,
+                rejected,
             )
             return {"candidate": reading, "decision": "validate"}
         except ProviderError as error:
+            if error.reason == ProviderFailure.RATE_LIMIT:
+                (study.root / "halt").touch()
             if (
                 error.reason == ProviderFailure.INVALID_RESPONSE
                 and not retry
@@ -165,18 +173,15 @@ def qualify(
             )
         elif response:
             response = QualifiedResponse(**dict(response), generation="fallback")
-        draft = (
-            candidate
-            if candidate and current and current == original and candidate.reviewable(current)
-            else None
-        )
         record(
             study,
             case,
             attempts,
             round((monotonic() - started) * 1000),
             isinstance(response, QualifiedResponse) and response.generation == "generated",
-            draft,
+            candidate if current and current == original else None,
+            eligible=bool(candidate and current and candidate.reviewable(current)),
+            rejected=rejected if current and current == original else [],
         )
         return {}
 

@@ -106,6 +106,7 @@ def run(
     )
 
     monkeypatch.setattr("app.recovery.journal.dpapi", lambda data, protect: data[::-1])
+    monkeypatch.setattr("app.ai.reading_review.dpapi", lambda data, protect: data[::-1])
 
     def send(request: httpx.Request) -> httpx.Response:
         control.calls.append(request.content)
@@ -361,6 +362,46 @@ def test_global_repair_limit_and_approval_mismatch(run: SimpleNamespace) -> None
     run.study.approvals[CASES[case]["citation"]] = uuid4()
     run.ask(case)
     assert len(run.calls) == 9
+
+
+def test_private_assessment_never_enables_replay(run: SimpleNamespace) -> None:
+    from app.ai.reading_review import read_draft
+
+    run.responses = ["invent"]
+    assert run.ask()["generation"] == "fallback"
+    folder = run.study.root / "F01-en"
+    metrics = json.loads((folder / "metrics.json").read_bytes())
+    assert metrics["assessment_digest"] and metrics["review_digest"] is None
+    assert not (folder / "draft.dpapi").exists()
+    assert "Rohini" in read_draft(folder, assessment_only=True).claims[0].text
+    expired = run.study.permit.model_copy(update={"expires": datetime.now(UTC) - timedelta(days=1)})
+    run.permit.write_text(expired.model_dump_json())
+    with pytest.raises(PermissionError):
+        read_draft(folder, assessment_only=True)
+
+
+def test_rate_limit_halts_study_across_restart(run: SimpleNamespace) -> None:
+    run.responses = [429]
+    assert run.ask()["generation"] == "fallback"
+    assert (run.study.root / "halt").exists()
+    assert not run.study.reserve("F02-en", False)
+    assert not run.study.reserve("F01-en", True)
+
+
+def test_schema_diagnostics_are_never_replay_candidates(run: SimpleNamespace) -> None:
+    from hashlib import sha256
+
+    run.responses = ["schema", "schema"]
+    assert run.ask()["generation"] == "fallback"
+    folder = run.study.root / "F01-en"
+    metrics = json.loads((folder / "metrics.json").read_bytes())
+    assert not (folder / "draft.dpapi").exists()
+    assert not metrics["review_digest"] and len(metrics["schema_failure_digests"]) == 2
+    for index, digest in enumerate(metrics["schema_failure_digests"], 1):
+        data = (folder / f"schema-{index}.dpapi").read_bytes()[::-1]
+        assert sha256(data).hexdigest() == digest
+        report = json.loads(data)
+        assert report["attempt"] == index and report["errors"][0]["type"] == "missing"
 
 
 def test_permission_and_restart(
