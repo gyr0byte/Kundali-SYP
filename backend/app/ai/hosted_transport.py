@@ -110,6 +110,7 @@ class RestAdapter:
     model_id: str
     key: SecretStr
     mock: httpx.MockTransport | None = None
+    reading: bool = False
 
     def _request(
         self, instruction: str, packet: bytes, schema: dict[str, object]
@@ -118,9 +119,9 @@ class RestAdapter:
         message = packet.decode("utf-8")
         if self.provider_id == "groq" and self.model_id in GROQ_MODELS:
             headers = {"authorization": f"Bearer {token}"}
-            body = {
+            body: dict[str, object] = {
                 "model": self.model_id,
-                "max_completion_tokens": 384,
+                "max_completion_tokens": 1536 if self.reading else 384,
                 "reasoning_effort": "none" if self.model_id == GROQ_MODELS[0] else "low",
                 "messages": [
                     {"role": "system", "content": instruction},
@@ -151,7 +152,10 @@ class RestAdapter:
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model_id}:generateContent"
         else:
             raise ProviderError(ProviderFailure.NOT_AUTHORIZED)
-        return url, headers, canonical_bytes(body)
+        encoded = canonical_bytes(body)
+        if self.reading and (self.model_id != "openai/gpt-oss-120b" or len(encoded) > 5120):
+            raise ProviderError(ProviderFailure.NOT_AUTHORIZED)
+        return url, headers, encoded
 
     async def send(
         self, instruction: str, packet: bytes, schema: dict[str, object], deadline: float

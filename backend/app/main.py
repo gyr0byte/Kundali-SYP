@@ -174,6 +174,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api_v1.include_router(profiles_router)
     api_v1.include_router(charts_router)
     api_v1.include_router(chat_router)
+    if app_settings.ENVIRONMENT == "dev":
+        from functools import partial
+
+        from app.ai.reading_study import configured_reading
+
+        study = configured_reading(app_settings)
+        if study is not None:
+            from app.ai.reading_graph import qualify
+
+            app.state.qualify_reading = partial(qualify, study)
     api_v1.include_router(conversations_router)
     if app_settings.HOSTED_ASSISTANT_DEMO_ENABLED and app_settings.ENVIRONMENT in {"dev", "test"}:
         demo = configured_demo()

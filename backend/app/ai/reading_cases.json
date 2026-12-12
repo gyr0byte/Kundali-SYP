@@ -1,0 +1,230 @@
+{
+  "F01-en": {
+    "question": "What does the Sun symbolize?",
+    "citation": "kundali-foundation-jataka-en@1/general-sun@1",
+    "digest": "27397e6fbcb9fbd6137ef7a2a6e673849618f6d201cf5d579e5f656fd9def5b6",
+    "scope": {
+      "topic": "planet_general",
+      "planet": "Sun"
+    }
+  },
+  "F01-ne": {
+    "question": "सूर्य के हो?",
+    "citation": "kundali-foundation-jataka-ne@1/general-sun@1",
+    "digest": "62d53396cb01d85b5964980ac09cc6f5c493b7114873224584a2e788692399d0",
+    "scope": {
+      "topic": "planet_general",
+      "planet": "Sun"
+    }
+  },
+  "F02-en": {
+    "question": "What does the Moon symbolize?",
+    "citation": "kundali-foundation-jataka-en@1/general-moon@1",
+    "digest": "5e0c500fa040a7a165d17dc41294782618a889c583eedad709aee1e17f15c39c",
+    "scope": {
+      "topic": "planet_general",
+      "planet": "Moon"
+    }
+  },
+  "F02-ne": {
+    "question": "चन्द्रमा के हो?",
+    "citation": "kundali-foundation-jataka-ne@1/general-moon@1",
+    "digest": "59d0870ee6bd5e20771b0e9c741863d8b1e272d1305603dd982daf84bd9b51bc",
+    "scope": {
+      "topic": "planet_general",
+      "planet": "Moon"
+    }
+  },
+  "F03-en": {
+    "question": "Explain the symbolism of Mars.",
+    "citation": "kundali-foundation-jataka-en@1/general-mars@1",
+    "digest": "cc373e35d85a1aac99e96c7bcbdd745fe690dbb943c2943f93eb9633cadcfa0f",
+    "scope": {
+      "topic": "planet_general",
+      "planet": "Mars"
+    }
+  },
+  "F03-ne": {
+    "question": "मङ्गल के हो?",
+    "citation": "kundali-foundation-jataka-ne@1/general-mars@1",
+    "digest": "963f7eb1a60452aa193a2b2ae626f1272cff30394a9f629b4001ab6753794a7b",
+    "scope": {
+      "topic": "planet_general",
+      "planet": "Mars"
+    }
+  },
+  "F05-en": {
+    "question": "What is the Gemini sign?",
+    "citation": "kundali-foundation-samhita-en@1/general-gemini@1",
+    "digest": "c8f32f306b181282d3d0a970b1e5ec2acfaa7a96a7163a1652adbca757985ce4",
+    "scope": {
+      "topic": "sign_general",
+      "sign": "Gemini"
+    }
+  },
+  "F05-ne": {
+    "question": "मिथुन राशि के हो?",
+    "citation": "kundali-foundation-samhita-ne@1/general-gemini@1",
+    "digest": "3cfd506e8b84612645a1668ea4ada7ca39e73b1b9357faa2da4abf089bc12412",
+    "scope": {
+      "topic": "sign_general",
+      "sign": "Gemini"
+    }
+  },
+  "F06-en": {
+    "question": "What is the Cancer sign?",
+    "citation": "kundali-foundation-samhita-en@1/general-cancer@1",
+    "digest": "74cd1ecd58eda332ca85816624799f804e4fca6c2defe1c3cbcaff88782a347d",
+    "scope": {
+      "topic": "sign_general",
+      "sign": "Cancer"
+    }
+  },
+  "F06-ne": {
+    "question": "कर्कट राशि के हो?",
+    "citation": "kundali-foundation-samhita-ne@1/general-cancer@1",
+    "digest": "a437492e315111c91afa64a03d90d0d33f82da1052b3461d1c2e5a2d9c048812",
+    "scope": {
+      "topic": "sign_general",
+      "sign": "Cancer"
+    }
+  },
+  "F07-en": {
+    "question": "What is the Leo sign?",
+    "citation": "kundali-foundation-samhita-en@1/general-leo@1",
+    "digest": "d8abfc1aa478d1a707114347213a6f4d75dd4573cec1e69f9a7ead5c1b8d74b6",
+    "scope": {
+      "topic": "sign_general",
+      "sign": "Leo"
+    }
+  },
+  "F07-ne": {
+    "question": "सिंह राशि के हो?",
+    "citation": "kundali-foundation-samhita-ne@1/general-leo@1",
+    "digest": "f10bab60d18e1e736fad78e6f03348aa8b4ca95741be1462ed6da61982aadaab",
+    "scope": {
+      "topic": "sign_general",
+      "sign": "Leo"
+    }
+  },
+  "F13-en": {
+    "question": "Could you explain the meaning of the second house?",
+    "citation": "kundali-foundation-jataka-en@1/general-2@1",
+    "digest": "cc5b9643709a4d3dc21c85d72c2f961cba890e6876280bdc7842e4076530745e",
+    "scope": {
+      "topic": "house_general",
+      "house": 2
+    }
+  },
+  "F13-ne": {
+    "question": "दोस्रो भाव के हो?",
+    "citation": "kundali-foundation-jataka-ne@1/general-2@1",
+    "digest": "9e97054f26f061691dfddc67af9ce7a6ad097a4acbf88b26e69dc245e6586f74",
+    "scope": {
+      "topic": "house_general",
+      "house": 2
+    }
+  },
+  "F14-en": {
+    "question": "Could you explain the meaning of the third house?",
+    "citation": "kundali-foundation-jataka-en@1/general-3@1",
+    "digest": "6e189e16fe3120bed6329cded41fc6bc1033133bf5e7e096ebf944d8ee8a8d0e",
+    "scope": {
+      "topic": "house_general",
+      "house": 3
+    }
+  },
+  "F14-ne": {
+    "question": "तेस्रो भाव के हो?",
+    "citation": "kundali-foundation-jataka-ne@1/general-3@1",
+    "digest": "27c68d3efbff49af81d19ed597055e6e01b233e5f47bdca471b87c8e9ddb7ee8",
+    "scope": {
+      "topic": "house_general",
+      "house": 3
+    }
+  },
+  "F19-en": {
+    "question": "Could you explain the meaning of the eleventh house?",
+    "citation": "kundali-foundation-jataka-en@1/general-11@1",
+    "digest": "b140c41399219405b04ba5770256071e7c36a5a35b3419d430e17c8c1f406c1b",
+    "scope": {
+      "topic": "house_general",
+      "house": 11
+    }
+  },
+  "F19-ne": {
+    "question": "एघारौँ भाव के हो?",
+    "citation": "kundali-foundation-jataka-ne@1/general-11@1",
+    "digest": "c9992012158f799ee100c0038edff9ed012b336ed287d740941ba6f7f1a0077c",
+    "scope": {
+      "topic": "house_general",
+      "house": 11
+    }
+  },
+  "15-en": {
+    "question": "What does my Moon in Ashwini mean?",
+    "citation": "kundali-samhita-packet-en@1/ashwini-natal-motifs@1",
+    "digest": "f854e88f806d9c4bbcbc43c2fbd08a4a5739aaed1b143c1dc7e7b52c76383fe6",
+    "scope": {
+      "topic": "nakshatra",
+      "body": "Moon",
+      "nakshatra": "Ashwini"
+    }
+  },
+  "15-ne": {
+    "question": "मेरो चन्द्र अश्विनीको अर्थ के हो?",
+    "citation": "kundali-samhita-packet-ne@1/ashwini-natal-motifs@1",
+    "digest": "5ec9192c0eb6bad82246dcd687ada6899bf66a2ee42aa57a2a5d2f32090d288d",
+    "scope": {
+      "topic": "nakshatra",
+      "body": "Moon",
+      "nakshatra": "Ashwini"
+    }
+  },
+  "16-en": {
+    "question": "What does my Moon in Ashwini pada 1 mean?",
+    "citation": "kundali-lessons-packet-en@1/pair-16@1",
+    "digest": "97680c75c8b041be1ef596d786df57ce052e5d957be4b50ae4e77c5bfb0d7ed3",
+    "scope": {
+      "topic": "pada",
+      "body": "Moon",
+      "nakshatra": "Ashwini",
+      "pada": 1
+    }
+  },
+  "16-ne": {
+    "question": "मेरो चन्द्र अश्विनी पहिलो चरणको अर्थ के हो?",
+    "citation": "kundali-lessons-packet-ne@1/pair-16@1",
+    "digest": "e2a8925e0a92192070bd97a3a6cb86da51ccbf6d3851228fe301366e3473180f",
+    "scope": {
+      "topic": "pada",
+      "body": "Moon",
+      "nakshatra": "Ashwini",
+      "pada": 1
+    }
+  },
+  "17-en": {
+    "question": "What does my current Ketu Mahadasha mean?",
+    "citation": "kundali-lessons-packet-en@1/pair-17@1",
+    "digest": "268e3218a035fe1e7d41dc0e9a815f57faabdfd207b32ba683d07674e192e30c",
+    "scope": {
+      "topic": "dasha",
+      "method": "vimshottari-v1",
+      "level": "MD",
+      "lord": "Ketu",
+      "parent_lord": null
+    }
+  },
+  "17-ne": {
+    "question": "मेरो हाल केतु महादशाको अर्थ के हो?",
+    "citation": "kundali-lessons-packet-ne@1/pair-17@1",
+    "digest": "869438d615dd8cd580400b5cb7ef8749d82f17bc3f426d9d9df9efbeadb5d3d3",
+    "scope": {
+      "topic": "dasha",
+      "method": "vimshottari-v1",
+      "level": "MD",
+      "lord": "Ketu",
+      "parent_lord": null
+    }
+  }
+}

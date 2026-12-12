@@ -200,3 +200,9 @@ class MultipartChatResponse(Record):
                     if properties.setdefault((subject, attribute), value) != value:
                         raise ValueError("Conflicting chart properties across parts")
         return self
+
+
+class QualifiedResponse(MultipartChatResponse):
+    generation: Literal["generated", "fallback"]
+    explanation: str | None = Field(default=None, min_length=1, max_length=500)
+    caveat: str | None = Field(default=None, min_length=1, max_length=200)

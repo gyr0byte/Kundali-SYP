@@ -26,6 +26,8 @@ dependencies = [
     "httpx>=0.27",
     "tzdata==2026.5",
     "email-validator>=2.3.0",
+    "langchain==1.6.0",
+    "langgraph==1.3.3",
 ]
 
 [project.optional-dependencies]
@@ -54,6 +56,7 @@ include = ["app", "app.*"]
 namespaces = false
 
 [tool.setuptools.package-data]
+"app.ai" = ["reading_cases.json"]
 "app.calc" = ["calendar_data/calendar.csv", "calendar_data/LICENSE", "calendar_data/NOTICE"]
 "app.calculation_quality" = ["data/fixtures-v1.json"]
 "app.geo" = ["data/nepal.tsv.gz", "data/ATTRIBUTION.md"]

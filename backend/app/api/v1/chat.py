@@ -3,6 +3,7 @@
 from collections.abc import Callable, Coroutine
 from time import monotonic
 from typing import Any, Literal
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
@@ -22,6 +23,7 @@ from app.api.schemas.chat import (
     ChatResponse,
     MultipartChatResponse,
 )
+from app.api.v1.milan import _local_request
 from app.core.clock import Clock
 from app.core.config import Settings
 from app.core.dependencies import get_clock, get_db, get_rate_limiter, get_settings
@@ -108,6 +110,7 @@ router = APIRouter(tags=["chat"], route_class=BoundedChatRoute)
 @router.post("/chat", response_model=ChatResponse | MultipartChatResponse)
 def chat(
     request: ChatRequest,
+    http: Request,
     format: Literal["parts-v1"] | None = None,
     current_user: User = Depends(require_permission(Permission.CHAT_USE)),
     db: Session = Depends(get_db),
@@ -125,7 +128,32 @@ def chat(
         started = monotonic()
         respond = respond_to_multipart_chat if format == "parts-v1" else respond_to_chat
         with observe() as observation:
-            result = respond(db, request, owner_id=owner_id, settings=settings, clock=clock)
+            qualify = getattr(http.app.state, "qualify_reading", None)
+            if (
+                format == "parts-v1"
+                and qualify
+                and _local_request(http)
+                and http.headers.get("origin") == settings.KUNDALI_FRONTEND_ORIGIN
+                and "x-real-ip" not in http.headers
+                and not any(k.startswith("x-forwarded-") for k in http.headers)
+            ):
+
+                def resolve(
+                    ids: dict[str, UUID], explain_gap: bool
+                ) -> MultipartChatResponse | None:
+                    return respond_to_multipart_chat(
+                        db,
+                        request,
+                        owner_id=owner_id,
+                        settings=settings,
+                        clock=clock,
+                        approval_ids=ids,
+                        include_unexplained_fact=explain_gap,
+                    )
+
+                result = qualify(request, owner_id, resolve, db.rollback)
+            else:
+                result = respond(db, request, owner_id=owner_id, settings=settings, clock=clock)
         if result is None:
             raise HTTPException(404, "Item not found")
         payload = result.model_dump_json().encode("utf-8")
