@@ -54,11 +54,19 @@ def wait_until(process, ready, seconds, label):
     raise RuntimeError(f"{label} did not become ready. Inspect the dedicated D: log.")
 
 
-def postgres_ready(process, port):
+def read_identity():
     pid_file = DATA / "postmaster.pid"
-    if not pid_file.is_file():
+    try:
+        return pid_file.read_text().splitlines()
+    except FileNotFoundError:
+        return []
+
+
+def postgres_ready(process, port, stale=None):
+    lines = read_identity()
+    # A crashed server can leave "ready" until its successor replaces the file.
+    if lines == stale:
         return False
-    lines = pid_file.read_text().splitlines()
     if len(lines) < 8 or lines[7].strip() != "ready":
         return False
     if (
@@ -90,18 +98,20 @@ def postgres_args(port):
     return [str(PG / "postgres.exe"), "-D", str(DATA), "-h", HOST, "-p", str(port)]
 
 
-def stop_postgres(port, owned=None):
-    pid_file = DATA / "postmaster.pid"
+def stop_postgres(port, owned=None, stale=None):
     if owned is not None:
         # Stop can arrive while PostgreSQL is still creating its identity file.
         deadline = time.monotonic() + 12
         while owned.poll() is None and time.monotonic() < deadline:
-            if pid_file.is_file() and len(pid_file.read_text().splitlines()) >= 6:
+            lines = read_identity()
+            if lines != stale and len(lines) >= 6:
                 break
             time.sleep(0.2)
-    if not pid_file.is_file():
+        if owned.poll() is not None:
+            return
+    lines = read_identity()
+    if not lines and owned is None and not (DATA / "postmaster.pid").exists():
         return
-    lines = pid_file.read_text().splitlines()
     if (
         len(lines) < 6
         or Path(lines[1]).resolve() != DATA
@@ -110,8 +120,32 @@ def stop_postgres(port, owned=None):
     ):
         raise RuntimeError("PostgreSQL PID file does not identify this demo cluster.")
     pid = int(lines[0])
-    if pid <= 0:
+    if pid <= 0 or (owned is not None and (pid != owned.pid or lines == stale)):
         raise RuntimeError("Invalid PostgreSQL process identity.")
+    identity = process_identity(pid)
+    if identity is None:
+        return lines  # Only PostgreSQL itself may replace this verified stale file.
+    expected = subprocess.list2cmdline(postgres_args(port))
+    if (
+        not identity.get("ExecutablePath")
+        or Path(identity["ExecutablePath"]).resolve() != PG / "postgres.exe"
+        or identity.get("CommandLine") != expected
+        or read_identity() != lines
+        or (owned is not None and owned.poll() is not None)
+    ):
+        raise RuntimeError(
+            "Refusing to stop a process outside the dedicated PostgreSQL cluster."
+        )
+    subprocess.run(
+        [PG / "pg_ctl.exe", "-D", DATA, "-m", "fast", "-w", "-t", "40", "stop"],
+        check=True,
+        timeout=45,
+        creationflags=NO_WINDOW,
+        capture_output=True,
+    )
+
+
+def process_identity(pid):
     found = subprocess.run(
         [
             "powershell.exe",
@@ -125,29 +159,15 @@ def stop_postgres(port, owned=None):
         ],
         text=True,
         capture_output=True,
-        check=True,
+        check=False,
         timeout=12,
         creationflags=NO_WINDOW,
-    ).stdout.strip()
-    if not found:
-        return  # PostgreSQL can resolve its own stale PID file on next start.
-    identity = json.loads(found)
-    expected = subprocess.list2cmdline(postgres_args(port))
-    if (
-        not identity.get("ExecutablePath")
-        or Path(identity["ExecutablePath"]).resolve() != PG / "postgres.exe"
-        or identity.get("CommandLine") != expected
-    ):
-        raise RuntimeError(
-            "Refusing to stop a process outside the dedicated PostgreSQL cluster."
-        )
-    subprocess.run(
-        [PG / "pg_ctl.exe", "-D", DATA, "-m", "fast", "-w", "-t", "40", "stop"],
-        check=True,
-        timeout=45,
-        creationflags=NO_WINDOW,
-        capture_output=True,
     )
+    if found.returncode:
+        raise RuntimeError(
+            "Windows CIM identity lookup failed. Run the demo in a Windows session with Win32_Process access."
+        )
+    return json.loads(found.stdout) if found.stdout.strip() else None
 
 
 def confirm_closed():
@@ -193,7 +213,10 @@ def verify_paths(port):
 
 
 def run(private, port, legacy):
-    stop_postgres(port)
+    # Verify we can perform shutdown checks before launching any services.
+    if not process_identity(os.getpid()):
+        raise RuntimeError("Windows could not identify the demo supervisor.")
+    stale = stop_postgres(port)
     for service_port in (port, WEB_PORT, API_PORT):
         with socket.socket() as probe:
             probe.bind((HOST, service_port))
@@ -305,7 +328,9 @@ def run(private, port, legacy):
             env,
             "postgres.log",
         )
-        wait_until(postgres, lambda: postgres_ready(postgres, port), 40, "PostgreSQL")
+        wait_until(
+            postgres, lambda: postgres_ready(postgres, port, stale), 40, "PostgreSQL"
+        )
         ready = subprocess.run(
             [sys.executable, "-B", REPO / "scripts/check_db.py"],
             cwd=backend,
@@ -395,7 +420,7 @@ def run(private, port, legacy):
             confirm_closed()
         finally:
             if postgres is not None and postgres.poll() is None:
-                stop_postgres(port, postgres)
+                stop_postgres(port, postgres, stale)
                 postgres.wait(timeout=10)
         print("Demo services stopped. Synthetic database retained on D:.", flush=True)
 
