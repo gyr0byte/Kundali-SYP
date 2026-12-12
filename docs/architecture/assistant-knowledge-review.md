@@ -1,5 +1,10 @@
 # Assistant knowledge inventory and editorial packet
 
+**12 December 2026 · Nepal local release.** Pairs 03 and 04 have since passed
+the [local publication and bilingual checks](academic-assistant-acceptance.md#mercury-and-jupiter).
+The original draft statuses and counts below describe the earlier packet.
+The exact four texts and original manifests remain unchanged.
+
 This inventory uses the retained publication verification, the two committed source manifests, the candidate assessment and the explanation-purpose review package. It records the latest decisions visible in those materials. Current hosted publication, withdrawal and approval state was outside this milestone.
 
 | Material | Existing local evidence | Gap or decision |
