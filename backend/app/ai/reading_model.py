@@ -1,7 +1,9 @@
 """LangChain adapter. The hosted gateway owns decoding, deadline and metering."""
 
 import asyncio
+import json
 from collections.abc import Callable
+from datetime import UTC, datetime
 from typing import Any
 
 from langchain.chat_models import BaseChatModel
@@ -13,7 +15,9 @@ from pydantic import ValidationError
 
 from app.ai.provider_gateway import HostedAttempt, HostedGateway, Operation
 from app.ai.reading_contract import MODEL, REPAIR, SYSTEM, Evidence, ProseReading
-from app.knowledge.provenance import canonical_bytes
+from app.knowledge.provenance import canonical_bytes, sha256
+
+COMPARISON = "f99cccb449c090c8ab0574b7b2df350a761446b5b50d8dcf5f162d329b1223c7"
 
 
 class ReadingModel(BaseChatModel):
@@ -47,6 +51,51 @@ def generate(
 ) -> ProseReading:
     instruction = SYSTEM + (REPAIR if retry else "")
     payload = canonical_bytes(evidence.model_dump())
+    return _invoke(gateway, instruction, retry, payload, reserve, attempts, rejected)
+
+
+def comparison_attempt(
+    gateway: HostedGateway,
+    manifest: bytes,
+    index: int,
+    retry: bool,
+    reserve: Callable[[], bool],
+    attempts: list[HostedAttempt],
+    rejected: list[bytes],
+) -> ProseReading:
+    """One metered evaluation only. The operator owns ordering and durable reservations."""
+    if sha256(manifest) != COMPARISON or not 0 <= index < 16:
+        raise ValueError("Unrecognized comparison")
+    plan = json.loads(manifest)
+    deadline = datetime.fromisoformat(plan["expires"])
+    row = plan["requests"][index]["possible_repair" if retry else "primary"]
+    system, user = row["body"]["messages"]
+    instruction = system["content"]
+    payload = user["content"].encode()
+    from app.ai.hosted_transport import RestAdapter
+
+    adapter = gateway.registrations[0].adapter
+    if not isinstance(adapter, RestAdapter) or not adapter.reading:
+        raise ValueError("Expected reading transport")
+    url, _, body = adapter._request(instruction, payload, ProseReading.model_json_schema())
+    if url != plan["url"] or sha256(body) != row["body_sha256"]:
+        raise ValueError("Wire request changed")
+
+    def current_reservation() -> bool:
+        return datetime.now(UTC) < deadline and reserve()
+
+    return _invoke(gateway, instruction, retry, payload, current_reservation, attempts, rejected)
+
+
+def _invoke(
+    gateway: HostedGateway,
+    instruction: str,
+    retry: bool,
+    payload: bytes,
+    reserve: Callable[[], bool],
+    attempts: list[HostedAttempt],
+    rejected: list[bytes],
+) -> ProseReading:
 
     def validate(decoded: object) -> ProseReading:
         try:

@@ -1,16 +1,19 @@
 """Offline contract comparison. Only mock transports may receive proposed messages."""
 
-import asyncio
 import json
+from datetime import UTC, datetime
+from unittest.mock import Mock
 
 import httpx
 import pytest
 from pydantic import SecretStr
 
 from app.ai.hosted_transport import RestAdapter
+from app.ai.llm_adapter import HostedAttempt, ProviderError
 from app.ai.provider_gateway import HostedGateway, HostedRegistration, Operation
 from app.ai.reading_comparison import CASES_11, POLICY, Claim, comparison_input, proposal
-from app.ai.reading_contract import CASES, MODEL, REPAIR, STUDY, SYSTEM, ProseReading, packet
+from app.ai.reading_contract import CASES, MODEL, REPAIR, STUDY, SYSTEM, packet
+from app.ai.reading_model import comparison_attempt
 from app.ai.schemas import GeneralExplanation, Interpretation
 from app.knowledge.provenance import sha256
 from tests.unit.test_reading_graph import answer, passage
@@ -36,14 +39,17 @@ def resolved(case: str) -> Claim:
     )
 
 
-def test_frozen_proposal_and_mock_delivery() -> None:
+def test_frozen_proposal_and_mock_delivery(monkeypatch: pytest.MonkeyPatch) -> None:
+    clock = Mock(wraps=datetime)
+    clock.now.return_value = datetime(2026, 12, 12, tzinfo=UTC)
+    monkeypatch.setattr("app.ai.reading_model.datetime", clock)
     inputs = {case: (passage(case), resolved(case)) for case in CASES_11}
     raw = proposal(inputs)
     assert sha256(raw) == FINGERPRINT != STUDY
     assert b"private-" not in raw and b"evaluated_at" not in raw
     rows = json.loads(raw)["requests"]
     assert len(rows) == 16 and sum(r["arm"] == "original" for r in rows) == 6
-    for row in rows:
+    for index, row in enumerate(rows):
         case = row["case"]
         policy, payload = comparison_input(case, *inputs[case], row["arm"])
         data = json.loads(payload)
@@ -93,20 +99,20 @@ def test_frozen_proposal_and_mock_delivery() -> None:
             )
             op = Operation.GENERATE_READING
             gateway = HostedGateway((HostedRegistration(adapter, frozenset({op})),), 1)
-            result = asyncio.run(
-                gateway.run(
-                    op,
-                    policy + suffix,
-                    payload,
-                    ProseReading.model_json_schema(),
-                    ProseReading.model_validate,
-                    [],
-                    allowed_models=frozenset({("groq", MODEL)}),
-                    reserve_probe=lambda: True,
-                )
-            )
+            with pytest.raises(ValueError):
+                comparison_attempt(gateway, raw + b" ", index, False, lambda: True, [], [])
+            with pytest.raises(ProviderError):
+                comparison_attempt(gateway, raw, index, False, lambda: False, [], [])
+            assert gateway.attempts == 0
+            result = comparison_attempt(gateway, raw, index, bool(suffix), lambda: True, [], [])
+            assert gateway.attempts == 1
             assert result.supported(evidence) == (not suffix)
             assert result.status == ("insufficient" if suffix else "answered")
+    clock.now.return_value = datetime(2026, 12, 19, 18, 14, tzinfo=UTC)
+    expired = HostedGateway((HostedRegistration(adapter, frozenset({op})),), 1)
+    with pytest.raises(ProviderError):
+        comparison_attempt(expired, raw, 0, False, lambda: True, [], [])
+    assert expired.attempts == 0
     del inputs["F01-en"]
     with pytest.raises(ValueError):
         proposal(inputs)
@@ -133,3 +139,42 @@ def test_comparison_rejects_wrong_or_uncertain_evidence() -> None:
         comparison_input("F01-en", passage("F01-en") + "!", resolved("F01-en"), "revised")
     with pytest.raises(ValueError):
         comparison_input("15-en", passage("15-en"), resolved("15-en"), "revised")
+
+
+@pytest.mark.parametrize("provider_rejected", [True, False])
+def test_comparison_schema_failure_boundaries(
+    monkeypatch: pytest.MonkeyPatch, provider_rejected: bool
+) -> None:
+    clock = Mock(wraps=datetime)
+    clock.now.return_value = datetime(2026, 12, 12, tzinfo=UTC)
+    monkeypatch.setattr("app.ai.reading_model.datetime", clock)
+    raw = proposal({case: (passage(case), resolved(case)) for case in CASES_11})
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        if provider_rejected:
+            return httpx.Response(400, json={"error": {"code": "json_validate_failed"}})
+        return httpx.Response(
+            200,
+            json={
+                "choices": [{"finish_reason": "stop", "message": {"content": "{}"}}],
+                "usage": {"prompt_tokens": 300, "completion_tokens": 100, "total_tokens": 400},
+            },
+        )
+
+    adapter = RestAdapter(
+        "groq", MODEL, SecretStr("mock"), httpx.MockTransport(respond), reading=True
+    )
+    gateway = HostedGateway(
+        (HostedRegistration(adapter, frozenset({Operation.GENERATE_READING})),), 18
+    )
+    trace: list[HostedAttempt] = []
+    rejected: list[bytes] = []
+    with pytest.raises(ProviderError):
+        comparison_attempt(gateway, raw, 2, False, lambda: True, trace, rejected)
+    assert len(trace) == gateway.attempts == 1
+    assert trace[0].detail == ("provider_schema" if provider_rejected else "output_schema")
+    assert (trace[0].detail in json.loads(raw)["repair_only"]) == (not provider_rejected)
+    if provider_rejected:
+        assert not rejected and trace[0].usage.total_tokens is None
+    else:
+        assert json.loads(rejected[0])["attempt"] == 1 and trace[0].usage.total_tokens == 400
