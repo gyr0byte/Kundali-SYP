@@ -21,7 +21,7 @@ from app.ai.intent import (
     project_authorized_evidence,
     question_options,
 )
-from app.ai.provider_gateway import HostedAttempt
+from app.ai.llm_adapter import HostedAttempt
 from app.ai.public_explanation import resolve_assistant_intent
 from app.ai.rendering import (
     FallbackCode,
@@ -339,6 +339,7 @@ def respond_to_multipart_chat(
     approval_ids: dict[str, UUID] | None = None,
     general_assistance: GeneralAssistance | None = None,
     assistance_trace: list[HostedAttempt] | None = None,
+    include_unexplained_fact: bool = False,
 ) -> MultipartChatResponse | None:
     """Keep release locks held until the caller has serialized the response."""
     language, snapshot_id = request.language, request.snapshot_id
@@ -433,6 +434,7 @@ def respond_to_multipart_chat(
             language,
             resolved,
             pools,
+            include_unexplained_fact=include_unexplained_fact,
             snapshot=snapshot,
             dasha=dasha,
             evaluation=authorized.evaluation,

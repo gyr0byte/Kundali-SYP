@@ -142,3 +142,28 @@ class OfflineSelection:
 
     def stop(self, reason: ProviderFailure) -> None:
         self._budget.stop(reason)
+
+
+class Operation(StrEnum):
+    GENERATE_READING = "generate_reading"
+    SELECT_GENERAL = "select_general"
+    EXTRACT_INTENT = "extract_intent"
+    EXPLAIN_GENERAL = "explain_general"
+
+
+@dataclass(frozen=True, slots=True)
+class HostedUsage:
+    input_tokens: int | None = None
+    output_tokens: int | None = None
+    total_tokens: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class HostedAttempt:
+    provider: str
+    model: str
+    operation: Operation
+    outcome: str
+    elapsed_ms: int
+    usage: HostedUsage
+    detail: str | None = None

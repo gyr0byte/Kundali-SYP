@@ -3,8 +3,8 @@
 import re
 
 from app.ai.embeddings import EmbeddingQuery
+from app.ai.general_subject import _target, verified_general_span
 from app.ai.guardrails import SafetyAction, assess_input
-from app.ai.hosted_general import _target, verified_general_span
 from app.ai.intent import (
     AuthorizedEvidence,
     IntentResolution,

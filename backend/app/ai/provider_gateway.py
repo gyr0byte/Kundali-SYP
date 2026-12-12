@@ -22,6 +22,15 @@ from app.ai.llm_adapter import (
     ProviderFailure,
     SelectionBudget,
 )
+from app.ai.llm_adapter import (
+    HostedAttempt as HostedAttempt,
+)
+from app.ai.llm_adapter import (
+    HostedUsage as HostedUsage,
+)
+from app.ai.llm_adapter import (
+    Operation as Operation,
+)
 from app.ai.validator import MAX_RESPONSE_BYTES, ResponseDecodeError, decode_response
 from app.knowledge.chunking import HouseGeneral, PlanetGeneral, SignGeneral
 from app.knowledge.provenance import canonical_bytes, sha256
@@ -39,12 +48,6 @@ class ExecutionScope(StrEnum):
     OFFLINE_SYNTHETIC = "offline_synthetic"
     PINNED_HOSTED_PILOT = "pinned_hosted_pilot"
     PRODUCTION_HOSTED = "production_hosted"
-
-
-class Operation(StrEnum):
-    SELECT_GENERAL = "select_general"
-    EXTRACT_INTENT = "extract_intent"
-    EXPLAIN_GENERAL = "explain_general"
 
 
 class InputClass(StrEnum):
@@ -447,13 +450,6 @@ class GatewaySelection:
             self._active = None
 
 
-@dataclass(frozen=True, slots=True)
-class HostedUsage:
-    input_tokens: int | None = None
-    output_tokens: int | None = None
-    total_tokens: int | None = None
-
-
 class HostedAdapter(Protocol):
     @property
     def provider_id(self) -> str: ...
@@ -477,17 +473,6 @@ class HostedFailure(ProviderError):
 class HostedRegistration:
     adapter: HostedAdapter
     operations: frozenset[Operation]
-
-
-@dataclass(frozen=True, slots=True)
-class HostedAttempt:
-    provider: str
-    model: str
-    operation: Operation
-    outcome: str
-    elapsed_ms: int
-    usage: HostedUsage
-    detail: str | None = None
 
 
 _T = TypeVar("_T")
@@ -529,7 +514,14 @@ class HostedGateway:
         allowed_models: frozenset[tuple[str, str]] | None = None,
         reserve_probe: Callable[[], bool] | None = None,
     ) -> _T:
-        if operation not in (Operation.EXTRACT_INTENT, Operation.EXPLAIN_GENERAL):
+        if operation == Operation.GENERATE_READING:
+            if (
+                reserve_probe is None
+                or allowed_models != frozenset({("groq", "openai/gpt-oss-120b")})
+                or len(self.registrations) != 1
+            ):
+                raise ProviderError(ProviderFailure.NOT_AUTHORIZED)
+        elif operation not in (Operation.EXTRACT_INTENT, Operation.EXPLAIN_GENERAL):
             raise ProviderError(ProviderFailure.NOT_AUTHORIZED)
         if self._active:
             raise ProviderError(ProviderFailure.UNAVAILABLE)

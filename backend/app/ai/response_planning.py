@@ -28,7 +28,7 @@ from app.ai.rendering import (
     fallback_text,
     passage_approval,
 )
-from app.ai.schemas import Abstention, Locale, ReviewableClaim
+from app.ai.schemas import Abstention, ActiveDashaClaim, Locale, PlacementClaim, ReviewableClaim
 from app.ai.validator import ClaimIdentity, GroundingEvidence, claim_identity, index_matches
 from app.api.schemas.chart import ChartSnapshotResponse, SnapshotResponse
 from app.api.schemas.chat import MAX_CHAT_PARTS, MAX_CHAT_PASSAGE_CHARS
@@ -224,6 +224,7 @@ async def plan_resolved_response(
     evaluation: Evaluation | None,
     current_at: datetime | None,
     offline_selection: OfflineExecution | None = None,
+    include_unexplained_fact: bool = False,
 ) -> ResponsePlan:
     parts: list[PlannedClaim | UnavailablePart] = []
     identities: set[ClaimIdentity] = set()
@@ -280,6 +281,29 @@ async def plan_resolved_response(
                     parts.append(PlannedClaim(snapshot_id, claim, rendered, search, match))
                 continue
             code = result.fallback
+            if (
+                include_unexplained_fact
+                and len(clauses) == 1
+                and code == FallbackCode.INSUFFICIENT_KNOWLEDGE
+                and options.mode == "interpretation"
+                and resolution.scope == "chart"
+                and chart is not None
+            ):
+                fact = await generate_reading(
+                    clause.question,
+                    GroundingEvidence(resolution, language, chart, dasha, evaluation),
+                    mode="facts",
+                    current_at=current_at,
+                    public_explanations=True,
+                )
+                if (
+                    fact.fallback is None
+                    and len(fact.validated_claims) == len(fact.claims) == 1
+                    and isinstance(fact.validated_claims[0], (PlacementClaim, ActiveDashaClaim))
+                ):
+                    parts.append(
+                        PlannedClaim(chart.snapshot_id, fact.validated_claims[0], fact.claims[0])
+                    )
             if code not in {
                 FallbackCode.INSUFFICIENT_KNOWLEDGE,
                 FallbackCode.UNSUPPORTED_REQUEST,
