@@ -327,3 +327,61 @@ suite then passed. The server still enforces ten chat turns per account
 per minute in the running process. This reproduces a first-turn failure
 mechanism. The earlier assertion did not capture its HTTP status, so its
 original cause remains uncertain.
+
+## Phase 2 publication and connected acceptance · 12 December 2026
+
+The operator accepted all 127 pairs in the [frozen review packet](phase2/README.md) at
+`48ccbd6a69e91deeb0df6a8eaaccc4e3d5a7aa13`, without exceptions. The operator
+reported satisfactory practitioner review and confirmed English–Nepali equivalence.
+No independent translation certificate, practitioner identity or signature was supplied.
+The grant covers adaptation, translation, reproduction, redistribution, publication,
+exact display and explanation within the operator's authority for controlled Nepal
+academic use. External processing and unrestricted public distribution remain excluded.
+
+The archived public-domain editions, the [January 1906 account, printed p. 308](https://iapsop.com/archive/materials/theosophist/theosophist_v27_n4_jan_1906.pdf#page=68)
+and [Nepal's term of protection, section 14](https://www.wipo.int/wipolex/en/legislation/details/7230)
+support the historical source assessment. The Tier 3 lessons describe project mechanics.
+No additional modern translations were cleared. All eight frozen manifest hashes,
+23 scan images and the pinned project artifact matched. Private release manifests
+preserved every chunk, rule and locator. The repository worksheet and manifests
+remain the original blank review materials. Keep completed decisions, release files,
+approval IDs and inventories private.
+
+Authenticated Admin validation preceded import, separate rights clearance, editorial
+approval, exact display approval with typed explanation purpose and publication.
+All eight sources are new version 1 releases. The original 12 releases and 72 active
+approval IDs, digests, rights, locators and explanation decisions matched the saved
+pre-change inventory.
+
+| New batch | Pairs | English release SHA-256 | Nepali release SHA-256 |
+| --- | ---: | --- | --- |
+| Jātaka placements | 62 | `5d96a8e75d7be47c019267e8174d0b34507db475fcdf2b027602ab47a2d79537` | `45ecc5ec4a0fc60ec94569dd625789b52d015031c59c285149d1c13cae515fe0` |
+| Jātaka dignity | 33 | `e9047b67b2f0eba90167564a5a597e7dc51b9470b0549ba9e7474eb642f03812` | `e12da376bf975c3ffce0eca0d20a8230d7f54d9aef2d4d1e1f1bc80d8141a757` |
+| Saṃhitā | 24 | `14fc312491007ef75d75d0951cb2bf1b6f7396238ced534a1d2e5fea2da12055` | `8123d2ca4bfc745a98d8ae70198ebbfa11369869cfeae14616a6edb03468ab43` |
+| Vimshottari | 8 | `41c0b1960dd5946468cb343002091d7056af1c781e05ae7988665e492afd3ab3` | `322ffdbf4ed5e414930a82ebfbaa52b8d17aa6381c6d665cfb75725f54e7755f` |
+
+**Connected result.** The local reader API returned all 254 new revisions in the
+requested language across 43 synthetic charts, including one with approximate time.
+Each answer matched the selected snapshot, fact or active period, typed target,
+citation, version, locator, passage and digest. Opening Ketu supported the original
+lesson in both languages. Later active Ketu withheld it in both. A conflicting
+placement and a prediction request disclosed no passage. On a temporary isolated
+database copy, cross-account access returned 404. Removing explanation purpose,
+revoking display and withdrawing rights blocked the affected evidence while an
+unaffected sign explanation remained available. The copy was disposed of.
+
+After application and database restart, all 326 active approvals and 20 source
+records matched the immediate post-publication readback. Bilingual samples covered
+the five new scopes plus Saturn, Ashwini and Ketu. The 163 pairs comprise nine
+general planets, twelve general signs, twelve general houses, one Pada, 25 birth
+Moon motifs, nine Mahadashas, 30 house placements, 32 sign placements and 33
+dignity explanations.
+
+**Replay.** Run `tests/unit/test_phase2_packet.py` from the backend with pytest.
+The [synthetic inputs](../../backend/tests/fixtures/phase2-synthetic-charts.json)
+use Kathmandu civil time, Lahiri, whole signs and the default 365.25-day year.
+The offline test fixes the lookup at 16:45 UTC on 12 December 2026 because current
+Mahadashas change. It verifies routing and applicability without importing content.
+These developer tests and connected API results do not establish browser rendering,
+independent semantic quality, full classical strength conditions or generative
+readiness. The [closed comparison procedures](generative-foundation.md) still apply.
