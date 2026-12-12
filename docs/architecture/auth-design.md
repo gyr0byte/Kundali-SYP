@@ -234,10 +234,10 @@ Strict visibility boundaries are defined to protect user privacy and astrologica
 
 - **Timing Attacks**:
   - Constant-time string comparisons (`hmac.compare_digest`) for token hash matching.
-  - Dummy Argon2id verification executed when an email does not exist during authentication, ensuring constant execution time regardless of account existence.
+  - Dummy verification reduces timing differences for unknown accounts. Responses and database operations do not guarantee constant timing.
 - **Brute-Force & Credential Stuffing**:
-  - Account lockout after 5 consecutive failed login attempts within 15 minutes.
-  - In-memory sliding-window rate limiting on `/api/v1/auth/login` (5 requests / minute per IP).
+  - Failed sign-ins and erasure confirmations share a persisted account counter. Defaults lock the account for 15 minutes after five consecutive failures.
+  - Each API process limits login to five requests per minute per peer and email combination, and authenticated password changes to five per minute per account across sessions.
 - **Token Theft & Replay**:
   - Rotating refresh tokens with strict family tracking (`family_id`).
   - Presentation of an already-used refresh token revokes all active tokens in the entire family immediately, neutralizing stolen tokens.
@@ -248,7 +248,7 @@ Strict visibility boundaries are defined to protect user privacy and astrologica
   - Last active administrator cannot be deactivated.
   - Self-deactivation by administrators is blocked.
 - **Log Leakage**:
-  - Password fields, raw token strings, and secret credentials are automatically stripped and replaced with `"[REDACTED]"` before writing to `audit_logs` or system output.
+  - Audit tests exclude raw credentials. Production failures log an exception class. Restrict access logs separately and omit query strings, credentials and payloads.
 
 ---
 
@@ -260,9 +260,9 @@ The current authentication and authorization implementation provides a rigorous 
 2. **Live recovery email deferred**. The local recovery lifecycle passed with a mocked transport. A separate noncredential message reached the operator's inbox through Resend, and its link failed the tracking gate. Future activation requires the verified sender and controlled delivery checks in the [transactional email policy](transactional-email.md#configuration-and-release-prerequisites).
 3. **No Multi-Factor Authentication (MFA)**: MFA (TOTP / WebAuthn) is not yet supported and is planned for high-privilege administrative accounts.
 4. **No Email Verification Flow**: Accounts are currently active immediately upon registration; email verification flows prior to first login are planned.
-5. **No CAPTCHA**: Registration and login endpoints currently rely on rate limiting and password complexity checks; CAPTCHA (e.g., Cloudflare Turnstile) may be introduced if bot abuse is detected.
+5. **Abuse controls** need deployment-wide qualification. Registration has password validation and no dedicated request limiter.
 6. **No Explicit Consent Record**: GDPR / privacy policy consent timestamps are not tracked in the current user schema and will be added during compliance enhancements.
-7. **Refresh Token in Response Body**: Refresh tokens are returned in the JSON response body rather than HttpOnly cookies to support multi-client architectures (mobile clients, CLI tools, web SPAs).
+7. **Refresh transport** uses JSON between the backend and Next.js. The browser receives an HttpOnly cookie scoped to `/api/auth`, with SameSite=Lax and Secure in production.
 8. **Session revocation** takes effect on the next bearer check. The account query requires an unrevoked refresh row for the signed subject and family. Rotation preserves the family. Logout and reuse detection revoke that family. Logout-all and credential changes revoke every family. Requests already authorized can finish. Tokens issued before the change lack `sid` and require refresh or a new login. Drain older API instances before reopening traffic.
-9. **Pending Endpoints**: `DELETE /me` (GDPR right to erasure) and `GET /me/export` (data portability) are scheduled for subsequent privacy milestones.
-10. **Granular Ownership Checks & Chat Rate Limiting**: Per-resource ownership enforcement (e.g., charts, profiles) and token-budget rate limiting for AI chat will be added alongside the respective chart and AI module implementations.
+9. **Privacy** includes password-confirmed `DELETE /me` and authenticated `GET /me/export`. Post-backup changes still require [restore reconciliation](operational-release.md).
+10. **Ownership and chat** checks enforce owner scoping and limit chat to ten requests per account per minute per process.
