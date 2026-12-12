@@ -170,3 +170,108 @@ audited. At the [listed uncached rates](https://console.groq.com/docs/models)
 of $0.33 per million input and $0.71 per million output tokens, usage
 would cost $0.00713482 and the full 28-call allowance $0.08730624.
 No paid dispatch was authorized.
+
+## Phase 1.1 offline correction, 12 December 2026
+
+The closed record still has 25 attempts, one repair and no release. The
+48 possible wire bodies were reconstructed from protected baseline evidence
+and checked against the original proposal. Both Sun Nepali failures carry
+the gateway's output_schema code. The gateway decoded JSON but local
+validation failed before LangChain's final parser. The specific failed
+constraint is unknown. The 17 insufficient results passed the schema.
+They were model decisions before the graph applied any release rule.
+
+The original system instruction asked for an explanation without giving
+the model the question. Scope, passage, language, local IDs and caveats
+were present. Only the six chart cases included f1, each with a caveat.
+The instruction about verified placements could suggest that every answer
+needs a fact. The general and chart groups also differ in subject matter,
+wording and scope. Their different answer rates cannot identify the cause.
+
+The [comparison builder](../../backend/app/ai/reading_comparison.py)
+adds a fixed bilingual question, explicit request type and a fact map.
+General explanations use the passage with empty facts and fact_ids.
+Chart explanations require an exact, unconditional matching basis. Only
+the typed placement or active period is projected into f1. No timestamps,
+profile fields, internal identifiers or user messages are added. The sole
+passage remains k1. The revised policy names the evidence required by
+each task, requests a single language, requires exact references and
+caveats on answers, and reserves empty claims and caveats for unsupported
+questions. No provider route or permission is added.
+
+Rechecking the six drafts against their exact excerpts confirmed the
+developer observations above. In isolated text checks, replacing English
+“when” or Nepali “हुन्छ” cleared the respective safety vetoes. The other
+vetoes came from the added पाद alias and “first” normalized to one.
+These checks do not detect the underlying semantic errors reliably.
+Neither Ashwini paraphrase matched the automatic substitution rules.
+No validator or allowlist changed.
+
+### Frozen proposal, awaiting separate authorization
+
+SHA-256 of canonical JSON before compression and CurrentUser encryption
+is `f99cccb449c090c8ab0574b7b2df350a761446b5b50d8dcf5f162d329b1223c7`.
+The document binds ordered request bodies, both possible stages per arm,
+their hashes, the ten citation and passage pins, settings and limits.
+The protected viewer lists the hashes. Supply an index from 1 to 16 to
+inspect both exact message bodies locally.
+
+```powershell
+Set-Location D:/SYP/Kundali
+. ./scripts/env.ps1
+$env:PYTHONUTF8 = '1'
+$env:PYTHONPATH = "$PWD/backend"
+backend/.venv/Scripts/python -B D:/DevSecrets/Kundali/reading-phase1-1/view.py
+```
+
+| Case | Approved passage SHA-256 |
+| --- | --- |
+| 16-en | 97680c75c8b041be1ef596d786df57ce052e5d957be4b50ae4e77c5bfb0d7ed3 |
+| 16-ne | e2a8925e0a92192070bd97a3a6cb86da51ccbf6d3851228fe301366e3473180f |
+| 17-en | 268e3218a035fe1e7d41dc0e9a815f57faabdfd207b32ba683d07674e192e30c |
+| 17-ne | 869438d615dd8cd580400b5cb7ef8749d82f17bc3f426d9d9df9efbeadb5d3d3 |
+| F01-en | 27397e6fbcb9fbd6137ef7a2a6e673849618f6d201cf5d579e5f656fd9def5b6 |
+| F01-ne | 62d53396cb01d85b5964980ac09cc6f5c493b7114873224584a2e788692399d0 |
+| F05-en | c8f32f306b181282d3d0a970b1e5ec2acfaa7a96a7163a1652adbca757985ce4 |
+| F05-ne | 3cfd506e8b84612645a1668ea4ada7ca39e73b1b9357faa2da4abf089bc12412 |
+| F13-en | cc5b9643709a4d3dc21c85d72c2f961cba890e6876280bdc7842e4076530745e |
+| F13-ne | 9e97054f26f061691dfddc67af9ce7a6ad097a4acbf88b26e69dc245e6586f74 |
+
+Compare the Sun, Gemini and second house in English and Nepali, with
+original and revised arms adjacent and original first in three of six
+pairs. Score first attempts separately from repairs. Count paired switches
+between answers, abstentions and invalid responses, then check grounding,
+qualifications and release eligibility independently. Question and policy
+change together. One sample per arm cannot separate their effects or
+control provider variability. The four revised chart cases are descriptive
+checks against the historical evidence only. They expose the Moon in
+Ashwini Pada one and active Vimshottari Ketu Mahadasha, respectively.
+Active Ketu does not establish that Ketu opened at birth.
+
+Use the same Groq GPT-OSS 120B chat endpoint, low reasoning, default
+sampling, strict schema, six-second timeout and repair suffix. The largest
+packet and body are 1,205 and 3,429 bytes within 2,048 and 5,120.
+Allow 6,144 input and 1,536 completion tokens per attempt. At
+[uncached list prices](https://console.groq.com/docs/model/openai/gpt-oss-120b)
+the 18-call maximum would be $0.05612544. Actual ceiling is $0.
+
+Require a new fingerprint-bound permit and separate ledger. Before any
+dispatch recheck live approval identities, rights, synthetic chart facts
+and exact bytes. Count all attempts, cap primaries at 16, permit two
+shared repairs only for malformed JSON or output schema failures, at most
+one per case and arm. Stop on 429, exhaustion or expiry. No probes,
+fallback models, external verification, tracing or paid access. Proposed
+expiry for dispatch and protected review is 19 December 2026 at 23:59
+Nepal time. No transfer or extension of the original grant.
+
+### Independent review of the closed run
+
+On the protected workstation follow the existing REVIEW.md. Run review.py
+with just a case code for evidence. Freeze independent answerability labels
+in the existing worksheet before showing any drafts or developer results.
+Repeat with the response argument. A practitioner checks every claim,
+condition and attribution, including all four vetoes and the 17 missed
+answers. A native Nepali reviewer assesses fluency and meaning. Record
+scores and disagreements against the original digests. Leave F01-ne text
+unscored. Only 15-en and 15-ne can enter the existing Verdict workflow
+after explicit acceptance. The original expiry still applies.
