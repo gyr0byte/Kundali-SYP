@@ -28,6 +28,7 @@ from app.knowledge.chunking import (
     Sign,
     Topic,
 )
+from app.knowledge.conditions import ConditionStatus
 from app.knowledge.evidence_purpose import EXPLANATION_PREFIX, explains_rule
 from app.knowledge.provenance import (
     CLEARED,
@@ -56,7 +57,18 @@ class Evaluation(Record):
     instant: datetime
 
 
+class MahadashaTiming(Record):
+    opening_lord: DashaLord
+    balance_fact_id: str
+    elapsed_fraction: tuple[int, int]
+    opening_balance_years: tuple[int, int]
+    nominal_active_years: int
+    year_days: float
+    active_remaining_microseconds: int
+
+
 class DashaEvidence(Record):
+    timing: MahadashaTiming | None = Field(default=None, exclude_if=lambda value: value is None)
     evaluation: Evaluation
     method: Literal["vimshottari-v1"]
     level: DashaLevel
@@ -116,6 +128,46 @@ def keyword_document(match: Match) -> str:
         if key != "topic"
     )
     return match.content + " " + identifiers
+
+
+def dasha_status(rule: DashaRule, search: Search, *, opening: bool = False) -> ConditionStatus:
+    if opening and rule.level != "MD":
+        return ConditionStatus.UNSUPPORTED
+    if search.evaluation is None or search.evaluation.instant.utcoffset() is None:
+        return ConditionStatus.UNKNOWN
+    facts = [d for d in search.dashas if d.level == rule.level]
+    if len(facts) != 1 or facts[0].evaluation != search.evaluation:
+        return ConditionStatus.UNKNOWN
+    fact = facts[0]
+    if rule.parent_lord is not None and fact.parent_lord is None:
+        return ConditionStatus.UNKNOWN
+    if (fact.method, fact.lord) != (rule.method, rule.lord) or (
+        rule.parent_lord is not None and rule.parent_lord != fact.parent_lord
+    ):
+        return ConditionStatus.CONTRADICTED
+    if opening:
+        if fact.timing is None:
+            return ConditionStatus.UNKNOWN
+        if fact.timing.opening_lord != rule.lord:
+            return ConditionStatus.CONTRADICTED
+    return ConditionStatus.SATISFIED
+
+
+# The approved v1 rules predate opening-balance evidence. Keep their stored
+# applicability and signed content intact. Active facts alone remain usable.
+_OPENING_LESSONS = frozenset(
+    f"kundali-lessons-packet-{language}@1/pair-17@1" for language in ("en", "ne")
+)
+
+
+def passage_condition(rule: Applicability, search: Search, citation_id: str) -> bool | None:
+    if citation_id in _OPENING_LESSONS and (
+        not isinstance(rule, DashaRule)
+        or rule.lord != DashaLord.KETU
+        or dasha_status(rule, search, opening=True) != ConditionStatus.SATISFIED
+    ):
+        return None
+    return applicability_condition(rule, search)
 
 
 def applicability_condition(rule: Applicability, search: Search) -> bool | None:
@@ -300,7 +352,7 @@ def match_candidate(
         return None
     if search.targets and not any(matches_target(rule, target) for target in search.targets):
         return None
-    conditional = applicability_condition(rule, search)
+    conditional = passage_condition(rule, search, chunk.citation_id)
     if conditional is None:
         return None
     citation = _citation(chunk, source, rule, tier1_verified=tier1_verified)

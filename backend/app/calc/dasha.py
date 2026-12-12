@@ -59,6 +59,11 @@ _YEARS = {
 _ORDER = tuple(_YEARS)
 
 
+def nominal_years(lord: DashaLord) -> int:
+    """Full Mahadasha allocation before any elapsed time."""
+    return _YEARS[lord]
+
+
 @dataclass(frozen=True, slots=True)
 class InitialDashaBalance:
     lord: DashaLord

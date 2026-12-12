@@ -12,6 +12,7 @@ from pydantic import TypeAdapter
 from app.ai.embeddings import EmbeddingQuery
 from app.api.schemas.chart import ChartSnapshotResponse, SnapshotResponse
 from app.api.schemas.dasha import DashaResponse
+from app.calc.dasha import nominal_years
 from app.calc.facts import ChartFactPlacement
 from app.calc.nakshatra import NAKSHATRA_NAMES, nakshatra_of_stored
 from app.calc.stored_longitude import LEGACY_PADA_ENGINE_VERSION
@@ -26,7 +27,14 @@ from app.knowledge.chunking import (
     Topic,
 )
 from app.knowledge.provenance import Language
-from app.knowledge.retrieval import DashaEvidence, Evaluation, PlacementEvidence, Search
+from app.knowledge.retrieval import (
+    DashaEvidence,
+    Evaluation,
+    MahadashaTiming,
+    PlacementEvidence,
+    Search,
+)
+from app.services.dasha_service import derive_snapshot_dasha
 
 _PLANET = TypeAdapter(Planet)
 _SIGN = TypeAdapter(Sign)
@@ -97,6 +105,40 @@ def project_authorized_evidence(
         or dasha.lookup.periods is None
     ):
         return AuthorizedEvidence(placements)
+    # Rebuild from the owned chart, independently of the supplied active lookup.
+    # Missing balance evidence must never be inferred from the current lord.
+    try:
+        expected = derive_snapshot_dasha(snapshot, dasha.lookup.as_of)
+    except (ValueError, OverflowError):
+        return AuthorizedEvidence(placements)
+    if (
+        dasha.lookup != expected.lookup
+        or dasha.timeline_id != expected.timeline_id
+        or dasha.year_days != expected.year_days
+        or dasha.profile_revision != expected.profile_revision
+        or dasha.birth_utc != expected.birth_utc
+        or dasha.start_utc != expected.start_utc
+        or dasha.end_utc_exclusive != expected.end_utc_exclusive
+    ):
+        return AuthorizedEvidence(placements)
+    timing = None
+    if dasha == expected:
+        initial = expected.initial_balance
+        elapsed = initial.elapsed_fraction
+        balance = initial.remaining_years
+        md = dasha.lookup.periods.mahadasha
+        remaining = md.end_utc_exclusive - dasha.lookup.as_of
+        timing = MahadashaTiming(
+            opening_lord=initial.lord,
+            balance_fact_id=expected.facts[0].fact_id,
+            elapsed_fraction=(elapsed.numerator, elapsed.denominator),
+            opening_balance_years=(balance.numerator, balance.denominator),
+            nominal_active_years=nominal_years(md.lord),
+            year_days=dasha.year_days,
+            active_remaining_microseconds=(
+                (remaining.days * 86400 + remaining.seconds) * 1000000 + remaining.microseconds
+            ),
+        )
     evaluation = Evaluation(snapshot_id=snapshot.snapshot_id, instant=dasha.lookup.as_of)
     active = dasha.lookup.periods
     periods = (
@@ -107,6 +149,7 @@ def project_authorized_evidence(
     dashas = tuple(
         DashaEvidence(
             evaluation=evaluation,
+            timing=timing if period.level == "MD" else None,
             method=dasha.method,
             level=period.level,
             lord=period.lord,

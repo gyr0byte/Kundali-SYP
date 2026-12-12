@@ -31,6 +31,7 @@ from app.knowledge.retrieval import (
     Search,
     applicability_condition,
     matches_target,
+    passage_condition,
 )
 
 MAX_RESPONSE_BYTES = 24 * 1024
@@ -313,7 +314,7 @@ def _validate_claim(
             return GroundingCode.CITATION_NOT_AUTHORIZED
         if (
             not matches_target(match.applicability, target)
-            or applicability_condition(match.applicability, search) is not conditional
+            or passage_condition(match.applicability, search, match.citation_id) is not conditional
             or match.conditional != conditional
         ):
             return GroundingCode.CITATION_INAPPLICABLE

@@ -37,8 +37,8 @@ from app.knowledge.retrieval import (
     Evaluation,
     Match,
     Search,
-    applicability_condition,
     matches_target,
+    passage_condition,
     rank_keyword,
 )
 
@@ -193,7 +193,7 @@ async def plan_response(
                 match
                 for match in matches
                 if matches_target(match.applicability, search.targets[0])
-                and applicability_condition(match.applicability, search) is not None
+                and passage_condition(match.applicability, search, match.citation_id) is not None
                 and len(match.content) <= MAX_CHAT_PASSAGE_CHARS
                 and passage_approval(match) in approvals
                 and (offline_selection is None or match.explanation_reviewed)

@@ -451,9 +451,9 @@ def test_conditional_interpretation_and_source_applicability():
     )
 
 
-def _dasha_case(level, certainty=TimeCertainty.EXACT):
-    snapshot = _snapshot(certainty)
-    dasha = derive_snapshot_dasha(snapshot, AT)
+def _dasha_case(level, certainty=TimeCertainty.EXACT, *, snapshot=None, instant=AT):
+    snapshot = snapshot or _snapshot(certainty)
+    dasha = derive_snapshot_dasha(snapshot, instant)
     assert dasha.lookup.periods is not None
     facts = [f for f in dasha.facts if isinstance(f, DashaActivePeriodFact)]
     fact = next(f for f in facts if f.period.level == level)
@@ -470,7 +470,7 @@ def _dasha_case(level, certainty=TimeCertainty.EXACT):
         "kind": "dasha_fact",
         "fact_id": fact.fact_id,
         "period_id": fact.period.period_id,
-        "evaluated_at": AT.isoformat(),
+        "evaluated_at": instant.isoformat(),
         "target": target,
         "certainty": certainty.value,
     }
@@ -481,7 +481,7 @@ def _dasha_case(level, certainty=TimeCertainty.EXACT):
         dasha,
         Evaluation(
             snapshot_id=SNAPSHOT_ID,
-            instant=AT,
+            instant=instant,
         ),
     )
     return claim, evidence
@@ -795,3 +795,75 @@ def test_response_size_is_bounded_in_bytes_and_language_is_request_scoped():
         validate_reading(_response(_chart_claim(), language="ne"), evidence).code
         == GroundingCode.LANGUAGE_MISMATCH
     )
+
+
+@pytest.mark.parametrize("language", ["en", "ne"])
+@pytest.mark.parametrize("scenario", ["opening", "later", "missing", "corrupt"])
+def test_ketu_balance_requires_verified_opening_lord(language, scenario):
+    # Corrective cases 15/16: nominal seven years with an unqualified birth
+    # balance (EN), and applying birth progress to the active remainder (NE).
+    from app.knowledge.retrieval import dasha_status
+
+    snapshot = _snapshot()
+    if scenario != "later":
+        snapshot.chart.facts[0] = snapshot.chart.facts[0].model_copy(
+            update={
+                "longitude": 4.0,
+                "sign": "Aries",
+                "sign_index": 0,
+                "degree": 4.0,
+                "nakshatra": "Ashwini",
+                "pada": 2,
+            }
+        )
+    timeline = derive_snapshot_dasha(snapshot, None)
+    ketu = next(p for p in timeline.mahadashas if p.lord == "Ketu")
+    instant = max(ketu.start_utc, BIRTH) + timedelta(days=123)
+    basis, evidence = _dasha_case("MD", snapshot=snapshot, instant=instant)
+    dasha = evidence.dasha
+    if scenario == "missing":
+        dasha.facts.pop(0)
+    if scenario == "corrupt":
+        dasha.initial_balance.remaining_years.numerator += 1
+    context = project_authorized_evidence(snapshot, dasha, current_at=instant)
+    assert context.current_dasha_lookup
+    search = intent_search(evidence.intent.intent, context, query="", languages=(language,))
+    target = evidence.intent.intent.targets[0]
+    assert dasha_status(target, search) == "satisfied"
+    assert (
+        dasha_status(target, search, opening=True)
+        == {
+            "opening": "satisfied",
+            "later": "contradicted",
+            "missing": "unknown",
+            "corrupt": "unknown",
+        }[scenario]
+    )
+    if scenario == "opening":
+        timing = context.dashas[0].timing
+        assert timing.nominal_active_years == 7
+        assert timing.elapsed_fraction == (3, 10)
+        assert timing.opening_balance_years == (49, 10)
+        assert timing.active_remaining_microseconds == round(
+            (4.9 * timing.year_days - 123) * 86400000000
+        )
+    source_id = f"kundali-lessons-packet-{language}"
+    citation = f"{source_id}@1/pair-17@1"
+    chunk, source = _rows(basis["target"])
+    source.source_id = chunk.source_id = source_id
+    chunk.language = language
+    chunk.citation_id = citation
+    assert (match_candidate(chunk, source, search) is not None) == (scenario == "opening")
+    match = _match(evidence, basis["target"]).model_copy(
+        update={"source_id": source_id, "citation_id": citation, "language": language}
+    )
+    evidence = replace(evidence, language=language, matches=(match,))
+    assert validate_reading(_response(basis, language=language), evidence).reading
+    claim = {"kind": "interpretation", "basis": basis, "citation_id": citation}
+    result = validate_reading(_response(claim, language=language), evidence)
+    assert bool(result.reading) == (scenario == "opening")
+    assert not project_authorized_evidence(
+        snapshot, dasha, current_at=ketu.end_utc_exclusive
+    ).current_dasha_lookup
+    dasha.lookup.periods.mahadasha.end_utc_exclusive += timedelta(days=1)
+    assert not project_authorized_evidence(snapshot, dasha, current_at=instant).dashas
