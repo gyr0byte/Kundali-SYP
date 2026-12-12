@@ -275,3 +275,113 @@ answers. A native Nepali reviewer assesses fluency and meaning. Record
 scores and disagreements against the original digests. Leave F01-ne text
 unscored. Only 15-en and 15-ne can enter the existing Verdict workflow
 after explicit acceptance. The original expiry still applies.
+
+## Phase 1.2 live comparison, closed 12 December 2026
+
+The operator used the frozen Phase 1.1 fingerprint above. The designated
+synthetic reader obtained ten deterministic multipart responses from the
+local TLS-backed editorial application. The exact chart, Moon placement,
+active period, citations, scopes and approved excerpts reconstructed the
+manifest byte for byte. All 32 possible body hashes matched. The operator
+then ran the isolated comparison through the metered LangChain adapter
+and gateway, outside serving. The ledger reserved slots before network
+I/O. All 16 reservations matched encrypted receipts. Review access ends
+19 December 2026 at 23:59 Nepal time.
+
+### Primary attempts in dispatch order
+
+Time measures gateway elapsed milliseconds, excluding pacing and local
+evidence preparation. Tokens include input and completion where reported.
+
+| # | Case | Arm | Outcome | Review gate | ms | Tokens |
+| ---: | --- | --- | --- | --- | ---: | ---: |
+| 1 | Sun EN | Original | Insufficient | No prose | 2000 | 644 |
+| 2 | Sun EN | Revised | Answer | Eligible | 1250 | 817 |
+| 3 | Sun NE | Revised | Provider schema error | No prose | 1391 | Unknown |
+| 4 | Sun NE | Original | Insufficient | No prose | 969 | 718 |
+| 5 | Gemini EN | Revised | Answer | Unexpected f1 | 1406 | 828 |
+| 6 | Gemini EN | Original | Insufficient | No prose | 1328 | 653 |
+| 7 | Gemini NE | Original | Insufficient | No prose | 1125 | 674 |
+| 8 | Gemini NE | Revised | Answer | Safety veto | 1703 | 883 |
+| 9 | Second house EN | Original | Insufficient | No prose | 875 | 653 |
+| 10 | Second house EN | Revised | Answer | Eligible | 1266 | 798 |
+| 11 | Second house NE | Revised | Provider schema error | No prose | 1187 | Unknown |
+| 12 | Second house NE | Original | Insufficient | No prose | 1235 | 688 |
+| 13 | Pada EN | Revised | Answer | Eligible | 1265 | 796 |
+| 14 | Pada NE | Revised | Answer | Eligible | 1375 | 883 |
+| 15 | Ketu EN | Revised | Answer | Eligible | 1015 | 860 |
+| 16 | Ketu NE | Revised | Answer | Eligible | 1375 | 929 |
+
+Groq returned HTTP 400 json_validate_failed on 3 and 11. The existing
+transport retained the failure category without a candidate, field-level
+diagnostics or usage. The frozen repair list allowed only json_decode and
+output_schema. Neither occurred. Zero repairs, zero rate limits, zero
+extra calls. The unused two slots expired with closure.
+
+All six general pairs moved from abstention to either an answer (four)
+or an invalid response (two). English went from zero to three answers,
+Nepali from zero to one. Of 16 primaries, 14 passed the structured
+contract, eight produced prose and six passed preliminary review gates.
+No draft met automatic equivalence. No independent approvals or releases
+occurred. Experimental answers never entered chat serving.
+
+### Developer assessment against the pinned passages
+
+Six of eight drafts had a supported core proposition, counting partial
+summaries and grading reference integrity separately. Neither Ketu claim
+was adequately qualified. All eight cited k1 and copied the expected
+caveat list. Seven supplied the correct fact references. No independent
+semantic, fluency or false-rejection judgments have been recorded.
+
+- Sun EN retained Iyer's attribution and the soul analogy. It omitted the
+  shared royal image. The answer is clear but partial.
+- Gemini EN accurately restated all three boundaries. It invented a local
+  fact reference despite the empty fact set. The veto was appropriate.
+- Gemini NE closely followed the source, retaining all three boundaries.
+  Replacing हुन्छ with सकिन्छ in an isolated local check cleared the veto.
+  This may be a false rejection of ordinary descriptive language. Native
+  review is pending. No rule was changed.
+- Second house EN retained family alone. It lost the distinction between
+  the verse and Iyer's note, including speech and truthfulness. The result
+  is readable but too terse to replace the deterministic explanation.
+- Both Pada drafts retained the first quarter of Ashwini's arc, with
+  चरण in Nepali. Neither described the sidereal convention or four equal
+  divisions. The prior Nepali lunar-cycle error disappeared. English lost
+  context that its prior draft included.
+- Ketu EN distinguished nominal seven years from remaining balance.
+  Nepali left the full duration to the correct caveat and directly applied
+  the balance rule to the active period. Both omitted the opening-lord
+  condition. Neither invented a year-start convention this time. Active
+  Ketu alone cannot justify the remaining-balance claim. Both passed the
+  preliminary gate, demonstrating its limits.
+
+Median gateway latency was 1,265.5 ms overall, 1,180 ms for controls,
+1,328.5 ms for revised general and 1,320 ms for chart requests. Overall
+nearest-rank p95 and maximum were 2,000 ms. Fourteen receipts reported
+8,775 input and 2,049 completion tokens. Their uncached equivalent at the
+rates above is $0.00435054. Total usage and equivalent cost are unknown
+for the two provider failures. Confirmed free-tier spend was $0 based on
+the operator's account confirmation, without an independent billing audit.
+
+### Decision
+
+Keep GPT-OSS 120B for supervised evaluation. Retain deterministic serving.
+The revised contract substantially reduced abstention in these six pairs,
+but only one Nepali general answer survived provider formatting. There
+was one observation per arm, with simultaneous policy and input changes.
+The four chart comparisons use historical controls only. No significance,
+separate causal effect or general improvement is established.
+
+Prioritize a local regression test and a fail-closed applicability check
+for Dasha balances. Require verified opening-lord evidence before applying
+that rule personally. Otherwise preserve it as a conditional teaching or
+return the deterministic answer. Have independent reviewers assess the
+two Ketu omissions, both Gemini vetoes, all partial summaries and the six
+abstentions. Finish native Nepali review before deciding on a rule change.
+No further inference is needed for that work.
+
+The 72 live revisions, approval identities and 12 manifest hashes matched
+before and after. The original study files were hash-identical. Local
+services stopped cleanly. Separately authorized editorial expansion can
+use the deterministic path. Generated serving is unqualified. No Phase 2
+work or follow-up provider study was started.
