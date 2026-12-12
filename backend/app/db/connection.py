@@ -124,7 +124,20 @@ def postgres_engine(url: URL, *, pooled: bool = False) -> Engine:
     @event.listens_for(engine, "do_connect")
     def connect(dialect: Any, _record: Any, args: list[Any], params: dict[str, Any]) -> Any:
         try:
-            connection = dialect.connect(*args, **params)
+            if "KUNDALI_RECOVERY_DIR" in os.environ:
+                from app.recovery.journal import ProtectedConnection
+
+                if (
+                    url.host != "127.0.0.1"
+                    or not re.fullmatch(
+                        r"kundali_(?:test|recovery_source)_[a-z0-9_]{1,36}", url.database or ""
+                    )
+                    or any(k in os.environ for k in ("PGSERVICE", "PGHOSTADDR", "PGOPTIONS"))
+                ):
+                    raise DatabaseConnectionError("Invalid recovery source")
+                connection = ProtectedConnection.connect(*args, **params)
+            else:
+                connection = dialect.connect(*args, **params)
             if connection.pgconn.ssl_in_use:
                 return connection
             connection.close()
