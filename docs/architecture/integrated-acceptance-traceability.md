@@ -1,5 +1,45 @@
 # Kundali requirements traceability
 
+## Release assessment · 12 December 2026
+
+This update supersedes earlier corpus counts and serving assumptions. The detailed matrix below retains evidence from the original integrated run. Its synthetic accounts, migrations and verification dates describe that run only.
+
+### Engineering against the [project plan](../Kundali_Project_Plan.md)
+
+| Requirement | Delivered | Outstanding |
+| --- | --- | --- |
+| §§4–8, 12–14 · Account and chart journey | Authentication, encrypted profiles, date and time handling, deterministic natal facts, charts, Vimshottari timeline, saved history, comparisons and local exports. Transit and alert workflows have bounded coverage. | Numerical comparisons cover sampled configurations. Recheck time uncertainty, ephemeris licensing, delivery, recovery and physical devices for the intended installation. |
+| §§5, 8 · Extended calculations | D9/D10 with limited verification. Milan and Panchang have supervised local paths. | Independent convention, table rights and correctness review. Keep hosted routes disabled. Natal rule-based Yoga remains a stub. |
+| §§9.2–9.4 · Retrieval and generation | Typed applicability and owned facts constrain candidates. Canonical keyword ranking, local selection and bounded responses expose exact approved text, language and version. Explanation purpose, safety and evidence checks can withhold a claim. | Planned vector similarity and tier boosting, broad topic synthesis, hosted structured generation and local generative fallback remain unqualified. Exact quotation and bounded composition cover a narrower task. |
+| §§9–10, 15–16 · Review and quality | Admin source lifecycle, Astrologer authoring and review, practitioner statistics, consent-based reporting, moderation and quality views. | Practitioner review of a paraphrase gives no Tier 1 authorship. Genuine contributions stop at accepted candidates. Promotion remains synthetic-only pending contributor publication rights, independent authorization and verified attribution, versioning, withdrawal, erasure and restore controls. |
+
+### Local academic qualification
+
+The [editorial record](academic-assistant-acceptance.md) covers **17 live pairs**. The local readback matched 34 active approval identities, content digests, applicability, locators and review state. The 14 general pairs cover five of nine planets and nodes, four of twelve signs and five of twelve houses. Three further pairs require chart context for Moon in Ashwini, Ashwini Pada 1 or active Ketu Mahadasha. Retain the documented synthetic chart and date constraints. A previously verified approval remains bound to its own revision.
+
+The [foundation packet](foundation-review.md) adds **19 draft pairs and zero releases**. Acceptance of all would yield 33/33 foundational subjects and three conditional pairs, 72 revisions total. This would still leave most placements, combined interpretations and periods unsupported. Native Nepali requires the approved Nepali text.
+
+The [connected runner](../../frontend/e2e/editorial-assistant.mjs) uses the loopback editorial app. Its default regression covers 17 × 4 × 2 positive cases. The prepublication mode tested 19 English and 19 mixed inputs with English output, 19 Devanagari and 19 Romanized inputs with Nepali output. All 76 returned insufficient knowledge without evidence. Ambiguity, prediction and unrelated factual requests were unsupported in both locales. These are expected abstentions. No affirmative accuracy for the 38 drafts can be inferred.
+
+The default rerun passed 136/136 cited parts including 68/68 native Nepali after an initial first-turn assertion stopped an earlier attempt. Its cause was unconfirmed. That run included the ordinal change. After restarting with the educational forms, the gap run also checked six extra educational prompts (five previously authored and one new). All six withheld evidence as expected. The 152 positive draft cases await publication.
+
+Direct typed resolution rose from 75/76 to 76/76 with sixth-house spelling coverage. As a separate stress test, intersect the [older developer fixture](../../backend/tests/fixtures/intent-development-v1.json) with the 19 rules. Count a request if its screened clauses yield exactly the expected general target and no other general target. Seven families overlap. Educational wording improved this slice from 1/28 to 6/28 (English 1, Devanagari 2, Romanized 2, mixed 1). Indirect labels, conversational context and diagram questions still often abstain. This is regression evidence after inspection. A separate human reader must supply unseen questions and judge relevance.
+
+### Serving decision
+
+- [Local retrieval and classifiers](local-ai-phase-1.md) measured keyword nDCG@5 of .633 and 16/24 relevant citations, E5 .228 and 7/24, and reciprocal-rank fusion .388 and 13/24. Each failed all four no-answer variants. Keep keyword ranking behind review and applicability gates. [Phase 3](assistant-phase-3.md) withheld evidence on all four after checking explanation eligibility. This gate does not establish semantic relevance by itself.
+- Character logistic regression reached 45% intent accuracy and .417 macro-F1, with zero accepted exact typed targets after thresholding. [Local Qwen3.5-2B](local-ai-phase-2.md) matched intent and exact spans on 4/12 and selected 0/4 preferred passages. Neither qualifies for serving.
+- In the [hosted screen](ai-evaluation-methodology.md), GPT-OSS 120B achieved 12/12 intents but 1/4 selections and 4,391 ms p95. Qwen achieved 8/12 and 3/4. Gemini stopped incomplete. No provider passed the full screen. Preserve provisional integrations disabled, historical thresholds and budget state. External processing would require separate consent and rights.
+
+### Deployment priorities
+
+1. **Before publishing** obtain the [worksheet](foundation-confirmation.csv) decisions, verify exact authorized revisions and publish only cleared rows through Admin. Confirm all historical approvals remain intact. Repeat gap tests for held rows and verify withdrawal, replacement and revocation on a private copy.
+2. **Before academic acceptance** verify native disclosures in both languages across all styles, resolve the remaining natural-language failures or document the supported limits, then score independent reader questions for relevance, false abstention, unsupported releases and latency. Recheck ownership, privacy, moderation and safety controls. Document acceptance of the bounded-generation scope or keep the plan deviation open.
+3. **Before deployment** qualify target migrations and restricted grants under TLS, secrets and session settings, account recovery, rate limits, monitoring, retention and erasure, backup restore with revocation reconciliation, and incident rollback. Verify licensing and distribution rights for that audience. Local acceptance grants no hosted or public clearance.
+4. **Before enabling optional capabilities** qualify each calculation convention, contributor lifecycle or model separately against its existing gates. Leave unavailable capabilities off. Public production readiness remains open.
+
+## Historical integrated matrix
+
 This matrix covers the integrated local academic demonstration through migration `0020_quality_observations`. Section 5 distinguishes the seven must-haves from strong additions. Panel commitments and operating qualifications are shown separately where they are narrower than a core feature. Section numbers refer to the [project plan](../Kundali_Project_Plan.md). Verification can be deterministic, database-free, connected with synthetic accounts, or retained from an earlier release. The [acceptance report](integrated-acceptance.md) identifies the scope and age of earlier evidence.
 
 | Plan requirement | Implementation | Evidence | Status | Remaining limit |

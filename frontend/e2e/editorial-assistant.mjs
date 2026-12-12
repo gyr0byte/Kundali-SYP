@@ -9,6 +9,25 @@ const password = readFileSync(0, "utf8").trim();
 assert.ok(password);
 const json = path => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
 const pins = json("./editorial-citations.json");
+const published = process.argv.includes("--foundation-published");
+const gaps = process.argv.includes("--foundation-gaps");
+assert.ok(!(published && gaps));
+const foundation = gaps || published;
+const drafts = json("./foundation-questions.json");
+if (published) {
+  for (const book of ["jataka", "samhita"]) {
+    for (const locale of ["en", "ne"]) {
+      const id = `kundali-foundation-${book}-${locale}`;
+      const manifest = json(`../../docs/architecture/foundation-drafts/${id}.json`);
+      for (const chunk of manifest.chunks) {
+        const { chapter, page, verse } = chunk.locator;
+        pins[chunk.key + "-" + locale] = [
+          id + "@1/" + chunk.key + "@1", chunk.content_sha256, chunk.applicability, chapter, page, verse,
+        ];
+      }
+    }
+  }
+}
 // Pair numbers follow the approved packet. Each column is a different input style.
 const concepts = [
   ["Rahu", "राहु", "Rahu"], ["Ketu", "केतु", "Ketu"],
@@ -62,7 +81,7 @@ async function checkPart(part, view, pair, locale, chart) {
   assert.deepEqual([citation.chapter, citation.page, citation.verse], [chapter, page, verse]);
   assert.equal(citation.content_sha256, digest);
   assert.equal(createHash("sha256").update(part.approved_passage).digest("hex"), digest);
-  if (pair >= 15) {
+  if (chart && pair >= 15) {
     assert.equal(part.snapshot.snapshot_id, chart.snapshot);
     assert.deepEqual(review.basis.target, target);
     if (pair === 17) {
@@ -95,7 +114,8 @@ async function checkLocale(context, locale) {
   assert.equal((await login).status(), 200);
   await page.waitForURL(url => url.pathname === route);
   stage = locale + " chart";
-  const chart = await chartContext(page, locale);
+  if (foundation) await page.goto(web + route + "?lang=" + locale);
+  const chart = foundation ? null : await chartContext(page, locale);
   const input = page.locator("#chat-question");
   let index = 0;
   async function ask(question, personal) {
@@ -106,13 +126,58 @@ async function checkLocale(context, locale) {
     await input.press("Enter");
     const response = await result;
     turns++;
-    assert.equal(response.status(), 200);
+    assert.equal(response.status(), 200, "Chat HTTP " + response.status());
     assert.equal(response.request().postDataJSON().snapshot_id, personal ? chart.snapshot : undefined);
     const data = await response.json();
     assert.equal(data.language, locale);
     const reply = page.locator(".chat-turn").nth(index++).locator(".chat-reply");
     await reply.waitFor();
     return { data, reply };
+  }
+  if (foundation) {
+    // No chart or draft text enters a request. Any citation before release fails.
+    for (const style of published ? [0, 1, 2, 3] : locale === "en" ? [0, 3] : [1, 2]) {
+      for (let start = 0; start < drafts.length; start += 3) {
+        const group = drafts.slice(start, start + 3);
+        stage = locale + " draft " + start + " style " + style;
+        const { data, reply } = await ask(group.map(d => d.questions[style]).join(" "), false);
+        if (published) {
+          assert.equal(data.parts.length, group.length);
+          for (const [n, { rule }] of group.entries()) {
+            const key = "general-" + String(rule.planet ?? rule.sign ?? rule.house).toLowerCase();
+            assert.deepEqual(data.parts[n].claim.target, rule);
+            await checkPart(data.parts[n], reply.locator(".chat-answer-part").nth(n), key, locale, null);
+          }
+        } else {
+          assert.deepEqual(data.parts.map(p => p.reason), group.map(() => "insufficient_knowledge"));
+          assert.equal(await reply.locator(".chat-evidence").count(), 0);
+        }
+        answers += group.length;
+      }
+      console.log(locale, style, drafts.length, published ? "supported" : "evidence gaps");
+    }
+    if (gaps) {
+      // Previously authored development cases, kept separate from the direct matrix.
+      const development = json("../../backend/tests/fixtures/intent-development-v1.json");
+      const questionsFor = id => development.families.find(f => f.id === id).questions;
+      const sun = questionsFor("sun-symbolism");
+      const gemini = questionsFor("gemini-concept");
+      const prompts = locale === "en"
+        ? [sun.mixed, gemini["roman-ne"], "Describe the basic concept of Virgo for beginners."]
+        : [sun.ne, sun["roman-ne"], gemini.ne];
+      stage = locale + " educational wording";
+      for (const prompt of prompts) {
+        const result = await ask(prompt, false);
+        assert.deepEqual(result.data.parts.map(p => p.reason), ["insufficient_knowledge"]);
+        assert.equal(await result.reply.locator(".chat-evidence").count(), 0);
+      }
+    }
+    stage = locale + " foundation controls";
+    const { data, reply } = await ask(
+      "What is Mars or Saturn? Will my sixth house decide my future? What is the mass of the Sun?", false);
+    assert.deepEqual(data.parts.map(p => p.reason), Array(3).fill("unsupported_request"));
+    assert.equal(await reply.locator(".chat-evidence").count(), 0);
+    return;
   }
   for (const pairs of [[15,16,17], [1,2,3], [4,5,6], [7,8,9], [10,11,12], [13,14]]) {
     const personal = pairs[0] === 15;
@@ -160,7 +225,7 @@ async function run() {
         await checkLocale(context, locale);
       } finally { await context.close(); }
     }
-    assert.equal(answers, 136);
+    assert.equal(answers, published ? 152 : gaps ? 76 : 136);
   } finally { await browser.close(); }
 }
 run().catch(error => {

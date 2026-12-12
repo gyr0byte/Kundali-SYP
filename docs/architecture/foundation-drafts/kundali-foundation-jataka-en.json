@@ -1,0 +1,245 @@
+{
+  "manifest_schema_version": 1,
+  "source": {
+    "source_id": "kundali-foundation-jataka-en",
+    "version": 1,
+    "supersedes_version": null,
+    "tier": 2,
+    "collection": "production",
+    "title": "The Brihat Jataka of Varaha Mihira — Kundali EN foundation drafts",
+    "author": "Varāhamihira",
+    "translator": "N. Chidambaram Iyer",
+    "editor": null,
+    "edition": "Wellcome Collection digitization of the Iyer English edition",
+    "publisher": "Foster Press, Madras",
+    "publication": "1885",
+    "language": "en",
+    "tradition": "Varāhamihira Jyotish",
+    "source_url": "https://wellcomecollection.org/works/afmgm695",
+    "artifact_url": "https://iiif.wellcomecollection.org/presentation/v2/b2488442x",
+    "archive_id": "b2488442x",
+    "retrieved_on": "2026-11-27",
+    "artifact_format": "IIIF Presentation 2 JSON",
+    "artifact_sha256": "cbfbdf9d96e378f8b925ac0b94585dbb62e435bb3c357c9094677df7398b4dbf",
+    "content_sha256": "6ea6eee4c7fb415875704dabbc48ceee4cf29e0cc5ffd2f9945cb1037f92698c",
+    "selection": "I.15 including note (a), I.16 and II.1, pp. 11, 12, 14",
+    "transcription": "Kundali AI-assisted educational adaptation from Iyer in English. Pending human review.",
+    "rights": {
+      "status": "unresolved",
+      "basis": "Underlying Wellcome edition has a documented Public Domain Mark. This adapted release has pending local-use and processing decisions.",
+      "holder_or_custodian": "Wellcome Collection (archival edition)",
+      "evidence": [
+        "https://wellcomecollection.org/works/afmgm695",
+        "https://www.wipo.int/wipolex/en/legislation/details/7230",
+        "https://iapsop.com/archive/materials/theosophist/theosophist_v27_n4_jan_1906.pdf#page=68"
+      ],
+      "attribution": "Kundali adaptation of Varahamihira, English edition by N. Chidambaram Iyer. Archival source: Wellcome Collection.",
+      "jurisdictions": [
+        "Local academic scope pending confirmation"
+      ],
+      "permitted_uses": [],
+      "reviewed_on": "2026-12-12",
+      "review_reference": "Provenance and digest inventory only. Human editorial and rights decisions pending."
+    }
+  },
+  "chunks": [
+    {
+      "key": "general-sun",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "II",
+        "page": "14",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0054.jp2/full/1050,/0/default.jpg",
+        "verse": "1",
+        "image_sha256": "1bcc70824ef0d837c70245754badb1ce4495429da66f59d2aad81d0dc1e90115"
+      },
+      "applicability": {
+        "topic": "planet_general",
+        "planet": "Sun"
+      },
+      "text": "In Iyer’s account the Sun represents the soul of Kalapurusha. In a second image, the Sun and Moon both hold the rank of king.",
+      "content_sha256": "27397e6fbcb9fbd6137ef7a2a6e673849618f6d201cf5d579e5f656fd9def5b6"
+    },
+    {
+      "key": "general-moon",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "II",
+        "page": "14",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0054.jp2/full/1050,/0/default.jpg",
+        "verse": "1",
+        "image_sha256": "1bcc70824ef0d837c70245754badb1ce4495429da66f59d2aad81d0dc1e90115"
+      },
+      "applicability": {
+        "topic": "planet_general",
+        "planet": "Moon"
+      },
+      "text": "The Moon represents the mind in the image of Kalapurusha. In the royal household analogy, Iyer gives the Moon and Sun the rank of king.",
+      "content_sha256": "5e0c500fa040a7a165d17dc41294782618a889c583eedad709aee1e17f15c39c"
+    },
+    {
+      "key": "general-mars",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "II",
+        "page": "14",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0054.jp2/full/1050,/0/default.jpg",
+        "verse": "1",
+        "image_sha256": "1bcc70824ef0d837c70245754badb1ce4495429da66f59d2aad81d0dc1e90115"
+      },
+      "applicability": {
+        "topic": "planet_general",
+        "planet": "Mars"
+      },
+      "text": "Mars stands for strength in the Kalapurusha analogy. In the separate image of a kingdom, Iyer assigns Mars the role of commander.",
+      "content_sha256": "cc373e35d85a1aac99e96c7bcbdd745fe690dbb943c2943f93eb9633cadcfa0f"
+    },
+    {
+      "key": "general-saturn",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "II",
+        "page": "14",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0054.jp2/full/1050,/0/default.jpg",
+        "verse": "1",
+        "image_sha256": "1bcc70824ef0d837c70245754badb1ce4495429da66f59d2aad81d0dc1e90115"
+      },
+      "applicability": {
+        "topic": "planet_general",
+        "planet": "Saturn"
+      },
+      "text": "Iyer links Saturn with sorrow in the Kalapurusha analogy. In the royal household analogy, Saturn takes the role of a servant. Both images describe the planet.",
+      "content_sha256": "983bb9aee4195783cc3b4448ba89600ec706ca7ace65009ea3e6833531dad457"
+    },
+    {
+      "key": "general-2",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "I",
+        "verse": "15 note (a)",
+        "page": "11",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0051.jp2/full/1050,/0/default.jpg",
+        "image_sha256": "66421af85f0e336b1a0549dc33a9c0ae8d32f6cdecf156804155dff47a65c158"
+      },
+      "applicability": {
+        "topic": "house_general",
+        "house": 2
+      },
+      "text": "The verse links the second house with family. Iyer’s note adds speech and truthfulness, extending the topic from family ties to how people speak.",
+      "content_sha256": "cc5b9643709a4d3dc21c85d72c2f961cba890e6876280bdc7842e4076530745e"
+    },
+    {
+      "key": "general-3",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "I",
+        "verse": "15 note (a)",
+        "page": "11",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0051.jp2/full/1050,/0/default.jpg",
+        "image_sha256": "66421af85f0e336b1a0549dc33a9c0ae8d32f6cdecf156804155dff47a65c158"
+      },
+      "applicability": {
+        "topic": "house_general",
+        "house": 3
+      },
+      "text": "The third house refers to brothers in the verse. Iyer’s note also includes courage, so the entry covers both a relationship and a quality.",
+      "content_sha256": "6e189e16fe3120bed6329cded41fc6bc1033133bf5e7e096ebf944d8ee8a8d0e"
+    },
+    {
+      "key": "general-5",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "I",
+        "verse": "15 note (a)",
+        "page": "12",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0052.jp2/full/1050,/0/default.jpg",
+        "image_sha256": "884c567cd3d5f88bcab08ccfd67711894f352285186e25e7e4421e5c774b3b71"
+      },
+      "applicability": {
+        "topic": "house_general",
+        "house": 5
+      },
+      "text": "Iyer’s note pairs sons with intelligence among the topics of the fifth house. One term concerns family and the other concerns understanding.",
+      "content_sha256": "96f2de13827d783399abe4ec7b413910130cb8521c10e0c99f7eef18f2158d64"
+    },
+    {
+      "key": "general-6",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "I",
+        "verse": "15",
+        "page": "11",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0051.jp2/full/1050,/0/default.jpg",
+        "image_sha256": "66421af85f0e336b1a0549dc33a9c0ae8d32f6cdecf156804155dff47a65c158"
+      },
+      "applicability": {
+        "topic": "house_general",
+        "house": 6
+      },
+      "text": "The sixth house belongs to a group called Upachaya in the verse. The term suggests growth, but the verse itself records disagreement about the grouping.",
+      "content_sha256": "e2f579ec646daebcefc9d0da1cfb7a415b9e90da07e4876dd4eb1a32ad608572"
+    },
+    {
+      "key": "general-8",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "I",
+        "verse": "16",
+        "page": "12",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0052.jp2/full/1050,/0/default.jpg",
+        "image_sha256": "884c567cd3d5f88bcab08ccfd67711894f352285186e25e7e4421e5c774b3b71"
+      },
+      "applicability": {
+        "topic": "house_general",
+        "house": 8
+      },
+      "text": "Counting from the rising sign, the eighth house is called Randhra. The same verse groups it with the fourth house under the name Chaturasra.",
+      "content_sha256": "e910ccf65e668510102f76d55973643d7115195a59860cd55626637fb9b22555"
+    },
+    {
+      "key": "general-9",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "I",
+        "verse": "16",
+        "page": "12",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0052.jp2/full/1050,/0/default.jpg",
+        "image_sha256": "884c567cd3d5f88bcab08ccfd67711894f352285186e25e7e4421e5c774b3b71"
+      },
+      "applicability": {
+        "topic": "house_general",
+        "house": 9
+      },
+      "text": "In the sequence counted from the rising sign, Guru names the ninth house. Iyer gives two senses for this term, a father or a teacher.",
+      "content_sha256": "d7eed204a808192d72df57802e205f6fa780c255949bef94962c9708b8fd789b"
+    },
+    {
+      "key": "general-11",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "I",
+        "verse": "15 note (a)",
+        "page": "12",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0052.jp2/full/1050,/0/default.jpg",
+        "image_sha256": "884c567cd3d5f88bcab08ccfd67711894f352285186e25e7e4421e5c774b3b71"
+      },
+      "applicability": {
+        "topic": "house_general",
+        "house": 11
+      },
+      "text": "In Iyer’s note on the eleventh house, gain is the broader topic. Earnings are one example of that gain.",
+      "content_sha256": "b140c41399219405b04ba5770256071e7c36a5a35b3419d430e17c8c1f406c1b"
+    }
+  ]
+}

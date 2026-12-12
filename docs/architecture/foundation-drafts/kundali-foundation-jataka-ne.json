@@ -1,0 +1,245 @@
+{
+  "manifest_schema_version": 1,
+  "source": {
+    "source_id": "kundali-foundation-jataka-ne",
+    "version": 1,
+    "supersedes_version": null,
+    "tier": 2,
+    "collection": "production",
+    "title": "The Brihat Jataka of Varaha Mihira — Kundali NE foundation drafts",
+    "author": "Varāhamihira",
+    "translator": "N. Chidambaram Iyer",
+    "editor": null,
+    "edition": "Wellcome Collection digitization of the Iyer English edition",
+    "publisher": "Foster Press, Madras",
+    "publication": "1885",
+    "language": "ne",
+    "tradition": "Varāhamihira Jyotish",
+    "source_url": "https://wellcomecollection.org/works/afmgm695",
+    "artifact_url": "https://iiif.wellcomecollection.org/presentation/v2/b2488442x",
+    "archive_id": "b2488442x",
+    "retrieved_on": "2026-11-27",
+    "artifact_format": "IIIF Presentation 2 JSON",
+    "artifact_sha256": "cbfbdf9d96e378f8b925ac0b94585dbb62e435bb3c357c9094677df7398b4dbf",
+    "content_sha256": "73b1ec3b64e1b3897c3b796da5d18dbac7d33cef216eb1531d7f293cd0aca563",
+    "selection": "I.15 including note (a), I.16 and II.1, pp. 11, 12, 14",
+    "transcription": "Kundali AI-assisted educational adaptation from Iyer in Nepali via English. Pending human review.",
+    "rights": {
+      "status": "unresolved",
+      "basis": "Underlying Wellcome edition has a documented Public Domain Mark. This adapted release has pending local-use and processing decisions.",
+      "holder_or_custodian": "Wellcome Collection (archival edition)",
+      "evidence": [
+        "https://wellcomecollection.org/works/afmgm695",
+        "https://www.wipo.int/wipolex/en/legislation/details/7230",
+        "https://iapsop.com/archive/materials/theosophist/theosophist_v27_n4_jan_1906.pdf#page=68"
+      ],
+      "attribution": "Kundali adaptation of Varahamihira, English edition by N. Chidambaram Iyer. Archival source: Wellcome Collection.",
+      "jurisdictions": [
+        "Local academic scope pending confirmation"
+      ],
+      "permitted_uses": [],
+      "reviewed_on": "2026-12-12",
+      "review_reference": "Provenance and digest inventory only. Human editorial and rights decisions pending."
+    }
+  },
+  "chunks": [
+    {
+      "key": "general-sun",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "II",
+        "page": "14",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0054.jp2/full/1050,/0/default.jpg",
+        "verse": "1",
+        "image_sha256": "1bcc70824ef0d837c70245754badb1ce4495429da66f59d2aad81d0dc1e90115"
+      },
+      "applicability": {
+        "topic": "planet_general",
+        "planet": "Sun"
+      },
+      "text": "अय्यरको वर्णनमा सूर्यले कालपुरुषको आत्मालाई जनाउँछ। अर्को उपमामा सूर्य र चन्द्रमा दुवैलाई राजाको स्थान दिइएको छ।",
+      "content_sha256": "62d53396cb01d85b5964980ac09cc6f5c493b7114873224584a2e788692399d0"
+    },
+    {
+      "key": "general-moon",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "II",
+        "page": "14",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0054.jp2/full/1050,/0/default.jpg",
+        "verse": "1",
+        "image_sha256": "1bcc70824ef0d837c70245754badb1ce4495429da66f59d2aad81d0dc1e90115"
+      },
+      "applicability": {
+        "topic": "planet_general",
+        "planet": "Moon"
+      },
+      "text": "कालपुरुषको उपमामा चन्द्रमाले मनलाई जनाउँछ। अय्यरले राजदरबारको उपमा दिँदा चन्द्रमा र सूर्य दुवैलाई राजाको स्थान दिएका छन्।",
+      "content_sha256": "59d0870ee6bd5e20771b0e9c741863d8b1e272d1305603dd982daf84bd9b51bc"
+    },
+    {
+      "key": "general-mars",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "II",
+        "page": "14",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0054.jp2/full/1050,/0/default.jpg",
+        "verse": "1",
+        "image_sha256": "1bcc70824ef0d837c70245754badb1ce4495429da66f59d2aad81d0dc1e90115"
+      },
+      "applicability": {
+        "topic": "planet_general",
+        "planet": "Mars"
+      },
+      "text": "कालपुरुषको उपमामा मङ्गलले बललाई जनाउँछ। राज्यको छुट्टै उपमामा अय्यरले मङ्गललाई सेनापतिको भूमिका दिएका छन्।",
+      "content_sha256": "963f7eb1a60452aa193a2b2ae626f1272cff30394a9f629b4001ab6753794a7b"
+    },
+    {
+      "key": "general-saturn",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "II",
+        "page": "14",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0054.jp2/full/1050,/0/default.jpg",
+        "verse": "1",
+        "image_sha256": "1bcc70824ef0d837c70245754badb1ce4495429da66f59d2aad81d0dc1e90115"
+      },
+      "applicability": {
+        "topic": "planet_general",
+        "planet": "Saturn"
+      },
+      "text": "अय्यरले कालपुरुषको उपमामा शनिलाई दुःखसँग जोड्छन्। राजदरबारको उपमामा शनिले सेवकको भूमिका लिन्छ। दुवै चित्रण ग्रहकै हुन्।",
+      "content_sha256": "66f73259aa06f827c5765e13b815d7376abd97a0c28fd5d460c6d73d75773063"
+    },
+    {
+      "key": "general-2",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "I",
+        "verse": "15 note (a)",
+        "page": "11",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0051.jp2/full/1050,/0/default.jpg",
+        "image_sha256": "66421af85f0e336b1a0549dc33a9c0ae8d32f6cdecf156804155dff47a65c158"
+      },
+      "applicability": {
+        "topic": "house_general",
+        "house": 2
+      },
+      "text": "श्लोकले दोस्रो भावलाई परिवारसँग जोड्छ। अय्यरको टिप्पणीले वाणी र सत्यवादिता पनि समेट्छ। यसरी विषय पारिवारिक सम्बन्धदेखि बोल्ने तरिकासम्म फैलिन्छ।",
+      "content_sha256": "9e97054f26f061691dfddc67af9ce7a6ad097a4acbf88b26e69dc245e6586f74"
+    },
+    {
+      "key": "general-3",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "I",
+        "verse": "15 note (a)",
+        "page": "11",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0051.jp2/full/1050,/0/default.jpg",
+        "image_sha256": "66421af85f0e336b1a0549dc33a9c0ae8d32f6cdecf156804155dff47a65c158"
+      },
+      "applicability": {
+        "topic": "house_general",
+        "house": 3
+      },
+      "text": "श्लोकमा तेस्रो भावले दाजुभाइलाई जनाउँछ। अय्यरको टिप्पणीमा साहस पनि पर्छ। यस प्रविष्टिमा सम्बन्ध र गुण दुवै समेटिएका छन्।",
+      "content_sha256": "27c68d3efbff49af81d19ed597055e6e01b233e5f47bdca471b87c8e9ddb7ee8"
+    },
+    {
+      "key": "general-5",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "I",
+        "verse": "15 note (a)",
+        "page": "12",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0052.jp2/full/1050,/0/default.jpg",
+        "image_sha256": "884c567cd3d5f88bcab08ccfd67711894f352285186e25e7e4421e5c774b3b71"
+      },
+      "applicability": {
+        "topic": "house_general",
+        "house": 5
+      },
+      "text": "अय्यरको टिप्पणीमा पाँचौँ भावका विषयमध्ये छोरा र बुद्धि दुवै पर्छन्। एउटा शब्द परिवारसँग र अर्को बुझ्ने क्षमतासँग सम्बन्धित छ।",
+      "content_sha256": "a80b0a4b70da8d325b9bc9ffe139c6fe058b0dc53e46f40ef62afc5ac136ee5e"
+    },
+    {
+      "key": "general-6",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "I",
+        "verse": "15",
+        "page": "11",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0051.jp2/full/1050,/0/default.jpg",
+        "image_sha256": "66421af85f0e336b1a0549dc33a9c0ae8d32f6cdecf156804155dff47a65c158"
+      },
+      "applicability": {
+        "topic": "house_general",
+        "house": 6
+      },
+      "text": "श्लोकले छैटौँ भावलाई उपचय भनिने समूहमा राख्छ। उपचय शब्दले वृद्धि जनाउँछ, तर समूहबारे मतभेद रहेको कुरा पनि श्लोकमै छ।",
+      "content_sha256": "7e9fd0491209a9e10e46f46ed33e21cad770056564450e0f5dd0dca4c49df3ae"
+    },
+    {
+      "key": "general-8",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "I",
+        "verse": "16",
+        "page": "12",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0052.jp2/full/1050,/0/default.jpg",
+        "image_sha256": "884c567cd3d5f88bcab08ccfd67711894f352285186e25e7e4421e5c774b3b71"
+      },
+      "applicability": {
+        "topic": "house_general",
+        "house": 8
+      },
+      "text": "लग्न राशिबाट गन्दा आठौँ भावलाई रन्ध्र भनिन्छ। त्यही श्लोकले चौथो र आठौँ भावलाई चतुरस्र नामको एउटै समूहमा राख्छ।",
+      "content_sha256": "56ef919ba6377e5876ea69d487005d5ebf63a7447f804cf94d3d56cd5b286343"
+    },
+    {
+      "key": "general-9",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "I",
+        "verse": "16",
+        "page": "12",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0052.jp2/full/1050,/0/default.jpg",
+        "image_sha256": "884c567cd3d5f88bcab08ccfd67711894f352285186e25e7e4421e5c774b3b71"
+      },
+      "applicability": {
+        "topic": "house_general",
+        "house": 9
+      },
+      "text": "लग्न राशिबाट गन्दा नवौँ भावको नाम गुरु हो। अय्यरले यहाँ गुरु शब्दका दुई अर्थ दिएका छन्, पिता वा शिक्षक।",
+      "content_sha256": "01ee6adf2e11352f2dbd8727ace75e83bff1d8d7bd255849421e231f2a71dcc5"
+    },
+    {
+      "key": "general-11",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "I",
+        "verse": "15 note (a)",
+        "page": "12",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0052.jp2/full/1050,/0/default.jpg",
+        "image_sha256": "884c567cd3d5f88bcab08ccfd67711894f352285186e25e7e4421e5c774b3b71"
+      },
+      "applicability": {
+        "topic": "house_general",
+        "house": 11
+      },
+      "text": "अय्यरको एघारौँ भावसम्बन्धी टिप्पणीमा लाभ व्यापक विषय हो। कमाइ त्यही लाभको एउटा उदाहरण हो।",
+      "content_sha256": "c9992012158f799ee100c0038edff9ed012b336ed287d740941ba6f7f1a0077c"
+    }
+  ]
+}

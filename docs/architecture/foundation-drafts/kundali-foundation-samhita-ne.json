@@ -1,0 +1,191 @@
+{
+  "manifest_schema_version": 1,
+  "source": {
+    "source_id": "kundali-foundation-samhita-ne",
+    "version": 1,
+    "supersedes_version": null,
+    "tier": 2,
+    "collection": "production",
+    "title": "The Brihat Samhita of Varaha Mihira — Kundali NE foundation drafts",
+    "author": "Varāhamihira",
+    "translator": "N. Chidambaram Iyer",
+    "editor": null,
+    "edition": "Wellcome Collection digitization of the Iyer English edition",
+    "publisher": "South Indian Press, Madura (part I); Foster Press, Madras (part II)",
+    "publication": "1884–1885",
+    "language": "ne",
+    "tradition": "Varāhamihira Jyotish",
+    "source_url": "https://wellcomecollection.org/works/hzaaf9ak",
+    "artifact_url": "https://iiif.wellcomecollection.org/presentation/v2/b29353130",
+    "archive_id": "b29353130",
+    "retrieved_on": "2026-11-27",
+    "artifact_format": "IIIF Presentation 2 JSON",
+    "artifact_sha256": "0b57b7bc033e567cee0029b9f8abbdbbaad44d06503bf3c5e87be51c1a3a9b3d",
+    "content_sha256": "bfc602b1480a4f1c59c78174892c4ef1ccefcd580130f73e88eb38a63d0db182",
+    "selection": "Part II, LV (102), verses 2–6, pp. 238–239",
+    "transcription": "Kundali AI-assisted educational adaptation from Iyer in Nepali via English. Pending human review.",
+    "rights": {
+      "status": "unresolved",
+      "basis": "Underlying Wellcome edition has a documented Public Domain Mark. This adapted release has pending local-use and processing decisions.",
+      "holder_or_custodian": "Wellcome Collection (archival edition)",
+      "evidence": [
+        "https://wellcomecollection.org/works/hzaaf9ak",
+        "https://www.wipo.int/wipolex/en/legislation/details/7230",
+        "https://iapsop.com/archive/materials/theosophist/theosophist_v27_n4_jan_1906.pdf#page=68"
+      ],
+      "attribution": "Kundali adaptation of Varahamihira, English edition by N. Chidambaram Iyer. Archival source: Wellcome Collection.",
+      "jurisdictions": [
+        "Local academic scope pending confirmation"
+      ],
+      "permitted_uses": [],
+      "reviewed_on": "2026-12-12",
+      "review_reference": "Provenance and digest inventory only. Human editorial and rights decisions pending."
+    }
+  },
+  "chunks": [
+    {
+      "key": "general-gemini",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "LV",
+        "verse": "2",
+        "page": "238",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0472.jp2/full/1050,/0/default.jpg",
+        "image_sha256": "cc2add7e45f3f0fc13dbb534324fa2c436b11dbd0debfe1a04b9b14f87b179c8"
+      },
+      "applicability": {
+        "topic": "sign_general",
+        "sign": "Gemini"
+      },
+      "text": "मिथुन राशि मृगशिराको बीचबाट थालिन्छ। यसमा पूरै आर्द्रा पर्छ र पुनर्वसुका सुरुका तीन चरणपछि मिथुन सकिन्छ।",
+      "content_sha256": "3cfd506e8b84612645a1668ea4ada7ca39e73b1b9357faa2da4abf089bc12412"
+    },
+    {
+      "key": "general-cancer",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "LV",
+        "verse": "2",
+        "page": "238",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0472.jp2/full/1050,/0/default.jpg",
+        "image_sha256": "cc2add7e45f3f0fc13dbb534324fa2c436b11dbd0debfe1a04b9b14f87b179c8"
+      },
+      "applicability": {
+        "topic": "sign_general",
+        "sign": "Cancer"
+      },
+      "text": "कर्कट राशि पुनर्वसुको अन्तिम चरणबाट थालिन्छ। पुष्य र आश्लेषा दुवै नक्षत्र पूरै यसै राशिमा पर्छन्।",
+      "content_sha256": "a437492e315111c91afa64a03d90d0d33f82da1052b3461d1c2e5a2d9c048812"
+    },
+    {
+      "key": "general-leo",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "LV",
+        "verse": "3",
+        "page": "238",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0472.jp2/full/1050,/0/default.jpg",
+        "image_sha256": "cc2add7e45f3f0fc13dbb534324fa2c436b11dbd0debfe1a04b9b14f87b179c8"
+      },
+      "applicability": {
+        "topic": "sign_general",
+        "sign": "Leo"
+      },
+      "text": "सिंह राशि मघाको सुरुदेखि थालिन्छ र यसमा पूरै पूर्व फाल्गुनी पर्छ। सिंहको अन्तिम भाग उत्तर फाल्गुनीको पहिलो चरण हो।",
+      "content_sha256": "f10bab60d18e1e736fad78e6f03348aa8b4ca95741be1462ed6da61982aadaab"
+    },
+    {
+      "key": "general-virgo",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "LV",
+        "verse": "3",
+        "page": "238",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0472.jp2/full/1050,/0/default.jpg",
+        "image_sha256": "cc2add7e45f3f0fc13dbb534324fa2c436b11dbd0debfe1a04b9b14f87b179c8"
+      },
+      "applicability": {
+        "topic": "sign_general",
+        "sign": "Virgo"
+      },
+      "text": "कन्या राशिमा उत्तर फाल्गुनीका पछिल्ला तीन चरण र पूरै हस्त पर्छन्। कन्या चित्राको बीचमा सकिन्छ।",
+      "content_sha256": "9eabbe9391a28062e29dca80d9b60c273a54f9bfd352fa48c1208876f4332a69"
+    },
+    {
+      "key": "general-scorpio",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "LV",
+        "verse": "4",
+        "page": "239",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0473.jp2/full/1050,/0/default.jpg",
+        "image_sha256": "40c500ea1026709287c2fb1b92da3b32422a6b8472aa8e8bca0d8410475da607"
+      },
+      "applicability": {
+        "topic": "sign_general",
+        "sign": "Scorpio"
+      },
+      "text": "वृश्चिक राशि विशाखाको अन्तिम चरणबाट थालिन्छ र यसमा अनुराधा र ज्येष्ठा दुवै नक्षत्र पूरै पर्छन्।",
+      "content_sha256": "be6f494abad36acd7f51b8a550f3f0bcc3a55345b7687904c2fd22768f3b18d4"
+    },
+    {
+      "key": "general-sagittarius",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "LV",
+        "verse": "5",
+        "page": "239",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0473.jp2/full/1050,/0/default.jpg",
+        "image_sha256": "40c500ea1026709287c2fb1b92da3b32422a6b8472aa8e8bca0d8410475da607"
+      },
+      "applicability": {
+        "topic": "sign_general",
+        "sign": "Sagittarius"
+      },
+      "text": "धनु राशिमा मूल र पूर्वाषाढा पूरै पर्छन्। उत्तराषाढाको पहिलो चरणमा धनु राशि टुङ्गिन्छ।",
+      "content_sha256": "06635ad24402d00c4456077fd2026414fb8116cc368f641e187d2180dfe3c3fa"
+    },
+    {
+      "key": "general-capricorn",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "LV",
+        "verse": "5",
+        "page": "239",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0473.jp2/full/1050,/0/default.jpg",
+        "image_sha256": "40c500ea1026709287c2fb1b92da3b32422a6b8472aa8e8bca0d8410475da607"
+      },
+      "applicability": {
+        "topic": "sign_general",
+        "sign": "Capricorn"
+      },
+      "text": "मकर राशि उत्तराषाढाका पछिल्ला तीन चरणबाट थालिन्छ। यसमा पूरै श्रवण र श्रविष्ठाको पहिलो आधा भाग पर्छ।",
+      "content_sha256": "5f4e527806600d3337ced24eec6b2b7657626033cfa64a5cb505515d8d6c3b2a"
+    },
+    {
+      "key": "general-pisces",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "LV",
+        "verse": "6",
+        "page": "239",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0473.jp2/full/1050,/0/default.jpg",
+        "image_sha256": "40c500ea1026709287c2fb1b92da3b32422a6b8472aa8e8bca0d8410475da607"
+      },
+      "applicability": {
+        "topic": "sign_general",
+        "sign": "Pisces"
+      },
+      "text": "मीन राशि पूर्वभाद्रपदाको अन्तिम चरणबाट थालिन्छ र यसमा उत्तरभाद्रपदा र रेवती दुवै नक्षत्र पूरै पर्छन्।",
+      "content_sha256": "337fab13cc51644e9e0c8a4acd10fa699e434d9dd7ccc4c470bb7969dbf8032f"
+    }
+  ]
+}

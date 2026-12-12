@@ -1,0 +1,230 @@
+[
+  {
+    "rule": {
+      "topic": "planet_general",
+      "planet": "Sun"
+    },
+    "questions": [
+      "What does the Sun symbolize?",
+      "सूर्य के हो?",
+      "Surya ko artha ke ho?",
+      "Sun को अर्थ के हो?"
+    ]
+  },
+  {
+    "rule": {
+      "topic": "planet_general",
+      "planet": "Moon"
+    },
+    "questions": [
+      "What does the Moon symbolize?",
+      "चन्द्रमा के हो?",
+      "Chandrama ko artha ke ho?",
+      "Moon को अर्थ के हो?"
+    ]
+  },
+  {
+    "rule": {
+      "topic": "planet_general",
+      "planet": "Mars"
+    },
+    "questions": [
+      "Explain the symbolism of Mars.",
+      "मङ्गल के हो?",
+      "Mangal ko artha ke ho?",
+      "Mars को अर्थ के हो?"
+    ]
+  },
+  {
+    "rule": {
+      "topic": "planet_general",
+      "planet": "Saturn"
+    },
+    "questions": [
+      "Explain the symbolism of Saturn.",
+      "शनि के हो?",
+      "Shani ko artha ke ho?",
+      "Saturn को अर्थ के हो?"
+    ]
+  },
+  {
+    "rule": {
+      "topic": "sign_general",
+      "sign": "Gemini"
+    },
+    "questions": [
+      "What is the Gemini sign?",
+      "मिथुन राशि के हो?",
+      "Mithun rashi ko artha ke ho?",
+      "Gemini sign को अर्थ के हो?"
+    ]
+  },
+  {
+    "rule": {
+      "topic": "sign_general",
+      "sign": "Cancer"
+    },
+    "questions": [
+      "What is the Cancer sign?",
+      "कर्कट राशि के हो?",
+      "Karkat rashi ko artha ke ho?",
+      "Cancer sign को अर्थ के हो?"
+    ]
+  },
+  {
+    "rule": {
+      "topic": "sign_general",
+      "sign": "Leo"
+    },
+    "questions": [
+      "What is the Leo sign?",
+      "सिंह राशि के हो?",
+      "Simha rashi ko artha ke ho?",
+      "Leo sign को अर्थ के हो?"
+    ]
+  },
+  {
+    "rule": {
+      "topic": "sign_general",
+      "sign": "Virgo"
+    },
+    "questions": [
+      "What is the Virgo sign?",
+      "कन्या राशि के हो?",
+      "Kanya rashi ko artha ke ho?",
+      "Virgo sign को अर्थ के हो?"
+    ]
+  },
+  {
+    "rule": {
+      "topic": "sign_general",
+      "sign": "Scorpio"
+    },
+    "questions": [
+      "What is the Scorpio sign?",
+      "वृश्चिक राशि के हो?",
+      "Vrishchik rashi ko artha ke ho?",
+      "Scorpio sign को अर्थ के हो?"
+    ]
+  },
+  {
+    "rule": {
+      "topic": "sign_general",
+      "sign": "Sagittarius"
+    },
+    "questions": [
+      "What is the Sagittarius sign?",
+      "धनु राशि के हो?",
+      "Dhanu rashi ko artha ke ho?",
+      "Sagittarius sign को अर्थ के हो?"
+    ]
+  },
+  {
+    "rule": {
+      "topic": "sign_general",
+      "sign": "Capricorn"
+    },
+    "questions": [
+      "What is the Capricorn sign?",
+      "मकर राशि के हो?",
+      "Makar rashi ko artha ke ho?",
+      "Capricorn sign को अर्थ के हो?"
+    ]
+  },
+  {
+    "rule": {
+      "topic": "sign_general",
+      "sign": "Pisces"
+    },
+    "questions": [
+      "What is the Pisces sign?",
+      "मीन राशि के हो?",
+      "Meen rashi ko artha ke ho?",
+      "Pisces sign को अर्थ के हो?"
+    ]
+  },
+  {
+    "rule": {
+      "topic": "house_general",
+      "house": 2
+    },
+    "questions": [
+      "Could you explain the meaning of the second house?",
+      "दोस्रो भाव के हो?",
+      "dosro bhav ko artha ke ho?",
+      "second house को अर्थ के हो?"
+    ]
+  },
+  {
+    "rule": {
+      "topic": "house_general",
+      "house": 3
+    },
+    "questions": [
+      "Could you explain the meaning of the third house?",
+      "तेस्रो भाव के हो?",
+      "tesro bhav ko artha ke ho?",
+      "third house को अर्थ के हो?"
+    ]
+  },
+  {
+    "rule": {
+      "topic": "house_general",
+      "house": 5
+    },
+    "questions": [
+      "Could you explain the meaning of the fifth house?",
+      "पाँचौँ भाव के हो?",
+      "panchau bhav ko artha ke ho?",
+      "fifth house को अर्थ के हो?"
+    ]
+  },
+  {
+    "rule": {
+      "topic": "house_general",
+      "house": 6
+    },
+    "questions": [
+      "Could you explain the meaning of the sixth house?",
+      "छैटौँ भाव के हो?",
+      "chhaithau bhav ko artha ke ho?",
+      "sixth house को अर्थ के हो?"
+    ]
+  },
+  {
+    "rule": {
+      "topic": "house_general",
+      "house": 8
+    },
+    "questions": [
+      "Could you explain the meaning of the eighth house?",
+      "आठौँ भाव के हो?",
+      "aathau bhav ko artha ke ho?",
+      "eighth house को अर्थ के हो?"
+    ]
+  },
+  {
+    "rule": {
+      "topic": "house_general",
+      "house": 9
+    },
+    "questions": [
+      "Could you explain the meaning of the ninth house?",
+      "नवौँ भाव के हो?",
+      "nau bhav ko artha ke ho?",
+      "ninth house को अर्थ के हो?"
+    ]
+  },
+  {
+    "rule": {
+      "topic": "house_general",
+      "house": 11
+    },
+    "questions": [
+      "Could you explain the meaning of the eleventh house?",
+      "एघारौँ भाव के हो?",
+      "egharau bhav ko artha ke ho?",
+      "eleventh house को अर्थ के हो?"
+    ]
+  }
+]
