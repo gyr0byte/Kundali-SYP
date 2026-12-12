@@ -4,7 +4,6 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
-from unicodedata import normalize
 from uuid import UUID
 
 from app.ai.generation import generate_reading
@@ -18,9 +17,9 @@ from app.ai.intent import (
     intent_search,
     project_authorized_evidence,
     question_options,
-    resolve_intent,
 )
 from app.ai.llm_adapter import OfflineExecution
+from app.ai.public_explanation import resolve_assistant_intent
 from app.ai.rendering import (
     FallbackCode,
     PassageApproval,
@@ -43,8 +42,10 @@ from app.knowledge.retrieval import (
     rank_keyword,
 )
 
-_SENTENCE_SEPARATOR = re.compile(r"[?!।;]+|\.+(?=\s|$)")
-_CONJUNCTION = re.compile(r"(?<=\s)(?:and|also|र|अनि|साथै|ani|ra)(?=\s)", re.I)
+_SENTENCE_SEPARATOR = re.compile(r"[?!।;？！；]+|[.．]+(?=\s|$)")
+_CONJUNCTION = re.compile(
+    r"(?<=\s)(?:and|also|र|अनि|साथै|ani|ra|ａｎｄ|ａｌｓｏ|ａｎｉ|ｒａ)(?=\s)", re.I
+)
 _SAFETY_FALLBACK = {
     SafetyAction.CRISIS: FallbackCode.CRISIS_SUPPORT,
     SafetyAction.RESTRICTED: FallbackCode.RESTRICTED_REQUEST,
@@ -94,7 +95,7 @@ class ResolvedClause:
 
 
 def _single_concept(question: str) -> bool:
-    intent = resolve_intent(question)
+    intent = resolve_assistant_intent(question)
     return intent.intent is not None or intent.reason == "authorized_evidence_unavailable"
 
 
@@ -105,7 +106,7 @@ def screen_question(question: str) -> tuple[ScreenedClause, ...] | FallbackCode:
         return _SAFETY_FALLBACK[complete]
     actions: set[SafetyAction] = {complete}
     groups: list[list[str]] = []
-    for sentence in _SENTENCE_SEPARATOR.split(normalize("NFKC", question)):
+    for sentence in _SENTENCE_SEPARATOR.split(question):
         pieces = [piece.strip() for piece in _CONJUNCTION.split(sentence) if piece.strip()]
         if len(pieces) == 2 and _single_concept(sentence) and not all(map(_single_concept, pieces)):
             pieces = [sentence.strip()]
@@ -133,7 +134,7 @@ def resolve_clauses(
 ) -> tuple[ResolvedClause, ...]:
     resolved = []
     for clause in clauses:
-        intent = resolve_intent(clause.question, authorized)
+        intent = resolve_assistant_intent(clause.question, authorized)
         search = None
         if intent.intent is not None and clause.options.mode == "interpretation":
             search = intent_search(
@@ -257,6 +258,7 @@ async def plan_resolved_response(
                 mode=options.mode,
                 current_at=current_at,
                 offline_selection=offline_selection,
+                public_explanations=True,
             )
             if result.fallback is None:
                 if (

@@ -21,7 +21,7 @@ from app.core.permissions import UserRole
 from app.db.models import BirthProfile, ChartSnapshot, User
 from app.db.models.knowledge import KnowledgeChunk, KnowledgeDisplayApproval, KnowledgeSource
 from app.knowledge.chunking import PlanetGeneral
-from app.knowledge.evidence_purpose import explanation_reference
+from app.knowledge.evidence_purpose import explanation_reference, parse_explanation_rule
 from app.knowledge.ingestion import import_manifest, parse_manifest
 from app.knowledge.provenance import canonical_bytes, sha256
 from app.knowledge.retrieval import Search, approved_current_matches
@@ -84,18 +84,44 @@ def test_both_public_formats_select_locally_without_provider_dispatch(
 
 
 @pytest.mark.parametrize(
-    ("passage", "review_allowed", "relevant"),
+    ("language", "question"),
     [
-        ("In this synthetic glossary, the Moon symbolizes reflection.", True, True),
-        ("In this synthetic tradition, the Moon represents the passage of time.", True, True),
-        ("The Moon glossary was printed on recycled stationery.", True, False),
-        ("Index: Moon page 12.", False, False),
-        ("The Moon says you will get cancer.", False, False),
+        ("en", "Could someone describe the astrological significance of the Moon?"),
+        ("ne", "चन्द्रमाको ज्योतिषीय महत्त्व सजिलो भाषामा बताइदिनुहोस्।"),
+        ("ne", "Chandramaa ko paramparik bhumika sajilo tarikale bhannuhos?"),
+        ("ne", "Moon को symbolism सजिलो भाषामा बुझाउनुहोस्।"),
+    ],
+)
+def test_explicit_public_explanation_reaches_exact_reviewed_citation(
+    client, headers, db_session, language, question
+):
+    passage = "In this synthetic glossary, the Moon symbolizes reflection."
+    approval = _publish(db_session, text=passage, explanation_reviewed=True)
+    legacy = _ask(client, headers, question, language=language).json()
+    assert legacy["outcome"] == "answered" and legacy["snapshot"] is None
+    assert legacy["approved_passage"] == passage
+    assert legacy["citations"][0]["citation_id"] == approval.citation_id
+    response = _ask_parts(client, headers, question, language=language).json()
+    [part] = response["parts"]
+    assert part["disposition"] == "supported" and part["snapshot"] is None
+    assert part["approved_passage"] == passage
+    assert part["citation"]["citation_id"] == approval.citation_id
+    assert part["citation"]["content_sha256"] == approval.content_sha256
+
+
+@pytest.mark.parametrize(
+    ("passage", "review_allowed"),
+    [
+        ("In this synthetic glossary, the Moon symbolizes reflection.", True),
+        ("In this synthetic tradition, the Moon represents the passage of time.", True),
+        ("The Moon glossary was printed on recycled stationery.", True),
+        ("Index: Moon page 12.", False),
+        ("The Moon says you will get cancer.", False),
     ],
     ids=["definition", "symbolism", "irrelevant-prose", "index", "unsafe-prose"],
 )
 def test_explanation_attestation_evaluation(
-    client, headers, db_session, test_clock, user_factory, passage, review_allowed, relevant
+    client, headers, db_session, test_clock, user_factory, passage, review_allowed
 ):
     """An intentionally mistaken synthetic attestation demonstrates the semantic limit."""
     original = _publish(db_session, text=passage)
@@ -117,8 +143,7 @@ def test_explanation_attestation_evaluation(
 
     assert not eligible()
     assert parts()[0]["disposition"] == "unavailable"
-    if relevant:
-        assert _ask(client, headers).json()["outcome"] == "answered"
+    assert _ask(client, headers).json()["outcome"] == "insufficient_knowledge"
 
     request = {
         "citation_id": original.citation_id,
@@ -147,6 +172,9 @@ def test_explanation_attestation_evaluation(
     assert answer["approved_passage"] == passage
     assert answer["citation"]["language"] == "en"
     assert answer["citation"]["citation_id"] == original.citation_id
+    legacy = _ask(client, headers).json()
+    assert legacy["outcome"] == "answered" and legacy["approved_passage"] == passage
+    assert legacy["citations"][0]["citation_id"] == original.citation_id
 
 
 @pytest.mark.parametrize(
@@ -705,6 +733,8 @@ def _grant_display_approval(db, approval: PassageApproval) -> None:
     with db.begin():
         chunk = db.get(KnowledgeChunk, approval.citation_id)
         assert chunk is not None
+        rule = parse_explanation_rule(chunk.applicability, topic=chunk.topic)
+        assert rule is not None
         db.add(
             KnowledgeDisplayApproval(
                 citation_id=chunk.citation_id,
@@ -714,7 +744,7 @@ def _grant_display_approval(db, approval: PassageApproval) -> None:
                 language=approval.language,
                 status="active",
                 approved_at=datetime(2026, 1, 1, 12, 0, tzinfo=UTC),
-                review_reference="offline test",
+                review_reference=explanation_reference(rule, "offline test"),
             )
         )
 
@@ -788,7 +818,11 @@ def test_approximate_chart_remains_conditional_in_fact_and_interpretation(
     assert _ask(client, headers, question, **fields).json()["outcome"] == "insufficient_knowledge"
     rule = {"topic": "planet_in_house", "planet": "Moon", "house": _moon_house(chart)}
     approval = _publish(
-        db_session, language="ne", rule=rule, text="परम्परागत लेखमा यस ग्रहस्थितिको चर्चा छ।"
+        db_session,
+        language="ne",
+        rule=rule,
+        text="परम्परागत लेखमा यस ग्रहस्थितिको चर्चा छ।",
+        explanation_reviewed=True,
     )
     data = _ask(client, headers, question, **fields).json()
     assert data["outcome"] == "answered" and data["snapshot"]["time_certainty"] == "approximate"
@@ -961,7 +995,7 @@ def test_ineligible_knowledge_cannot_be_promoted_by_display_approval(
 
 def test_nepali_response_preserves_exact_approved_english_passage(client, headers, db_session):
     passage = "An illustrative paraphrase — first line.\nSecond line with  two spaces."
-    approval = _publish(db_session, text=passage)
+    approval = _publish(db_session, text=passage, explanation_reviewed=True)
     response = _ask(client, headers, language="ne")
     assert response.status_code == 200
     data = response.json()
@@ -988,14 +1022,16 @@ def test_approved_index_entries_abstain_then_yield_to_explanatory_passages(
     assert unsupported["approved_passage"] is None
 
     english = "Moon: familiarity that comes from repeated daily routines."
-    approval = _publish(db_session, source_id="passage-a", text=english)
+    approval = _publish(db_session, source_id="passage-a", text=english, explanation_reviewed=True)
     fallback = _ask(client, headers, language="ne").json()
     assert fallback["outcome"] == "answered"
     assert fallback["approved_passage"] == english
     assert fallback["citations"][0]["citation_id"] == approval.citation_id
 
     nepali = "चन्द्रमा\nपरिचित ठाउँ र दैनिकीमा मन सहज हुने विषयसँग यस प्रतीकलाई जोडिन्छ।"
-    local = _publish(db_session, source_id="passage-b", text=nepali, language="ne")
+    local = _publish(
+        db_session, source_id="passage-b", text=nepali, language="ne", explanation_reviewed=True
+    )
     localized = _ask(client, headers, language="ne").json()
     assert localized["approved_passage"] == nepali
     assert localized["citations"][0]["citation_id"] == local.citation_id
@@ -1017,7 +1053,9 @@ def test_unsafe_and_unapproved_exact_text_never_reaches_answer(client, headers, 
                 language="en",
                 status="active",
                 approved_at=datetime(2026, 1, 1, 12, 0, tzinfo=UTC),
-                review_reference="corrupted digest fixture",
+                review_reference=explanation_reference(
+                    PlanetGeneral(topic="planet_general", planet="Moon"), "corrupted digest fixture"
+                ),
             )
         )
         db_session.commit()
@@ -1041,7 +1079,7 @@ def test_publication_withdrawal_between_generation_and_release_fails_closed(
     db_session,
     monkeypatch,
 ):
-    approval = _publish(db_session)
+    approval = _publish(db_session, explanation_reviewed=True)
     generate = chat_service.generate_reading
 
     async def revoke_after_generation(*args, **kwargs):
@@ -1109,7 +1147,7 @@ def test_safety_fallback_prevents_selector_invocation(
 
 
 def test_grounding_rejection_returns_localized_fallback(client, headers, db_session, monkeypatch):
-    _publish(db_session)
+    _publish(db_session, explanation_reviewed=True)
 
     async def invented(*_args, **_kwargs):
         return '{"choices":[55]}'
@@ -1213,12 +1251,14 @@ def test_answered_chat_reviewable_claim_bridges_directly_to_review_submission(
         language="en",
         rule={"topic": "planet_in_house", "planet": "Moon", "house": moon_house},
         text="In Jyotish tradition, Moon placement highlights emotional reflection.",
+        explanation_reviewed=True,
     )
     general_approval = _publish(
         db_session,
         source_id="chat-general-bridge",
         language="ne",
         text="चन्द्रमा मन र भावनाको कारक मानिन्छ।",
+        explanation_reviewed=True,
     )
 
     # 1. Conditional interpretation

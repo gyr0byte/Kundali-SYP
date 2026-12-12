@@ -26,6 +26,7 @@ from app.ai.llm_adapter import (
     selection_deadline,
 )
 from app.ai.local_selector import LocalSelector
+from app.ai.public_explanation import resolve_assistant_intent
 from app.ai.rendering import (
     FallbackCode,
     PassageApproval,
@@ -311,6 +312,7 @@ async def generate_reading(
     current_at: datetime | None = None,
     timeout_seconds: float = 8.0,
     offline_selection: OfflineExecution | None = None,
+    public_explanations: bool = False,
 ) -> GenerationResult:
     """Prepare, select, validate and render locally unless a synthetic harness injects selection."""
     if provider is not None and offline_selection is not None:
@@ -366,7 +368,8 @@ async def generate_reading(
             if evidence.snapshot is not None
             else AuthorizedEvidence()
         )
-        intent = resolve_intent(question, authorized)
+        resolver = resolve_assistant_intent if public_explanations else resolve_intent
+        intent = resolver(question, authorized)
         if intent.status != "resolved":
             unavailable = intent.reason == "authorized_evidence_unavailable"
             return fallback(

@@ -137,6 +137,7 @@ def _approve_and_publish(
     language: str = "en",
     chunks: list[tuple[str, dict[str, Any], str]],
     approve_display: bool = True,
+    explanation_keys: frozenset[str] = frozenset(),
 ) -> dict[str, KnowledgeDisplayApproval]:
     manifest = _manifest_for(
         source_id=source_id,
@@ -173,6 +174,11 @@ def _approve_and_publish(
                 expected_source_version=version,
                 actor_id=admin.id,
                 review_reference=f"display-approved-{key}",
+                explanation_for=(
+                    next(chunk.applicability for chunk in manifest.chunks if chunk.key == key)
+                    if key in explanation_keys
+                    else None
+                ),
                 clock=clock,
             )
     publish_source_release(
@@ -594,6 +600,7 @@ def test_mid_request_revocation_and_supersession_fail_closed(
         clock=test_clock,
         source_id="midflight-source",
         chunks=[("moon-general", {"topic": "planet_general", "planet": "Moon"}, body)],
+        explanation_keys=frozenset({"moon-general"}),
     )
     cid = "midflight-source@1/moon-general@1"
 
@@ -906,6 +913,7 @@ def test_grounded_chat_works_above_64_approved_passages_and_keeps_fact_answers_w
         clock=test_clock,
         source_id="large-synthetic-corpus",
         chunks=batch_chunks,
+        explanation_keys=frozenset({"moon-target-house"}),
     )
     all_active = get_chat_passage_approvals(db_session)
     assert len(all_active) == 80

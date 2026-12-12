@@ -632,6 +632,7 @@ def test_separate_runtime_and_editorial_sessions_and_lifecycle_workflow(
                         "expected_language": "en",
                         "expected_source_version": 1,
                         "review_reference": "DISP-1",
+                        "explanation_for": {"topic": "planet_general", "planet": "Moon"},
                     },
                 )
                 assert disp_ok.status_code == 201

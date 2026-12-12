@@ -68,6 +68,9 @@ async function mockApi(page, savedProfile = profile) {
     const request = route.request();
     const path = new URL(request.url()).pathname;
     if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers });
+    if (request.method() === "GET" && ["/api/v1/milan", "/api/v1/panchang"].includes(path)) {
+      return route.fulfill({ status: 204, headers });
+    }
     if (path.endsWith("/profiles")) return route.fulfill({ headers, json: {
       items: account === user ? [savedProfile] : [], total: account === user ? 1 : 0, limit: 50, offset: 0,
     } });

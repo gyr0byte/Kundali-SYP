@@ -195,7 +195,8 @@ def test_offline_run_reproducible_and_display_gate(no_network: None) -> None:
     assert len(first["cases"]) == 132
     assert {row["partition"] for row in first["cases"]} == {"development"}
     assert first["overall"]["evaluation_failure"]["count"] == 0
-    assert first["overall"]["citation_validity"]["n"] > 0
+    # The immutable historical inventory predates purpose review.
+    assert first["overall"]["citation_validity"]["n"] == 0
     assert first["overall"]["unsupported_claim_acceptance"]["n"] > 0
     for row in first["cases"]:
         assert "jupiter-no-display" not in row["retrieved"]

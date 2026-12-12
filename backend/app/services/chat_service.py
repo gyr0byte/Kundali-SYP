@@ -10,6 +10,7 @@ from uuid import UUID
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
+from app.ai.evidence_adequacy import is_reference_only
 from app.ai.generation import generate_reading
 from app.ai.guardrails import SafetyAction, assess_input
 from app.ai.intent import (
@@ -19,9 +20,9 @@ from app.ai.intent import (
     intent_search,
     project_authorized_evidence,
     question_options,
-    resolve_intent,
 )
 from app.ai.provider_gateway import HostedAttempt
+from app.ai.public_explanation import resolve_assistant_intent
 from app.ai.rendering import (
     FallbackCode,
     PassageApproval,
@@ -72,7 +73,6 @@ from app.knowledge.retrieval import (
     Search,
     active_display_approval_tuples,
     approved_current_matches,
-    current_matches,
     matches_target,
     rank_keyword,
 )
@@ -189,17 +189,42 @@ def _retrieve(
     db: Session, search: Search, approvals: frozenset[PassageApproval]
 ) -> tuple[Match, ...]:
     ids = tuple(sorted({approval.citation_id for approval in approvals}))
-    candidates = current_matches(
-        db, search, citation_ids=ids, max_content_chars=MAX_CHAT_PASSAGE_CHARS
+    candidates = approved_current_matches(
+        db,
+        search,
+        citation_ids=ids,
+        max_content_chars=MAX_CHAT_PASSAGE_CHARS,
+        require_explanation=True,
     )
     return rank_keyword(
-        search, (match for match in candidates if passage_approval(match) in approvals)
+        search,
+        (
+            match
+            for match in candidates
+            if passage_approval(match) in approvals
+            and not is_reference_only(match.content, match.applicability)
+        ),
     )
 
 
-def _retrieve_approved(db: Session, search: Search) -> tuple[Match, ...]:
-    candidates = approved_current_matches(db, search, max_content_chars=MAX_CHAT_PASSAGE_CHARS)
-    return rank_keyword(search, candidates)
+def _retrieve_approved(
+    db: Session, search: Search, *, scan_limit: int | None = None
+) -> tuple[Match, ...]:
+    candidates = approved_current_matches(
+        db,
+        search,
+        max_content_chars=MAX_CHAT_PASSAGE_CHARS,
+        require_explanation=True,
+        scan_limit=scan_limit,
+    )
+    return rank_keyword(
+        search,
+        (
+            match
+            for match in candidates
+            if not is_reference_only(match.content, match.applicability)
+        ),
+    )
 
 
 def _release_part(
@@ -385,16 +410,7 @@ def respond_to_multipart_chat(
         general_assistance = None
     searches = dict.fromkeys(item.search for item in resolved if item.search is not None)
     pools = {
-        search: rank_keyword(
-            search,
-            approved_current_matches(
-                db,
-                search,
-                max_content_chars=MAX_CHAT_PASSAGE_CHARS,
-                require_explanation=True,
-                scan_limit=_MAX_SCANNED_PER_CLAUSE,
-            ),
-        )
+        search: _retrieve_approved(db, search, scan_limit=_MAX_SCANNED_PER_CLAUSE)
         for search in searches
     }
     db.rollback()
@@ -533,7 +549,7 @@ def respond_to_chat(
         if snapshot is not None
         else AuthorizedEvidence()
     )
-    intent = resolve_intent(request.question, authorized)
+    intent = resolve_assistant_intent(request.question, authorized)
     mode = options.mode if options is not None else "interpretation"
     search = None
     matches: tuple[Match, ...] = ()
@@ -568,6 +584,7 @@ def respond_to_chat(
             approvals=effective_approvals,
             mode=mode,
             current_at=evaluated_at,
+            public_explanations=True,
         )
     )
 
@@ -604,20 +621,12 @@ def respond_to_chat(
             (match for match in matches if match.citation_id == claim.citation_id), None
         )
         # Fresh SELECT refreshes ORM objects and checks publication, clearance, and approval.
-        latest_iter = (
-            approved_current_matches(
-                db,
-                search,
-                citation_ids=(claim.citation_id,),
-                max_content_chars=MAX_CHAT_PASSAGE_CHARS,
-            )
-            if approvals is None
-            else current_matches(
-                db,
-                search,
-                citation_ids=(claim.citation_id,),
-                max_content_chars=MAX_CHAT_PASSAGE_CHARS,
-            )
+        latest_iter = approved_current_matches(
+            db,
+            search,
+            citation_ids=(claim.citation_id,),
+            max_content_chars=MAX_CHAT_PASSAGE_CHARS,
+            require_explanation=True,
         )
         latest = next(latest_iter, None)
         if (

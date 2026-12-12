@@ -635,13 +635,13 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
             {chart && <option value={chart.id}>{t.activeChart}</option>}
           </select>
         </div>
-        <MotionDiv {...enter} key={activeId ?? "general"} className="chat-context-note">
+        <MotionDiv {...enter} key={activeId ?? "general"} className="chat-context-note"><>
           {context && <>
             <p className="chat-profile-name">{context.label}</p>
             <span className="chat-certainty" data-certainty={context.certainty}>{t.certainty[context.certainty]}</span>
           </>}
           <p>{context?.certainty === "unknown" ? t.tipsUnknown : context?.certainty === "approximate" ? t.approximate : context ? t.tipsChart : t.tipsGeneral}</p>
-        </MotionDiv>
+        </></MotionDiv>
         </>}
         <Link href={locale === "ne" ? "/user?lang=ne" : "/user"} onClick={backToChart} className="chat-chart-link">
           {chart ? t.viewChart : t.addChart} <span aria-hidden="true">↗</span>
@@ -652,7 +652,7 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
         {process.env.NEXT_PUBLIC_HOSTED_ASSISTANT_DEMO_ENABLED === "true" &&
           <HostedAssistantDemo key={owner} owner={owner} locale={locale} />}
         {showEmpty && (
-          <MotionDiv {...enter} className="chat-welcome">
+          <MotionDiv {...enter} className="chat-welcome"><>
             <div className="chat-welcome-copy">
               <h2>{t.welcome}</h2>
               <p>{t.welcomeBody}</p>
@@ -673,7 +673,7 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
                 </li>)}
               </ul>
             </div>
-          </MotionDiv>
+          </></MotionDiv>
         )}
         <form onSubmit={send} className="chat-composer">
           <label htmlFor="chat-question" className="block text-sm font-semibold text-[var(--kundali-navy)]">{t.question}</label>
@@ -753,7 +753,7 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
                           </Link>
                         </div>
                       ) : reviewDraft?.partKey === partKey ? (
-                        <MotionDiv {...enter} className="chat-review-form" role="group" aria-labelledby={`chat-review-heading-${partKey}`}>
+                        <MotionDiv {...enter} className="chat-review-form" role="group" aria-labelledby={`chat-review-heading-${partKey}`}><>
                           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--kundali-border-subtle)] pb-2">
                             <ReviewHeading id={`chat-review-heading-${partKey}`} tabIndex={-1}>{rt.submitTitle}</ReviewHeading>
                             <button type="button" disabled={reviewDraft.submitting} onClick={() => {
@@ -805,7 +805,7 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
                               {reviewDraft.submitting ? rt.submittingButton : rt.submitButton}
                             </button>
                           </div>
-                        </MotionDiv>
+                        </></MotionDiv>
                       ) : (
                         <div className="flex flex-wrap gap-2">
                           {ticket ? <button type="button" disabled={reviewDraft?.submitting} className={action}
@@ -823,7 +823,7 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
               };
               const first = responses[0]?.response;
               return (
-              <MotionItem {...enter} key={key} id={`chat-turn-${key}`} tabIndex={-1} className="chat-turn">
+              <MotionItem {...enter} key={key} id={`chat-turn-${key}`} tabIndex={-1} className="chat-turn"><>
                 <div className="chat-question">
                   <div className="chat-question-meta"><strong>{t.you}</strong>
                     <span>{context ? `${context.label} · ${t.certainty[context.certainty]}` : t.general}</span>
@@ -858,7 +858,7 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
                   </> : renderPart(first, String(key), responses[0].id)}
                   {multipart && turnResponse.disclaimer && <p className="chat-answer-note">{turnResponse.disclaimer}</p>}
                 </div>
-              </MotionItem>
+              </></MotionItem>
               );
             })}
             {isPending ? <li className="chat-question chat-pending">

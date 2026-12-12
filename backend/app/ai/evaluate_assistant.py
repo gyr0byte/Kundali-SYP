@@ -39,8 +39,8 @@ from app.ai.intent import (
     AuthorizedEvidence,
     IntentResolution,
     project_authorized_evidence,
-    resolve_intent,
 )
+from app.ai.public_explanation import resolve_assistant_intent
 from app.ai.rendering import FallbackCode, PassageApproval
 from app.ai.retrieval_evaluation import FIXTURE, Passage, _seed, load_dataset
 from app.ai.schemas import ActiveDashaClaim, Interpretation, PlacementClaim
@@ -205,7 +205,7 @@ class Trace:
     durations: dict[str, float] = field(default_factory=dict)
 
     def resolve(self, question: str, evidence: AuthorizedEvidence) -> IntentResolution:
-        self.intent = resolve_intent(question, evidence)
+        self.intent = resolve_assistant_intent(question, evidence)
         return self.intent
 
     def retrieve(self, session: Session, search: Search) -> tuple[Match, ...]:
@@ -228,6 +228,7 @@ class Trace:
         approvals: frozenset[PassageApproval],
         mode: Literal["facts", "interpretation"],
         current_at: datetime | None,
+        public_explanations: bool,
     ) -> GenerationResult:
         start = perf_counter_ns()
         self.evidence = evidence
@@ -237,6 +238,7 @@ class Trace:
             approvals=approvals,
             mode=mode,
             current_at=current_at,
+            public_explanations=public_explanations,
         )
         self.durations["generation"] = elapsed(start)
         return result
@@ -315,7 +317,7 @@ def observe(session: Session, inputs: Inputs, settings: Settings, case: Case) ->
         with (
             patch.object(chat_service, "get_chart_snapshot", get_snapshot),
             patch.object(chat_service, "get_owned_snapshot_revisions", revisions),
-            patch.object(chat_service, "resolve_intent", trace.resolve),
+            patch.object(chat_service, "resolve_assistant_intent", trace.resolve),
             patch.object(chat_service, "_retrieve_approved", trace.retrieve),
             patch.object(chat_service, "derive_snapshot_dasha", trace.derive),
             patch.object(chat_service, "generate_reading", trace.generate),

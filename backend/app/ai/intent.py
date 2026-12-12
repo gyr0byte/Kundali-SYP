@@ -157,7 +157,7 @@ _PLANETS = _alias_group(
         "चन्द्र|चन्द्रमा|चंद्र|चंद्रमा|chandra|chandrama|chandramaa",
         "मंगल|मङ्गल|mangal|mangala",
         "बुध|budh|budha",
-        "बृहस्पति|गुरु|brihaspati|guru",
+        "बृहस्पति|गुरु|brihaspati|brhaspati|guru",
         "शुक्र|shukra|sukra",
         "शनि|shani|sani|shanee",
         "राहु|rahu",
@@ -187,7 +187,7 @@ _SIGNS = _alias_group(
         "सिंह|simha|singha",
         "कन्या|kanya",
         "तुला|tula",
-        "वृश्चिक|vrishchik|vrischika",
+        "वृश्चिक|vrishchik|vrischik|vrischika|brischik",
         "धनु|dhanu",
         "मकर|makar|makara",
         "कुम्भ|कुंभ|kumbha",
@@ -240,14 +240,14 @@ _NUMBERS = _alias_group(
         "first|one|पहिलो|pahilo|ek",
         "second|two|दोस्रो|dosro|dui",
         "third|three|तेस्रो|tesro|tin",
-        "fourth|four|चौथो|chauttho|char",
+        "fourth|four|चौथो|chauttho|chautho|char",
         "fifth|five|पाँचौँ|पाँचौं|पाँचौ|panchau|pancham|paanch",
         "sixth|six|छैटौँ|chhaitau|chha",
-        "seventh|seven|सातौँ|सातौं|satau|saatou|sat",
+        "seventh|seven|सातौँ|सातौं|satau|saatau|saatou|sat",
         "eighth|eight|आठौँ|aathau|aath",
         "ninth|nine|नवौँ|nawau|nau",
         "tenth|ten|दसौँ|दशौँ|dasau|das",
-        "eleventh|eleven|एघारौँ|egharau",
+        "eleventh|eleven|एघारौँ|एघारौं|egharau|egharaun",
         "twelfth|twelve|बाह्रौँ|बाह्रौं|bahrau|barhau",
     ],
 )
@@ -393,6 +393,8 @@ _SELECTION_QUALIFIER = re.compile(
 _WH_CONTRACTION = re.compile(r"\b(what|where)['’]s\b")
 _POSSESSIVE = re.compile(r"\b([a-z]+)['’]s\b")
 _ORDINAL = re.compile(r"([1-9]|1[0-2])(st|nd|rd|th)")
+_NE_ORDINAL_ENDINGS = {"औँ", "औं", "औ"}
+_NE_ORDINAL = re.compile(r"(\d{1,2})(?:औँ|औं|औ)")
 _PLACEMENT_QUESTIONS = frozenset(
     {"which", "where", "kun", "kaha", "kahan", "kata", "कुन", "कहाँ", "कता"}
 )
@@ -430,6 +432,9 @@ def _ordinal_or_number(word: str) -> str | None:
         number, suffix = ordinal.groups()
         if suffix == {"1": "st", "2": "nd", "3": "rd"}.get(number, "th"):
             return number
+    nepali_ordinal = _NE_ORDINAL.fullmatch(word)
+    if nepali_ordinal and 1 <= int(nepali_ordinal[1]) <= 12:
+        return str(int(nepali_ordinal[1]))
     return None
 
 
@@ -451,6 +456,15 @@ def _parse(question: str) -> dict[str, set[str]] | None:
     position = 0
     while position < len(words):
         word = words[position]
+        if (
+            word.isdecimal()
+            and position + 1 < len(words)
+            and words[position + 1] in _NE_ORDINAL_ENDINGS
+        ):
+            if ordinal_number := _ordinal_or_number(word + words[position + 1]):
+                result.setdefault("number", set()).add(ordinal_number)
+                position += 2
+                continue
         for width in range(min(_MAX_ALIAS_WIDTH, len(words) - position), 0, -1):
             match = _lookup(tuple(words[position : position + width]))
             if match is not None:
