@@ -19,33 +19,40 @@ from app.knowledge.chunking import HouseGeneral, PlanetGeneral, SignGeneral
 _SUBJECT = r"(?P<subject>.+?)"
 _CONCEPT = r"(?:meaning|symbolism|significance|role|themes|definition|concept)"
 _MODIFIER = r"(?:(?:general|basic|traditional|symbolic)\s+)?(?:(?:astrological|jyotish)\s+)?"
-_STUDY_SUFFIX = r"(?:\s+(?:for (?:my )?notes|for beginners|in (?:jyotish|vedic astrology)))?"
+_POLITE = r"(?:(?:could|can|would) (?:you|someone)\s+)?(?:please\s+)?"
+_PLAIN = r"in (?:plain|simple|everyday) (?:language|terms|words|english)"
+_STUDY_SUFFIX = (
+    r"(?:\s+(?:for (?:my )?notes|for beginners|in (?:jyotish|vedic astrology|astrology)|"
+    r"in (?:an? )?(?:basic|introductory) (?:jyotish )?(?:class|lesson|course)|" + _PLAIN + r"))?"
+)
 _ENGLISH_LEAD = r"(?:(?:in (?:plain|simple) language|in (?:jyotish|vedic astrology)),?\s+)?"
 _NE_LEAD = (
-    r"(?:(?:ज्योतिषमा|वैदिक ज्योतिषमा|परम्परामा|परम्परागत ज्योतिषमा|"
+    r"(?:मलाई\s+)?(?:(?:ज्योतिषमा|ज्योतिष सिक्दा|वैदिक ज्योतिषमा|परम्परामा|परम्परागत ज्योतिषमा|"
     r"(?:ज्योतिषको )?शब्दावलीमा|(?:टिपोट|नोट|notes|glossary)\s*का लागि)\s+)?"
 )
 _NE_SCOPE = (
-    r"(?:(?:परम्परागत|प्रतीकात्मक|ज्योतिषीय|सामान्य|छोटो)\s+)*"
+    r"(?:(?:परम्परागत|प्रतीकात्मक|ज्योतिषीय|सामान्य|छोटो|general|basic|traditional)\s+)*"
     r"(?:अर्थ|भूमिका|महत्त्व|परिभाषा|परिचय|अवधारणा|concept|symbolism|meaning|role)"
 )
 _NE_DETAIL = r"(?:\s+(?:सरल|छोटो|सजिलो)\s+भाषामा|\s+छोटकरीमा)?"
 _NE_REQUEST = (
     r"(?:बुझाउनुहोस्|बुझाइदिनुहोस्|बताउनुहोस्|बताइदिनुहोस्|खोलिदिनुहोस्|"
-    r"व्याख्या गर्नुहोस्|दिनुहोस्|के हो|चाहियो)"
+    r"व्याख्या गर्नुहोस्|दिनुहोस्|के हो|चाहियो|कसरी बुझ्ने)"
 )
 _ROMAN_SCOPE = (
-    r"(?:(?:paramparagat|paramparik|samanya|sadharan|sadhaaran|jyotishiya|sano|chhoto)\s+)*"
-    r"(?:artha|arth|matlab|bhumika|parichaya|symbolism|meaning|concept|dharana)"
+    r"(?:(?:paramparagat|paramparik|samanya|sadharan|sadhaaran|jyotishiya|sano|chhoto|"
+    r"mukhya|mul|general|basic)\s+)*"
+    r"(?:artha|arth|matlab|bhumika|parichaya|symbolism|meaning|concept|dharana|role)"
 )
 _ROMAN_REQUEST = (
-    r"(?:bujhaunus|bujhaidinus|bujhaidinuhos|bhannus|bhannuhos|dinus|dinuhos|ke ho|k ho)"
+    r"(?:bujhaunus|bujhaidinus|bujhaidinuhos|bhannus|bhannuhos|dinus|dinuhos|ke ho|k ho|"
+    r"kasari bujhne)"
 )
 _FORMS = tuple(
     re.compile(form, re.IGNORECASE)
     for form in (
         _ENGLISH_LEAD
-        + r"(?:(?:could|can|would) (?:you|someone)\s+)?(?:please\s+)?"
+        + _POLITE
         + r"(?:explain|unpack|describe)\s+(?:the\s+)?"
         + _MODIFIER
         + _CONCEPT
@@ -56,14 +63,23 @@ _FORMS = tuple(
         + r"what\s+"
         + _MODIFIER
         + _CONCEPT
-        + r"\s+(?:is|are)\s+(?:traditionally\s+)?associated with\s+"
-        + _SUBJECT,
+        + r"\s+(?:is|are)\s+(?:(?:traditionally|generally)\s+)?(?:associated with|assigned to)\s+"
+        + _SUBJECT
+        + _STUDY_SUFFIX,
         _ENGLISH_LEAD
-        + r"what\s+(?:is|are)\s+(?:the\s+)?"
+        + r"what(?:\s+(?:is|are)|['’]s)\s+(?:the\s+)?"
         + _MODIFIER
         + _CONCEPT
         + r"\s+of\s+"
-        + _SUBJECT,
+        + _SUBJECT
+        + _STUDY_SUFFIX,
+        _POLITE + r"(?:explain|describe)\s+" + _SUBJECT + r"\s+" + _PLAIN,
+        _POLITE
+        + r"(?:tell me|explain)\s+what\s+"
+        + _SUBJECT
+        + r"\s+(?:means|represents|symbolizes|stands for)"
+        + _STUDY_SUFFIX,
+        r"how is\s+" + _SUBJECT + r"\s+understood as a (?:zodiac )?sign" + _STUDY_SUFFIX,
         _ENGLISH_LEAD
         + r"what does\s+"
         + _SUBJECT
@@ -71,7 +87,7 @@ _FORMS = tuple(
         + r"(?:\s+in (?:jyotish|vedic astrology))?",
         _NE_LEAD + _SUBJECT + r"\s*को\s+" + _NE_SCOPE + _NE_DETAIL + r"\s+" + _NE_REQUEST,
         _NE_LEAD + _SUBJECT + r"\s*ले\s+(?:सामान्यतया\s+)?के\s+(?:जनाउँछ|बुझाउँछ)",
-        r"(?:(?:(?:jyotish|vedic astrology) ma|notes ko lagi)\s+)?"
+        r"(?:malai\s+)?(?:(?:(?:jyotish|vedic astrology) ma|notes ko lagi)\s+)?"
         + _SUBJECT
         + r"\s+(?:ko|bare)\s+"
         + _ROMAN_SCOPE

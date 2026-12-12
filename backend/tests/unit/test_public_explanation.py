@@ -4,6 +4,30 @@ from app.ai.intent import resolve_intent
 from app.ai.public_explanation import resolve_assistant_intent
 
 
+@pytest.mark.parametrize(
+    ("question", "target"),
+    [
+        ("Can you explain the 5th house in plain English?", {"house": 5}),
+        ("Please tell me what the Moon represents.", {"planet": "Moon"}),
+        ("What role is assigned to Venus?", {"planet": "Venus"}),
+        ("Tell me about the Sun in astrology.", {"planet": "Sun"}),
+        ("Explain the meaning of the 3rd house in simple terms.", {"house": 3}),
+        ("शुक्रको बारेमा बताउनुहोस्।", {"planet": "Venus"}),
+        ("मङ्गलबारे केही बताइदिनुहोस्।", {"planet": "Mars"}),
+        ("How is Virgo understood as a sign?", {"sign": "Virgo"}),
+        ("मलाई मङ्गलको अर्थ बुझाइदिनुहोस्।", {"planet": "Mars"}),
+        ("मीन राशिबारे बताइदिनुहोस्।", {"sign": "Pisces"}),
+        ("Mangal ko barema bujhaidinus", {"planet": "Mars"}),
+        ("Shani ko bhumika kasari bujhne?", {"planet": "Saturn"}),
+        ("मलाई Jupiter को general role बुझाइदिनुहोस्।", {"planet": "Jupiter"}),
+    ],
+)
+def test_conversational_explanations(question: str, target: dict[str, object]) -> None:
+    result = resolve_assistant_intent(question)
+    assert result.intent is not None and result.scope == "general"
+    assert [t.model_dump(exclude={"topic"}) for t in result.intent.targets] == [target]
+
+
 @pytest.mark.parametrize("ordinal", ["chhaithau", "chhaitou", "छैटौं"])
 def test_sixth_house_variants_require_unambiguous_scope(ordinal: str) -> None:
     result = resolve_assistant_intent(f"{ordinal} bhav ko artha ke ho?")
@@ -51,6 +75,18 @@ def test_explicit_explanation_with_one_verifiable_subject(
         "Notes ko lagi Mars or Saturn ko concept k ho?",
         "Explain the concept of Saturn returns for beginners.",
         "मेरो कुण्डलीमा Mars को अर्थ चाहियो।",
+        "Can you explain Saturn or Mars in plain English?",
+        "Could you tell me what Saturn means for my career?",
+        "Please explain my Moon in simple terms.",
+        "How is the Sun understood as a sign?",
+        "Mangal ko barema",
+        "Mero Mangal ko barema bujhaidinus",
+        "Sun or Moon ko barema bujhaidinus",
+        "मेरो मीन राशिबारे बताइदिनुहोस्।",
+        "Can you explain Cancer in simple terms?",
+        "Tell me about my Moon.",
+        "Tell me about the Sun and Moon.",
+        "Tell me about the atomic mass of Mars.",
     ],
 )
 def test_unrelated_ambiguous_or_out_of_scope_wording_stays_unresolved(question: str) -> None:

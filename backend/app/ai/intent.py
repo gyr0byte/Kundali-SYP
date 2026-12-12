@@ -285,6 +285,12 @@ _WORDS = {
     "परम्परागत प्रतीकात्मक स्थिति",
 }
 _PHRASES = {
+    "tell me about": "question",
+    "बारेमा बताउनुहोस्": "question",
+    "बारेमा बताइदिनुहोस्": "question",
+    "केही बताइदिनुहोस्": "question",
+    "barema bujhaidinus": "question",
+    "barema bujhaidinuhos": "question",
     "birth time": "grammar",
     "unknown time": "grammar",
     "approximate time": "grammar",
@@ -384,7 +390,7 @@ _INFLECTED_KINDS = {
     "general",
     "question",
 }
-_PARTICLES = ("मध्ये", "लाई", "बाट", "सँग", "को", "मा", "का", "की", "ले")
+_PARTICLES = ("मध्ये", "बारेमा", "बारे", "लाई", "बाट", "सँग", "को", "मा", "का", "की", "ले")
 _ROMAN_PARTICLES = ("madhye", "sanga", "bata", "lai", "maa", "ko", "ma", "ka", "ki")
 _SELECTION_QUALIFIER = re.compile(
     r"(?:^|[\s,])(?:if|when) (?:i|you) (?:haven['’]t|have not|didn['’]t|did not) "
