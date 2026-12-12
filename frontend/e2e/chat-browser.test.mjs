@@ -175,9 +175,11 @@ for (const locale of ["en", "ne"]) {
       assert.equal(await parts.locator('[data-disposition="unavailable"] button').count(), 0);
       for (const [index, text] of [approvedPassage, chartPassage].entries()) {
         const part = cited.nth(index);
-        await part.getByText(chat.sources, { exact: true }).press("Enter");
         const excerpt = part.locator('.chat-passage p:last-child[lang="en"]');
+        assert.equal(await excerpt.isVisible(), true);
+        assert.equal(await part.locator("details[open]").count(), 0);
         assert.equal(await excerpt.textContent(), text);
+        await part.getByText(chat.sources, { exact: true }).press("Enter");
         await part.getByText(chat.sourceLanguages.en, { exact: true }).waitFor();
       }
       await cited.nth(1).getByText(chat.conditional, { exact: true }).waitFor();
@@ -683,6 +685,8 @@ test("typed responses, exact evidence, and safe recovery presentations", { timeo
     for (const outcome of Object.keys(chat.outcomes)) {
       const response = await send("x".repeat(300), { outcome, answer: `Synthetic disposition: ${outcome}` });
       await response.getByText(chat.outcomes[outcome], { exact: true }).waitFor();
+      if (chat.nextSteps[outcome]) await response.getByText(chat.nextSteps[outcome], { exact: true }).waitFor();
+      assert.equal(await response.locator(".chat-passage").count(), 0);
       assert.equal(await response.locator("details").count(), 0);
       assert.equal(await response.getByRole("button").count(), 0);
       if (shots && ["unsupported_request", "restricted_request", "crisis_support"].includes(outcome)) {

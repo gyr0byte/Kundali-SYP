@@ -65,7 +65,8 @@ async function run() {
             const excerpt = reply.locator(".chat-passage p:last-child");
             const summary = reply.locator("details.chat-evidence > summary");
             await excerpt.waitFor({ state: "attached" });
-            assert.equal(await excerpt.isVisible(), false);
+            assert.equal(await excerpt.isVisible(), true);
+            assert.equal(await reply.locator("details.chat-evidence[open]").count(), 0);
             await summary.click();
             await excerpt.waitFor();
             assert.equal(await excerpt.textContent(), part.approved_passage);

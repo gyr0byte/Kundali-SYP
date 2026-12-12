@@ -40,8 +40,8 @@
     },
     "nextSteps": {
       "snapshot_required": "For a chart-specific question, calculate the intended profile in My Kundali and return here.",
-      "unsupported_request": "Try one question about a planet, sign or house, or use a suggested question for the selected chart.",
-      "insufficient_knowledge": "Approved sources may not cover this topic. You can ask about a placement in your chart or try a different topic."
+      "unsupported_request": "For a follow-up, name the subject again. For a placement, specify the sign, house or Nakshatra you want to look up.",
+      "insufficient_knowledge": "Try asking about the planet’s general meaning or which sign it occupies in your saved chart."
     },
     "title": "Grounded Assistant",
     "intro": "Ask about your saved chart or explore a general concept.",
@@ -60,7 +60,7 @@
     "answerParts": "Answer parts",
     "partialAnswer": "Some parts are available",
     "unavailableAnswer": "Answer unavailable",
-    "compoundHint": "Ask up to three short questions. Separate them with question marks.",
+    "compoundHint": "Ask up to three complete questions. Name the subject in each and end each with a question mark.",
     "houseSubject": "House {house}",
     "you": "You",
     "assistant": "Kundali",
@@ -95,7 +95,7 @@
       "snapshot_required": "A saved chart is needed",
       "uncertain_birth_time": "Birth time is uncertain",
       "dasha_unavailable": "Dasha period unavailable",
-      "unsupported_request": "Outside the assistant’s scope",
+      "unsupported_request": "No matching question type",
       "insufficient_knowledge": "Approved evidence unavailable",
       "grounding_failed": "Reply could not be verified",
       "restricted_request": "Restricted request",

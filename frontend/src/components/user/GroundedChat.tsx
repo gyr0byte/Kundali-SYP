@@ -907,6 +907,10 @@ function ReplyContent({ response, t, locale, nested }: {
         <time dateTime={response.evaluated_at}>{formatReviewTimestamp(response.evaluated_at, locale, "—", false, "UTC")} UTC</time>
       </dd></div>}
     </dl>}
+    {response.approved_passage && response.citations[0] && <div className="chat-passage">
+      <p lang={locale}>{t.approvedText}</p>
+      <p lang={response.citations[0].language}>{response.approved_passage}</p>
+    </div>}
     {response.citations.length > 0 && <details className="chat-evidence">
       <summary lang={locale}>{t.sources}</summary>
       <ul>
@@ -921,10 +925,6 @@ function ReplyContent({ response, t, locale, nested }: {
             <div><dt>{t.sourceVersion}</dt><dd>{citation.source_version}</dd></div>
             <div><dt>{t.reference}</dt><dd><code>{citation.citation_id}</code></dd></div>
           </dl>
-          {response.approved_passage && <div className="chat-passage">
-            <p lang={locale}>{t.approvedText}</p>
-            <p lang={citation.language}>{response.approved_passage}</p>
-          </div>}
         </li>)}
       </ul>
     </details>}
