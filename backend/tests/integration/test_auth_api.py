@@ -12,7 +12,7 @@ from app.core.clock import FrozenClock
 from app.core.config import Settings
 from app.core.mailer import EmailMessage
 from app.core.permissions import UserRole
-from app.core.security import decrypt_text, hash_token
+from app.core.security import create_access_token, decode_access_token, decrypt_text, hash_token
 from app.db.models import EmailOutbox, EmailPriority, PasswordResetToken
 
 _EMAIL = "password-workflow@example.com"
@@ -330,3 +330,49 @@ def test_configured_lockout_survives_rate_window(
     )
     test_clock.advance(timedelta(minutes=1))
     assert _login(client, password)
+
+
+def test_password_change_limit_spans_sessions(
+    client: TestClient, user_factory: Any, test_clock: FrozenClock
+) -> None:
+    password = _password()
+    user_factory(email=_EMAIL, password=password)
+    sessions = [_login(client, password) for _ in range(2)]
+    body = {"old_password": _password(), "new_password": _password()}
+    for index in range(6):
+        access = sessions[index % 2]["access_token"]
+        response = client.post(
+            "/api/v1/auth/change-password", json=body, headers={"Authorization": f"Bearer {access}"}
+        )
+        assert response.status_code == (400 if index < 5 else 429)
+    assert int(response.headers["retry-after"]) == 60
+    test_clock.advance(timedelta(seconds=60))
+    body["old_password"] = password
+    assert (
+        client.post(
+            "/api/v1/auth/change-password", json=body, headers={"Authorization": f"Bearer {access}"}
+        ).status_code
+        == 204
+    )
+
+
+def test_access_requires_matching_family_and_expiry(
+    client: TestClient, test_settings: Settings, user_factory: Any
+) -> None:
+    password = _password()
+    owner = user_factory(email=_EMAIL, password=password)
+    peer = user_factory(email="unrelated-session@example.com")
+    secret = test_settings.JWT_SECRET
+    claims = decode_access_token(_login(client, password)["access_token"], secret)
+    for user, sid, minutes in (
+        (owner, {}, 5),
+        (peer, {"sid": claims["sid"]}, 5),
+        (owner, {"sid": claims["sid"]}, -1),
+    ):
+        access = create_access_token(
+            str(user.id), user.role, secret, timedelta(minutes=minutes), sid
+        )
+        assert (
+            client.get("/api/v1/me", headers={"Authorization": f"Bearer {access}"}).status_code
+            == 401
+        )

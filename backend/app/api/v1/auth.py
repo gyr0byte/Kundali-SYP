@@ -172,8 +172,16 @@ def update_password(
     db: Session = Depends(get_db),
     clock: Clock = Depends(get_clock),
     settings: Settings = Depends(get_settings),
+    limiter: InMemoryRateLimiter = Depends(get_rate_limiter),
 ) -> Response:
     """Change current user's password and invalidate all active sessions."""
+    allowed, retry_after = limiter.check_rate_limit(f"password-change:{current_user.id}", 5, 60)
+    if not allowed:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many password change attempts",
+            headers={"Retry-After": str(retry_after)},
+        )
     try:
         change_password(
             db=db,

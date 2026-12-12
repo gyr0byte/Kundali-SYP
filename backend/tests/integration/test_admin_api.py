@@ -1,7 +1,6 @@
 """Integration tests for admin management endpoints."""
 
 import uuid
-from datetime import timedelta
 from typing import Any
 
 from fastapi.testclient import TestClient
@@ -10,18 +9,16 @@ from sqlalchemy.orm import Session
 from app.api.schemas.audit import AuditLogResponse
 from app.core.config import Settings
 from app.core.permissions import UserRole
-from app.core.security import create_access_token
 from app.db.models import AstrologerStatus
 from app.services.audit_service import log_action, log_profile_action, log_review_action
+from tests.session_fixture import session_access
 
 
 def test_pre_promotion_access_token_cannot_gain_admin_access(
     client: TestClient, db_session: Session, test_settings: Settings, user_factory: Any
 ) -> None:
     user = user_factory()
-    access = create_access_token(
-        str(user.id), UserRole.USER, test_settings.JWT_SECRET, timedelta(minutes=5)
-    )
+    access = session_access(user, test_settings)
     user.role = UserRole.ADMIN
     db_session.commit()
     response = client.get("/api/v1/admin/users", headers={"Authorization": f"Bearer {access}"})
@@ -85,9 +82,7 @@ def test_admin_astrologer_credentialing(client: TestClient, user_factory: Any) -
     assert susp_resp.status_code == 204
 
 
-def test_admin_audit_logs(
-    client: TestClient, db_session: Session, user_factory: Any
-) -> None:
+def test_admin_audit_logs(client: TestClient, db_session: Session, user_factory: Any) -> None:
     """Admin fetches paginated persisted audit logs with empty and populated metadata."""
     admin = user_factory(email="admin@example.com", role=UserRole.ADMIN)
     profile_id = uuid.uuid4()

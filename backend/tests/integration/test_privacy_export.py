@@ -66,8 +66,7 @@ def test_empty_export_and_authentication(
     assert unauthenticated.headers["Cache-Control"] == "no-store"
     for path in (EXPORT + "/",):
         assert client.get(path, follow_redirects=False).headers["Cache-Control"] == "no-store"
-    inactive = user_factory(email="inactive-export@example.com", is_active=False)
-    inactive.is_active = True
+    inactive = user_factory(email="inactive-export@example.com")
     inactive_headers = headers(inactive, test_settings)
     inactive.is_active = False
     db_session.commit()
