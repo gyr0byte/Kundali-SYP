@@ -78,6 +78,7 @@ def permanently_delete_account(
     db: Annotated[Session, Depends(get_db)],
     clock: Annotated[Clock, Depends(get_clock)],
     limiter: Annotated[InMemoryRateLimiter, Depends(get_rate_limiter)],
+    settings: Annotated[Settings, Depends(get_settings)],
 ) -> Response:
     allowed, retry_after = limiter.check_rate_limit(f"account-erasure:{account.id}", 3, 60)
     if not allowed:
@@ -87,7 +88,9 @@ def permanently_delete_account(
     if not _erasure_slots.acquire(blocking=False):
         raise HTTPException(503, "Account deletion is busy", headers={"Retry-After": "1"})
     try:
-        erase_account(db, account.id, account.role, payload.password.get_secret_value(), clock)
+        erase_account(
+            db, account.id, account.role, payload.password.get_secret_value(), clock, settings
+        )
     except ErasureUnauthorized:
         raise HTTPException(
             401, "Account or password could not be verified", headers={"WWW-Authenticate": "Bearer"}

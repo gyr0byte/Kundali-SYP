@@ -29,9 +29,11 @@ def _login(client: TestClient, password: str) -> dict[str, str]:
 
 
 def _refresh(client: TestClient, tokens: dict[str, str]) -> int:
-    return client.post(
-        "/api/v1/auth/refresh", json={"refresh_token": tokens["refresh_token"]}
-    ).status_code
+    return int(
+        client.post(
+            "/api/v1/auth/refresh", json={"refresh_token": tokens["refresh_token"]}
+        ).status_code
+    )
 
 
 def test_reset_validation_does_not_echo_the_request_body(client: TestClient) -> None:
@@ -113,6 +115,13 @@ def test_token_refresh_flow(client: TestClient, user_factory: Any) -> None:
     assert "access_token" in new_tokens
     assert "refresh_token" in new_tokens
     assert new_tokens["refresh_token"] != refresh_token
+    for pair in (tokens, new_tokens):
+        headers = {"Authorization": f"Bearer {pair['access_token']}"}
+        assert client.get("/api/v1/me", headers=headers).status_code == 200
+    assert _refresh(client, tokens) == 401
+    for pair in (tokens, new_tokens):
+        headers = {"Authorization": f"Bearer {pair['access_token']}"}
+        assert client.get("/api/v1/me", headers=headers).status_code == 401
 
 
 def test_logout_endpoints(client: TestClient, user_factory: Any) -> None:
@@ -139,6 +148,15 @@ def test_logout_endpoints(client: TestClient, user_factory: Any) -> None:
     )
     assert anon_logout.status_code == 204
 
+    assert (
+        client.get(
+            "/api/v1/me", headers={"Authorization": f"Bearer {tokens['access_token']}"}
+        ).status_code
+        == 401
+    )
+    tokens = client.post(
+        "/api/v1/auth/login", json={"email": "asha@example.com", "password": "SecurePassword2026!"}
+    ).json()
     # Authenticated logout-all
     logout_all_resp = client.post(
         "/api/v1/auth/logout-all",
@@ -170,8 +188,7 @@ def test_change_password_flow(client: TestClient, user_factory: Any, role: UserR
     assert change.status_code == 204
     assert change.headers["cache-control"] == "no-store"
     assert _refresh(client, latest_session) == _refresh(client, peer_session) == 401
-    # Access JWTs are signed, short-lived credentials without a revocation lookup.
-    assert client.get("/api/v1/me", headers=headers).status_code == 200
+    assert client.get("/api/v1/me", headers=headers).status_code == 401
     assert (
         client.post(
             "/api/v1/auth/login", json={"email": _EMAIL, "password": old_password}
@@ -259,6 +276,9 @@ def test_forgot_and_reset_password_flow(
     assert reset.status_code == 204
     assert reset.headers["cache-control"] == "no-store"
     assert client.post(endpoint, json=valid).status_code == 400
+    for session in (tokens, another_session):
+        headers = {"Authorization": f"Bearer {session['access_token']}"}
+        assert client.get("/api/v1/me", headers=headers).status_code == 401
     assert _refresh(client, tokens) == _refresh(client, another_session) == 401
     assert (
         client.post(
@@ -276,3 +296,37 @@ def test_login_rate_limit_preserves_retry_after(client: TestClient) -> None:
     limited = client.post("/api/v1/auth/login", json=data)
     assert limited.status_code == 429
     assert int(limited.headers["retry-after"]) > 0
+
+
+@pytest.mark.parametrize("route", ["register", "login", "refresh", "logout"])
+def test_invalid_credentials_are_private(client: TestClient, route: str) -> None:
+    marker = token_urlsafe(16)
+    response = client.post(
+        f"/api/v1/auth/{route}", json={"password": [marker], "refresh_token": [marker]}
+    )
+    assert response.status_code == 422
+    assert marker not in response.text
+    assert response.headers["cache-control"] == "no-store"
+
+
+def test_configured_lockout_survives_rate_window(
+    client: TestClient, test_settings: Settings, user_factory: Any, test_clock: FrozenClock
+) -> None:
+    test_settings.LOCKOUT_THRESHOLD = 2
+    test_settings.LOCKOUT_MINUTES = 3
+    password = _password()
+    user_factory(email=_EMAIL, password=password)
+    for address in (_EMAIL, _EMAIL.upper()):
+        assert (
+            client.post(
+                "/api/v1/auth/login", json={"email": address, "password": _password()}
+            ).status_code
+            == 401
+        )
+    test_clock.advance(timedelta(minutes=2))
+    assert (
+        client.post("/api/v1/auth/login", json={"email": _EMAIL, "password": password}).status_code
+        == 401
+    )
+    test_clock.advance(timedelta(minutes=1))
+    assert _login(client, password)

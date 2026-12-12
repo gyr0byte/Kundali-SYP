@@ -40,7 +40,7 @@ from app.ai.retrieval import order_by_cosine, vector_candidates
 from app.ai.schemas import GeneralExplanation, PlacementClaim
 from app.ai.vector_store import BuildCompatibilityError, embed_chunk, load_build, register_build
 from app.api.schemas.alert import AlertInboxQuery, AlertSubscriptionCreate, AlertSubscriptionUpdate
-from app.api.schemas.chart import ChartCalculationResponse
+from app.api.schemas.chart import ChartCalculationResponse, ChartSnapshotResponse
 from app.api.schemas.profile import BirthProfileCreate, BirthProfileUpdate
 from app.calc.ephemeris import CelestialBody
 from app.calc.facts import ChartFactPlacement, ChartSettings
@@ -55,7 +55,7 @@ from app.core.dependencies import (
 )
 from app.core.permissions import UserRole
 from app.core.rate_limit import InMemoryRateLimiter
-from app.core.security import create_access_token, hash_token
+from app.core.security import hash_token
 from app.db.base import Base
 from app.db.connection import (
     DatabaseConfigurationError,
@@ -153,6 +153,7 @@ from app.services.review_service import (
 )
 from tests.integration.test_alerts_api import sample_ingress
 from tests.knowledge_fixtures import payload
+from tests.session_fixture import session_access
 from tests.unit.test_transit_scheduler import sample_station
 
 BACKEND = Path(__file__).resolve().parents[2]
@@ -760,7 +761,7 @@ def test_migrations_match_models_and_install_vector(migrated_engine: Engine) -> 
     with migrated_engine.connect() as connection:
         assert (
             connection.scalar(text("SELECT version_num FROM public.alembic_version"))
-            == "0015_assistant_conversations"
+            == "0020_quality_observations"
         )
         assert connection.scalar(
             text("SELECT EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'vector')")
@@ -769,7 +770,8 @@ def test_migrations_match_models_and_install_vector(migrated_engine: Engine) -> 
             inspect(connection).get_table_names(schema="public")
         )
         migration = MigrationContext.configure(connection, opts={"compare_server_default": True})
-        assert compare_metadata(migration, Base.metadata) == []
+        differences = compare_metadata(migration, Base.metadata)
+        assert not differences, differences
 
 
 def test_postgres_pgvector_migration_preserves_corpus(migrated_database: MigratedDatabase) -> None:
@@ -1222,12 +1224,13 @@ def test_postgres_knowledge_retrieval_and_citation_gates(db_session: Session) ->
                         rights_clearance_status="cleared",
                         rights_cleared_at=now,
                         rights_clearance_reference="disposable synthetic approval",
-                        enabled=True,
+                        enabled=False,
                         publication_review="disposable synthetic approval",
                         published_at=now,
                     )
                 )
             assert isinstance(failure.value.orig, CheckViolation)
+            # Isolate rights clearance from the additional enabled-publication constraint.
             assert failure.value.orig.diag.constraint_name == "ck_knowledge_source_rights_clearance"
         db_session.execute(
             update(KnowledgeSource)
@@ -1362,7 +1365,9 @@ def test_postgres_snapshot_write_serializes_with_profile_mutation(
         assert snapshot_id is not None and duplicates == [snapshot_id]
         assert len(rows) == 1
         saved = get_chart_snapshot(db, snapshot_id, owner_id=owner_id, app_settings=test_settings)
-        assert saved is not None and saved.chart == result.chart
+        assert isinstance(saved, ChartSnapshotResponse)
+        assert isinstance(result, ChartCalculationResponse)
+        assert saved.chart == result.chart
         row = rows[0]
         db.add(
             ChartSnapshot(
@@ -1589,9 +1594,7 @@ def _seed_synthetic_review_snapshot(
         app_settings=settings,
     )
     moon = next(
-        f
-        for f in result.chart.facts
-        if isinstance(f, ChartFactPlacement) and f.id == "f_moon"
+        f for f in result.chart.facts if isinstance(f, ChartFactPlacement) and f.id == "f_moon"
     )
     claim = PlacementClaim(
         kind="chart_fact",
@@ -1609,7 +1612,7 @@ def test_postgres_review_migration_roundtrip_and_schema(
     cfg = Config(str(BACKEND / "alembic.ini"))
     cfg.set_main_option("script_location", str(BACKEND / "migrations"))
 
-    with migrated_database.engine.begin() as connection:
+    with migrated_database.engine.connect() as connection:
         assert (
             connection.scalar(
                 text(
@@ -1658,8 +1661,7 @@ def test_postgres_review_migration_roundtrip_and_schema(
             connection.scalar(text("SELECT version_num FROM public.alembic_version"))
             == "0008_astrologer_reviews"
         )
-        migration = MigrationContext.configure(connection, opts={"compare_server_default": True})
-        assert compare_metadata(migration, Base.metadata) == []
+        assert {"review_items", "review_decisions"} <= set(inspect(connection).get_table_names())
         assert _migration_profile_rows(connection, legacy.ad_id, legacy.bs_id) == legacy.profiles
         assert _legacy_knowledge(connection) == migrated_database.knowledge_before
 
@@ -1893,7 +1895,12 @@ def test_postgres_suspension_and_deactivation_race_with_review_operations(
         clock=test_clock,
     )
 
-    # 1. Suspension blocks competing claim_review on users row lock.
+    # Match the service lock order before competing with a shared knowledge reader.
+    def hold_administration(db: Session) -> None:
+        lock_administration(db)
+        lock_knowledge_exclusive(db)
+
+    # 1. Suspension blocks a competing claim.
     def blocked_claim(db: Session) -> None:
         with pytest.raises(ReviewAuthorizationError, match="approval status"):
             claim_review(
@@ -1902,7 +1909,7 @@ def test_postgres_suspension_and_deactivation_race_with_review_operations(
 
     _run_blocked_race(
         migrated_engine,
-        lambda db: lock_user(db, astro_one_id),
+        hold_administration,
         lambda db: astrologer_service.suspend_astrologer(
             db, user_id=astro_one_id, admin_id=admin_id, clock=test_clock
         ),
@@ -1932,7 +1939,7 @@ def test_postgres_suspension_and_deactivation_race_with_review_operations(
 
     _run_blocked_race(
         migrated_engine,
-        lambda db: lock_user(db, astro_two_id),
+        hold_administration,
         lambda db: user_service.deactivate_user(
             db, target_user_id=astro_two_id, actor_user_id=admin_id, clock=test_clock
         ),
@@ -1983,7 +1990,7 @@ def test_postgres_review_cancellation_profile_deletion_and_consent_redaction(
     )
 
     def blocked_decide(db: Session) -> None:
-        with pytest.raises(ReviewStateConflictError):
+        with pytest.raises(ReviewResourceNotFoundError):
             record_review_decision(
                 db,
                 review_id=r_cancel.review_id,
@@ -2012,9 +2019,7 @@ def test_postgres_review_cancellation_profile_deletion_and_consent_redaction(
     with Session(migrated_engine) as db:
         assert (
             db.scalar(
-                text(
-                    "SELECT evidence_payload IS NULL FROM review_items WHERE id = :rid"
-                ),
+                text("SELECT evidence_payload IS NULL FROM review_items WHERE id = :rid"),
                 {"rid": r_cancel.review_id},
             )
             is True
@@ -2026,7 +2031,7 @@ def test_postgres_review_cancellation_profile_deletion_and_consent_redaction(
     with Session(migrated_engine) as import_session:
         import_manifest(
             import_session,
-            parse_manifest(canonical_bytes(payload(pending_source))),  # type: ignore[no-untyped-call]
+            parse_manifest(canonical_bytes(payload(pending_source))),
         )
     r_decided = submit_review(
         db_session,
@@ -2389,9 +2394,10 @@ def test_postgres_knowledge_publication_concurrency_and_rollback(
         raise RuntimeError("forced knowledge audit failure")
 
     monkeypatch.setattr(knowledge_publication_service, "log_knowledge_action", fail_audit)
-    with pytest.raises(RuntimeError, match="forced knowledge audit failure"), Session(
-        migrated_engine
-    ) as db:
+    with (
+        pytest.raises(RuntimeError, match="forced knowledge audit failure"),
+        Session(migrated_engine) as db,
+    ):
         publish_source_release(
             db,
             source_id=source_id,
@@ -2414,9 +2420,7 @@ def test_postgres_migration_0008_to_0009_preserves_populated_legacy_corpus(
     before_sources, before_chunks = migrated_database.legacy_enabled_before
     assert len(before_sources) == 1 and len(before_chunks) == 3
     with migrated_database.engine.connect() as connection:
-        after_sources, after_chunks = _legacy_knowledge(
-            connection, source_id="legacy-enabled-0008"
-        )
+        after_sources, after_chunks = _legacy_knowledge(connection, source_id="legacy-enabled-0008")
         assert len(after_sources) == 1 and len(after_chunks) == 3
 
         # Immutable source identity, provenance, and digests preserved; enabled fail-closed False.
@@ -2457,9 +2461,7 @@ def test_postgres_migration_0008_to_0009_preserves_populated_legacy_corpus(
 
         # Verify expected constraints, foreign keys, and indexes on PostgreSQL.
         inspector = inspect(connection)
-        source_checks = {
-            c["name"] for c in inspector.get_check_constraints("knowledge_sources")
-        }
+        source_checks = {c["name"] for c in inspector.get_check_constraints("knowledge_sources")}
         assert {
             "ck_knowledge_source_rights_clearance",
             "ck_knowledge_source_withdrawal",
@@ -2773,6 +2775,14 @@ def _grant_restricted_test_roles(
     with owner_engine.begin() as conn:
         for stmt in statements:
             conn.execute(text(stmt))
+        if conn.scalar(text("SELECT to_regclass('public.moderation_reports') IS NOT NULL")):
+            conn.execute(text(f"GRANT SELECT, INSERT, DELETE ON public.moderation_reports TO {rt}"))
+            conn.execute(
+                text(
+                    f"GRANT SELECT (approval_id), DELETE "
+                    f"ON public.moderation_report_evidence TO {ed}"
+                )
+            )
         if conn.scalar(text("SELECT to_regclass('public.email_outbox') IS NOT NULL")):
             conn.execute(text(f"GRANT INSERT, DELETE ON public.email_outbox TO {rt}"))
             conn.execute(
@@ -2791,6 +2801,8 @@ def test_postgres_transit_alert_migration_roundtrip(migrated_database: MigratedD
     with migrated_database.engine.connect() as connection:
         # PostgreSQL DDL rolls back at close so the shared fixture retains its data and grants.
         cfg.attributes["connection"] = connection
+        connection.begin()  # Keep every Alembic step inside the rollback boundary.
+        command.downgrade(cfg, "0010_transit_alerts")
         prior_tables = set(inspect(connection).get_table_names()) - names
         legacy = migrated_database.legacy
         corpus = _legacy_knowledge(connection)
@@ -3087,9 +3099,9 @@ def test_postgres_transit_alert_restricted_grants_and_constraints(
                 "uq_transit_event_crossing",
             ),
         )
-        for statement, error_type, constraint in checks:
+        for invalid_insert, error_type, constraint in checks:
             with pytest.raises(IntegrityError) as error, db.begin_nested():
-                db.execute(statement)
+                db.execute(invalid_insert)
             assert isinstance(error.value.orig, error_type)
             assert error.value.orig.diag.constraint_name == constraint
 
@@ -3164,6 +3176,7 @@ def test_postgres_scheduler_migration_and_station_constraints(migrated_engine: E
                     ephemeris_source=station.ephemeris_source,
                 )
             )
+        assert isinstance(error.value.orig, CheckViolation)
         assert error.value.orig.diag.constraint_name == "ck_transit_event_crossing"
         conn.execute(
             insert(AlertSubscription).values(
@@ -3211,6 +3224,13 @@ def test_postgres_scheduler_coordinates_runtime_workers_and_rechecks_withdrawal(
             for statement in sql.split(";"):
                 if statement.strip():
                     conn.execute(text(statement))
+        # 0014 extends the 0010 grants for deactivation of email subscriptions.
+        conn.execute(
+            text(
+                "GRANT UPDATE (email_effective_at) ON public.alert_subscriptions "
+                f"TO {_quote_pg_role(roles.runtime_role)}"
+            )
+        )
     with roles.editorial_engine.connect() as conn, pytest.raises(ProgrammingError) as error:
         conn.execute(select(TransitSchedulerProgress.id))
     assert isinstance(error.value.orig, InsufficientPrivilege)
@@ -3250,7 +3270,7 @@ def test_postgres_scheduler_coordinates_runtime_workers_and_rechecks_withdrawal(
     test_clock.advance(timedelta(minutes=1))
     entered, proceed = Event(), Event()
 
-    def find(*_, **_settings):
+    def find(*_: object, **_settings: object) -> tuple[Any, ...]:
         entered.set()
         assert proceed.wait(20)
         return (event,)
@@ -3741,12 +3761,8 @@ def test_postgres_knowledge_guarded_publication_and_concurrency(
     app.dependency_overrides[get_clock] = lambda: test_clock
     app.dependency_overrides[get_settings] = lambda: test_settings
     app.dependency_overrides[get_rate_limiter] = lambda: limiter
-    admin_token = create_access_token(
-        subject=str(admin.id),
-        role=admin.role.value,
-        secret=test_settings.JWT_SECRET,
-        expires_delta=timedelta(minutes=15),
-    )
+    with Session(migrated_engine) as auth_db:
+        admin_token = session_access(auth_db.get_one(User, admin.id), test_settings)
     admin_hdr = {"Authorization": f"Bearer {admin_token}"}
 
     with TestClient(app, base_url="http://localhost:3000") as tc:

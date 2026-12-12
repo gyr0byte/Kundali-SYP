@@ -1,6 +1,5 @@
 """Deletion request boundary and fail-closed behavior on non-PostgreSQL."""
 
-from datetime import timedelta
 from typing import Any
 
 import pytest
@@ -9,9 +8,9 @@ from sqlalchemy.orm import Session
 
 from app.api.v1 import privacy
 from app.core.config import Settings
-from app.core.security import create_access_token
 from app.db.models import User
 from app.services.account_erasure import ErasureUnauthorized
+from tests.session_fixture import session_access
 
 
 def test_requires_real_erasure_support(
@@ -19,9 +18,7 @@ def test_requires_real_erasure_support(
 ) -> None:
     user = user_factory()
     identifier = user.id
-    token = create_access_token(
-        str(identifier), user.role, test_settings.JWT_SECRET, timedelta(minutes=5)
-    )
+    token = session_access(user, test_settings)
     response = client.request(
         "DELETE",
         "/api/v1/me",
@@ -40,9 +37,7 @@ def test_credential_rate_limit_and_bounded_json(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     user = user_factory()
-    token = create_access_token(
-        str(user.id), user.role, test_settings.JWT_SECRET, timedelta(minutes=5)
-    )
+    token = session_access(user, test_settings)
     headers = {"Authorization": f"Bearer {token}"}
     calls = []
 

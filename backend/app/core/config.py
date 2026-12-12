@@ -111,14 +111,21 @@ class Settings(MailSettings):
     RESET_REQUEST_ACCOUNT_COOLDOWN_SECONDS: int = Field(default=300, ge=1, le=3600)
     RESET_REQUEST_PEER_PER_MINUTE: int = Field(default=30, ge=1, le=600)
     RESET_REQUEST_PROCESS_PER_MINUTE: int = Field(default=120, ge=1, le=2000)
-    LOCKOUT_THRESHOLD: int = 5
-    LOCKOUT_MINUTES: int = 15
+    LOCKOUT_THRESHOLD: int = Field(default=5, ge=1)
+    LOCKOUT_MINUTES: int = Field(default=15, ge=1)
     TRANSIT_SCHEDULER_ENABLED: bool = False
     TRANSIT_SCHEDULER_INTERVAL_SECONDS: int = Field(default=300, ge=30, le=3600)
     TRANSIT_SCHEDULER_CATCH_UP_HOURS: int = Field(default=48, ge=1, le=168)
 
     @model_validator(mode="after")
     def validate_separate_outbox_key(self) -> Self:
+        if self.ENVIRONMENT not in {"dev", "test"}:
+            self.CORS_ALLOWED_ORIGINS = [
+                _validate_frontend_origin(origin, local=False)
+                for origin in self.CORS_ALLOWED_ORIGINS
+            ]
+        if self.JWT_SECRET in (self.ENCRYPTION_KEY, self.MAIL_OUTBOX_KEY):
+            raise ValueError("Use a separate JWT signing secret")
         if self.MAIL_OUTBOX_KEY == self.ENCRYPTION_KEY:
             raise ValueError("Use a separate email outbox key")
         return self

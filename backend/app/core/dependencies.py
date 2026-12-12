@@ -5,6 +5,7 @@ from typing import Any
 
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -82,21 +83,31 @@ def get_current_user(
 
     try:
         user_uuid = uuid.UUID(str(user_id))
+        family_id = uuid.UUID(str(payload.get("sid")))
     except (ValueError, TypeError):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid user identifier in token",
+            detail="Invalid session identifier",
             headers={"WWW-Authenticate": "Bearer"},
         ) from None
 
-    # Dynamic lookup from DB: import locally or use session.get
-    from app.db.models.user import User
+    from app.db.models import RefreshToken, User
 
-    user = db.get(User, user_uuid)
+    # Rotation keeps the family alive. Logout, replay and recovery revoke it.
+    active_session = (
+        select(RefreshToken.id)
+        .where(
+            RefreshToken.user_id == user_uuid,
+            RefreshToken.family_id == family_id,
+            RefreshToken.revoked_at.is_(None),
+        )
+        .exists()
+    )
+    user = db.scalar(select(User).where(User.id == user_uuid, active_session))
     if not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="User not found",
+            detail="Invalid or expired session",
             headers={"WWW-Authenticate": "Bearer"},
         )
 

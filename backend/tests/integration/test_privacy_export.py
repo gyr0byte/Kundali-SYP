@@ -1,6 +1,5 @@
 """Owner portability, redaction and limit behavior through FastAPI."""
 
-from datetime import timedelta
 from typing import Any
 from uuid import UUID
 
@@ -13,7 +12,6 @@ from app.calc.ephemeris import CelestialBody
 from app.calc.transits import TransitEventType
 from app.core.clock import FrozenClock
 from app.core.config import Settings
-from app.core.security import create_access_token
 from app.db.models import (
     AlertNotification,
     AlertSubscription,
@@ -31,15 +29,13 @@ from app.db.models.review import (
     ReviewSubmissionReason,
 )
 from app.services import privacy_export
+from tests.session_fixture import session_access
 
 EXPORT = "/api/v1/me/export"
 
 
 def headers(user: User, settings: Settings) -> dict[str, str]:
-    return {
-        "Authorization": "Bearer "
-        + create_access_token(str(user.id), user.role, settings.JWT_SECRET, timedelta(minutes=10))
-    }
+    return {"Authorization": "Bearer " + session_access(user, settings)}
 
 
 def profile(client: TestClient, auth: dict[str, str], label: str) -> str:
@@ -63,7 +59,7 @@ def profile(client: TestClient, auth: dict[str, str], label: str) -> str:
 
 
 def test_empty_export_and_authentication(
-    client: TestClient, user_factory: Any, test_settings: Settings
+    client: TestClient, user_factory: Any, test_settings: Settings, db_session: Session
 ) -> None:
     unauthenticated = client.get(EXPORT)
     assert unauthenticated.status_code == 401
@@ -71,7 +67,11 @@ def test_empty_export_and_authentication(
     for path in (EXPORT + "/",):
         assert client.get(path, follow_redirects=False).headers["Cache-Control"] == "no-store"
     inactive = user_factory(email="inactive-export@example.com", is_active=False)
-    assert client.get(EXPORT, headers=headers(inactive, test_settings)).status_code == 401
+    inactive.is_active = True
+    inactive_headers = headers(inactive, test_settings)
+    inactive.is_active = False
+    db_session.commit()
+    assert client.get(EXPORT, headers=inactive_headers).status_code == 401
     user = user_factory()
     response = client.get(EXPORT, headers=headers(user, test_settings))
     assert response.status_code == 200

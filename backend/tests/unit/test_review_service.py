@@ -21,8 +21,16 @@ from alembic.config import Config
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
 from pydantic import ValidationError
-from sqlalchemy import create_engine, delete, event, inspect, select, update
-from sqlalchemy.dialects import postgresql
+from sqlalchemy import (
+    Engine,
+    create_engine,
+    create_mock_engine,
+    delete,
+    event,
+    inspect,
+    select,
+    update,
+)
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -161,9 +169,7 @@ def _moon_placement_claim(
     certainty: str = "exact",
 ) -> PlacementClaim:
     moon = next(
-        f
-        for f in snapshot.chart.facts
-        if isinstance(f, ChartFactPlacement) and f.id == "f_moon"
+        f for f in snapshot.chart.facts if isinstance(f, ChartFactPlacement) and f.id == "f_moon"
     )
     return PlacementClaim(
         kind="chart_fact",
@@ -179,7 +185,7 @@ def _seed_synthetic_published_corpus(
     moon_house: int = 5,
     display_approved: bool = True,
 ) -> tuple[str, str, frozenset[PassageApproval]]:
-    data: dict[str, Any] = payload("synthetic-review-source")  # type: ignore[no-untyped-call]
+    data: dict[str, Any] = payload("synthetic-review-source")
     for chunk_data in data["chunks"]:
         if chunk_data["applicability"]["topic"] == "planet_in_house":
             chunk_data["applicability"]["house"] = moon_house
@@ -496,9 +502,7 @@ def test_valid_review_lifecycle_outcomes_and_privacy_minimisation(
 
     # Unassigned astrologer receives uniform not-found prior to claiming.
     with pytest.raises(ReviewResourceNotFoundError, match="Review item not found"):
-        get_review_for_reviewer(
-            db_session, review_id=submitted.review_id, viewer_id=astro_one.id
-        )
+        get_review_for_reviewer(db_session, review_id=submitted.review_id, viewer_id=astro_one.id)
 
     # Claim -> voluntary unclaim -> admin release -> final claim -> decision.
     test_clock.advance(timedelta(minutes=5))
@@ -616,9 +620,7 @@ def test_dasha_and_cited_submissions_plus_publication_isolation(
     )
     assert natal is not None
     moon = next(
-        f
-        for f in natal.chart.facts
-        if isinstance(f, ChartFactPlacement) and f.id == "f_moon"
+        f for f in natal.chart.facts if isinstance(f, ChartFactPlacement) and f.id == "f_moon"
     )
 
     # 1. Active Dasha submission strips birth_utc, start_utc, end_utc_exclusive, evaluated_at.
@@ -694,7 +696,7 @@ def test_dasha_and_cited_submissions_plus_publication_isolation(
 
     # 3. Synthetic offline approvals allow testing general & chart interpretations;
     #    meanwhile an unpublished pending source stays completely unaffected by review decisions.
-    pending_data: dict[str, Any] = payload("pending-unapproved-source")  # type: ignore[no-untyped-call]
+    pending_data: dict[str, Any] = payload("pending-unapproved-source")
     db_session.rollback()
     import_manifest(db_session, parse_manifest(canonical_bytes(pending_data)))
 
@@ -1285,9 +1287,7 @@ def test_cancellation_consent_withdrawal_deletion_and_audit_privacy(
         settings=test_settings,
         clock=test_clock,
     )
-    claim_review(
-        db_session, review_id=r_open_b.review_id, astrologer_id=astro.id, clock=test_clock
-    )
+    claim_review(db_session, review_id=r_open_b.review_id, astrologer_id=astro.id, clock=test_clock)
     delete_profile(db_session, profile=profile_b, owner_id=user.id, clock=test_clock)
     after_profile_del = get_submitter_review(
         db_session, review_id=r_open_b.review_id, submitter_id=user.id
@@ -1492,7 +1492,7 @@ def test_snapshot_lock_sql_targets_birth_profile_only_and_handles_disappearance(
 ) -> None:
     compiled = str(
         _owned_snapshot_profile_lock_query(uuid.uuid4(), uuid.uuid4()).compile(
-            dialect=postgresql.dialect()
+            dialect=create_mock_engine("postgresql://", lambda *_: None).dialect
         )
     )
     assert "FOR NO KEY UPDATE OF birth_profiles" in compiled
@@ -1538,7 +1538,9 @@ def test_snapshot_lock_sql_targets_birth_profile_only_and_handles_disappearance(
     # 2. Genuine snapshot FK loss after snapshot disappearance maps to ReviewResourceNotFoundError.
     def simulate_snapshot_fk_loss() -> None:
         if any(isinstance(obj, ReviewItem) for obj in db_session.new):
-            with db_session.get_bind().begin() as conn:
+            engine = db_session.get_bind()
+            assert isinstance(engine, Engine)
+            with engine.begin() as conn:
                 conn.execute(delete(ChartSnapshot).where(ChartSnapshot.id == snap_id))
             raise IntegrityError(
                 "INSERT INTO review_items",
@@ -1679,4 +1681,3 @@ def test_list_review_queue_restricts_historical_and_cancelled_visibility_to_deci
         item_cancelled.review_id,
         item_open.review_id,
     }
-

@@ -14,7 +14,7 @@ def test_settings_requires_jwt_secret() -> None:
             JWT_SECRET="",
             DATABASE_URL="sqlite:///:memory:",
             ENCRYPTION_KEY=TEST_ENCRYPTION_KEY,
-        )  # type: ignore[call-arg]
+        )
 
 
 def test_settings_requires_jwt_secret_min_length() -> None:
@@ -129,3 +129,15 @@ def test_settings_accepts_and_strips_valid_encryption_key() -> None:
         ENCRYPTION_KEY=f"  {TEST_ENCRYPTION_KEY}  ",
     )
     assert settings.ENCRYPTION_KEY == TEST_ENCRYPTION_KEY
+
+
+@pytest.mark.parametrize("origin", ["*", "null", "http://example.org", "https://example.org/path"])
+def test_production_cors_requires_explicit_https_origin(origin: str) -> None:
+    with pytest.raises(ValueError, match="HTTPS"):
+        Settings(
+            ENVIRONMENT="prod",
+            DATABASE_URL="sqlite://",
+            JWT_SECRET="s" * 32,
+            ENCRYPTION_KEY=TEST_ENCRYPTION_KEY,
+            CORS_ALLOWED_ORIGINS=[origin],
+        )

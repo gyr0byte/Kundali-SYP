@@ -7,6 +7,7 @@ from sqlalchemy import delete, select, text
 from sqlalchemy.orm import Session
 
 from app.core.clock import Clock, ensure_utc
+from app.core.config import Settings
 from app.core.permissions import UserRole
 from app.core.security import verify_password
 from app.db.models import BirthProfile, User
@@ -26,7 +27,14 @@ class ErasureUnavailable(Exception):
     """The database cannot yet perform the required erasure lifecycle."""
 
 
-def erase_account(db: Session, owner_id: UUID, role: UserRole, password: str, clock: Clock) -> None:
+def erase_account(
+    db: Session,
+    owner_id: UUID,
+    role: UserRole,
+    password: str,
+    clock: Clock,
+    settings: Settings | None = None,
+) -> None:
     if db.get_bind().dialect.name != "postgresql":
         raise ErasureUnavailable
     # Keep the catalog check and DELETE in the same transaction. The table lock
@@ -61,8 +69,10 @@ def erase_account(db: Session, owner_id: UUID, role: UserRole, password: str, cl
         raise ErasureUnauthorized
     if not verify_password(password, account.password_hash):
         account.failed_login_attempts += 1
-        if account.failed_login_attempts >= 5:
-            account.locked_until = now + timedelta(minutes=15)
+        if account.failed_login_attempts >= (settings.LOCKOUT_THRESHOLD if settings else 5):
+            account.locked_until = now + timedelta(
+                minutes=settings.LOCKOUT_MINUTES if settings else 15
+            )
             log_action(
                 db,
                 "auth:lockout",

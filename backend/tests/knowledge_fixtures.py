@@ -1,15 +1,17 @@
 """Shared synthetic knowledge manifest fixtures."""
 
+from typing import Any
+
 from app.knowledge.provenance import canonical_bytes, sha256
 
 
 def payload(
-    source_id="fixture-corpus",
-    collection="production",
-    version=1,
-    revision=1,
-    text="Synthetic Moon attention in the fifth house.",
-):
+    source_id: str = "fixture-corpus",
+    collection: str = "production",
+    version: int = 1,
+    revision: int = 1,
+    text: str = "Synthetic Moon attention in the fifth house.",
+) -> dict[str, Any]:
     chunks = [
         (
             "moon-general",

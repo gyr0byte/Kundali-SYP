@@ -10,7 +10,7 @@ The authentication and authorization layer provides secure identity verification
 
 Key characteristics:
 - **Password Hashing**: Argon2id with production parameters (`time_cost=3`, `memory_cost=65536` KiB, `parallelism=4`).
-- **Access Tokens**: Short-lived (15 minutes), stateless HMAC-SHA256 (HS256) JWTs containing subject UUID and role.
+- **Access Tokens**: Short-lived (15 minutes), HMAC-SHA256 (HS256) JWTs containing subject UUID, role and session family UUID (`sid`).
 - **Refresh Tokens**: Rotating, high-entropy 32-byte tokens (7-day validity). Token families track rotation chains. Raw tokens are sent only once in the response body; only SHA-256 digests are stored in the database.
 - **Token Family Reuse Detection**: If an already-rotated refresh token is presented again (indicating potential token theft or replay), the entire token family is immediately revoked.
 - **Rate Limiting & Lockout**: Account-level lockout for 15 minutes after 5 consecutive failed login attempts; sliding-window rate limiting on sensitive authentication endpoints.
@@ -140,7 +140,7 @@ The browser routes are `/auth/forgot-password`, `/auth/reset-password` and `/pri
 
 New links use the configured canonical origin and carry the credential in the URL fragment. A historical query link can still reach ingress logs before the browser removes the credential. Recovery surfaces send `Referrer-Policy: no-referrer` and `Cache-Control: private, no-store`, use local assets and retain the token only in component memory. Visiting the page performs no credential mutation. The three API operations return generic validation errors without reflecting submitted values.
 
-Before password change, the browser refreshes under the shared session lock and verifies that the active cookie still belongs to the account whose form was submitted. On confirmation, the BFF expires its HttpOnly refresh cookie and the session manager discards the in-memory credentials and notifies matching tabs. After public reset, the initiating browser revalidates any current refresh cookie so an unrelated account can stay signed in. Both backend operations revoke the subject's refresh tokens. Already-issued access JWTs can remain valid until expiry. The browser never automatically retries a credential mutation after an ambiguous response.
+Before password change, the browser refreshes under the shared session lock and verifies that the active cookie still belongs to the account whose form was submitted. On confirmation, the BFF expires its HttpOnly refresh cookie and the session manager discards the in-memory credentials and notifies matching tabs. After public reset, the initiating browser revalidates any current refresh cookie so an unrelated account can stay signed in. Both backend operations revoke the subject's refresh tokens. The next authenticated request also rejects access JWTs from those families. The browser never automatically retries a credential mutation after an ambiguous response.
 
 Recovery has process and peer admission limits and an account-locked cooldown. New issuance replaces old tokens. Reset and password change cancel outstanding links. The worker and Resend adapter run outside the account transaction. The [transactional email policy](transactional-email.md) describes timing limits, retry behavior and provider setup.
 
@@ -181,7 +181,7 @@ sequenceDiagram
 
 | Token Type | Lifetime | Storage Location | Cryptographic Protection | Payload / Format | Revocation Mechanism |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Access Token** | 15 minutes | In-memory client side (never stored in DB) | HMAC-SHA256 (HS256) signed with `JWT_SECRET` (min 32 chars) | JSON Web Token (JWT) with `sub` (User UUID), `role`, `iat`, `exp` | Short TTL (15 min); expires naturally |
+| **Access Token** | 15 minutes | In-memory client side (never stored in DB) | HMAC-SHA256 (HS256) signed with `JWT_SECRET` (min 32 chars) | JSON Web Token (JWT) with `sub` (User UUID), `role`, `sid`, `iat`, `exp` | Short TTL and unrevoked family required |
 | **Refresh Token** | 7 days | Client receives raw string in body; DB stores SHA-256 hash | High-entropy 32-byte URL-safe string; DB stores SHA-256 hex digest | Opaque token string | Immediate revocation on rotation (`replaced_by_id`), logout, logout-all, password reset, or family revocation on reuse |
 | **Password Reset Token** | 30 minutes | Client receives raw string via reset link; DB stores SHA-256 hash | High-entropy 32-byte URL-safe string; DB stores SHA-256 hex digest | Opaque token string | Single-use flag (`used_at`); immediate invalidation upon password reset or issuance of a new token |
 
@@ -263,6 +263,6 @@ The current authentication and authorization implementation provides a rigorous 
 5. **No CAPTCHA**: Registration and login endpoints currently rely on rate limiting and password complexity checks; CAPTCHA (e.g., Cloudflare Turnstile) may be introduced if bot abuse is detected.
 6. **No Explicit Consent Record**: GDPR / privacy policy consent timestamps are not tracked in the current user schema and will be added during compliance enhancements.
 7. **Refresh Token in Response Body**: Refresh tokens are returned in the JSON response body rather than HttpOnly cookies to support multi-client architectures (mobile clients, CLI tools, web SPAs).
-8. **Stateless Access Tokens**: Access tokens are stateless JWTs and cannot be individually revoked before their 15-minute expiration; critical account deactivations or role downgrades take effect upon the next token refresh or after access token expiry.
+8. **Session revocation** takes effect on the next bearer check. The account query requires an unrevoked refresh row for the signed subject and family. Rotation preserves the family. Logout and reuse detection revoke that family. Logout-all and credential changes revoke every family. Requests already authorized can finish. Tokens issued before the change lack `sid` and require refresh or a new login. Drain older API instances before reopening traffic.
 9. **Pending Endpoints**: `DELETE /me` (GDPR right to erasure) and `GET /me/export` (data portability) are scheduled for subsequent privacy milestones.
 10. **Granular Ownership Checks & Chat Rate Limiting**: Per-resource ownership enforcement (e.g., charts, profiles) and token-budget rate limiting for AI chat will be added alongside the respective chart and AI module implementations.

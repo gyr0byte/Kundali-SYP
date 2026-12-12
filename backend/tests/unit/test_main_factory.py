@@ -4,6 +4,7 @@ import importlib
 
 import pytest
 from fastapi import FastAPI
+from fastapi.testclient import TestClient
 
 from app import main as app_main
 from app.core import config as app_config
@@ -118,3 +119,27 @@ def test_create_app_fails_fast_on_malformed_cors_json_without_leaking_secrets(
     message = str(exc_info.value)
     assert "ANOTHER_SECRET_PASS" not in message
     assert exc_info.value.__cause__ is None
+
+
+def test_production_failure_keeps_private_diagnostics_out_of_logs(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    settings = Settings(
+        ENVIRONMENT="prod",
+        JWT_SECRET="s" * 32,
+        DATABASE_URL="sqlite://",
+        ENCRYPTION_KEY=TEST_ENCRYPTION_KEY,
+    )
+    app = app_main.create_app(settings)
+    marker = "private-input-marker"
+
+    @app.get("/failure")
+    def failure() -> None:
+        raise RuntimeError(marker)
+
+    with TestClient(app) as client:
+        response = client.get("/failure")
+    assert response.status_code == 500
+    assert response.headers["cache-control"] == "no-store"
+    assert marker not in response.text + caplog.text
+    assert "request_failed RuntimeError" in caplog.text

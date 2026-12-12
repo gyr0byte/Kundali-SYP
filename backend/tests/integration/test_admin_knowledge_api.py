@@ -5,15 +5,16 @@ from __future__ import annotations
 import json
 import uuid
 from collections.abc import Generator
-from datetime import timedelta
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from httpx import Response
 from sqlalchemy import create_engine, event, select
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import NullPool
 
+from app.api.schemas.chat import ChatRequest
 from app.api.schemas.knowledge import MAX_MANIFEST_UPLOAD_BYTES, MAX_MANIFEST_UPLOAD_CHUNKS
 from app.core.clock import FrozenClock
 from app.core.config import Settings
@@ -26,7 +27,6 @@ from app.core.dependencies import (
 )
 from app.core.permissions import UserRole
 from app.core.rate_limit import InMemoryRateLimiter
-from app.core.security import create_access_token
 from app.db.base import Base
 from app.db.models import (
     AstrologerStatus,
@@ -39,21 +39,17 @@ from app.db.models import (
 )
 from app.db.models.review import ReviewSubmissionReason
 from app.main import create_app
-from app.services.chat_service import ChatRequest, respond_to_chat
+from app.services.chat_service import respond_to_chat
 from app.services.knowledge_publication_service import withdraw_source_release
 from app.services.review_contracts import ReviewSubmissionRequest
 from app.services.review_service import submit_review
 from tests.conftest import TEST_ENCRYPTION_KEY
 from tests.knowledge_fixtures import payload
+from tests.session_fixture import session_access
 
 
 def _auth_header(user: User, settings: Settings) -> dict[str, str]:
-    token = create_access_token(
-        subject=str(user.id),
-        role=user.role.value,
-        secret=settings.JWT_SECRET,
-        expires_delta=timedelta(minutes=15),
-    )
+    token = session_access(user, settings)
     return {"Authorization": f"Bearer {token}"}
 
 
@@ -76,8 +72,12 @@ def _manifest_json(
 
 
 def test_existing_display_approval_explanation_review_api(
-    client, db_session, test_clock, test_settings, user_factory
-):
+    client: Any,
+    db_session: Session,
+    test_clock: FrozenClock,
+    test_settings: Settings,
+    user_factory: Any,
+) -> None:
     admin = user_factory(email="explanation-admin@example.test", role=UserRole.ADMIN)
     reader = user_factory(email="explanation-reader@example.test")
     admin_headers = _auth_header(admin, test_settings)
@@ -87,8 +87,9 @@ def test_existing_display_approval_explanation_review_api(
     manifest_json = _manifest_json()
     root = "/api/v1/admin/knowledge/manifests"
 
-    def post(url, body, *, headers=admin_headers):
+    def post(url: str, body: object, *, headers: dict[str, str] = admin_headers) -> Response:
         response = client.post(url, json=body, headers=headers)
+        assert isinstance(response, Response)
         assert response.headers["cache-control"] == "no-store"
         return response
 
@@ -388,6 +389,9 @@ def test_separate_runtime_and_editorial_sessions_and_lifecycle_workflow(
                 seed_db.commit()
                 admin_id = admin.id
                 submitter_id = submitter.id
+                astro_hdr = _auth_header(astro, test_settings)
+                user_hdr = _auth_header(submitter, test_settings)
+                admin_hdr = _auth_header(admin, test_settings)
 
             app = create_app(settings=test_settings)
             limiter = InMemoryRateLimiter(clock=test_clock)
@@ -414,10 +418,6 @@ def test_separate_runtime_and_editorial_sessions_and_lifecycle_workflow(
             app.dependency_overrides[get_clock] = lambda: test_clock
             app.dependency_overrides[get_settings] = lambda: test_settings
             app.dependency_overrides[get_rate_limiter] = lambda: limiter
-
-            admin_hdr = _auth_header(admin, test_settings)
-            user_hdr = _auth_header(submitter, test_settings)
-            astro_hdr = _auth_header(astro, test_settings)
 
             with TestClient(app, base_url="http://localhost:3000") as tc:
                 # 1. RBAC checks (anonymous, user, astrologer denied).

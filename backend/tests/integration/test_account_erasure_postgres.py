@@ -3,7 +3,7 @@
 import re
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
-from datetime import timedelta
+from datetime import datetime, timedelta
 from threading import Event
 from uuid import UUID, uuid4
 
@@ -11,9 +11,11 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
+from httpx import Response
 from sqlalchemy import Engine, text
 from sqlalchemy.orm import Session
 
+from app.api.schemas.privacy import AccountExportV1, ExportAccount
 from app.api.schemas.profile import BirthProfileCreate
 from app.calc.ephemeris import CelestialBody
 from app.calc.facts import ChartSettings
@@ -23,8 +25,9 @@ from app.core.config import Settings
 from app.core.dependencies import get_clock, get_db, get_rate_limiter, get_settings
 from app.core.permissions import UserRole
 from app.core.rate_limit import InMemoryRateLimiter
-from app.core.security import create_access_token, hash_password, hash_token
+from app.core.security import hash_password, hash_token
 from app.db.models import AuditLog, ReviewDecision, ReviewItem, User
+from app.db.models.profile import InputCalendar, TimeCertainty
 from app.db.models.review import (
     ReviewDecisionType,
     ReviewEvidenceScope,
@@ -33,6 +36,7 @@ from app.db.models.review import (
 )
 from app.main import create_app
 from app.services import account_erasure, privacy_export
+from app.services.account_locks import lock_user
 from app.services.alert_service import record_transit_notification
 from app.services.chart_service import (
     ChartProfileConflictError,
@@ -49,6 +53,7 @@ from tests.integration.test_postgresql import (
     _quote_pg_role,
 )
 from tests.integration.test_postgresql import migrated_database as migrated_database
+from tests.session_fixture import session_access
 
 _PASSWORD = "Synthetic-17.2-password!"
 
@@ -75,6 +80,13 @@ def runtime(migrated_database: MigratedDatabase) -> Engine:
             ).split(";"):
                 if query.strip():
                     conn.exec_driver_sql(query)
+        # Export reads all private workflow tables at the current revision.
+        runtime_role = _quote_pg_role(roles.runtime_role)
+        conn.exec_driver_sql(
+            "GRANT SELECT ON public.assistant_conversations, public.assistant_conversation_turns, "
+            "public.moderation_report_evidence, public.knowledge_contributions, "
+            f"public.knowledge_contribution_revisions TO {runtime_role}"
+        )
         erasure_script = (BACKEND.parent / "scripts" / "grant-account-erasure.sql").read_text()
         names = {
             "kundali_dev_app": roles.runtime_role,
@@ -100,8 +112,9 @@ def make_user(db: Session, role: UserRole = UserRole.USER, *, active: bool = Tru
     return owner.id
 
 
-def auth(user_id: UUID, settings: Settings, role: UserRole = UserRole.USER) -> dict[str, str]:
-    token = create_access_token(str(user_id), role, settings.JWT_SECRET, timedelta(minutes=10))
+def auth(runtime: Engine, user_id: UUID, settings: Settings) -> dict[str, str]:
+    with Session(runtime) as db:
+        token = session_access(db.get_one(User, user_id), settings)
     return {"Authorization": f"Bearer {token}"}
 
 
@@ -128,13 +141,15 @@ def live_client(
         yield client
 
 
-def remove(client: TestClient, headers: dict[str, str], **changes: object):
-    return client.request(
+def remove(client: TestClient, headers: dict[str, str], **changes: object) -> Response:
+    response = client.request(
         "DELETE",
         "/api/v1/me",
         headers=headers,
         json={"password": _PASSWORD, "confirm": True, **changes},
     )
+    assert isinstance(response, Response)
+    return response
 
 
 def test_http_validation_last_admin_and_repeat(
@@ -142,11 +157,14 @@ def test_http_validation_last_admin_and_repeat(
 ) -> None:
     with Session(runtime) as db:
         owner = make_user(db, UserRole.ADMIN)
-        inactive = make_user(db, active=False)
+        inactive = make_user(db)
         db.commit()
-    credentials = auth(owner, test_settings, UserRole.ADMIN)
+    credentials = auth(runtime, owner, test_settings)
     assert remove(live_client, {}).status_code == 401
-    assert remove(live_client, auth(inactive, test_settings)).status_code == 401
+    inactive_auth = auth(runtime, inactive, test_settings)
+    with Session(runtime) as db, db.begin():
+        db.get_one(User, inactive).is_active = False
+    assert remove(live_client, inactive_auth).status_code == 401
     assert remove(live_client, credentials, confirm="true").status_code == 422
     spoof = remove(live_client, credentials, owner_id=str(inactive))
     assert spoof.status_code == 422 and _PASSWORD not in spoof.text
@@ -227,9 +245,9 @@ def test_erases_owned_records_preserves_shared_outcomes_and_scopes_audit(
             clock=test_clock,
             payload=BirthProfileCreate(
                 label="Fixture",
-                input_calendar="AD",
+                input_calendar=InputCalendar.AD,
                 entered_date="2000-01-10",
-                time_certainty="exact",
+                time_certainty=TimeCertainty.EXACT,
                 time_local="12:00",
                 latitude=27.7,
                 longitude=85.3,
@@ -328,7 +346,7 @@ def test_erases_owned_records_preserves_shared_outcomes_and_scopes_audit(
                 .scalars()
                 .all()
             )
-    credentials = auth(owner, test_settings)
+    credentials = auth(runtime, owner, test_settings)
     assert remove(live_client, credentials).status_code == 204
     assert live_client.get("/api/v1/me/export", headers=credentials).status_code == 401
     assert (
@@ -388,12 +406,14 @@ def test_erases_owned_records_preserves_shared_outcomes_and_scopes_audit(
             == 1
         )
         own, shared, open_review = [db.get_one(ReviewItem, key) for key in reviews]
-        assert own.submitter_id is own.snapshot_id is own.evidence_payload is None
+        assert own.submitter_id is None and own.snapshot_id is None and own.evidence_payload is None
+        assert own.decision is not None and shared.decision is not None
         assert own.evidence_sha256 == "0" * 64 and own.decision.evidence_sha256 == "0" * 64
         assert own.decision.reviewer_note is None
         assert (
             shared.submitter_id == peer
-            and shared.decision.reviewer_id is shared.decision.reviewer_note is None
+            and shared.decision.reviewer_id is None
+            and shared.decision.reviewer_note is None
         )
         assert (
             shared.decision.decision == ReviewDecisionType.VERIFIED
@@ -466,13 +486,14 @@ def test_atomic_rollback_and_parallel_profile_write(
     def fail_commit(session: Session) -> None:
         raise RuntimeError("injected before transaction commit")
 
+    credentials = auth(runtime, owner, test_settings)
     with monkeypatch.context() as patch:
         patch.setattr(Session, "commit", fail_commit)
-        assert remove(live_client, auth(owner, test_settings)).status_code == 500
+        assert remove(live_client, credentials).status_code == 500
     ready, proceed, writer_started = Event(), Event(), Event()
-    delegate = account_erasure.lock_user
+    delegate = lock_user
 
-    def gate(db: Session, user_id: UUID):
+    def gate(db: Session, user_id: UUID) -> User | None:
         target = delegate(db, user_id)
         ready.set()
         assert proceed.wait(10)
@@ -491,9 +512,9 @@ def test_atomic_rollback_and_parallel_profile_write(
                     settings=test_settings,
                     payload=BirthProfileCreate(
                         label="Synthetic",
-                        input_calendar="AD",
+                        input_calendar=InputCalendar.AD,
                         entered_date="2000-01-10",
-                        time_certainty="exact",
+                        time_certainty=TimeCertainty.EXACT,
                         time_local="12:00",
                         latitude=27.7,
                         longitude=85.3,
@@ -503,7 +524,7 @@ def test_atomic_rollback_and_parallel_profile_write(
                 )
 
     with ThreadPoolExecutor(max_workers=2) as pool:
-        delete = pool.submit(remove, live_client, auth(owner, test_settings))
+        delete = pool.submit(remove, live_client, auth(runtime, owner, test_settings))
         try:
             assert ready.wait(10)
             pending = pool.submit(writer)
@@ -525,7 +546,9 @@ def test_inflight_export_cannot_survive_erasure(
         db.commit()
     original = privacy_export._read_export
 
-    def read(db, account, settings, now):
+    def read(
+        db: Session, account: ExportAccount, settings: Settings, now: datetime
+    ) -> AccountExportV1:
         snapshot = original(db, account, settings, now)
         with Session(runtime) as deletion:
             account_erasure.erase_account(deletion, owner, UserRole.USER, _PASSWORD, test_clock)
@@ -570,9 +593,9 @@ def test_concurrent_review_and_scheduler_do_not_resurrect_account(
         db.commit()
     event = find_ingresses(CelestialBody.MOON, now, now + timedelta(days=4))[0]
     acquired, proceed, review_started, scheduler_started = Event(), Event(), Event(), Event()
-    original = account_erasure.lock_user
+    original = lock_user
 
-    def gate(db, owner_id):
+    def gate(db: Session, owner_id: UUID) -> User | None:
         row = original(db, owner_id)
         acquired.set()
         assert proceed.wait(10)
@@ -580,16 +603,16 @@ def test_concurrent_review_and_scheduler_do_not_resurrect_account(
 
     monkeypatch.setattr(account_erasure, "lock_user", gate)
 
-    def erase():
+    def erase() -> None:
         with Session(runtime) as db:
             account_erasure.erase_account(db, owner, UserRole.USER, _PASSWORD, test_clock)
 
-    def withdraw():
+    def withdraw() -> None:
         with Session(runtime) as db, pytest.raises(ReviewAuthorizationError):
             review_started.set()
             withdraw_review_consent(db, review_id=review, submitter_id=owner, clock=test_clock)
 
-    def deliver():
+    def deliver() -> None:
         with Session(runtime) as db, db.begin():
             scheduler_started.set()
             assert (
@@ -616,7 +639,7 @@ def test_concurrent_review_and_scheduler_do_not_resurrect_account(
             future.result(timeout=15)
     with Session(runtime) as db:
         redacted = db.get_one(ReviewItem, review)
-        assert redacted.submitter_id is redacted.evidence_payload is None
+        assert redacted.submitter_id is None and redacted.evidence_payload is None
         assert (
             db.scalar(
                 text("SELECT count(*) FROM alert_notifications WHERE subscription_id=:id"),
@@ -665,9 +688,9 @@ def test_inflight_chart_cannot_persist_after_erasure(
             settings=test_settings,
             payload=BirthProfileCreate(
                 label="Synthetic",
-                input_calendar="AD",
+                input_calendar=InputCalendar.AD,
                 entered_date="2000-01-10",
-                time_certainty="exact",
+                time_certainty=TimeCertainty.EXACT,
                 time_local="12:00",
                 latitude=27.7,
                 longitude=85.3,

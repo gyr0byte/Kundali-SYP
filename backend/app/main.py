@@ -1,5 +1,6 @@
 """FastAPI application entry point."""
 
+import logging
 import re
 from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import asynccontextmanager
@@ -209,12 +210,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         try:
             response = await call_next(request)
+        except Exception as exc:
+            if app_settings.ENVIRONMENT in {"dev", "test"}:
+                raise
+            # A server traceback can include validation inputs and driver diagnostics.
+            logging.getLogger(__name__).error("request_failed %s", type(exc).__name__)
+            return JSONResponse(
+                status_code=500,
+                content={"detail": "Internal server error"},
+                headers={"Cache-Control": "no-store"},
+            )
         finally:
             demo_database.reset(token)
         path = request.url.path
         if (
-            path.rstrip("/") in {CHAT_PATH, EXPORT_PATH} | _PASSWORD_MANAGEMENT_PATHS
-            or (request.method == "DELETE" and path.rstrip("/") == "/api/v1/me")
+            "authorization" in request.headers
+            or path.startswith("/api/v1/auth/")
+            or path.rstrip("/") in {CHAT_PATH, EXPORT_PATH, "/api/v1/me"}
             or path == TRANSITS_PATH
             or path.rstrip("/") == f"/api/v1{PANCHANG_PATH}"
             or path.startswith(TRANSITS_PATH + "/")
@@ -257,6 +269,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return JSONResponse(
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 content={"detail": "Invalid password management request"},
+            )
+        if request.url.path.startswith("/api/v1/auth/"):
+            return JSONResponse(
+                status_code=422, content={"detail": "Invalid authentication request"}
             )
         if request.url.path.rstrip("/") == CHAT_PATH or (
             request.url.path == CONVERSATIONS_PATH

@@ -1,22 +1,36 @@
 """Frozen-clock checks for bounded alert generation and restart behavior."""
 
-from datetime import timedelta
+from collections.abc import Callable
+from datetime import datetime, timedelta
+from typing import Any
+from uuid import UUID
 
 import pytest
 from sqlalchemy import select
 from sqlalchemy.engine import Engine
+from sqlalchemy.orm import Session
 
 from app.api.schemas.alert import AlertSubscriptionCreate
 from app.calc.ayanamsha import AyanamshaMode
 from app.calc.ephemeris import CelestialBody, NodeType
-from app.calc.transits import IngressDirection, StationEvent, TransitEventType, station_event_id
-from app.db.models import AlertNotification, TransitEvent, TransitSchedulerProgress
+from app.calc.transits import (
+    IngressDirection,
+    IngressEvent,
+    StationEvent,
+    TransitEventType,
+    station_event_id,
+)
+from app.core.clock import FrozenClock
+from app.core.config import Settings
+from app.db.models import AlertNotification, TransitEvent, TransitSchedulerProgress, User
 from app.jobs import scheduler
-from app.services.alert_service import create_subscription
+from app.services.alert_service import create_subscription, record_transit_notification
 from tests.integration.test_alerts_api import sample_ingress
 
 
-def sample_station(at, direction=IngressDirection.RETROGRADE):
+def sample_station(
+    at: datetime, direction: IngressDirection = IngressDirection.RETROGRADE
+) -> StationEvent:
     body, ayanamsha, node = CelestialBody.SATURN, AyanamshaMode.LAHIRI, NodeType.MEAN
     return StationEvent(
         station_event_id(body, ayanamsha, node, direction, at),
@@ -31,7 +45,7 @@ def sample_station(at, direction=IngressDirection.RETROGRADE):
 
 
 @pytest.fixture
-def engine(db_session):
+def engine(db_session: Session) -> Engine:
     db_session.add(TransitSchedulerProgress(id=1))
     db_session.commit()
     engine = db_session.get_bind()
@@ -39,7 +53,13 @@ def engine(db_session):
     return engine
 
 
-def subscribe(db, user, clock, settings, event_type=TransitEventType.INGRESS):
+def subscribe(
+    db: Session,
+    user: User,
+    clock: FrozenClock,
+    settings: Settings,
+    event_type: TransitEventType = TransitEventType.INGRESS,
+) -> UUID:
     return create_subscription(
         db,
         user.id,
@@ -50,8 +70,13 @@ def subscribe(db, user, clock, settings, event_type=TransitEventType.INGRESS):
 
 
 def test_due_cutoff_subscription_time_station_type_and_shared_search(
-    engine, db_session, user_factory, test_clock, test_settings, monkeypatch
-):
+    engine: Engine,
+    db_session: Session,
+    user_factory: Callable[..., User],
+    test_clock: FrozenClock,
+    test_settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     owner = user_factory(email="worker-one@example.com")
     other = user_factory(email="worker-two@example.com")
     base = test_clock.now()
@@ -66,8 +91,12 @@ def test_due_cutoff_subscription_time_station_type_and_shared_search(
     station = sample_station(occurrence.at_utc)
     calls = []
 
-    def finder(*events):
-        def find(body, start, end, **_):
+    def finder(
+        *events: IngressEvent | StationEvent,
+    ) -> Callable[..., tuple[IngressEvent | StationEvent, ...]]:
+        def find(
+            body: CelestialBody, start: datetime, end: datetime, **_: object
+        ) -> tuple[IngressEvent | StationEvent, ...]:
             calls.append((body, start, end))
             return tuple(event for event in events if start <= event.at_utc < end)
 
@@ -95,8 +124,13 @@ def test_due_cutoff_subscription_time_station_type_and_shared_search(
 
 
 def test_pending_page_survives_failure_and_nominal_catchup_limit(
-    engine, db_session, user_factory, test_clock, test_settings, monkeypatch
-):
+    engine: Engine,
+    db_session: Session,
+    user_factory: Callable[..., User],
+    test_clock: FrozenClock,
+    test_settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     for index in range(3):
         subscribe(
             db_session, user_factory(email=f"retry-{index}@example.com"), test_clock, test_settings
@@ -108,14 +142,16 @@ def test_pending_page_survives_failure_and_nominal_catchup_limit(
     monkeypatch.setattr(scheduler, "_MAX_BATCHES", 1)
     windows = []
 
-    def find(_, start, end, **_settings):
+    def find(
+        _: CelestialBody, start: datetime, end: datetime, **_settings: object
+    ) -> tuple[IngressEvent, ...]:
         windows.append((start, end))
         return (event,) if start <= event.at_utc < end else ()
 
-    record = scheduler.record_transit_notification
+    record = record_transit_notification
     attempts = 0
 
-    def fail_second(*args, **kwargs):
+    def fail_second(*args: Any, **kwargs: Any) -> UUID | None:
         nonlocal attempts
         attempts += 1
         if attempts == 2:
@@ -139,27 +175,29 @@ def test_pending_page_survives_failure_and_nominal_catchup_limit(
     assert windows[-1] == (test_clock.now() - timedelta(hours=1), test_clock.now())
 
 
-def test_worker_opt_in_and_shutdown(monkeypatch, test_settings):
+def test_worker_opt_in_and_shutdown(
+    monkeypatch: pytest.MonkeyPatch, test_settings: Settings
+) -> None:
     calls = []
 
     class FakeScheduler:
         running = True
 
-        def __init__(self, **_):
+        def __init__(self, **_: object) -> None:
             calls.append("scheduler")
 
-        def add_job(self, _, trigger, **options):
+        def add_job(self, _: object, trigger: str, **options: object) -> None:
             assert trigger == "interval" and options["coalesce"]
 
-        def start(self):
+        def start(self) -> None:
             raise KeyboardInterrupt
 
-        def shutdown(self, *, wait):
+        def shutdown(self, *, wait: bool) -> None:
             assert wait
             calls.append("shutdown")
 
     class FakeEngine:
-        def dispose(self):
+        def dispose(self) -> None:
             calls.append("dispose")
 
     monkeypatch.setattr(scheduler, "BlockingScheduler", FakeScheduler)

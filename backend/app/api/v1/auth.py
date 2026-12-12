@@ -97,6 +97,8 @@ def login(
             password=req.password,
             clock=clock,
             for_testing=(settings.ENVIRONMENT == "test"),
+            lockout_threshold=settings.LOCKOUT_THRESHOLD,
+            lockout_minutes=settings.LOCKOUT_MINUTES,
         )
         access_token, refresh_token = create_token_pair(
             db=db, user=user, clock=clock, settings=settings

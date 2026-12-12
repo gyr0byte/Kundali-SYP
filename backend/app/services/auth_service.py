@@ -86,6 +86,8 @@ def authenticate_user(
     password: str,
     clock: Clock,
     for_testing: bool = False,
+    lockout_threshold: int = 5,
+    lockout_minutes: int = 15,
 ) -> User:
     """Authenticate and retain the account lock until the caller issues tokens and commits."""
     try:
@@ -119,8 +121,8 @@ def authenticate_user(
     # Verify password
     if not verify_password(password, user.password_hash):
         user.failed_login_attempts += 1
-        if user.failed_login_attempts >= 5:
-            user.locked_until = now + timedelta(minutes=15)
+        if user.failed_login_attempts >= lockout_threshold:
+            user.locked_until = now + timedelta(minutes=lockout_minutes)
             log_action(
                 db,
                 action="auth:lockout",
@@ -156,7 +158,9 @@ def create_token_pair(
         raise ValueError("Invalid email or password")
     user = locked_user
     now = clock.now()
+    family_id = uuid.uuid4()
     access_token = create_access_token(
+        additional_claims={"sid": str(family_id)},
         subject=str(user.id),
         role=user.role.value if hasattr(user.role, "value") else str(user.role),
         secret=settings.JWT_SECRET,
@@ -165,7 +169,6 @@ def create_token_pair(
 
     raw_refresh = generate_raw_token()
     token_hash = hash_token(raw_refresh)
-    family_id = uuid.uuid4()
 
     refresh_entity = RefreshToken(
         user_id=user.id,
@@ -269,6 +272,7 @@ def refresh_tokens(
     db.add(replacement)
 
     new_access_token = create_access_token(
+        additional_claims={"sid": str(token.family_id)},
         subject=str(user.id),
         role=user.role.value if hasattr(user.role, "value") else str(user.role),
         secret=settings.JWT_SECRET,
