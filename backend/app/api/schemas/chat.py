@@ -196,7 +196,15 @@ class MultipartChatResponse(Record):
             else:
                 subject = str(getattr(target, "planet", ""))
             for attribute, value in target.model_dump().items():
-                if attribute in {"house", "sign", "nakshatra", "pada", "lord", "parent_lord"}:
+                if attribute in {
+                    "house",
+                    "sign",
+                    "dignity",
+                    "nakshatra",
+                    "pada",
+                    "lord",
+                    "parent_lord",
+                }:
                     if properties.setdefault((subject, attribute), value) != value:
                         raise ValueError("Conflicting chart properties across parts")
         return self

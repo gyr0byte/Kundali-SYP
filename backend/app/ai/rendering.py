@@ -99,6 +99,16 @@ _CONDITIONAL = (
     "यो नतिजा तपाईंले दिनुभएको अनुमानित जन्मसमयमा आधारित छ। ",
 )
 
+_DIGNITY_LABELS = {
+    "exalted": ("exalted", "उच्च"),
+    "debilitated": ("debilitated", "नीच"),
+    "moolatrikona": ("Moolatrikona", "मूलत्रिकोण"),
+    "own_sign": ("own sign", "स्वराशि"),
+    "friend": ("friendly sign", "मित्र राशि"),
+    "neutral": ("neutral sign", "सम राशि"),
+    "enemy": ("enemy sign", "शत्रु राशि"),
+}
+
 
 @dataclass(frozen=True, slots=True, repr=False)
 class PassageApproval:
@@ -157,6 +167,13 @@ def _fact_text(basis: FactClaim, language: Locale) -> str:
             if language == "ne"
             else f"{target.planet} is in {target.sign}."
         )
+        if target.dignity is not None:
+            label = _DIGNITY_LABELS[target.dignity][language == "ne"]
+            text += (
+                f" पाराशरी वर्गीकरणअनुसार यसको राशि स्थिति {label} हो।"
+                if language == "ne"
+                else f" Its Parashari sign dignity is classified as {label}."
+            )
     elif isinstance(target, (NakshatraRule, PadaRule)):
         if isinstance(target, PadaRule):
             text = (

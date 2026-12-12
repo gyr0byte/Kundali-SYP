@@ -185,6 +185,24 @@ test("negotiates parts-v1 and rejects contradictory claims, changed text and nei
   };
   await assert.rejects(get({ ...response, outcome: "answered", parts: [fact(1, 5), fact(2, 6)] }),
     /Invalid grounded chat response/);
+  const dignity = { topic: "planet_in_sign", planet: "Moon", sign: "Taurus", dignity: "exalted" };
+  const interpreted = (target, applicability = target) => ({
+    ...response, outcome: "answered", parts: [{
+      ...first, snapshot: body.snapshot,
+      claim: { ...first.claim, kind: "interpretation", target, text: "Moon in Taurus, exalted." },
+      citation: { ...first.citation, applicability },
+      reviewable_claim: { kind: "interpretation", citation_id: first.citation.citation_id,
+        basis: { ...fact(1, 5).reviewable_claim, target } },
+    }],
+  });
+  assert.deepEqual(await get(interpreted(dignity)), interpreted(dignity));
+  for (const wrong of [
+    interpreted(dignity, { ...dignity, dignity: "moolatrikona" }),
+    interpreted(dignity, { topic: "planet_in_sign", planet: "Moon", sign: "Taurus" }),
+    interpreted({ ...dignity, dignity: "unknown" }),
+    interpreted({ ...dignity, planet: "Rahu" }),
+    interpreted({ ...dignity, strength: "strong" }),
+  ]) await assert.rejects(get(wrong), /Invalid grounded chat response/);
 });
 
 test("saved creation requires explicit scope and consent with no shared HTTP caching", async () => {

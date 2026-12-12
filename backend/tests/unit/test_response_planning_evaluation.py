@@ -32,6 +32,7 @@ class ExpectedClaim:
     fact_id: str | None
     citation_id: str | None = None
     conditional: bool = False
+    dignity: str | None = None
 
 
 MOON_HOUSE_FACT = ExpectedClaim("chart_fact", "planet_in_house", "f_moon")
@@ -209,7 +210,10 @@ CASES = (
         "mixed-classification",
         "en",
         "मेरो Moon कुन sign मा छ? What is my Moon's dignity?",
-        (MOON_SIGN_FACT, FallbackCode.UNSUPPORTED_REQUEST),
+        (
+            MOON_SIGN_FACT,
+            ExpectedClaim("chart_fact", "planet_in_sign", "f_moon", dignity="moolatrikona"),
+        ),
     ),
     Case(
         "mixed-parked-features",
@@ -335,7 +339,9 @@ def assert_plan(
         if basis.target.topic == "planet_in_house":
             assert basis.target.model_dump() == MOON_HOUSE
         if basis.target.topic == "planet_in_sign":
-            assert basis.target.model_dump() == (MOON if fact_id == "f_moon" else VENUS)
+            assert basis.target.model_dump(exclude={"dignity"}) == (
+                MOON if fact_id == "f_moon" else VENUS
+            )
         if isinstance(basis, ActiveDashaClaim):
             assert dasha and dasha.lookup.periods
             assert basis.evaluated_at == AT
@@ -361,6 +367,7 @@ def assert_plan(
                 fact_id,
                 rendered.citation_id.rpartition("/")[2] if rendered.citation_id else None,
                 rendered.conditional,
+                basis.target.dignity if basis.target.topic == "planet_in_sign" else None,
             )
         )
     assert tuple(actual) == case.expected

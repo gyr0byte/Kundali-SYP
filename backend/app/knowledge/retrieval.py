@@ -14,6 +14,7 @@ from sqlalchemy import Select, and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.calc.dasha import DashaLevel, DashaLord
+from app.calc.dignity import Dignity
 from app.db.models.knowledge import KnowledgeChunk, KnowledgeDisplayApproval, KnowledgeSource
 from app.knowledge.chunking import (
     Applicability,
@@ -47,6 +48,7 @@ class PlacementEvidence(Record):
     planet: Planet
     house: House | None = None
     sign: Sign | None = None
+    dignity: Dignity | None = Field(default=None, exclude_if=lambda value: value is None)
     nakshatra: Label | None = None
     pada: Pada | None = None
     certainty: Literal["exact", "approximate", "uncertain"]
@@ -170,35 +172,49 @@ def passage_condition(rule: Applicability, search: Search, citation_id: str) -> 
     return applicability_condition(rule, search)
 
 
-def applicability_condition(rule: Applicability, search: Search) -> bool | None:
-    """Return conditionality on a match, or None when evidence is absent."""
+def condition_status(rule: Applicability, search: Search) -> ConditionStatus:
+    """Evaluate the whole typed rule against one unambiguous, authorized fact."""
     if isinstance(rule, DashaRule):
-        if search.evaluation is None or search.evaluation.instant.utcoffset() is None:
-            return None
-        for dasha in search.dashas:
-            if (
-                dasha.evaluation == search.evaluation
-                and (dasha.method, dasha.level, dasha.lord) == (rule.method, rule.level, rule.lord)
-                and (rule.parent_lord is None or rule.parent_lord == dasha.parent_lord)
-            ):
-                return dasha.certainty == "approximate"
-        return None
+        return dasha_status(rule, search)
     if not isinstance(rule, PlanetInHouse | PlanetInSign | NakshatraRule | PadaRule):
-        return False
-    for fact in search.placements:
-        if fact.certainty == "uncertain":
-            continue
-        if isinstance(rule, PlanetInHouse):
-            matches = (fact.planet, fact.house) == (rule.planet, rule.house)
-        elif isinstance(rule, PlanetInSign):
-            matches = (fact.planet, fact.sign) == (rule.planet, rule.sign)
-        else:
-            matches = (fact.planet, fact.nakshatra) == (rule.body, rule.nakshatra)
-            if isinstance(rule, PadaRule):
-                matches &= fact.pada == rule.pada
-        if matches:
-            return fact.certainty == "approximate"
-    return None
+        return ConditionStatus.SATISFIED  # Public glossary entries have no personal premise.
+    if isinstance(rule, NakshatraRule) and rule.lunar_strength is not None:
+        return ConditionStatus.UNSUPPORTED
+    if isinstance(rule, PlanetInSign) and rule.dignity and rule.planet in ("Rahu", "Ketu"):
+        return ConditionStatus.UNSUPPORTED
+    planet = rule.planet if isinstance(rule, PlanetInHouse | PlanetInSign) else rule.body
+    rows = [fact for fact in search.placements if fact.planet == planet]
+    if len(rows) != 1 or rows[0].certainty == "uncertain":
+        return ConditionStatus.UNKNOWN
+    fact = rows[0]
+    checks: list[tuple[object, object]]
+    if isinstance(rule, PlanetInHouse):
+        checks = [(fact.house, rule.house)]
+    elif isinstance(rule, PlanetInSign):
+        checks = [(fact.sign, rule.sign)]
+        if rule.dignity is not None:
+            checks.append((fact.dignity, rule.dignity))
+    else:
+        checks = [(fact.nakshatra, rule.nakshatra)]
+        if isinstance(rule, PadaRule):
+            checks.append((fact.pada, rule.pada))
+    if any(actual is not None and actual != expected for actual, expected in checks):
+        return ConditionStatus.CONTRADICTED
+    if any(actual is None for actual, _ in checks):
+        return ConditionStatus.UNKNOWN
+    return ConditionStatus.SATISFIED
+
+
+def applicability_condition(rule: Applicability, search: Search) -> bool | None:
+    """Keep retrieval's existing conditionality contract, withholding unverified rules."""
+    if condition_status(rule, search) != ConditionStatus.SATISFIED:
+        return None
+    if isinstance(rule, DashaRule):
+        return any(d.level == rule.level and d.certainty == "approximate" for d in search.dashas)
+    if isinstance(rule, PlanetInHouse | PlanetInSign | NakshatraRule | PadaRule):
+        planet = rule.planet if isinstance(rule, PlanetInHouse | PlanetInSign) else rule.body
+        return any(f.planet == planet and f.certainty == "approximate" for f in search.placements)
+    return False
 
 
 def matches_target(rule: Applicability, target: Applicability) -> bool:

@@ -1,4 +1,4 @@
-import type { Locale, TimeCertainty } from "../kundali/types.ts";
+import type { DignityKind, Locale, TimeCertainty } from "../kundali/types.ts";
 import { NAKSHATRA_NE } from "../kundali/constants.ts";
 import { ApiClientError, apiRequest, type ApiClientConfig } from "./client.ts";
 
@@ -24,7 +24,7 @@ export type GeneralChatTarget =
   | { topic: "house_general"; house: number };
 export type PlacementChatTarget =
   | { topic: "planet_in_house"; planet: Planet; house: number }
-  | { topic: "planet_in_sign"; planet: Planet; sign: Sign }
+  | { topic: "planet_in_sign"; planet: Planet; sign: Sign; dignity?: DignityKind }
   | { topic: "nakshatra"; body: Planet; nakshatra: string }
   | { topic: "pada"; body: Planet; nakshatra: string; pada: number };
 export type DashaChatTarget = {
@@ -179,7 +179,9 @@ export function isPlacementChatTarget(value: unknown): value is PlacementChatTar
   if (!isRecord(value)) return false;
   switch (value.topic) {
     case "planet_in_house": return member(value.planet, planets) && integer(value.house, 12);
-    case "planet_in_sign": return member(value.planet, planets) && member(value.sign, signs);
+    case "planet_in_sign": return member(value.planet, planets) && member(value.sign, signs) &&
+      (!Object.hasOwn(value, "dignity") || (!member(value.planet, ["Rahu", "Ketu"]) &&
+        member(value.dignity, ["exalted", "debilitated", "moolatrikona", "own_sign", "friend", "neutral", "enemy"])));
     case "nakshatra":
     case "pada": return member(value.body, planets) && bounded(value.nakshatra, 250) &&
       (value.topic === "nakshatra" || integer(value.pada, 4));
@@ -292,7 +294,8 @@ function isKnownTarget(value: unknown): value is ChatTarget {
     case "sign_general": return hasFields(value, ["topic", "sign"]);
     case "house_general": return hasFields(value, ["topic", "house"]);
     case "planet_in_house": return hasFields(value, ["topic", "planet", "house"]);
-    case "planet_in_sign": return hasFields(value, ["topic", "planet", "sign"]);
+    case "planet_in_sign": return hasFields(value, value.dignity
+      ? ["topic", "planet", "sign", "dignity"] : ["topic", "planet", "sign"]);
     case "nakshatra": return Object.hasOwn(NAKSHATRA_NE, value.nakshatra) && hasFields(value, ["topic", "body", "nakshatra"]);
     case "pada": return Object.hasOwn(NAKSHATRA_NE, value.nakshatra) && hasFields(value, ["topic", "body", "nakshatra", "pada"]);
     case "dasha": return hasFields(value, ["topic", "method", "level", "lord", "parent_lord"]) &&
@@ -375,7 +378,8 @@ function isMultipart(value: unknown, request: ChatRequest): value is MultipartCh
     const subject = "planet" in target ? target.planet : "body" in target ? target.body : "";
     const concept = subject || ("house" in target ? target.house : "sign" in target ? target.sign :
       target.topic === "dasha" ? target.level : "");
-    const slot = `${part.citation ? "cited" : "fact"}/${target.topic}/${concept}`;
+    const scope = "dignity" in target ? "dignity" : target.topic;
+    const slot = `${part.citation ? "cited" : "fact"}/${scope}/${concept}`;
     if (slots.has(slot)) return false;
     slots.add(slot);
     if (part.snapshot) {
@@ -383,7 +387,7 @@ function isMultipart(value: unknown, request: ChatRequest): value is MultipartCh
         part.snapshot.is_current_profile_revision !== snapshot.is_current_profile_revision)) return false;
       snapshot = part.snapshot;
       for (const [field, fact] of Object.entries(target)) {
-        if (!member(field, ["house", "sign", "nakshatra", "pada", "lord", "parent_lord"])) continue;
+        if (!member(field, ["house", "sign", "dignity", "nakshatra", "pada", "lord", "parent_lord"])) continue;
         const key = `${target.topic === "dasha" ? target.level : subject}/${field}`;
         if (chartProperties.has(key) && chartProperties.get(key) !== fact) return false;
         chartProperties.set(key, fact);

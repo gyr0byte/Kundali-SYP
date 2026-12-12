@@ -13,7 +13,9 @@ from app.ai.embeddings import EmbeddingQuery
 from app.api.schemas.chart import ChartSnapshotResponse, SnapshotResponse
 from app.api.schemas.dasha import DashaResponse
 from app.calc.dasha import nominal_years
+from app.calc.dignity import classify_dignity
 from app.calc.facts import ChartFactPlacement
+from app.calc.houses import degree_in_sign, sign_name, sign_of
 from app.calc.nakshatra import NAKSHATRA_NAMES, nakshatra_of_stored
 from app.calc.stored_longitude import LEGACY_PADA_ENGINE_VERSION
 from app.db.models.profile import TimeCertainty
@@ -57,10 +59,20 @@ def project_placement(
                 nakshatra, pada = None, None
             elif pada != current_pada:
                 pada = None
+    # A sign name alone cannot resolve degree-dependent dignity subdivisions.
+    dignity = None
+    if (
+        0 <= fact.longitude < 360
+        and fact.sign_index == sign_of(fact.longitude)
+        and fact.sign == sign_name(fact.sign_index)
+        and fact.degree == round(degree_in_sign(fact.longitude), 6)
+    ):
+        dignity = classify_dignity(fact.planet, fact.sign_index, fact.degree)
     return PlacementEvidence(
         planet=_PLANET.validate_python(fact.planet),
         house=fact.house,
         sign=_SIGN.validate_python(fact.sign),
+        dignity=dignity,
         nakshatra=nakshatra,
         pada=pada,
         certainty=certainty,
@@ -269,6 +281,21 @@ _NAKSHATRAS = _alias_group(
         "रेवती|revathi",
     ],
 )
+_DIGNITIES = _alias_group(
+    ["exalted", "debilitated", "moolatrikona", "own_sign", "friend", "neutral", "enemy"],
+    [
+        "exaltation|उच्च",
+        "debilitation|नीच",
+        "mulatrikona|मूलत्रिकोण",
+        "own sign|स्वराशि",
+        "friendly sign|मित्र राशि",
+        "neutral sign|सम राशि",
+        "enemy sign|शत्रु राशि",
+    ],
+)
+# Relationship words alone could refer to a person rather than a sign.
+for _relationship in ("friend", "neutral", "enemy"):
+    _DIGNITIES.pop((_relationship,))
 _LEVELS = _alias_group(
     ["MD", "AD", "PD"],
     [
@@ -305,6 +332,7 @@ _WORDS = {
     "प्रतीक व्याख्या परिचय चिनारी जनाउँछ जनाउने",
     "planet": "planet graha grah ग्रह",
     "sign": "sign rashi raashi rasi राशि राशी",
+    "dignity": "dignity",
     "house": "house bhava bhav bhaav ghar भाव घर भावस्थिति",
     "nakshatra": "nakshatra naksatra nakshatram nakshetra nakshattra नक्षत्र",
     "pada": "pada paada quarter पद पाद चरण charan",
@@ -343,6 +371,7 @@ _PHRASES = {
     "janma samaya": "grammar",
     "chart house": "house",
     "zodiac sign": "sign",
+    "राशि स्थिति": "dignity",
     "chart glossary": "grammar",
     "birth chart": "chart",
     "janma kundali nabhaye pani": "grammar",
@@ -369,6 +398,7 @@ _LEXICON = (
             ("planet_name", _PLANETS),
             ("sign_name", _SIGNS),
             ("star_name", _NAKSHATRAS),
+            ("dignity_name", _DIGNITIES),
             ("level", _LEVELS),
             ("number", _NUMBERS),
         )
@@ -384,6 +414,7 @@ _LABEL_ALIASES = {
     "lord": _PLANETS,
     "parent_lord": _PLANETS,
     "sign": _SIGNS,
+    "dignity": _DIGNITIES,
     "nakshatra": _NAKSHATRAS,
     "house": _NUMBERS,
     "pada": _NUMBERS,
@@ -420,6 +451,8 @@ _INFLECTED_KINDS = {
     "planet_name",
     "sign_name",
     "star_name",
+    "dignity_name",
+    "dignity",
     "level",
     "planet",
     "sign",
@@ -541,7 +574,7 @@ def _chart_scoped(parsed: dict[str, set[str]]) -> bool:
     return bool({"chart", "current"} & parsed.keys()) or (
         len(parsed.get("planet_name", ())) == 1
         and bool(_PLACEMENT_QUESTIONS & parsed.get("question", set()))
-        and bool({"house", "sign", "nakshatra", "pada"} & parsed.keys())
+        and bool({"house", "sign", "nakshatra", "pada", "dignity"} & parsed.keys())
         and "general" not in parsed
         and "ambiguous" not in parsed
     )
@@ -570,16 +603,17 @@ def resolve_intent(
     if not parsed:
         return IntentResolution("unsupported", "outside_supported_vocabulary")
     ambiguous = IntentResolution("ambiguous", "needs_single_concept_or_context")
-    entity_kinds = ("planet_name", "sign_name", "star_name", "number", "level")
+    entity_kinds = ("planet_name", "sign_name", "star_name", "number", "level", "dignity_name")
     if "ambiguous" in parsed or any(len(parsed.get(kind, ())) > 1 for kind in entity_kinds):
         return ambiguous
-    planet, sign, star, number, level = (
+    planet, sign, star, number, level, dignity = (
         next(iter(parsed.get(kind, ())), None) for kind in entity_kinds
     )
     scopes = set(parsed) & {"house", "sign", "nakshatra", "pada", "dasha"}
     if star:
         scopes.add("nakshatra")
-    if sign:
+    requires_dignity = "dignity" in parsed or dignity is not None
+    if sign or requires_dignity:
         scopes.add("sign")
     if level:
         scopes.add("dasha")
@@ -591,7 +625,7 @@ def resolve_intent(
     if number and topic not in {"house", "pada"}:
         return ambiguous
     if not _chart_scoped(parsed):
-        if topic in {"dasha", "pada", "nakshatra"}:
+        if topic in {"dasha", "pada", "nakshatra"} or requires_dignity:
             return IntentResolution("unsupported", "requires_chart_context")
         if not {"general", "question"} & parsed.keys():
             return ambiguous
@@ -649,6 +683,14 @@ def resolve_intent(
     if topic == "sign" and fact.sign is not None:
         if sign and sign != fact.sign:
             return mismatch
+        if requires_dignity:
+            if fact.dignity is None:
+                return unavailable
+            if dignity and dignity != fact.dignity:
+                return mismatch
+            return _resolved(
+                "chart", topic="planet_in_sign", planet=planet, sign=fact.sign, dignity=fact.dignity
+            )
         return _resolved("chart", topic="planet_in_sign", planet=planet, sign=fact.sign)
     if topic in {"nakshatra", "pada"} and fact.nakshatra in NAKSHATRA_NAMES:
         if star and star != fact.nakshatra:

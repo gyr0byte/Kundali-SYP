@@ -6,6 +6,7 @@ from unicodedata import normalize
 from pydantic import Field, field_validator
 
 from app.calc.dasha import DashaLevel, DashaLord
+from app.calc.dignity import Dignity
 from app.calc.nakshatra import NAKSHATRA_NAMES
 from app.knowledge.provenance import Digest, Key, Label, Language, Record, Version
 
@@ -53,6 +54,8 @@ class PlanetInSign(Record):
     topic: Literal["planet_in_sign"]
     planet: Planet
     sign: Sign
+    # Absent qualifiers must leave historical explanation fingerprints unchanged.
+    dignity: Dignity | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class NakshatraTarget(Record):
@@ -69,6 +72,10 @@ class NakshatraTarget(Record):
 
 class NakshatraRule(NakshatraTarget):
     topic: Literal["nakshatra"]
+    # Some texts require a strong Moon. No calculator currently verifies this.
+    lunar_strength: Literal["strong"] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
 
 class PadaRule(NakshatraTarget):
