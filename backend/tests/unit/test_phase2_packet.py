@@ -191,3 +191,70 @@ def test_unpublished_packet_and_routes() -> None:
         "dignity_classification": 33,
         "active_period": 8,
     }
+
+
+def test_connected_matrix_replay() -> None:
+    """Replay the local acceptance inputs offline at a fixed instant, without approvals."""
+    from datetime import UTC, datetime
+
+    from app.calc.facts import ChartSettings, compute_chart_facts
+    from app.calc.timeconv import TimeInput
+    from app.db.models.profile import TimeCertainty
+    from app.knowledge.retrieval import passage_condition
+
+    at = datetime(2026, 12, 12, 16, 45, tzinfo=UTC)
+    cases = json.loads((ROOT / "backend/tests/fixtures/phase2-synthetic-charts.json").read_bytes())
+    items = {
+        (c.key, c.language): c
+        for f in (PACKET / "drafts").glob("*.json")
+        for c in parse_manifest(f.read_bytes()).chunks
+    }
+    assert len(cases) == 43 and len(items) == 254
+    for case in cases:
+        birth = datetime.fromisoformat(case["local"])
+        facts = compute_chart_facts(
+            TimeInput(
+                date=birth.date(),
+                time=birth.time(),
+                latitude=27.7172,
+                longitude=85.324,
+                timezone="Asia/Kathmandu",
+            ),
+            ChartSettings(),
+        )
+        snap = chart(certainty=TimeCertainty(case["certainty"])).model_copy(
+            update={"chart": facts, "profile_revision": 1, "is_current_profile_revision": True}
+        )
+        dasha = derive_snapshot_dasha(snap, at)
+        evidence = project_authorized_evidence(snap, dasha, current_at=at)
+        for lang in ("en", "ne"):
+            chunks = [items.pop((key, lang)) for key in case["keys"] if key != "later-ketu"]
+            question = " ".join(example(c)[1] for c in chunks)
+            clauses = screen_question(question)
+            assert isinstance(clauses, tuple)
+            resolved = resolve_clauses(clauses, evidence, candidate_limit=5)
+            for chunk, clause in zip(chunks, resolved, strict=True):
+                search = clause.search
+                assert search and search.targets == (chunk.applicability,)
+                assert condition_status(chunk.applicability, search) == "satisfied"
+            if "later-ketu" in case["keys"]:
+                assert dasha.initial_balance.lord != "Ketu"
+                assert dasha.lookup.periods and dasha.lookup.periods.mahadasha.lord == "Ketu"
+                q = (
+                    "What does my current Ketu Mahadasha mean?"
+                    if lang == "en"
+                    else "मेरो हाल केतु महादशाको अर्थ के हो?"
+                )
+                pieces = screen_question(q)
+                assert isinstance(pieces, tuple)
+                (item,) = resolve_clauses(pieces, evidence, candidate_limit=5)
+                assert item.search
+                (rule,) = item.search.targets
+                assert condition_status(rule, item.search) == "satisfied"
+                assert (
+                    passage_condition(
+                        rule, item.search, f"kundali-lessons-packet-{lang}@1/pair-17@1"
+                    )
+                    is None
+                )
+    assert not items
