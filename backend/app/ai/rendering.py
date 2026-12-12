@@ -190,7 +190,11 @@ def render_claim(
         ):
             return None
         if isinstance(claim, GeneralExplanation):
-            text = "परम्परागत व्याख्या" if language == "ne" else "Traditional explanation"
+            # A project teaching analogy need not be a traditional interpretation.
+            if passage.tier == 3 and passage.rights.status == "project_owned":
+                text = "शैक्षिक व्याख्या" if language == "ne" else "Educational explanation"
+            else:
+                text = "परम्परागत व्याख्या" if language == "ne" else "Traditional explanation"
         else:
             text = _fact_text(claim.basis, language)
         return RenderedClaim(

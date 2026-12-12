@@ -76,9 +76,12 @@ def test_both_public_formats_select_locally_without_provider_dispatch(
     _publish(db_session, text=exact, explanation_reviewed=True)
     response = _ask(client, headers, "What is Moon?", language=language).json()
     assert response["outcome"] == "answered" and response["approved_passage"] == exact
+    label = "शैक्षिक व्याख्या" if language == "ne" else "Educational explanation"
+    assert response["claims"][0]["text"] == label
     compound = _ask_parts(client, headers, "What is Moon? What is Sun?", language=language).json()
     assert compound["outcome"] == "partial"
     first, second = compound["parts"]
+    assert first["claim"]["text"] == label
     assert first["approved_passage"] == exact and first["citation"]["language"] == "en"
     assert second["reason"] == "insufficient_knowledge"
 
