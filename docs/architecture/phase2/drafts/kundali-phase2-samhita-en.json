@@ -1,0 +1,503 @@
+{
+  "manifest_schema_version": 1,
+  "source": {
+    "source_id": "kundali-phase2-samhita-en",
+    "version": 1,
+    "supersedes_version": null,
+    "tier": 2,
+    "collection": "production",
+    "title": "The Brihat Samhita of Varaha Mihira — Kundali EN samhita drafts",
+    "author": "Varāhamihira",
+    "translator": "N. Chidambaram Iyer",
+    "editor": null,
+    "edition": "Wellcome Collection digitization of the Iyer English edition",
+    "publisher": "South Indian Press, Madura (part I); Foster Press, Madras (part II)",
+    "publication": "1884–1885",
+    "language": "en",
+    "tradition": "Varāhamihira Jyotish",
+    "source_url": "https://wellcomecollection.org/works/hzaaf9ak",
+    "artifact_url": "https://iiif.wellcomecollection.org/presentation/v2/b29353130",
+    "archive_id": "b29353130",
+    "retrieved_on": "2026-11-27",
+    "artifact_format": "IIIF Presentation 2 JSON",
+    "artifact_sha256": "0b57b7bc033e567cee0029b9f8abbdbbaad44d06503bf3c5e87be51c1a3a9b3d",
+    "content_sha256": "f85f75d54a560c6b97c948704ac77b497eb21ba2daa4017e63538c9fa4fea428",
+    "selection": "II LIV (101), pp. 235–238 including final note",
+    "transcription": "Kundali AI-assisted educational adaptation from Iyer in English. Pending human review.",
+    "rights": {
+      "status": "unresolved",
+      "basis": "Underlying Wellcome edition has a documented Public Domain Mark. This adapted release has pending local-use and processing decisions.",
+      "holder_or_custodian": "Wellcome Collection (archival edition)",
+      "evidence": [
+        "https://wellcomecollection.org/works/hzaaf9ak",
+        "https://www.wipo.int/wipolex/en/legislation/details/7230",
+        "https://iapsop.com/archive/materials/theosophist/theosophist_v27_n4_jan_1906.pdf#page=68"
+      ],
+      "attribution": "Kundali adaptation of Varahamihira, English edition by N. Chidambaram Iyer. Archival source: Wellcome Collection.",
+      "jurisdictions": [
+        "Local academic scope pending confirmation"
+      ],
+      "permitted_uses": [],
+      "reviewed_on": "2026-12-12",
+      "review_reference": "Provenance and digest inventory only. Human editorial and rights decisions pending."
+    }
+  },
+  "chunks": [
+    {
+      "key": "moon-anuradha",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "II, LIV (101)",
+        "page": "237",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0471.jp2/full/1050,/0/default.jpg",
+        "verse": "9, note on p. 238",
+        "image_sha256": "9d56a35dea381c8fcfd7dfe75cb329c1ff6a4e7bcd133f4f847c8c5759db3b23"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Anuradha",
+        "topic": "nakshatra"
+      },
+      "text": "For the birth Moon in Anuradha, Iyer’s account includes living abroad and moving between places. The chapter links the full expression of these traditional descriptions to a powerful Moon. This placement alone cannot establish lunar strength.",
+      "content_sha256": "a8aedd5f2b94947d1f3708de7421a290a5458323d6e374b961c362fc1a6575d5"
+    },
+    {
+      "key": "moon-bharani",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "II, LIV (101)",
+        "page": "235",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0469.jp2/full/1050,/0/default.jpg",
+        "verse": "1, note on p. 238",
+        "image_sha256": "c817a79650b54e217333053a6a1332efdee3721d9b92a1774821c0790f11c224"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Bharani",
+        "topic": "nakshatra"
+      },
+      "text": "For the birth Moon in Bharani, Iyer’s account includes truthfulness and competence at work. The chapter links the full expression of these traditional descriptions to a powerful Moon. This placement alone cannot establish lunar strength.",
+      "content_sha256": "6e6af30e75f7847e57849cf570b71157bda6e95ec59631665d60fa6030e108c4"
+    },
+    {
+      "key": "moon-chitra",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "II, LIV (101)",
+        "page": "236",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0470.jp2/full/1050,/0/default.jpg",
+        "verse": "8, note on p. 238",
+        "image_sha256": "03bc6dbcf889d05601ca24ef55388601225a417ab61ab5636fd80048f5b2f9d1"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Chitra",
+        "topic": "nakshatra"
+      },
+      "text": "For the birth Moon in Chitra, Iyer’s account includes colourful clothing and flowers as adornments. The chapter links the full expression of these traditional descriptions to a powerful Moon. This placement alone cannot establish lunar strength.",
+      "content_sha256": "24af62531925c7745d7cea72ddb4abbd88771d2878b4c4d75efdc7dea065d7fb"
+    },
+    {
+      "key": "moon-dhanishta",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "II, LIV (101)",
+        "page": "237",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0471.jp2/full/1050,/0/default.jpg",
+        "verse": "12, note on p. 238",
+        "image_sha256": "9d56a35dea381c8fcfd7dfe75cb329c1ff6a4e7bcd133f4f847c8c5759db3b23"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Dhanishta",
+        "topic": "nakshatra"
+      },
+      "text": "For the birth Moon in Dhanishta, Iyer’s account includes a love of music. The chapter links the full expression of these traditional descriptions to a powerful Moon. This placement alone cannot establish lunar strength.",
+      "content_sha256": "7322cc78cfa2d661626879ad6817250f6cacb5119adb7835c2a91d538cc34eff"
+    },
+    {
+      "key": "moon-hasta",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "II, LIV (101)",
+        "page": "236",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0470.jp2/full/1050,/0/default.jpg",
+        "verse": "7, note on p. 238",
+        "image_sha256": "03bc6dbcf889d05601ca24ef55388601225a417ab61ab5636fd80048f5b2f9d1"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Hasta",
+        "topic": "nakshatra"
+      },
+      "text": "For the birth Moon in Hasta, Iyer’s account includes an active disposition and resourcefulness. The chapter links the full expression of these traditional descriptions to a powerful Moon. This placement alone cannot establish lunar strength.",
+      "content_sha256": "8594e35fa549479869077dc3e45dfe9e9842f463b98ae5ae51f354f045d42a07"
+    },
+    {
+      "key": "moon-jyeshtha",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "II, LIV (101)",
+        "page": "237",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0471.jp2/full/1050,/0/default.jpg",
+        "verse": "10, note on p. 238",
+        "image_sha256": "9d56a35dea381c8fcfd7dfe75cb329c1ff6a4e7bcd133f4f847c8c5759db3b23"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Jyeshtha",
+        "topic": "nakshatra"
+      },
+      "text": "For the birth Moon in Jyeshtha, Iyer’s account includes cheerfulness alongside a quick temper. The chapter links the full expression of these traditional descriptions to a powerful Moon. This placement alone cannot establish lunar strength.",
+      "content_sha256": "221df5ece855d3c3803de51ef99fc5f1ba3ac762cf9707ff8ea897ef41586251"
+    },
+    {
+      "key": "moon-krittika",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "II, LIV (101)",
+        "page": "235",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0469.jp2/full/1050,/0/default.jpg",
+        "verse": "2, note on p. 238",
+        "image_sha256": "c817a79650b54e217333053a6a1332efdee3721d9b92a1774821c0790f11c224"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Krittika",
+        "topic": "nakshatra"
+      },
+      "text": "For the birth Moon in Krittika, Iyer’s account includes a radiant appearance and a far-reaching reputation. The chapter links the full expression of these traditional descriptions to a powerful Moon. This placement alone cannot establish lunar strength.",
+      "content_sha256": "83708f3fbf75e7c42feeba518d3b90bc8086357681a6764f819ab0c6a76d3e37"
+    },
+    {
+      "key": "moon-magha",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "II, LIV (101)",
+        "page": "236",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0470.jp2/full/1050,/0/default.jpg",
+        "verse": "6, note on p. 238",
+        "image_sha256": "03bc6dbcf889d05601ca24ef55388601225a417ab61ab5636fd80048f5b2f9d1"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Magha",
+        "topic": "nakshatra"
+      },
+      "text": "For the birth Moon in Magha, Iyer’s account includes reverence for deities and ancestors. The chapter links the full expression of these traditional descriptions to a powerful Moon. This placement alone cannot establish lunar strength.",
+      "content_sha256": "ad6a4ec13707d14a0bc6476eb0c29ecf5defb1b53ad678cbff8251b8a35acf2a"
+    },
+    {
+      "key": "moon-mrigashira",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "II, LIV (101)",
+        "page": "235",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0469.jp2/full/1050,/0/default.jpg",
+        "verse": "3, note on p. 238",
+        "image_sha256": "c817a79650b54e217333053a6a1332efdee3721d9b92a1774821c0790f11c224"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Mrigashira",
+        "topic": "nakshatra"
+      },
+      "text": "For the birth Moon in Mrigashira, Iyer’s account includes good speech and an active disposition. The chapter links the full expression of these traditional descriptions to a powerful Moon. This placement alone cannot establish lunar strength.",
+      "content_sha256": "987ee6d0c8b6cbdc122199eae0ed92dd094c9c9fe65ad3944164cdb351a6673e"
+    },
+    {
+      "key": "moon-mula",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "II, LIV (101)",
+        "page": "237",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0471.jp2/full/1050,/0/default.jpg",
+        "verse": "10, note on p. 238",
+        "image_sha256": "9d56a35dea381c8fcfd7dfe75cb329c1ff6a4e7bcd133f4f847c8c5759db3b23"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Mula",
+        "topic": "nakshatra"
+      },
+      "text": "For the birth Moon in Mula, Iyer’s account includes firm convictions and reluctance to harm others. The chapter links the full expression of these traditional descriptions to a powerful Moon. This placement alone cannot establish lunar strength.",
+      "content_sha256": "ee598084e9c1280ca75a16d14f279195782d64c1a30e746f9cced834a81f63da"
+    },
+    {
+      "key": "moon-punarvasu",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "II, LIV (101)",
+        "page": "235",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0469.jp2/full/1050,/0/default.jpg",
+        "verse": "4, note on p. 238",
+        "image_sha256": "c817a79650b54e217333053a6a1332efdee3721d9b92a1774821c0790f11c224"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Punarvasu",
+        "topic": "nakshatra"
+      },
+      "text": "For the birth Moon in Punarvasu, Iyer’s account includes devotion and patience. The chapter links the full expression of these traditional descriptions to a powerful Moon. This placement alone cannot establish lunar strength.",
+      "content_sha256": "3fe8461cd90dfa693e5bc89106cb15c886cbab96044f1fb40f1e0b81e93cab20"
+    },
+    {
+      "key": "moon-purva-ashadha",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "II, LIV (101)",
+        "page": "237",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0471.jp2/full/1050,/0/default.jpg",
+        "verse": "11, note on p. 238",
+        "image_sha256": "9d56a35dea381c8fcfd7dfe75cb329c1ff6a4e7bcd133f4f847c8c5759db3b23"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Purva Ashadha",
+        "topic": "nakshatra"
+      },
+      "text": "For the birth Moon in Purva Ashadha, Iyer’s account includes attachment to friends. The chapter links the full expression of these traditional descriptions to a powerful Moon. This placement alone cannot establish lunar strength.",
+      "content_sha256": "b3d88d924706ef1d112fd42db959bf53a29efab05edcbe3169150a0a98d7a813"
+    },
+    {
+      "key": "moon-purva-bhadrapada",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "II, LIV (101)",
+        "page": "238",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0472.jp2/full/1050,/0/default.jpg",
+        "verse": "13, note on p. 238",
+        "image_sha256": "cc2add7e45f3f0fc13dbb534324fa2c436b11dbd0debfe1a04b9b14f87b179c8"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Purva Bhadrapada",
+        "topic": "nakshatra"
+      },
+      "text": "For the birth Moon in Purva Bhadrapada, Iyer’s account includes clear and distinct speech. The chapter links the full expression of these traditional descriptions to a powerful Moon. This placement alone cannot establish lunar strength.",
+      "content_sha256": "78444c3ffddb5a4fe6ce8fed88cf8c6748feb07dc58886d2170967ee1418ef71"
+    },
+    {
+      "key": "moon-purva-phalguni",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "II, LIV (101)",
+        "page": "236",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0470.jp2/full/1050,/0/default.jpg",
+        "verse": "6, note on p. 238",
+        "image_sha256": "03bc6dbcf889d05601ca24ef55388601225a417ab61ab5636fd80048f5b2f9d1"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Purva Phalguni",
+        "topic": "nakshatra"
+      },
+      "text": "For the birth Moon in Purva Phalguni, Iyer’s account includes generosity and a tendency to wander. The chapter links the full expression of these traditional descriptions to a powerful Moon. This placement alone cannot establish lunar strength.",
+      "content_sha256": "d06f533908b06a3d32747e30a88cde5c09c498cc050a32af720e749e3f0bce6d"
+    },
+    {
+      "key": "moon-pushya",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "II, LIV (101)",
+        "page": "236",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0470.jp2/full/1050,/0/default.jpg",
+        "verse": "5, note on p. 238",
+        "image_sha256": "03bc6dbcf889d05601ca24ef55388601225a417ab61ab5636fd80048f5b2f9d1"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Pushya",
+        "topic": "nakshatra"
+      },
+      "text": "For the birth Moon in Pushya, Iyer’s account includes study of the scriptures and generosity. The chapter links the full expression of these traditional descriptions to a powerful Moon. This placement alone cannot establish lunar strength.",
+      "content_sha256": "6c17975497b4af9a8ce35ecb6e943c2469e99b2eecfa10431ce50cdb2b8b6bd6"
+    },
+    {
+      "key": "moon-revati",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "II, LIV (101)",
+        "page": "238",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0472.jp2/full/1050,/0/default.jpg",
+        "verse": "14, note on p. 238",
+        "image_sha256": "cc2add7e45f3f0fc13dbb534324fa2c436b11dbd0debfe1a04b9b14f87b179c8"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Revati",
+        "topic": "nakshatra"
+      },
+      "text": "For the birth Moon in Revati, Iyer’s account includes a pleasant manner and depth of learning. The chapter links the full expression of these traditional descriptions to a powerful Moon. This placement alone cannot establish lunar strength.",
+      "content_sha256": "ae13d7a06003010909db88a4f83a86d88a678dbf500c73a3ad653f3e86e5149c"
+    },
+    {
+      "key": "moon-rohini",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "II, LIV (101)",
+        "page": "235",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0469.jp2/full/1050,/0/default.jpg",
+        "verse": "2, note on p. 238",
+        "image_sha256": "c817a79650b54e217333053a6a1332efdee3721d9b92a1774821c0790f11c224"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Rohini",
+        "topic": "nakshatra"
+      },
+      "text": "For the birth Moon in Rohini, Iyer’s account includes gentle speech alongside firmly held views. The chapter links the full expression of these traditional descriptions to a powerful Moon. This placement alone cannot establish lunar strength.",
+      "content_sha256": "c9a44a23fad540ff9bcc97144171a3af025ea2c15e84af5133192907d3c5ab6e"
+    },
+    {
+      "key": "moon-shatabhisha",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "II, LIV (101)",
+        "page": "238",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0472.jp2/full/1050,/0/default.jpg",
+        "verse": "13, note on p. 238",
+        "image_sha256": "cc2add7e45f3f0fc13dbb534324fa2c436b11dbd0debfe1a04b9b14f87b179c8"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Shatabhisha",
+        "topic": "nakshatra"
+      },
+      "text": "For the birth Moon in Shatabhisha, Iyer’s account includes independence of manner. The chapter links the full expression of these traditional descriptions to a powerful Moon. This placement alone cannot establish lunar strength.",
+      "content_sha256": "40143eaff924fc74a5518d7a70934e02af8f195f051e62498be843f917d8c46a"
+    },
+    {
+      "key": "moon-shravana",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "II, LIV (101)",
+        "page": "237",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0471.jp2/full/1050,/0/default.jpg",
+        "verse": "12, note on p. 238",
+        "image_sha256": "9d56a35dea381c8fcfd7dfe75cb329c1ff6a4e7bcd133f4f847c8c5759db3b23"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Shravana",
+        "topic": "nakshatra"
+      },
+      "text": "For the birth Moon in Shravana, Iyer’s account includes learning and a widespread reputation. The chapter links the full expression of these traditional descriptions to a powerful Moon. This placement alone cannot establish lunar strength.",
+      "content_sha256": "5afaa4eaef3f38cd9a3841e19aeb62cd4955e3964344a72d95b3504e9255bb7c"
+    },
+    {
+      "key": "moon-swati",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "II, LIV (101)",
+        "page": "236",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0470.jp2/full/1050,/0/default.jpg",
+        "verse": "8, note on p. 238",
+        "image_sha256": "03bc6dbcf889d05601ca24ef55388601225a417ab61ab5636fd80048f5b2f9d1"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Swati",
+        "topic": "nakshatra"
+      },
+      "text": "For the birth Moon in Swati, Iyer’s account includes skill in trade alongside compassion. The chapter links the full expression of these traditional descriptions to a powerful Moon. This placement alone cannot establish lunar strength.",
+      "content_sha256": "c30ccdade90121ff9c551746ce0b13a4485725d867c66b4fc890816b124e2938"
+    },
+    {
+      "key": "moon-uttara-ashadha",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "II, LIV (101)",
+        "page": "237",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0471.jp2/full/1050,/0/default.jpg",
+        "verse": "11, note on p. 238",
+        "image_sha256": "9d56a35dea381c8fcfd7dfe75cb329c1ff6a4e7bcd133f4f847c8c5759db3b23"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Uttara Ashadha",
+        "topic": "nakshatra"
+      },
+      "text": "For the birth Moon in Uttara Ashadha, Iyer’s account includes gratitude expressed by returning favours. The chapter links the full expression of these traditional descriptions to a powerful Moon. This placement alone cannot establish lunar strength.",
+      "content_sha256": "3bbc51f964f387779fadc2b0999eecd782790f9bf95f0b79bd122d42247c41fd"
+    },
+    {
+      "key": "moon-uttara-bhadrapada",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "II, LIV (101)",
+        "page": "238",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0472.jp2/full/1050,/0/default.jpg",
+        "verse": "14, note on p. 238",
+        "image_sha256": "cc2add7e45f3f0fc13dbb534324fa2c436b11dbd0debfe1a04b9b14f87b179c8"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Uttara Bhadrapada",
+        "topic": "nakshatra"
+      },
+      "text": "For the birth Moon in Uttara Bhadrapada, Iyer’s account includes skill in speaking. The chapter links the full expression of these traditional descriptions to a powerful Moon. This placement alone cannot establish lunar strength.",
+      "content_sha256": "55680a9c23153539a70ca3d4db0115d581398b2c990c3568123f466db883139f"
+    },
+    {
+      "key": "moon-uttara-phalguni",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "II, LIV (101)",
+        "page": "236",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0470.jp2/full/1050,/0/default.jpg",
+        "verse": "7, note on p. 238",
+        "image_sha256": "03bc6dbcf889d05601ca24ef55388601225a417ab61ab5636fd80048f5b2f9d1"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Uttara Phalguni",
+        "topic": "nakshatra"
+      },
+      "text": "For the birth Moon in Uttara Phalguni, Iyer’s account includes learning as a means of livelihood. The chapter links the full expression of these traditional descriptions to a powerful Moon. This placement alone cannot establish lunar strength.",
+      "content_sha256": "16721167d26b0a8e769c0adc74c2e5d71c2372fe9d9bfa505d23235abb966879"
+    },
+    {
+      "key": "moon-vishakha",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "II, LIV (101)",
+        "page": "237",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0471.jp2/full/1050,/0/default.jpg",
+        "verse": "9, note on p. 238",
+        "image_sha256": "9d56a35dea381c8fcfd7dfe75cb329c1ff6a4e7bcd133f4f847c8c5759db3b23"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Vishakha",
+        "topic": "nakshatra"
+      },
+      "text": "For the birth Moon in Vishakha, Iyer’s account includes clarity of speech. The chapter links the full expression of these traditional descriptions to a powerful Moon. This placement alone cannot establish lunar strength.",
+      "content_sha256": "e699ed16123e2d79c8b6a74a9d93968c18a80cbebe1fd250be84da5d29b44279"
+    }
+  ]
+}

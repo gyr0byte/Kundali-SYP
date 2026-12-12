@@ -1,0 +1,213 @@
+{
+  "manifest_schema_version": 1,
+  "source": {
+    "source_id": "kundali-phase2-periods-en",
+    "version": 1,
+    "supersedes_version": null,
+    "tier": 3,
+    "collection": "production",
+    "title": "Vimshottari mechanics · en review drafts",
+    "author": "Kundali project",
+    "translator": null,
+    "editor": null,
+    "edition": "f6c93d2b0ea9d22137d632699f1d85373301223d",
+    "publisher": "Kundali project",
+    "publication": "2026",
+    "language": "en",
+    "tradition": "Kundali vimshottari-v1",
+    "source_url": "https://github.com/gyr0byte/Kundali-SYP/blob/f6c93d2b0ea9d22137d632699f1d85373301223d/docs/architecture/calc-engine.md#vimshottari-dasha",
+    "artifact_url": "https://github.com/gyr0byte/Kundali-SYP/raw/f6c93d2b0ea9d22137d632699f1d85373301223d/docs/architecture/calc-engine.md",
+    "archive_id": "f6c93d2b0ea9d22137d632699f1d85373301223d",
+    "retrieved_on": "2026-12-12",
+    "artifact_format": "Git Markdown blob (UTF-8)",
+    "artifact_sha256": "451a85598e831e3903f939ed82ddcb914d31d7316c55be226f74bd41538ef86a",
+    "content_sha256": "2f8f1157e8d8f682648235fe2b974847035eee659948af87e394790d40ba2091",
+    "selection": "Vimshottari Dasha, nominal years and UTC period bounds",
+    "transcription": "Original AI-assisted teaching notes on the project algorithm. Human review pending.",
+    "rights": {
+      "status": "unresolved",
+      "basis": "Project text and implementation. Adaptation, translation and display permission pending.",
+      "holder_or_custodian": "Kundali project",
+      "evidence": [
+        "https://github.com/gyr0byte/Kundali-SYP/blob/f6c93d2b0ea9d22137d632699f1d85373301223d/docs/architecture/calc-engine.md#vimshottari-dasha"
+      ],
+      "attribution": "Kundali project, vimshottari-v1",
+      "jurisdictions": [
+        "Local academic scope pending confirmation"
+      ],
+      "permitted_uses": [],
+      "reviewed_on": "2026-12-12",
+      "review_reference": "Provenance and digest inventory only. Human editorial and rights decisions pending."
+    }
+  },
+  "chunks": [
+    {
+      "key": "jupiter-md",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "Vimshottari Dasha",
+        "page": "calc-engine.md lines 313–349",
+        "canvas": "vimshottari.svg",
+        "verse": "Nominal years table and opening balance",
+        "image_sha256": "bea4732df97b7e74765a3b5abdcad2823d74f22cdef8c55d525e28f04b9ab32f"
+      },
+      "applicability": {
+        "topic": "dasha",
+        "method": "vimshottari-v1",
+        "level": "MD",
+        "lord": "Jupiter",
+        "parent_lord": null
+      },
+      "text": "In Kundali’s Vimshottari cycle, Jupiter follows Rahu. A full Jupiter Mahadasha spans 16 years under the chart’s fixed year convention. Time left at the selected instant runs only until the calculated end. The active lord alone cannot identify the opening lord at birth.",
+      "content_sha256": "b7acd0bb225e802f42cc66b765da9b9d309db3ba421d9cc3578e82b31c4f8026"
+    },
+    {
+      "key": "mars-md",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "Vimshottari Dasha",
+        "page": "calc-engine.md lines 313–349",
+        "canvas": "vimshottari.svg",
+        "verse": "Nominal years table and opening balance",
+        "image_sha256": "bea4732df97b7e74765a3b5abdcad2823d74f22cdef8c55d525e28f04b9ab32f"
+      },
+      "applicability": {
+        "topic": "dasha",
+        "method": "vimshottari-v1",
+        "level": "MD",
+        "lord": "Mars",
+        "parent_lord": null
+      },
+      "text": "In Kundali’s Vimshottari cycle, Mars follows Moon. A full Mars Mahadasha spans 7 years under the chart’s fixed year convention. Time left at the selected instant runs only until the calculated end. The active lord alone cannot identify the opening lord at birth.",
+      "content_sha256": "f362c16c382ffeb2465efe10e07d3e1c0cf3da9a741f725cc5bc02d8c838b7a2"
+    },
+    {
+      "key": "mercury-md",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "Vimshottari Dasha",
+        "page": "calc-engine.md lines 313–349",
+        "canvas": "vimshottari.svg",
+        "verse": "Nominal years table and opening balance",
+        "image_sha256": "bea4732df97b7e74765a3b5abdcad2823d74f22cdef8c55d525e28f04b9ab32f"
+      },
+      "applicability": {
+        "topic": "dasha",
+        "method": "vimshottari-v1",
+        "level": "MD",
+        "lord": "Mercury",
+        "parent_lord": null
+      },
+      "text": "In Kundali’s Vimshottari cycle, Mercury follows Saturn. A full Mercury Mahadasha spans 17 years under the chart’s fixed year convention. Time left at the selected instant runs only until the calculated end. The active lord alone cannot identify the opening lord at birth.",
+      "content_sha256": "5725c31b60ce48afb6ca875f59265bfcc9a8732dc623f1a7be9318e1960ad990"
+    },
+    {
+      "key": "moon-md",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "Vimshottari Dasha",
+        "page": "calc-engine.md lines 313–349",
+        "canvas": "vimshottari.svg",
+        "verse": "Nominal years table and opening balance",
+        "image_sha256": "bea4732df97b7e74765a3b5abdcad2823d74f22cdef8c55d525e28f04b9ab32f"
+      },
+      "applicability": {
+        "topic": "dasha",
+        "method": "vimshottari-v1",
+        "level": "MD",
+        "lord": "Moon",
+        "parent_lord": null
+      },
+      "text": "In Kundali’s Vimshottari cycle, Moon follows Sun. A full Moon Mahadasha spans 10 years under the chart’s fixed year convention. Time left at the selected instant runs only until the calculated end. The active lord alone cannot identify the opening lord at birth.",
+      "content_sha256": "bda28d058882442cfc9c16f0722ba4303b251640bb397f2ec197cb58d6c71067"
+    },
+    {
+      "key": "rahu-md",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "Vimshottari Dasha",
+        "page": "calc-engine.md lines 313–349",
+        "canvas": "vimshottari.svg",
+        "verse": "Nominal years table and opening balance",
+        "image_sha256": "bea4732df97b7e74765a3b5abdcad2823d74f22cdef8c55d525e28f04b9ab32f"
+      },
+      "applicability": {
+        "topic": "dasha",
+        "method": "vimshottari-v1",
+        "level": "MD",
+        "lord": "Rahu",
+        "parent_lord": null
+      },
+      "text": "In Kundali’s Vimshottari cycle, Rahu follows Mars. A full Rahu Mahadasha spans 18 years under the chart’s fixed year convention. Time left at the selected instant runs only until the calculated end. The active lord alone cannot identify the opening lord at birth.",
+      "content_sha256": "901abf9fa50e4d3664c097f0da07e27f5b04f143c6953a19f9097d66996fe000"
+    },
+    {
+      "key": "saturn-md",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "Vimshottari Dasha",
+        "page": "calc-engine.md lines 313–349",
+        "canvas": "vimshottari.svg",
+        "verse": "Nominal years table and opening balance",
+        "image_sha256": "bea4732df97b7e74765a3b5abdcad2823d74f22cdef8c55d525e28f04b9ab32f"
+      },
+      "applicability": {
+        "topic": "dasha",
+        "method": "vimshottari-v1",
+        "level": "MD",
+        "lord": "Saturn",
+        "parent_lord": null
+      },
+      "text": "In Kundali’s Vimshottari cycle, Saturn follows Jupiter. A full Saturn Mahadasha spans 19 years under the chart’s fixed year convention. Time left at the selected instant runs only until the calculated end. The active lord alone cannot identify the opening lord at birth.",
+      "content_sha256": "8c596da24d13ef803fe71736e4a14c4389cc9b75c4695be7a2a22dfca3efd4d3"
+    },
+    {
+      "key": "sun-md",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "Vimshottari Dasha",
+        "page": "calc-engine.md lines 313–349",
+        "canvas": "vimshottari.svg",
+        "verse": "Nominal years table and opening balance",
+        "image_sha256": "bea4732df97b7e74765a3b5abdcad2823d74f22cdef8c55d525e28f04b9ab32f"
+      },
+      "applicability": {
+        "topic": "dasha",
+        "method": "vimshottari-v1",
+        "level": "MD",
+        "lord": "Sun",
+        "parent_lord": null
+      },
+      "text": "In Kundali’s Vimshottari cycle, Sun follows Venus. A full Sun Mahadasha spans 6 years under the chart’s fixed year convention. Time left at the selected instant runs only until the calculated end. The active lord alone cannot identify the opening lord at birth.",
+      "content_sha256": "0b75794a9e7d2906e83aad9f4800c09019d0d24b42017646c3575d71d7f60624"
+    },
+    {
+      "key": "venus-md",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "Vimshottari Dasha",
+        "page": "calc-engine.md lines 313–349",
+        "canvas": "vimshottari.svg",
+        "verse": "Nominal years table and opening balance",
+        "image_sha256": "bea4732df97b7e74765a3b5abdcad2823d74f22cdef8c55d525e28f04b9ab32f"
+      },
+      "applicability": {
+        "topic": "dasha",
+        "method": "vimshottari-v1",
+        "level": "MD",
+        "lord": "Venus",
+        "parent_lord": null
+      },
+      "text": "In Kundali’s Vimshottari cycle, Venus follows Ketu. A full Venus Mahadasha spans 20 years under the chart’s fixed year convention. Time left at the selected instant runs only until the calculated end. The active lord alone cannot identify the opening lord at birth.",
+      "content_sha256": "d154be6713b2eaabe6e6279fe6a8120a1ccc0b77f5a7d9e7b0707f78cd6e9fcb"
+    }
+  ]
+}

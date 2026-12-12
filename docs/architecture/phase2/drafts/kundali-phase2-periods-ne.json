@@ -1,0 +1,213 @@
+{
+  "manifest_schema_version": 1,
+  "source": {
+    "source_id": "kundali-phase2-periods-ne",
+    "version": 1,
+    "supersedes_version": null,
+    "tier": 3,
+    "collection": "production",
+    "title": "Vimshottari mechanics · ne review drafts",
+    "author": "Kundali project",
+    "translator": null,
+    "editor": null,
+    "edition": "f6c93d2b0ea9d22137d632699f1d85373301223d",
+    "publisher": "Kundali project",
+    "publication": "2026",
+    "language": "ne",
+    "tradition": "Kundali vimshottari-v1",
+    "source_url": "https://github.com/gyr0byte/Kundali-SYP/blob/f6c93d2b0ea9d22137d632699f1d85373301223d/docs/architecture/calc-engine.md#vimshottari-dasha",
+    "artifact_url": "https://github.com/gyr0byte/Kundali-SYP/raw/f6c93d2b0ea9d22137d632699f1d85373301223d/docs/architecture/calc-engine.md",
+    "archive_id": "f6c93d2b0ea9d22137d632699f1d85373301223d",
+    "retrieved_on": "2026-12-12",
+    "artifact_format": "Git Markdown blob (UTF-8)",
+    "artifact_sha256": "451a85598e831e3903f939ed82ddcb914d31d7316c55be226f74bd41538ef86a",
+    "content_sha256": "cca8ff26ab714dcbd4cd78fa50bf5dc2151578f08c23e927e67f6a8b3a883c3a",
+    "selection": "Vimshottari Dasha, nominal years and UTC period bounds",
+    "transcription": "Original AI-assisted teaching notes on the project algorithm. Human review pending.",
+    "rights": {
+      "status": "unresolved",
+      "basis": "Project text and implementation. Adaptation, translation and display permission pending.",
+      "holder_or_custodian": "Kundali project",
+      "evidence": [
+        "https://github.com/gyr0byte/Kundali-SYP/blob/f6c93d2b0ea9d22137d632699f1d85373301223d/docs/architecture/calc-engine.md#vimshottari-dasha"
+      ],
+      "attribution": "Kundali project, vimshottari-v1",
+      "jurisdictions": [
+        "Local academic scope pending confirmation"
+      ],
+      "permitted_uses": [],
+      "reviewed_on": "2026-12-12",
+      "review_reference": "Provenance and digest inventory only. Human editorial and rights decisions pending."
+    }
+  },
+  "chunks": [
+    {
+      "key": "jupiter-md",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "Vimshottari Dasha",
+        "page": "calc-engine.md lines 313–349",
+        "canvas": "vimshottari.svg",
+        "verse": "Nominal years table and opening balance",
+        "image_sha256": "bea4732df97b7e74765a3b5abdcad2823d74f22cdef8c55d525e28f04b9ab32f"
+      },
+      "applicability": {
+        "topic": "dasha",
+        "method": "vimshottari-v1",
+        "level": "MD",
+        "lord": "Jupiter",
+        "parent_lord": null
+      },
+      "text": "कुण्डलीको विंशोत्तरी चक्रमा राहुपछि बृहस्पतिको महादशा आउँछ। कुण्डलीमा छानिएको वर्षमानअनुसार यसको पूरा अवधि 16 वर्ष हो। छानिएको समयदेखि गणना गरिएको अन्त्यसम्मको समय मात्र बाँकी अवधि हो। हालको दशाबाट मात्रै जन्ममा कुन ग्रहको दशा थियो भन्ने खुल्दैन।",
+      "content_sha256": "870b9f869d900cd2b8aea933c791b2c2fa47248b2115e9f3862f08ad451b8281"
+    },
+    {
+      "key": "mars-md",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "Vimshottari Dasha",
+        "page": "calc-engine.md lines 313–349",
+        "canvas": "vimshottari.svg",
+        "verse": "Nominal years table and opening balance",
+        "image_sha256": "bea4732df97b7e74765a3b5abdcad2823d74f22cdef8c55d525e28f04b9ab32f"
+      },
+      "applicability": {
+        "topic": "dasha",
+        "method": "vimshottari-v1",
+        "level": "MD",
+        "lord": "Mars",
+        "parent_lord": null
+      },
+      "text": "कुण्डलीको विंशोत्तरी चक्रमा चन्द्रमापछि मङ्गलको महादशा आउँछ। कुण्डलीमा छानिएको वर्षमानअनुसार यसको पूरा अवधि 7 वर्ष हो। छानिएको समयदेखि गणना गरिएको अन्त्यसम्मको समय मात्र बाँकी अवधि हो। हालको दशाबाट मात्रै जन्ममा कुन ग्रहको दशा थियो भन्ने खुल्दैन।",
+      "content_sha256": "aac84a1c2555ae3b8e0e1003a87b51d2c3ca4ca17e6d821fd60d8ed479e418d4"
+    },
+    {
+      "key": "mercury-md",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "Vimshottari Dasha",
+        "page": "calc-engine.md lines 313–349",
+        "canvas": "vimshottari.svg",
+        "verse": "Nominal years table and opening balance",
+        "image_sha256": "bea4732df97b7e74765a3b5abdcad2823d74f22cdef8c55d525e28f04b9ab32f"
+      },
+      "applicability": {
+        "topic": "dasha",
+        "method": "vimshottari-v1",
+        "level": "MD",
+        "lord": "Mercury",
+        "parent_lord": null
+      },
+      "text": "कुण्डलीको विंशोत्तरी चक्रमा शनिपछि बुधको महादशा आउँछ। कुण्डलीमा छानिएको वर्षमानअनुसार यसको पूरा अवधि 17 वर्ष हो। छानिएको समयदेखि गणना गरिएको अन्त्यसम्मको समय मात्र बाँकी अवधि हो। हालको दशाबाट मात्रै जन्ममा कुन ग्रहको दशा थियो भन्ने खुल्दैन।",
+      "content_sha256": "650537007fd7ac22c0585fa16741275a9cd8eebd933537747f51cb47f85b6833"
+    },
+    {
+      "key": "moon-md",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "Vimshottari Dasha",
+        "page": "calc-engine.md lines 313–349",
+        "canvas": "vimshottari.svg",
+        "verse": "Nominal years table and opening balance",
+        "image_sha256": "bea4732df97b7e74765a3b5abdcad2823d74f22cdef8c55d525e28f04b9ab32f"
+      },
+      "applicability": {
+        "topic": "dasha",
+        "method": "vimshottari-v1",
+        "level": "MD",
+        "lord": "Moon",
+        "parent_lord": null
+      },
+      "text": "कुण्डलीको विंशोत्तरी चक्रमा सूर्यपछि चन्द्रमाको महादशा आउँछ। कुण्डलीमा छानिएको वर्षमानअनुसार यसको पूरा अवधि 10 वर्ष हो। छानिएको समयदेखि गणना गरिएको अन्त्यसम्मको समय मात्र बाँकी अवधि हो। हालको दशाबाट मात्रै जन्ममा कुन ग्रहको दशा थियो भन्ने खुल्दैन।",
+      "content_sha256": "2a9eb430fca47e10f2e86a86d85a344b172c68f300a0ed8b5b18530357a51821"
+    },
+    {
+      "key": "rahu-md",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "Vimshottari Dasha",
+        "page": "calc-engine.md lines 313–349",
+        "canvas": "vimshottari.svg",
+        "verse": "Nominal years table and opening balance",
+        "image_sha256": "bea4732df97b7e74765a3b5abdcad2823d74f22cdef8c55d525e28f04b9ab32f"
+      },
+      "applicability": {
+        "topic": "dasha",
+        "method": "vimshottari-v1",
+        "level": "MD",
+        "lord": "Rahu",
+        "parent_lord": null
+      },
+      "text": "कुण्डलीको विंशोत्तरी चक्रमा मङ्गलपछि राहुको महादशा आउँछ। कुण्डलीमा छानिएको वर्षमानअनुसार यसको पूरा अवधि 18 वर्ष हो। छानिएको समयदेखि गणना गरिएको अन्त्यसम्मको समय मात्र बाँकी अवधि हो। हालको दशाबाट मात्रै जन्ममा कुन ग्रहको दशा थियो भन्ने खुल्दैन।",
+      "content_sha256": "998b81ed70b40c3df5eae8bceddb7dc71b93c7005a5352ecabedca83dd551935"
+    },
+    {
+      "key": "saturn-md",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "Vimshottari Dasha",
+        "page": "calc-engine.md lines 313–349",
+        "canvas": "vimshottari.svg",
+        "verse": "Nominal years table and opening balance",
+        "image_sha256": "bea4732df97b7e74765a3b5abdcad2823d74f22cdef8c55d525e28f04b9ab32f"
+      },
+      "applicability": {
+        "topic": "dasha",
+        "method": "vimshottari-v1",
+        "level": "MD",
+        "lord": "Saturn",
+        "parent_lord": null
+      },
+      "text": "कुण्डलीको विंशोत्तरी चक्रमा बृहस्पतिपछि शनिको महादशा आउँछ। कुण्डलीमा छानिएको वर्षमानअनुसार यसको पूरा अवधि 19 वर्ष हो। छानिएको समयदेखि गणना गरिएको अन्त्यसम्मको समय मात्र बाँकी अवधि हो। हालको दशाबाट मात्रै जन्ममा कुन ग्रहको दशा थियो भन्ने खुल्दैन।",
+      "content_sha256": "a173fc298e6d2fa77ca47254be6f47f45f2ab5269899f6235ff45783604c4f6b"
+    },
+    {
+      "key": "sun-md",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "Vimshottari Dasha",
+        "page": "calc-engine.md lines 313–349",
+        "canvas": "vimshottari.svg",
+        "verse": "Nominal years table and opening balance",
+        "image_sha256": "bea4732df97b7e74765a3b5abdcad2823d74f22cdef8c55d525e28f04b9ab32f"
+      },
+      "applicability": {
+        "topic": "dasha",
+        "method": "vimshottari-v1",
+        "level": "MD",
+        "lord": "Sun",
+        "parent_lord": null
+      },
+      "text": "कुण्डलीको विंशोत्तरी चक्रमा शुक्रपछि सूर्यको महादशा आउँछ। कुण्डलीमा छानिएको वर्षमानअनुसार यसको पूरा अवधि 6 वर्ष हो। छानिएको समयदेखि गणना गरिएको अन्त्यसम्मको समय मात्र बाँकी अवधि हो। हालको दशाबाट मात्रै जन्ममा कुन ग्रहको दशा थियो भन्ने खुल्दैन।",
+      "content_sha256": "e3748106e9b5a8c08afbce6e3428bd1b79b45c5c58a237d7d1b2864b911eff12"
+    },
+    {
+      "key": "venus-md",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "Vimshottari Dasha",
+        "page": "calc-engine.md lines 313–349",
+        "canvas": "vimshottari.svg",
+        "verse": "Nominal years table and opening balance",
+        "image_sha256": "bea4732df97b7e74765a3b5abdcad2823d74f22cdef8c55d525e28f04b9ab32f"
+      },
+      "applicability": {
+        "topic": "dasha",
+        "method": "vimshottari-v1",
+        "level": "MD",
+        "lord": "Venus",
+        "parent_lord": null
+      },
+      "text": "कुण्डलीको विंशोत्तरी चक्रमा केतुपछि शुक्रको महादशा आउँछ। कुण्डलीमा छानिएको वर्षमानअनुसार यसको पूरा अवधि 20 वर्ष हो। छानिएको समयदेखि गणना गरिएको अन्त्यसम्मको समय मात्र बाँकी अवधि हो। हालको दशाबाट मात्रै जन्ममा कुन ग्रहको दशा थियो भन्ने खुल्दैन।",
+      "content_sha256": "43a19b2358d13726d39b729b8b86aa029bff28a924f4f9dc3ccbf4178073ef22"
+    }
+  ]
+}

@@ -1,0 +1,1225 @@
+{
+  "manifest_schema_version": 1,
+  "source": {
+    "source_id": "kundali-phase2-placements-ne",
+    "version": 1,
+    "supersedes_version": null,
+    "tier": 2,
+    "collection": "production",
+    "title": "The Brihat Jataka of Varaha Mihira — Kundali NE placements drafts",
+    "author": "Varāhamihira",
+    "translator": "N. Chidambaram Iyer",
+    "editor": null,
+    "edition": "Wellcome Collection digitization of the Iyer English edition",
+    "publisher": "Foster Press, Madras",
+    "publication": "1885",
+    "language": "ne",
+    "tradition": "Varāhamihira Jyotish",
+    "source_url": "https://wellcomecollection.org/works/afmgm695",
+    "artifact_url": "https://iiif.wellcomecollection.org/presentation/v2/b2488442x",
+    "archive_id": "b2488442x",
+    "retrieved_on": "2026-11-27",
+    "artifact_format": "IIIF Presentation 2 JSON",
+    "artifact_sha256": "cbfbdf9d96e378f8b925ac0b94585dbb62e435bb3c357c9094677df7398b4dbf",
+    "content_sha256": "31dbb1c6f8ee151a70fd824c80194ac7cd2efb9694223bad89e3af6463d6d705",
+    "selection": "Natal sign and house selections as located in individual chunks",
+    "transcription": "Kundali AI-assisted educational adaptation from Iyer in Nepali via English. Pending human review.",
+    "rights": {
+      "status": "unresolved",
+      "basis": "Underlying Wellcome edition has a documented Public Domain Mark. This adapted release has pending local-use and processing decisions.",
+      "holder_or_custodian": "Wellcome Collection (archival edition)",
+      "evidence": [
+        "https://wellcomecollection.org/works/afmgm695",
+        "https://www.wipo.int/wipolex/en/legislation/details/7230",
+        "https://iapsop.com/archive/materials/theosophist/theosophist_v27_n4_jan_1906.pdf#page=68"
+      ],
+      "attribution": "Kundali adaptation of Varahamihira, English edition by N. Chidambaram Iyer. Archival source: Wellcome Collection.",
+      "jurisdictions": [
+        "Local academic scope pending confirmation"
+      ],
+      "permitted_uses": [],
+      "reviewed_on": "2026-12-12",
+      "review_reference": "Provenance and digest inventory only. Human editorial and rights decisions pending."
+    }
+  },
+  "chunks": [
+    {
+      "key": "jupiter-cancer",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "168",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0210.jp2/full/1050,/0/default.jpg",
+        "verse": "13",
+        "image_sha256": "2b6e8c4f6b15bc7517eb66d4d05ccaabfddc6fee35169b8ca8f1b8690a6beccd"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Jupiter",
+        "sign": "Cancer"
+      },
+      "text": "कर्कट राशिमा बृहस्पति हुँदा प्रभाव र बुद्धिसँगै रत्नको स्वामित्वको चित्रण छ। बृहत् जातकअनुसार पूरा फलका लागि ग्रह, राशि र राशिस्वामी तीनै बलवान् हुनुपर्छ। ग्रह कुन राशिमा छ भन्ने जानकारीले मात्र यो सर्त पूरा भएको देखाउँदैन।",
+      "content_sha256": "0a123f6874ed044a5e2dc507367ea1377f5b226ac9dc560aa2e981980702bdfb"
+    },
+    {
+      "key": "jupiter-gemini",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "168",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0210.jp2/full/1050,/0/default.jpg",
+        "verse": "12",
+        "image_sha256": "2b6e8c4f6b15bc7517eb66d4d05ccaabfddc6fee35169b8ca8f1b8690a6beccd"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Jupiter",
+        "sign": "Gemini"
+      },
+      "text": "मिथुन वा कन्या राशिमा बृहस्पति हुँदाको साझा वर्णनमा सुखसुविधासँगै तत्कालीन मन्त्रीको भूमिकाको उल्लेख छ। बृहत् जातकअनुसार पूरा फलका लागि ग्रह, राशि र राशिस्वामी तीनै बलवान् हुनुपर्छ। ग्रह कुन राशिमा छ भन्ने जानकारीले मात्र यो सर्त पूरा भएको देखाउँदैन।",
+      "content_sha256": "806473310381fd7a4c2fa5d6cc0e5611e1f5d59b112eef88c5a5fde5e31b8a10"
+    },
+    {
+      "key": "jupiter-house-1",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XX",
+        "page": "183",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0225.jp2/full/1050,/0/default.jpg",
+        "verse": "7",
+        "image_sha256": "88aff61825dce4109038989f61974748a7b08cd1ca287e78566b1f3098948ee4"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Jupiter",
+        "house": 1
+      },
+      "text": "बृहस्पतिका लागि लग्नबाट गनिएको सूचीको पहिलो स्थान अर्थात् पहिलो भावमा विद्वत्ताको चर्चा छ। बृहत् जातकमा भाव र भावेशको बल, ग्रहको उच्चादि अवस्था र अस्तता पनि विचार गरिन्छ। यो स्थितिबाट मात्र व्यक्तिगत फल निकाल्न मिल्दैन।",
+      "content_sha256": "72e3406adb2a6af99c388d92ab245471aceabb2183973f9853296b2caebbdb48"
+    },
+    {
+      "key": "jupiter-house-10",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XX",
+        "page": "184",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0226.jp2/full/1050,/0/default.jpg",
+        "verse": "7",
+        "image_sha256": "82e0c3e8b8b7fe12a9224a5dd101a92b977587d7977048ed18af432f00b3927d"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Jupiter",
+        "house": 10
+      },
+      "text": "बृहस्पतिका लागि दिइएको सूचीमा दशौँ भावलाई धनसम्पत्तिसँग जोडिएको छ। पेसा खुलाइएको छैन। बृहत् जातकमा भाव र भावेशको बल, ग्रहको उच्चादि अवस्था र अस्तता पनि विचार गरिन्छ। यो स्थितिबाट मात्र व्यक्तिगत फल निकाल्न मिल्दैन।",
+      "content_sha256": "7ee923e3860a5230fc376a1174bd42fdfdd1fbf3b102e1aff6d208ebe08a7566"
+    },
+    {
+      "key": "jupiter-house-11",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XX",
+        "page": "184",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0226.jp2/full/1050,/0/default.jpg",
+        "verse": "7",
+        "image_sha256": "82e0c3e8b8b7fe12a9224a5dd101a92b977587d7977048ed18af432f00b3927d"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Jupiter",
+        "house": 11
+      },
+      "text": "एघारौँ भावमा बृहस्पति हुँदा प्रशस्त लाभको चर्चा छ। यसअघि दशौँ भावमा धनसम्पत्तिको छुट्टै उल्लेख छ। बृहत् जातकमा भाव र भावेशको बल, ग्रहको उच्चादि अवस्था र अस्तता पनि विचार गरिन्छ। यो स्थितिबाट मात्र व्यक्तिगत फल निकाल्न मिल्दैन।",
+      "content_sha256": "6885e134f82187ba1961b50fc0731b8af381a9bb4d3739dc056181bae0deaf57"
+    },
+    {
+      "key": "jupiter-house-2",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XX",
+        "page": "183",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0225.jp2/full/1050,/0/default.jpg",
+        "verse": "7",
+        "image_sha256": "88aff61825dce4109038989f61974748a7b08cd1ca287e78566b1f3098948ee4"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Jupiter",
+        "house": 2
+      },
+      "text": "बृहस्पतिका लागि दिइएको क्रमअनुसार दोस्रो भावमा राम्रो बोलीको चर्चा छ। बोल्ने शैली खुलाइएको छैन। बृहत् जातकमा भाव र भावेशको बल, ग्रहको उच्चादि अवस्था र अस्तता पनि विचार गरिन्छ। यो स्थितिबाट मात्र व्यक्तिगत फल निकाल्न मिल्दैन।",
+      "content_sha256": "32cea649ea82b7791528b3cba3cdb9301fc7516bf9db29549867cff40f3246b5"
+    },
+    {
+      "key": "jupiter-house-4",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XX",
+        "page": "183",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0225.jp2/full/1050,/0/default.jpg",
+        "verse": "7",
+        "image_sha256": "88aff61825dce4109038989f61974748a7b08cd1ca287e78566b1f3098948ee4"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Jupiter",
+        "house": 4
+      },
+      "text": "बृहस्पतिका लागि दिइएको सूचीमा चौथो विषय सुखसुविधायुक्त जीवन हो। यो लग्नबाट चौथो भावसँग सम्बन्धित छ। बृहत् जातकमा भाव र भावेशको बल, ग्रहको उच्चादि अवस्था र अस्तता पनि विचार गरिन्छ। यो स्थितिबाट मात्र व्यक्तिगत फल निकाल्न मिल्दैन।",
+      "content_sha256": "340ef36f3bc90e3c97c153caa0428e188ed8947ac64a956d9348f8e6837d63ad"
+    },
+    {
+      "key": "jupiter-house-5",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XX",
+        "page": "183",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0225.jp2/full/1050,/0/default.jpg",
+        "verse": "7",
+        "image_sha256": "88aff61825dce4109038989f61974748a7b08cd1ca287e78566b1f3098948ee4"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Jupiter",
+        "house": 5
+      },
+      "text": "बृहस्पतिका लागि दिइएको सूचीको पाँचौँ बुँदामा पाँचौँ भावलाई बुद्धिसँग जोडिएको छ। क्षमता नाप्ने कुनै मापदण्ड दिइएको छैन। बृहत् जातकमा भाव र भावेशको बल, ग्रहको उच्चादि अवस्था र अस्तता पनि विचार गरिन्छ। यो स्थितिबाट मात्र व्यक्तिगत फल निकाल्न मिल्दैन।",
+      "content_sha256": "495182ca55f2a7494c8d88f9da7af1304c87135f7f21b6b2001ccdd19ac42dc9"
+    },
+    {
+      "key": "jupiter-house-7",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XX",
+        "page": "183",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0225.jp2/full/1050,/0/default.jpg",
+        "verse": "7",
+        "image_sha256": "88aff61825dce4109038989f61974748a7b08cd1ca287e78566b1f3098948ee4"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Jupiter",
+        "house": 7
+      },
+      "text": "सातौँ भावमा बृहस्पति हुँदाको पुरानो वर्णनमा व्यक्तिका गुणलाई बाबुका गुणभन्दा श्रेष्ठ भनिएको छ। बृहत् जातकमा भाव र भावेशको बल, ग्रहको उच्चादि अवस्था र अस्तता पनि विचार गरिन्छ। यो स्थितिबाट मात्र व्यक्तिगत फल निकाल्न मिल्दैन।",
+      "content_sha256": "f3ff78a64c2e367a265671359e1e9959b15520316d083806ac9514acafc8aea6"
+    },
+    {
+      "key": "jupiter-house-9",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XX",
+        "page": "184",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0226.jp2/full/1050,/0/default.jpg",
+        "verse": "7",
+        "image_sha256": "82e0c3e8b8b7fe12a9224a5dd101a92b977587d7977048ed18af432f00b3927d"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Jupiter",
+        "house": 9
+      },
+      "text": "बृहस्पतिका लागि दिइएको क्रममा नवौँ भावलाई भक्तिसँग जोडिएको छ। उपासनाको कुनै खास विधि तोकिएको छैन। बृहत् जातकमा भाव र भावेशको बल, ग्रहको उच्चादि अवस्था र अस्तता पनि विचार गरिन्छ। यो स्थितिबाट मात्र व्यक्तिगत फल निकाल्न मिल्दैन।",
+      "content_sha256": "192506e4151d820d42ee0e823051530b817fda42ac7ab5d9a1e80b0253c04e09"
+    },
+    {
+      "key": "jupiter-sagittarius",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "169",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0211.jp2/full/1050,/0/default.jpg",
+        "verse": "13",
+        "image_sha256": "6f84861ed546deb9e60fc7fd04b288463001e1f7da5cf3c53e51b940173e6332"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Jupiter",
+        "sign": "Sagittarius"
+      },
+      "text": "धनु वा मीन राशिमा बृहस्पति हुँदाको साझा वर्णनमा प्रान्तको शासन वा राजाको मन्त्रीका रूपमा सेवा जस्ता विकल्प छन्। बृहत् जातकअनुसार पूरा फलका लागि ग्रह, राशि र राशिस्वामी तीनै बलवान् हुनुपर्छ। ग्रह कुन राशिमा छ भन्ने जानकारीले मात्र यो सर्त पूरा भएको देखाउँदैन।",
+      "content_sha256": "edbf813ed5e4626ac23bacf165adb23a924c0ae370e9924431a8fe625366b03e"
+    },
+    {
+      "key": "jupiter-taurus",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "168",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0210.jp2/full/1050,/0/default.jpg",
+        "verse": "12",
+        "image_sha256": "2b6e8c4f6b15bc7517eb66d4d05ccaabfddc6fee35169b8ca8f1b8690a6beccd"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Jupiter",
+        "sign": "Taurus"
+      },
+      "text": "वृष वा तुला राशिमा बृहस्पति हुँदाको साझा वर्णनमा दानशीलता, मित्रता र सुखसुविधाको उल्लेख छ। बृहत् जातकअनुसार पूरा फलका लागि ग्रह, राशि र राशिस्वामी तीनै बलवान् हुनुपर्छ। ग्रह कुन राशिमा छ भन्ने जानकारीले मात्र यो सर्त पूरा भएको देखाउँदैन।",
+      "content_sha256": "473422cf70b8947ae01a2584fe4add63279287ce3696617124480fb0c4d8b144"
+    },
+    {
+      "key": "mars-aries",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "166",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0208.jp2/full/1050,/0/default.jpg",
+        "verse": "5",
+        "image_sha256": "b25518a9c8f12ebffe583816e2e1c78e227962ea97bedce24cef903183e1c3d2"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Mars",
+        "sign": "Aries"
+      },
+      "text": "मेष वा वृश्चिक राशिमा मङ्गल हुँदाको साझा वर्णनमा सेनाको नेतृत्व र व्यापारलाई दुई विकल्पका रूपमा राखिएको छ। बृहत् जातकअनुसार पूरा फलका लागि ग्रह, राशि र राशिस्वामी तीनै बलवान् हुनुपर्छ। ग्रह कुन राशिमा छ भन्ने जानकारीले मात्र यो सर्त पूरा भएको देखाउँदैन।",
+      "content_sha256": "0c14254b2b1364ee24e57093116a26818a0fb065a2fab537ec2c1b48d6a62cae"
+    },
+    {
+      "key": "mars-cancer",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "166",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0208.jp2/full/1050,/0/default.jpg",
+        "verse": "6",
+        "image_sha256": "b25518a9c8f12ebffe583816e2e1c78e227962ea97bedce24cef903183e1c3d2"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Mars",
+        "sign": "Cancer"
+      },
+      "text": "कर्कट राशिमा मङ्गल हुँदा समुद्रपारिको यात्रा र धन आर्जनलाई जोडेर वर्णन गरिएको छ। बृहत् जातकअनुसार पूरा फलका लागि ग्रह, राशि र राशिस्वामी तीनै बलवान् हुनुपर्छ। ग्रह कुन राशिमा छ भन्ने जानकारीले मात्र यो सर्त पूरा भएको देखाउँदैन।",
+      "content_sha256": "57b004ad1f351a2434b2bdf9b9b0236c0f420e72ca116f08a22f08b19cc96090"
+    },
+    {
+      "key": "mars-gemini",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "166",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0208.jp2/full/1050,/0/default.jpg",
+        "verse": "6",
+        "image_sha256": "b25518a9c8f12ebffe583816e2e1c78e227962ea97bedce24cef903183e1c3d2"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Mars",
+        "sign": "Gemini"
+      },
+      "text": "मिथुन वा कन्या राशिमा मङ्गल हुँदाको साझा वर्णनमा अरूलाई सघाउने बानी र सङ्गीतमा दक्षताको उल्लेख छ। बृहत् जातकअनुसार पूरा फलका लागि ग्रह, राशि र राशिस्वामी तीनै बलवान् हुनुपर्छ। ग्रह कुन राशिमा छ भन्ने जानकारीले मात्र यो सर्त पूरा भएको देखाउँदैन।",
+      "content_sha256": "8c4196d8e817f666dd21ae431b780be4d3039603fcaae111dfeabd82bf606493"
+    },
+    {
+      "key": "mars-house-10",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XX",
+        "page": "183",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0225.jp2/full/1050,/0/default.jpg",
+        "verse": "6",
+        "image_sha256": "88aff61825dce4109038989f61974748a7b08cd1ca287e78566b1f3098948ee4"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Mars",
+        "house": 10
+      },
+      "text": "दशौँ भावमा मङ्गल हुँदा सूर्यको त्यही भावको फल लिइएको छ। यसमा सुखसुविधा र शक्तिको उल्लेख छ। बृहत् जातकमा भाव र भावेशको बल, ग्रहको उच्चादि अवस्था र अस्तता पनि विचार गरिन्छ। यो स्थितिबाट मात्र व्यक्तिगत फल निकाल्न मिल्दैन।",
+      "content_sha256": "459965b5e16e3da44dcc59a343cb2fc458e0e3d0c0c9f83efd6697b8e32b489a"
+    },
+    {
+      "key": "mars-house-11",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XX",
+        "page": "183",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0225.jp2/full/1050,/0/default.jpg",
+        "verse": "6",
+        "image_sha256": "88aff61825dce4109038989f61974748a7b08cd1ca287e78566b1f3098948ee4"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Mars",
+        "house": 11
+      },
+      "text": "एघारौँ भावमा मङ्गल हुँदा सूर्यको त्यही भावको फल लिइएको छ। यसको विषय प्रशस्त धन हो। बृहत् जातकमा भाव र भावेशको बल, ग्रहको उच्चादि अवस्था र अस्तता पनि विचार गरिन्छ। यो स्थितिबाट मात्र व्यक्तिगत फल निकाल्न मिल्दैन।",
+      "content_sha256": "42e6fcbb629fc2c5c1b91c2943d0f01e9690b70c4d70c2907855b6b051a3c79c"
+    },
+    {
+      "key": "mars-house-3",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XX",
+        "page": "183",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0225.jp2/full/1050,/0/default.jpg",
+        "verse": "6",
+        "image_sha256": "88aff61825dce4109038989f61974748a7b08cd1ca287e78566b1f3098948ee4"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Mars",
+        "house": 3
+      },
+      "text": "तेस्रो भावमा मङ्गल हुँदा यही भावमा सूर्य हुँदाको वर्णन हेर्न श्लोकले सङ्केत गर्छ। दुवैका साझा विषय बुद्धि र शक्ति हुन्। बृहत् जातकमा भाव र भावेशको बल, ग्रहको उच्चादि अवस्था र अस्तता पनि विचार गरिन्छ। यो स्थितिबाट मात्र व्यक्तिगत फल निकाल्न मिल्दैन।",
+      "content_sha256": "e262a2166f1fd9ff261524e3b2677cae48582c0a39acc310c4aab9f7038f02a0"
+    },
+    {
+      "key": "mars-leo",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "167",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0209.jp2/full/1050,/0/default.jpg",
+        "verse": "7",
+        "image_sha256": "fcafba08143151748b22a9669e7d396837f88d62e3d12bce015268b29d649222"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Mars",
+        "sign": "Leo"
+      },
+      "text": "सिंह राशिमा मङ्गल हुँदा वनमा घुमफिर गर्ने र दुःख धैर्यपूर्वक सहने प्रसङ्ग छ। बृहत् जातकअनुसार पूरा फलका लागि ग्रह, राशि र राशिस्वामी तीनै बलवान् हुनुपर्छ। ग्रह कुन राशिमा छ भन्ने जानकारीले मात्र यो सर्त पूरा भएको देखाउँदैन।",
+      "content_sha256": "fd3942fbede7fd11513c8751bfffe3506cfedda0ba12826e988493cd992ec476"
+    },
+    {
+      "key": "mercury-gemini",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "167",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0209.jp2/full/1050,/0/default.jpg",
+        "verse": "9",
+        "image_sha256": "fcafba08143151748b22a9669e7d396837f88d62e3d12bce015268b29d649222"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Mercury",
+        "sign": "Gemini"
+      },
+      "text": "मिथुन राशिमा बुध हुँदा विज्ञानको अध्ययनसँगै सङ्गीत, नृत्य र चित्रकलाको चर्चा छ। बृहत् जातकअनुसार पूरा फलका लागि ग्रह, राशि र राशिस्वामी तीनै बलवान् हुनुपर्छ। ग्रह कुन राशिमा छ भन्ने जानकारीले मात्र यो सर्त पूरा भएको देखाउँदैन।",
+      "content_sha256": "b98ea35524c502601f3d53af0a07bb0d99d3215c956e52640f065d97af7d67a4"
+    },
+    {
+      "key": "mercury-house-1",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XX",
+        "page": "183",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0225.jp2/full/1050,/0/default.jpg",
+        "verse": "6",
+        "image_sha256": "88aff61825dce4109038989f61974748a7b08cd1ca287e78566b1f3098948ee4"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Mercury",
+        "house": 1
+      },
+      "text": "पहिलो भाव अर्थात् लग्नमा बुध हुँदा विद्वत्ताको चर्चा छ। अध्ययनको विषय तोकिएको छैन। बृहत् जातकमा भाव र भावेशको बल, ग्रहको उच्चादि अवस्था र अस्तता पनि विचार गरिन्छ। यो स्थितिबाट मात्र व्यक्तिगत फल निकाल्न मिल्दैन।",
+      "content_sha256": "2f33a37afc1758c1292d9f2f17b047c6e7ccbb94cf0982de82cde6074e62c36d"
+    },
+    {
+      "key": "mercury-house-2",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XX",
+        "page": "183",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0225.jp2/full/1050,/0/default.jpg",
+        "verse": "6",
+        "image_sha256": "88aff61825dce4109038989f61974748a7b08cd1ca287e78566b1f3098948ee4"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Mercury",
+        "house": 2
+      },
+      "text": "दोस्रो भावमा बुध हुँदा धनको चर्चा छ। धनको परिमाण वा आर्जनको उपाय खुलाइएको छैन। बृहत् जातकमा भाव र भावेशको बल, ग्रहको उच्चादि अवस्था र अस्तता पनि विचार गरिन्छ। यो स्थितिबाट मात्र व्यक्तिगत फल निकाल्न मिल्दैन।",
+      "content_sha256": "4d8a5bf50c5f6950c5160c6fddf7eb6cbef43baee5f80032ffa724b11f7abe86"
+    },
+    {
+      "key": "mercury-house-4",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XX",
+        "page": "183",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0225.jp2/full/1050,/0/default.jpg",
+        "verse": "6",
+        "image_sha256": "88aff61825dce4109038989f61974748a7b08cd1ca287e78566b1f3098948ee4"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Mercury",
+        "house": 4
+      },
+      "text": "चौथो भावमा बुध हुँदाको वर्णनमा विद्वत्ताको प्रसङ्ग फेरि आउँछ। लग्नमा बुध हुँदाको वर्णनमा पनि यही विषय छ। बृहत् जातकमा भाव र भावेशको बल, ग्रहको उच्चादि अवस्था र अस्तता पनि विचार गरिन्छ। यो स्थितिबाट मात्र व्यक्तिगत फल निकाल्न मिल्दैन।",
+      "content_sha256": "b2195ab6ed4bbbc12125d19ceafeaee98851330edb3eb0ce6c098e72051acaa8"
+    },
+    {
+      "key": "mercury-house-5",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XX",
+        "page": "183",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0225.jp2/full/1050,/0/default.jpg",
+        "verse": "6",
+        "image_sha256": "88aff61825dce4109038989f61974748a7b08cd1ca287e78566b1f3098948ee4"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Mercury",
+        "house": 5
+      },
+      "text": "पाँचौँ भावमा बुध हुँदा राजाको अधीनमा काम गर्ने मन्त्रीको ऐतिहासिक पदको उल्लेख छ। बृहत् जातकमा भाव र भावेशको बल, ग्रहको उच्चादि अवस्था र अस्तता पनि विचार गरिन्छ। यो स्थितिबाट मात्र व्यक्तिगत फल निकाल्न मिल्दैन।",
+      "content_sha256": "4100005d62fe497b75e522ea26a6284c44bc5b356b529f44c81a1a96b7114326"
+    },
+    {
+      "key": "mercury-house-7",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XX",
+        "page": "183",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0225.jp2/full/1050,/0/default.jpg",
+        "verse": "6",
+        "image_sha256": "88aff61825dce4109038989f61974748a7b08cd1ca287e78566b1f3098948ee4"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Mercury",
+        "house": 7
+      },
+      "text": "सातौँ भावमा बुध हुँदा विधिशास्त्रको ज्ञानको चर्चा छ। कुनै खास पेसा तोकिएको छैन। बृहत् जातकमा भाव र भावेशको बल, ग्रहको उच्चादि अवस्था र अस्तता पनि विचार गरिन्छ। यो स्थितिबाट मात्र व्यक्तिगत फल निकाल्न मिल्दैन।",
+      "content_sha256": "11b8b458f89b13c29bb18e378d703c62ac2e7a17be5cc1a1f693b65cff23a540"
+    },
+    {
+      "key": "mercury-house-8",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XX",
+        "page": "183",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0225.jp2/full/1050,/0/default.jpg",
+        "verse": "6",
+        "image_sha256": "88aff61825dce4109038989f61974748a7b08cd1ca287e78566b1f3098948ee4"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Mercury",
+        "house": 8
+      },
+      "text": "आठौँ भावमा बुध हुँदा व्यक्तिका सद्गुण र तिनबाट प्राप्त ख्यातिको चर्चा छ। बृहत् जातकमा भाव र भावेशको बल, ग्रहको उच्चादि अवस्था र अस्तता पनि विचार गरिन्छ। यो स्थितिबाट मात्र व्यक्तिगत फल निकाल्न मिल्दैन।",
+      "content_sha256": "a48cd442160f234cce1ec4bf83e11957a333565a53df4f0538dbac5adc14fada"
+    },
+    {
+      "key": "mercury-pisces",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "168",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0210.jp2/full/1050,/0/default.jpg",
+        "verse": "11",
+        "image_sha256": "2b6e8c4f6b15bc7517eb66d4d05ccaabfddc6fee35169b8ca8f1b8690a6beccd"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Mercury",
+        "sign": "Pisces"
+      },
+      "text": "मीन राशिमा बुध हुँदा मित्रता गाँस्ने र अरूको विचार छिट्टै बुझ्ने क्षमताको चर्चा छ। बृहत् जातकअनुसार पूरा फलका लागि ग्रह, राशि र राशिस्वामी तीनै बलवान् हुनुपर्छ। ग्रह कुन राशिमा छ भन्ने जानकारीले मात्र यो सर्त पूरा भएको देखाउँदैन।",
+      "content_sha256": "8a79ce77c41a7b2600e5991ee61f4d991e5ce9bbcb0e9d354dd25c199a6ef646"
+    },
+    {
+      "key": "mercury-sagittarius",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "168",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0210.jp2/full/1050,/0/default.jpg",
+        "verse": "11",
+        "image_sha256": "2b6e8c4f6b15bc7517eb66d4d05ccaabfddc6fee35169b8ca8f1b8690a6beccd"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Mercury",
+        "sign": "Sagittarius"
+      },
+      "text": "धनु राशिमा बुध हुँदा अध्ययनका विषयमा विज्ञान र विधिशास्त्रको उल्लेख छ। बृहत् जातकअनुसार पूरा फलका लागि ग्रह, राशि र राशिस्वामी तीनै बलवान् हुनुपर्छ। ग्रह कुन राशिमा छ भन्ने जानकारीले मात्र यो सर्त पूरा भएको देखाउँदैन।",
+      "content_sha256": "8de209245942c70c03aef558693e770a69e230f40814845832c3514c26eff6a5"
+    },
+    {
+      "key": "mercury-virgo",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "168",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0210.jp2/full/1050,/0/default.jpg",
+        "verse": "10",
+        "image_sha256": "2b6e8c4f6b15bc7517eb66d4d05ccaabfddc6fee35169b8ca8f1b8690a6beccd"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Mercury",
+        "sign": "Virgo"
+      },
+      "text": "कन्या राशिमा बुध हुँदा धैर्य, उपाय निकाल्ने क्षमता र निर्भयताको उल्लेख छ। बृहत् जातकअनुसार पूरा फलका लागि ग्रह, राशि र राशिस्वामी तीनै बलवान् हुनुपर्छ। ग्रह कुन राशिमा छ भन्ने जानकारीले मात्र यो सर्त पूरा भएको देखाउँदैन।",
+      "content_sha256": "f02fad7f631975dd8f530de73a24ebbb9b4108cf83531a47a2fad0d045397f04"
+    },
+    {
+      "key": "moon-aquarius",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XVII",
+        "page": "164",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0206.jp2/full/1050,/0/default.jpg",
+        "verse": "11",
+        "image_sha256": "df3c623010fc85679b419ac15d2146d3e5249c6d95a80d0c4509ba730dc504f8"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Moon",
+        "sign": "Aquarius"
+      },
+      "text": "कुम्भ राशिमा चन्द्रमा हुँदा फूल र सुगन्धप्रतिको रुचिका साथै साथीहरूप्रतिको स्नेहको चर्चा छ। बृहत् जातकअनुसार पूरा फलका लागि ग्रह, राशि र राशिस्वामी तीनै बलवान् हुनुपर्छ। ग्रह कुन राशिमा छ भन्ने जानकारीले मात्र यो सर्त पूरा भएको देखाउँदैन।",
+      "content_sha256": "7d534be08bce5f6411ddaf7a04e335cbf105c0b1befa64be9722514e815c6771"
+    },
+    {
+      "key": "moon-aries",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XVII",
+        "page": "161",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0203.jp2/full/1050,/0/default.jpg",
+        "verse": "1",
+        "image_sha256": "d6a65c2fdd4080f36881e21e86b460e7d85f0f65e161e6a94222c132aa9219be"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Moon",
+        "sign": "Aries"
+      },
+      "text": "मेष राशिमा चन्द्रमा हुँदा यात्रामा रमाउने र सजिलै मित्रता गाँस्ने व्यक्तिको चित्रण छ। बृहत् जातकअनुसार पूरा फलका लागि ग्रह, राशि र राशिस्वामी तीनै बलवान् हुनुपर्छ। ग्रह कुन राशिमा छ भन्ने जानकारीले मात्र यो सर्त पूरा भएको देखाउँदैन।",
+      "content_sha256": "11f3f3381408f7c1bc95cd1d76dbc42be59b7065d0869baa2b7a929a2ff3b1ee"
+    },
+    {
+      "key": "moon-cancer",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XVII",
+        "page": "162",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0204.jp2/full/1050,/0/default.jpg",
+        "verse": "4",
+        "image_sha256": "0d184eb7ac17e4b98bd8ce98cc8a6cd72b6f115e96f40aafb333e404095bde2c"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Moon",
+        "sign": "Cancer"
+      },
+      "text": "कर्कट राशिमा चन्द्रमा हुँदा पानी र वनजङ्गलप्रतिको रुचि अनि साथीहरूप्रतिको लगावको चर्चा छ। बृहत् जातकअनुसार पूरा फलका लागि ग्रह, राशि र राशिस्वामी तीनै बलवान् हुनुपर्छ। ग्रह कुन राशिमा छ भन्ने जानकारीले मात्र यो सर्त पूरा भएको देखाउँदैन।",
+      "content_sha256": "570dcd1c51833cc5c98cd82878c959b3949d06497db3a5df8147263133857c22"
+    },
+    {
+      "key": "moon-capricorn",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XVII",
+        "page": "163",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0205.jp2/full/1050,/0/default.jpg",
+        "verse": "10",
+        "image_sha256": "cf8589c13430cc7532eb39109267f91cad0276d1fbb2e2f964406656b9090269"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Moon",
+        "sign": "Capricorn"
+      },
+      "text": "मकर राशिमा चन्द्रमा हुँदा सल्लाह सुन्ने तत्परता र मिलनसार व्यवहारको चर्चा छ। बृहत् जातकअनुसार पूरा फलका लागि ग्रह, राशि र राशिस्वामी तीनै बलवान् हुनुपर्छ। ग्रह कुन राशिमा छ भन्ने जानकारीले मात्र यो सर्त पूरा भएको देखाउँदैन।",
+      "content_sha256": "eddb460d0fef374088b022b8716078c84457f8b2882d2e8e32d387ee05154b3c"
+    },
+    {
+      "key": "moon-gemini",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XVII",
+        "page": "162",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0204.jp2/full/1050,/0/default.jpg",
+        "verse": "3",
+        "image_sha256": "0d184eb7ac17e4b98bd8ce98cc8a6cd72b6f115e96f40aafb333e404095bde2c"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Moon",
+        "sign": "Gemini"
+      },
+      "text": "मिथुन राशिमा चन्द्रमा हुँदा सङ्गीतमा रुचिका साथै नृत्यका नियमको ज्ञानको चर्चा छ। बृहत् जातकअनुसार पूरा फलका लागि ग्रह, राशि र राशिस्वामी तीनै बलवान् हुनुपर्छ। ग्रह कुन राशिमा छ भन्ने जानकारीले मात्र यो सर्त पूरा भएको देखाउँदैन।",
+      "content_sha256": "1cf76346e7cdf52d0113e25235a76bd6bee6194e9eb39294380643d5c697b2b6"
+    },
+    {
+      "key": "moon-house-10",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XX",
+        "page": "183",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0225.jp2/full/1050,/0/default.jpg",
+        "verse": "5",
+        "image_sha256": "88aff61825dce4109038989f61974748a7b08cd1ca287e78566b1f3098948ee4"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Moon",
+        "house": 10
+      },
+      "text": "दशौँ भावमा चन्द्रमा हुँदा सबै ठाउँमा सफलता, बुद्धि र साहसको उल्लेख छ। बृहत् जातकमा भाव र भावेशको बल, ग्रहको उच्चादि अवस्था र अस्तता पनि विचार गरिन्छ। यो स्थितिबाट मात्र व्यक्तिगत फल निकाल्न मिल्दैन।",
+      "content_sha256": "6e482151265b4ae405cc5dec92d4abe1446683b26a4fa8791f237a3c049d170b"
+    },
+    {
+      "key": "moon-house-11",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XX",
+        "page": "183",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0225.jp2/full/1050,/0/default.jpg",
+        "verse": "5",
+        "image_sha256": "88aff61825dce4109038989f61974748a7b08cd1ca287e78566b1f3098948ee4"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Moon",
+        "house": 11
+      },
+      "text": "एघारौँ भावमा चन्द्रमा हुँदा ख्याति र धनलाभलाई जोडेर वर्णन गरिएको छ। बृहत् जातकमा भाव र भावेशको बल, ग्रहको उच्चादि अवस्था र अस्तता पनि विचार गरिन्छ। यो स्थितिबाट मात्र व्यक्तिगत फल निकाल्न मिल्दैन।",
+      "content_sha256": "468ef3c7ec89b714c58b8cc9f4fc20506262215f7cdcdacd6977b93ada000348"
+    },
+    {
+      "key": "moon-house-2",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XX",
+        "page": "182",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0224.jp2/full/1050,/0/default.jpg",
+        "verse": "4",
+        "image_sha256": "018ea0520e19ace7c2f3c3a6f77eb36acbaada883e0bbb0fd1521f7a05e94498"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Moon",
+        "house": 2
+      },
+      "text": "दोस्रो भावमा चन्द्रमा हुँदा ठूलो परिवारको उल्लेख छ। श्लोकमा सदस्य सङ्ख्या तोकिएको छैन। बृहत् जातकमा भाव र भावेशको बल, ग्रहको उच्चादि अवस्था र अस्तता पनि विचार गरिन्छ। यो स्थितिबाट मात्र व्यक्तिगत फल निकाल्न मिल्दैन।",
+      "content_sha256": "dd44bcef9d2be5c56fb098f8b64381df59cac679b109a37c5d86f78c6bb962fd"
+    },
+    {
+      "key": "moon-house-4",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XX",
+        "page": "182",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0224.jp2/full/1050,/0/default.jpg",
+        "verse": "4, note (a)",
+        "image_sha256": "018ea0520e19ace7c2f3c3a6f77eb36acbaada883e0bbb0fd1521f7a05e94498"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Moon",
+        "house": 4
+      },
+      "text": "चौथो भावमा चन्द्रमा हुँदा त्यस भावको फल प्राप्त हुने चर्चा छ। अय्यरको टिप्पणीमा सुख, आफन्त, घर र विद्या उल्लेख छन्। बृहत् जातकमा भाव र भावेशको बल, ग्रहको उच्चादि अवस्था र अस्तता पनि विचार गरिन्छ। यो स्थितिबाट मात्र व्यक्तिगत फल निकाल्न मिल्दैन।",
+      "content_sha256": "9efbfd9a0008c75af33656f4746f236a5ac86afddb8b97625a2b59834b03db27"
+    },
+    {
+      "key": "moon-house-5",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XX",
+        "page": "182",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0224.jp2/full/1050,/0/default.jpg",
+        "verse": "4, note (a)",
+        "image_sha256": "018ea0520e19ace7c2f3c3a6f77eb36acbaada883e0bbb0fd1521f7a05e94498"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Moon",
+        "house": 5
+      },
+      "text": "पाँचौँ भावमा चन्द्रमा हुँदा श्लोकले त्यही भावका अर्थतर्फ सङ्केत गर्छ। अय्यरले बुद्धि र छोरालाई परम्परागत उदाहरणका रूपमा दिएका छन्। बृहत् जातकमा भाव र भावेशको बल, ग्रहको उच्चादि अवस्था र अस्तता पनि विचार गरिन्छ। यो स्थितिबाट मात्र व्यक्तिगत फल निकाल्न मिल्दैन।",
+      "content_sha256": "289ce058d946f9c598980fe5e96428e0b07b4e05671f88c7655a5d7ebfcf01d7"
+    },
+    {
+      "key": "moon-libra",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XVII",
+        "page": "163",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0205.jp2/full/1050,/0/default.jpg",
+        "verse": "7",
+        "image_sha256": "cf8589c13430cc7532eb39109267f91cad0276d1fbb2e2f964406656b9090269"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Moon",
+        "sign": "Libra"
+      },
+      "text": "तुला राशिमा चन्द्रमा हुँदा यात्राको रुचि, व्यापार र परिवारको संरक्षणलाई एकसाथ उल्लेख गरिएको छ। बृहत् जातकअनुसार पूरा फलका लागि ग्रह, राशि र राशिस्वामी तीनै बलवान् हुनुपर्छ। ग्रह कुन राशिमा छ भन्ने जानकारीले मात्र यो सर्त पूरा भएको देखाउँदैन।",
+      "content_sha256": "734fc14ebb151765108df317a9396745d2547e87620f22621c0ed912b5e0c5a9"
+    },
+    {
+      "key": "moon-pisces",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XVII",
+        "page": "164",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0206.jp2/full/1050,/0/default.jpg",
+        "verse": "12",
+        "image_sha256": "df3c623010fc85679b419ac15d2146d3e5249c6d95a80d0c4509ba730dc504f8"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Moon",
+        "sign": "Pisces"
+      },
+      "text": "मीन राशिमा चन्द्रमा हुँदा व्यापारको प्रसङ्गमा समुद्रबाट प्राप्त वस्तुको कारोबारको उदाहरण छ। बृहत् जातकअनुसार पूरा फलका लागि ग्रह, राशि र राशिस्वामी तीनै बलवान् हुनुपर्छ। ग्रह कुन राशिमा छ भन्ने जानकारीले मात्र यो सर्त पूरा भएको देखाउँदैन।",
+      "content_sha256": "d886938717a8f8f83512c8574b82b547bfd4483d2c34f1cde00873cf64652d61"
+    },
+    {
+      "key": "moon-sagittarius",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XVII",
+        "page": "163",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0205.jp2/full/1050,/0/default.jpg",
+        "verse": "9",
+        "image_sha256": "cf8589c13430cc7532eb39109267f91cad0276d1fbb2e2f964406656b9090269"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Moon",
+        "sign": "Sagittarius"
+      },
+      "text": "धनु राशिमा चन्द्रमा हुँदा साहित्य रचना र मूर्तिकलामा निपुणताको चर्चा छ। बृहत् जातकअनुसार पूरा फलका लागि ग्रह, राशि र राशिस्वामी तीनै बलवान् हुनुपर्छ। ग्रह कुन राशिमा छ भन्ने जानकारीले मात्र यो सर्त पूरा भएको देखाउँदैन।",
+      "content_sha256": "3c5acf1759a138a4e6a1c6f46a94b51f7d9a1c321498c8c9d7a700fbdc351a50"
+    },
+    {
+      "key": "moon-taurus",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XVII",
+        "page": "161",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0203.jp2/full/1050,/0/default.jpg",
+        "verse": "2",
+        "image_sha256": "d6a65c2fdd4080f36881e21e86b460e7d85f0f65e161e6a94222c132aa9219be"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Moon",
+        "sign": "Taurus"
+      },
+      "text": "वृष राशिमा चन्द्रमा हुँदा धैर्य, दानमा उदारता र साथीहरूप्रतिको लगावको चर्चा छ। बृहत् जातकअनुसार पूरा फलका लागि ग्रह, राशि र राशिस्वामी तीनै बलवान् हुनुपर्छ। ग्रह कुन राशिमा छ भन्ने जानकारीले मात्र यो सर्त पूरा भएको देखाउँदैन।",
+      "content_sha256": "0f690b9e9a42ec11621624f395c093b33beb99c3fa69729ac709ed9872665835"
+    },
+    {
+      "key": "moon-virgo",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XVII",
+        "page": "162",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0204.jp2/full/1050,/0/default.jpg",
+        "verse": "6",
+        "image_sha256": "0d184eb7ac17e4b98bd8ce98cc8a6cd72b6f115e96f40aafb333e404095bde2c"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Moon",
+        "sign": "Virgo"
+      },
+      "text": "कन्या राशिमा चन्द्रमा हुँदा नृत्य, सङ्गीत र चित्रकलामा कुशलताको चर्चा छ। बृहत् जातकअनुसार पूरा फलका लागि ग्रह, राशि र राशिस्वामी तीनै बलवान् हुनुपर्छ। ग्रह कुन राशिमा छ भन्ने जानकारीले मात्र यो सर्त पूरा भएको देखाउँदैन।",
+      "content_sha256": "60970d34a5f04070135044d1c9b0dd6652828a78574bb92fd693294864ab6f6a"
+    },
+    {
+      "key": "saturn-capricorn",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "170",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0212.jp2/full/1050,/0/default.jpg",
+        "verse": "19",
+        "image_sha256": "174d54774e61571b8e2f62745d964bccc0a6b7931c9fca7e6783410a5290cd50"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Saturn",
+        "sign": "Capricorn"
+      },
+      "text": "मकर वा कुम्भ राशिमा शनि हुँदाको साझा वर्णनमा नगर, गाउँ वा सेनाको नेतृत्वको उल्लेख छ। बृहत् जातकअनुसार पूरा फलका लागि ग्रह, राशि र राशिस्वामी तीनै बलवान् हुनुपर्छ। ग्रह कुन राशिमा छ भन्ने जानकारीले मात्र यो सर्त पूरा भएको देखाउँदैन।",
+      "content_sha256": "18758ec4f8fa41501fe47dbad5654450c255ab6a3d52a2d5f8fbe0d56577e53f"
+    },
+    {
+      "key": "saturn-house-10",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XX",
+        "page": "184",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0226.jp2/full/1050,/0/default.jpg",
+        "verse": "9",
+        "image_sha256": "82e0c3e8b8b7fe12a9224a5dd101a92b977587d7977048ed18af432f00b3927d"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Saturn",
+        "house": 10
+      },
+      "text": "दशौँ भावमा शनि हुँदा सूर्यको त्यही भावको फल लिइएको छ। यसका विषय सुखसुविधा र शक्ति हुन्। बृहत् जातकमा भाव र भावेशको बल, ग्रहको उच्चादि अवस्था र अस्तता पनि विचार गरिन्छ। यो स्थितिबाट मात्र व्यक्तिगत फल निकाल्न मिल्दैन।",
+      "content_sha256": "b2d18ca352c34028324aff3dee769625053acf4168cb46ccb93c992fb4cf6203"
+    },
+    {
+      "key": "saturn-house-11",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XX",
+        "page": "184",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0226.jp2/full/1050,/0/default.jpg",
+        "verse": "9",
+        "image_sha256": "82e0c3e8b8b7fe12a9224a5dd101a92b977587d7977048ed18af432f00b3927d"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Saturn",
+        "house": 11
+      },
+      "text": "एघारौँ भावमा शनि हुँदा श्लोकले सूर्यको त्यही भावको वर्णनतर्फ सङ्केत गर्छ। त्यसमा प्रशस्त धनको चर्चा छ। बृहत् जातकमा भाव र भावेशको बल, ग्रहको उच्चादि अवस्था र अस्तता पनि विचार गरिन्छ। यो स्थितिबाट मात्र व्यक्तिगत फल निकाल्न मिल्दैन।",
+      "content_sha256": "72982b6b8896508108885159848affbc76679de084c9e8ad776c174d8d139bbf"
+    },
+    {
+      "key": "saturn-house-3",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XX",
+        "page": "184",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0226.jp2/full/1050,/0/default.jpg",
+        "verse": "9",
+        "image_sha256": "82e0c3e8b8b7fe12a9224a5dd101a92b977587d7977048ed18af432f00b3927d"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Saturn",
+        "house": 3
+      },
+      "text": "तेस्रो भावमा शनि हुँदा सूर्यको त्यही भावको फल लिइएको छ। यसमा बुद्धि र शक्तिको चर्चा छ। बृहत् जातकमा भाव र भावेशको बल, ग्रहको उच्चादि अवस्था र अस्तता पनि विचार गरिन्छ। यो स्थितिबाट मात्र व्यक्तिगत फल निकाल्न मिल्दैन।",
+      "content_sha256": "6be76e88d5939c6c657b5ff14a0cdcb1ba1e02e538342e797f9059a416754f99"
+    },
+    {
+      "key": "saturn-libra",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "170",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0212.jp2/full/1050,/0/default.jpg",
+        "verse": "18",
+        "image_sha256": "174d54774e61571b8e2f62745d964bccc0a6b7931c9fca7e6783410a5290cd50"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Saturn",
+        "sign": "Libra"
+      },
+      "text": "तुला राशिमा शनि हुँदा नगर, सेना वा गाउँमा कुनै समूहको नेतृत्व गर्ने व्यक्तिको चित्रण छ। बृहत् जातकअनुसार पूरा फलका लागि ग्रह, राशि र राशिस्वामी तीनै बलवान् हुनुपर्छ। ग्रह कुन राशिमा छ भन्ने जानकारीले मात्र यो सर्त पूरा भएको देखाउँदैन।",
+      "content_sha256": "1d80d3a4e106f0012d6b1f9eb02dde6702ba0e9abbe0b696b5f4a3c2969ce64d"
+    },
+    {
+      "key": "sun-gemini",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "165",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0207.jp2/full/1050,/0/default.jpg",
+        "verse": "2",
+        "image_sha256": "b5a50d477f804c5e8b1071f6437c69797016f196e8ce4aa00bbfcb8c4bfcba2c"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Sun",
+        "sign": "Gemini"
+      },
+      "text": "मिथुन राशिमा सूर्य हुँदा व्याकरणको अध्ययन र ज्योतिषको अभ्यासलाई सँगै उल्लेख गरिएको छ। बृहत् जातकअनुसार पूरा फलका लागि ग्रह, राशि र राशिस्वामी तीनै बलवान् हुनुपर्छ। ग्रह कुन राशिमा छ भन्ने जानकारीले मात्र यो सर्त पूरा भएको देखाउँदैन।",
+      "content_sha256": "a47c534e7c8d82993762a298672b97e63620b6c04afe35f295b06b68ef41fe86"
+    },
+    {
+      "key": "sun-house-10",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XX",
+        "page": "182",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0224.jp2/full/1050,/0/default.jpg",
+        "verse": "3",
+        "image_sha256": "018ea0520e19ace7c2f3c3a6f77eb36acbaada883e0bbb0fd1521f7a05e94498"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Sun",
+        "house": 10
+      },
+      "text": "दशौँ भावमा सूर्य हुँदा सुखसुविधा र शक्तिलाई सँगै उल्लेख गरिएको छ। बृहत् जातकमा भाव र भावेशको बल, ग्रहको उच्चादि अवस्था र अस्तता पनि विचार गरिन्छ। यो स्थितिबाट मात्र व्यक्तिगत फल निकाल्न मिल्दैन।",
+      "content_sha256": "4b50f95fb0861f76e89e41970bb520380d0fd1e63fa6e008d489d8e20f35ce97"
+    },
+    {
+      "key": "sun-house-11",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XX",
+        "page": "182",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0224.jp2/full/1050,/0/default.jpg",
+        "verse": "3",
+        "image_sha256": "018ea0520e19ace7c2f3c3a6f77eb36acbaada883e0bbb0fd1521f7a05e94498"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Sun",
+        "house": 11
+      },
+      "text": "एघारौँ भावमा सूर्य हुँदा प्रशस्त धनको चर्चा छ। त्यसको स्रोत खुलाइएको छैन। बृहत् जातकमा भाव र भावेशको बल, ग्रहको उच्चादि अवस्था र अस्तता पनि विचार गरिन्छ। यो स्थितिबाट मात्र व्यक्तिगत फल निकाल्न मिल्दैन।",
+      "content_sha256": "d9ecf106b5a69c8338548c779053d0157b5c4aee674024f72f057304bf936143"
+    },
+    {
+      "key": "sun-house-3",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XX",
+        "page": "181",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0223.jp2/full/1050,/0/default.jpg",
+        "verse": "2",
+        "image_sha256": "90f5d86e6f67b5a899dfba3ca3d5b8576ef5d03b3896fb70402e5b6ab7b05502"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Sun",
+        "house": 3
+      },
+      "text": "तेस्रो भावमा सूर्य हुँदा बुद्धि र शक्तिको प्रसङ्ग छ। बृहत् जातकमा भाव र भावेशको बल, ग्रहको उच्चादि अवस्था र अस्तता पनि विचार गरिन्छ। यो स्थितिबाट मात्र व्यक्तिगत फल निकाल्न मिल्दैन।",
+      "content_sha256": "f7c433c21a6c70e1b502cbe3c40e29c3f47b82334c8a35b504402a96d7c8febf"
+    },
+    {
+      "key": "sun-leo",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "165",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0207.jp2/full/1050,/0/default.jpg",
+        "verse": "2",
+        "image_sha256": "b5a50d477f804c5e8b1071f6437c69797016f196e8ce4aa00bbfcb8c4bfcba2c"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Sun",
+        "sign": "Leo"
+      },
+      "text": "सिंह राशिमा सूर्य हुँदा वन, पहाड र गाईगोठमा बस्न रुचाउने व्यक्तिको चित्रण छ। बृहत् जातकअनुसार पूरा फलका लागि ग्रह, राशि र राशिस्वामी तीनै बलवान् हुनुपर्छ। ग्रह कुन राशिमा छ भन्ने जानकारीले मात्र यो सर्त पूरा भएको देखाउँदैन।",
+      "content_sha256": "9ba508621e47a546a285f2abe81bd546ae8d14ec577d24dc227ef305d0684d26"
+    },
+    {
+      "key": "sun-taurus",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "165",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0207.jp2/full/1050,/0/default.jpg",
+        "verse": "1",
+        "image_sha256": "b5a50d477f804c5e8b1071f6437c69797016f196e8ce4aa00bbfcb8c4bfcba2c"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Sun",
+        "sign": "Taurus"
+      },
+      "text": "वृष राशिमा सूर्य हुँदा कपडा र सुगन्धित द्रव्यको व्यापारसँगै सङ्गीतमा कुशलताको उल्लेख छ। बृहत् जातकअनुसार पूरा फलका लागि ग्रह, राशि र राशिस्वामी तीनै बलवान् हुनुपर्छ। ग्रह कुन राशिमा छ भन्ने जानकारीले मात्र यो सर्त पूरा भएको देखाउँदैन।",
+      "content_sha256": "a9e29f5cdb404c7a7fcb82b93c4622fffe8b55197ac24ed467e35a4d0fc75088"
+    },
+    {
+      "key": "sun-virgo",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "165",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0207.jp2/full/1050,/0/default.jpg",
+        "verse": "2",
+        "image_sha256": "b5a50d477f804c5e8b1071f6437c69797016f196e8ce4aa00bbfcb8c4bfcba2c"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Sun",
+        "sign": "Virgo"
+      },
+      "text": "कन्या राशिमा सूर्य हुँदा लेखन र चित्रकलासँगै साहित्य रचना र गणितमा दक्षताको चर्चा छ। बृहत् जातकअनुसार पूरा फलका लागि ग्रह, राशि र राशिस्वामी तीनै बलवान् हुनुपर्छ। ग्रह कुन राशिमा छ भन्ने जानकारीले मात्र यो सर्त पूरा भएको देखाउँदैन।",
+      "content_sha256": "395236dbf4d501fcb7e5629f4874453a3583b1c935a3a2f99200dd13bd256f50"
+    },
+    {
+      "key": "venus-gemini",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "169",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0211.jp2/full/1050,/0/default.jpg",
+        "verse": "15",
+        "image_sha256": "6f84861ed546deb9e60fc7fd04b288463001e1f7da5cf3c53e51b940173e6332"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Venus",
+        "sign": "Gemini"
+      },
+      "text": "मिथुन राशिमा शुक्र हुँदा सङ्गीतको ज्ञानसँगै राजाको सेवामा काम गर्ने प्रसङ्ग छ। बृहत् जातकअनुसार पूरा फलका लागि ग्रह, राशि र राशिस्वामी तीनै बलवान् हुनुपर्छ। ग्रह कुन राशिमा छ भन्ने जानकारीले मात्र यो सर्त पूरा भएको देखाउँदैन।",
+      "content_sha256": "9e00983555ff822f82edc8ef35bfd70983d534c667efc385906d3dd363f903e3"
+    },
+    {
+      "key": "venus-house-1",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XX",
+        "page": "184",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0226.jp2/full/1050,/0/default.jpg",
+        "verse": "8",
+        "image_sha256": "82e0c3e8b8b7fe12a9224a5dd101a92b977587d7977048ed18af432f00b3927d"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Venus",
+        "house": 1
+      },
+      "text": "पहिलो भावमा शुक्र हुँदा प्रशस्त सुखसुविधाको चर्चा छ। श्लोकमा मीन राशिमा शुक्र हुँदाको छुट्टै वर्णन पनि छ। बृहत् जातकमा भाव र भावेशको बल, ग्रहको उच्चादि अवस्था र अस्तता पनि विचार गरिन्छ। यो स्थितिबाट मात्र व्यक्तिगत फल निकाल्न मिल्दैन।",
+      "content_sha256": "4ea1e4910ca0790133ed52023883b686f4e78c03dab3fdb29692fe744461a671"
+    },
+    {
+      "key": "venus-house-5",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XX",
+        "page": "184",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0226.jp2/full/1050,/0/default.jpg",
+        "verse": "8",
+        "image_sha256": "82e0c3e8b8b7fe12a9224a5dd101a92b977587d7977048ed18af432f00b3927d"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Venus",
+        "house": 5
+      },
+      "text": "पाँचौँ भावमा शुक्र हुँदा सुखसुविधायुक्त जीवनको चर्चा छ। यही श्लोकमा मीन राशिमा शुक्र हुँदाको छुट्टै वर्णन पनि छ। बृहत् जातकमा भाव र भावेशको बल, ग्रहको उच्चादि अवस्था र अस्तता पनि विचार गरिन्छ। यो स्थितिबाट मात्र व्यक्तिगत फल निकाल्न मिल्दैन।",
+      "content_sha256": "c34eb16e6c3671ce0d9311c2a24aa1c8cb88063e9e89409862831a92c0888954"
+    },
+    {
+      "key": "venus-pisces",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "170",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0212.jp2/full/1050,/0/default.jpg",
+        "verse": "16",
+        "image_sha256": "174d54774e61571b8e2f62745d964bccc0a6b7931c9fca7e6783410a5290cd50"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Venus",
+        "sign": "Pisces"
+      },
+      "text": "मीन राशिमा शुक्र हुँदा विद्या, अधिकार र राजाबाट पाउने सम्मानको चर्चा छ। बृहत् जातकअनुसार पूरा फलका लागि ग्रह, राशि र राशिस्वामी तीनै बलवान् हुनुपर्छ। ग्रह कुन राशिमा छ भन्ने जानकारीले मात्र यो सर्त पूरा भएको देखाउँदैन।",
+      "content_sha256": "3e63b229fc57a7ae8f7ac26ecb96e8559f64f3931a54232ec1c04c3444d9c8be"
+    },
+    {
+      "key": "venus-taurus",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "169",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0211.jp2/full/1050,/0/default.jpg",
+        "verse": "14",
+        "image_sha256": "6f84861ed546deb9e60fc7fd04b288463001e1f7da5cf3c53e51b940173e6332"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Venus",
+        "sign": "Taurus"
+      },
+      "text": "वृष वा तुला राशिमा शुक्र हुँदाको साझा वर्णनमा आफ्नै प्रयासबाट धन आर्जन र आफन्तमाझ प्रतिष्ठाको चर्चा छ। बृहत् जातकअनुसार पूरा फलका लागि ग्रह, राशि र राशिस्वामी तीनै बलवान् हुनुपर्छ। ग्रह कुन राशिमा छ भन्ने जानकारीले मात्र यो सर्त पूरा भएको देखाउँदैन।",
+      "content_sha256": "d819d68b0451c8a6b3a77778859a6333a7636eb7d60408f9ec091718d046fb9f"
+    },
+    {
+      "key": "venus-virgo",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "169",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0211.jp2/full/1050,/0/default.jpg",
+        "verse": "15",
+        "image_sha256": "6f84861ed546deb9e60fc7fd04b288463001e1f7da5cf3c53e51b940173e6332"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Venus",
+        "sign": "Virgo"
+      },
+      "text": "कन्या राशिमा शुक्र हुँदाको छोटो वर्णनमा कडा परिश्रमको उल्लेख छ। कुनै खास पेसा तोकिएको छैन। बृहत् जातकअनुसार पूरा फलका लागि ग्रह, राशि र राशिस्वामी तीनै बलवान् हुनुपर्छ। ग्रह कुन राशिमा छ भन्ने जानकारीले मात्र यो सर्त पूरा भएको देखाउँदैन।",
+      "content_sha256": "7bc2a8aa5de12ba8bc16bf74e9927cb40a4f01af7911cd5b4f106fa108e3d16c"
+    }
+  ]
+}

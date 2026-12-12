@@ -1,6 +1,6 @@
 # Classical planetary dignity
 
-`GET /api/v1/charts/{snapshot_id}/dignity` derives a typed view from the owner’s verified, immutable sidereal placements. It returns `parashara-ch3-v1` with the snapshot ID and time certainty. It does not add new chart facts, change fact identifiers, migrate ciphertext, or feed dignity into the Assistant. Approximate placements carry a conditional classification at the saved instant. A Moon-only window has no point dignity, and Rahu and Ketu are unsupported.
+`GET /api/v1/charts/{snapshot_id}/dignity` derives a typed view from the owner’s verified, immutable sidereal placements. It returns `parashara-ch3-v1` with the snapshot ID and time certainty. The stored facts, identifiers and ciphertext stay unchanged. For explicit dignity requests the [Assistant](phase2/README.md) independently projects the same classification from the verified placement and binds it to the original fact ID. Approximate placements carry a conditional classification at the saved instant. A Moon-only window has no point dignity, and Rahu and Ketu are unsupported.
 
 ## Selected rules
 

@@ -1,0 +1,1225 @@
+{
+  "manifest_schema_version": 1,
+  "source": {
+    "source_id": "kundali-phase2-placements-en",
+    "version": 1,
+    "supersedes_version": null,
+    "tier": 2,
+    "collection": "production",
+    "title": "The Brihat Jataka of Varaha Mihira — Kundali EN placements drafts",
+    "author": "Varāhamihira",
+    "translator": "N. Chidambaram Iyer",
+    "editor": null,
+    "edition": "Wellcome Collection digitization of the Iyer English edition",
+    "publisher": "Foster Press, Madras",
+    "publication": "1885",
+    "language": "en",
+    "tradition": "Varāhamihira Jyotish",
+    "source_url": "https://wellcomecollection.org/works/afmgm695",
+    "artifact_url": "https://iiif.wellcomecollection.org/presentation/v2/b2488442x",
+    "archive_id": "b2488442x",
+    "retrieved_on": "2026-11-27",
+    "artifact_format": "IIIF Presentation 2 JSON",
+    "artifact_sha256": "cbfbdf9d96e378f8b925ac0b94585dbb62e435bb3c357c9094677df7398b4dbf",
+    "content_sha256": "dd08a4ab017a2ed9ffb88f57dcb1721611ef0811aca018545536138ffe7d1e9d",
+    "selection": "Natal sign and house selections as located in individual chunks",
+    "transcription": "Kundali AI-assisted educational adaptation from Iyer in English. Pending human review.",
+    "rights": {
+      "status": "unresolved",
+      "basis": "Underlying Wellcome edition has a documented Public Domain Mark. This adapted release has pending local-use and processing decisions.",
+      "holder_or_custodian": "Wellcome Collection (archival edition)",
+      "evidence": [
+        "https://wellcomecollection.org/works/afmgm695",
+        "https://www.wipo.int/wipolex/en/legislation/details/7230",
+        "https://iapsop.com/archive/materials/theosophist/theosophist_v27_n4_jan_1906.pdf#page=68"
+      ],
+      "attribution": "Kundali adaptation of Varahamihira, English edition by N. Chidambaram Iyer. Archival source: Wellcome Collection.",
+      "jurisdictions": [
+        "Local academic scope pending confirmation"
+      ],
+      "permitted_uses": [],
+      "reviewed_on": "2026-12-12",
+      "review_reference": "Provenance and digest inventory only. Human editorial and rights decisions pending."
+    }
+  },
+  "chunks": [
+    {
+      "key": "jupiter-cancer",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "168",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0210.jp2/full/1050,/0/default.jpg",
+        "verse": "13",
+        "image_sha256": "2b6e8c4f6b15bc7517eb66d4d05ccaabfddc6fee35169b8ca8f1b8690a6beccd"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Jupiter",
+        "sign": "Cancer"
+      },
+      "text": "The description of Jupiter in Cancer pairs influence and intelligence with the image of owning gems. For the full traditional effect, the Bṛhat Jātaka requires strength in the planet, the sign and its lord. Sign placement alone cannot establish this.",
+      "content_sha256": "9d9980e7ee555308cdd333d60269dc8c9feca07ebde42233bb9333b31b7c0357"
+    },
+    {
+      "key": "jupiter-gemini",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "168",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0210.jp2/full/1050,/0/default.jpg",
+        "verse": "12",
+        "image_sha256": "2b6e8c4f6b15bc7517eb66d4d05ccaabfddc6fee35169b8ca8f1b8690a6beccd"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Jupiter",
+        "sign": "Gemini"
+      },
+      "text": "For Jupiter in Gemini or Virgo the verse includes the historical role of a minister in its picture of a comfortable life. For the full traditional effect, the Bṛhat Jātaka requires strength in the planet, the sign and its lord. Sign placement alone cannot establish this.",
+      "content_sha256": "bef3efebdd9a4426b3e62ed2ea11f7d489e33dfea67f8425aa66eace4c5b60c6"
+    },
+    {
+      "key": "jupiter-house-1",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XX",
+        "page": "183",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0225.jp2/full/1050,/0/default.jpg",
+        "verse": "7",
+        "image_sha256": "88aff61825dce4109038989f61974748a7b08cd1ca287e78566b1f3098948ee4"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Jupiter",
+        "house": 1
+      },
+      "text": "The list for Jupiter counts from the ascendant. Its first entry, Jupiter in the first house, concerns learning. The Bṛhat Jātaka also weighs the strength of the house and its lord, planetary dignity and combustion. This placement alone gives no personal result.",
+      "content_sha256": "2defaebd12222c005110b579fdf9447077419591b92f8fd11164c3cbd9090c91"
+    },
+    {
+      "key": "jupiter-house-10",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XX",
+        "page": "184",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0226.jp2/full/1050,/0/default.jpg",
+        "verse": "7",
+        "image_sha256": "82e0c3e8b8b7fe12a9224a5dd101a92b977587d7977048ed18af432f00b3927d"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Jupiter",
+        "house": 10
+      },
+      "text": "In the list for Jupiter the tenth house corresponds to possessing wealth. The verse leaves the occupation unspecified. The Bṛhat Jātaka also weighs the strength of the house and its lord, planetary dignity and combustion. This placement alone gives no personal result.",
+      "content_sha256": "20a75002c01caf58faca2348537ce849917a5ed6b070d5c2a5e81a05abac3eb8"
+    },
+    {
+      "key": "jupiter-house-11",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XX",
+        "page": "184",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0226.jp2/full/1050,/0/default.jpg",
+        "verse": "7",
+        "image_sha256": "82e0c3e8b8b7fe12a9224a5dd101a92b977587d7977048ed18af432f00b3927d"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Jupiter",
+        "house": 11
+      },
+      "text": "The eleventh entry for Jupiter emphasises abundant gain. It follows a distinct entry about possessing wealth in the tenth house. The Bṛhat Jātaka also weighs the strength of the house and its lord, planetary dignity and combustion. This placement alone gives no personal result.",
+      "content_sha256": "1d60dc03ce1ee200d7de43129a15df4a730df314498bc87013df9f401e3d769d"
+    },
+    {
+      "key": "jupiter-house-2",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XX",
+        "page": "183",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0225.jp2/full/1050,/0/default.jpg",
+        "verse": "7",
+        "image_sha256": "88aff61825dce4109038989f61974748a7b08cd1ca287e78566b1f3098948ee4"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Jupiter",
+        "house": 2
+      },
+      "text": "In the sequence for Jupiter the second house corresponds to speaking well. The passage leaves the style of speech open. The Bṛhat Jātaka also weighs the strength of the house and its lord, planetary dignity and combustion. This placement alone gives no personal result.",
+      "content_sha256": "55b044d0c231dd2dca596992aa31d05f8c6d47668aaaa5b2990fc5c377eac3d7"
+    },
+    {
+      "key": "jupiter-house-4",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XX",
+        "page": "183",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0225.jp2/full/1050,/0/default.jpg",
+        "verse": "7",
+        "image_sha256": "88aff61825dce4109038989f61974748a7b08cd1ca287e78566b1f3098948ee4"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Jupiter",
+        "house": 4
+      },
+      "text": "In the list for Jupiter a comfortable life is the fourth theme, corresponding to the fourth house from the ascendant. The Bṛhat Jātaka also weighs the strength of the house and its lord, planetary dignity and combustion. This placement alone gives no personal result.",
+      "content_sha256": "d46af51e27dc25d95daa85c23aab5ad879de7ecaadf6cc2e3f38142398f022c7"
+    },
+    {
+      "key": "jupiter-house-5",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XX",
+        "page": "183",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0225.jp2/full/1050,/0/default.jpg",
+        "verse": "7",
+        "image_sha256": "88aff61825dce4109038989f61974748a7b08cd1ca287e78566b1f3098948ee4"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Jupiter",
+        "house": 5
+      },
+      "text": "The fifth item in the list for Jupiter links the fifth house with intelligence. The verse gives no measure of ability. The Bṛhat Jātaka also weighs the strength of the house and its lord, planetary dignity and combustion. This placement alone gives no personal result.",
+      "content_sha256": "0d1ca3841c0db5d162bc86b6944c1b9231198176ca095a2c701cc589f3f116f3"
+    },
+    {
+      "key": "jupiter-house-7",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XX",
+        "page": "183",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0225.jp2/full/1050,/0/default.jpg",
+        "verse": "7",
+        "image_sha256": "88aff61825dce4109038989f61974748a7b08cd1ca287e78566b1f3098948ee4"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Jupiter",
+        "house": 7
+      },
+      "text": "The seventh entry for Jupiter compares a person’s qualities favourably with those of the father. This historical comparison belongs to the seventh house. The Bṛhat Jātaka also weighs the strength of the house and its lord, planetary dignity and combustion. This placement alone gives no personal result.",
+      "content_sha256": "df7cff2eb8f9d3cdd929dd60f9759747c2a7a4b25cf535030b6fe4a21a927125"
+    },
+    {
+      "key": "jupiter-house-9",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XX",
+        "page": "184",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0226.jp2/full/1050,/0/default.jpg",
+        "verse": "7",
+        "image_sha256": "82e0c3e8b8b7fe12a9224a5dd101a92b977587d7977048ed18af432f00b3927d"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Jupiter",
+        "house": 9
+      },
+      "text": "In the sequence for Jupiter the ninth house is associated with devotion. No particular form of worship is specified. The Bṛhat Jātaka also weighs the strength of the house and its lord, planetary dignity and combustion. This placement alone gives no personal result.",
+      "content_sha256": "39d7c37f142bd71759c5f59949d9c6aca42a2b154267c47a6c7c0b9e5a743021"
+    },
+    {
+      "key": "jupiter-sagittarius",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "169",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0211.jp2/full/1050,/0/default.jpg",
+        "verse": "13",
+        "image_sha256": "6f84861ed546deb9e60fc7fd04b288463001e1f7da5cf3c53e51b940173e6332"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Jupiter",
+        "sign": "Sagittarius"
+      },
+      "text": "For Jupiter in Sagittarius or Pisces the text offers alternatives that include governing a province or serving a king as minister. For the full traditional effect, the Bṛhat Jātaka requires strength in the planet, the sign and its lord. Sign placement alone cannot establish this.",
+      "content_sha256": "c1abbc2cc2c35ce4b2a398ca489223377cd9707267f0a0c6e18fe41d279e0a02"
+    },
+    {
+      "key": "jupiter-taurus",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "168",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0210.jp2/full/1050,/0/default.jpg",
+        "verse": "12",
+        "image_sha256": "2b6e8c4f6b15bc7517eb66d4d05ccaabfddc6fee35169b8ca8f1b8690a6beccd"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Jupiter",
+        "sign": "Taurus"
+      },
+      "text": "The shared description of Jupiter in Taurus or Libra includes generosity, friendships and a comfortable life. For the full traditional effect, the Bṛhat Jātaka requires strength in the planet, the sign and its lord. Sign placement alone cannot establish this.",
+      "content_sha256": "1a09eda90ec6eb0659c71352d5fe614594faf02cece3b9733c4df02b1e98e2b8"
+    },
+    {
+      "key": "mars-aries",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "166",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0208.jp2/full/1050,/0/default.jpg",
+        "verse": "5",
+        "image_sha256": "b25518a9c8f12ebffe583816e2e1c78e227962ea97bedce24cef903183e1c3d2"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Mars",
+        "sign": "Aries"
+      },
+      "text": "The verse treats Mars in Aries and Scorpio together. Among its alternatives are leading an army and working as a merchant. For the full traditional effect, the Bṛhat Jātaka requires strength in the planet, the sign and its lord. Sign placement alone cannot establish this.",
+      "content_sha256": "0b7428f2d33ee9b9d9c6d0fc65a09bbe03b5a58975b16e0d274b06a364c340c4"
+    },
+    {
+      "key": "mars-cancer",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "166",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0208.jp2/full/1050,/0/default.jpg",
+        "verse": "6",
+        "image_sha256": "b25518a9c8f12ebffe583816e2e1c78e227962ea97bedce24cef903183e1c3d2"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Mars",
+        "sign": "Cancer"
+      },
+      "text": "For Mars in Cancer the verse connects a voyage across the sea with earning wealth. For the full traditional effect, the Bṛhat Jātaka requires strength in the planet, the sign and its lord. Sign placement alone cannot establish this.",
+      "content_sha256": "9dfe41820cea5c674ab19ea0053ab87df84f05ce318d876bd63f11c9fdc4aaae"
+    },
+    {
+      "key": "mars-gemini",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "166",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0208.jp2/full/1050,/0/default.jpg",
+        "verse": "6",
+        "image_sha256": "b25518a9c8f12ebffe583816e2e1c78e227962ea97bedce24cef903183e1c3d2"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Mars",
+        "sign": "Gemini"
+      },
+      "text": "For Mars in Gemini or Virgo the shared account includes helping others and skill in music. For the full traditional effect, the Bṛhat Jātaka requires strength in the planet, the sign and its lord. Sign placement alone cannot establish this.",
+      "content_sha256": "0f83a5c502a1083c96b7b10dead8a7776a8d7e81cf5296f91ae386012d2b3fc0"
+    },
+    {
+      "key": "mars-house-10",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XX",
+        "page": "183",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0225.jp2/full/1050,/0/default.jpg",
+        "verse": "6",
+        "image_sha256": "88aff61825dce4109038989f61974748a7b08cd1ca287e78566b1f3098948ee4"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Mars",
+        "house": 10
+      },
+      "text": "The passage assigns Mars in the tenth house the same reading as the Sun there, linking comfort and power. The Bṛhat Jātaka also weighs the strength of the house and its lord, planetary dignity and combustion. This placement alone gives no personal result.",
+      "content_sha256": "6f95d1ef1acc5bdc158c058c8ca81aa7afe1af6eea642b64b1a782a88a1ae687"
+    },
+    {
+      "key": "mars-house-11",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XX",
+        "page": "183",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0225.jp2/full/1050,/0/default.jpg",
+        "verse": "6",
+        "image_sha256": "88aff61825dce4109038989f61974748a7b08cd1ca287e78566b1f3098948ee4"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Mars",
+        "house": 11
+      },
+      "text": "For Mars in the eleventh house the text uses the Sun’s reading for that house, whose theme is substantial wealth. The Bṛhat Jātaka also weighs the strength of the house and its lord, planetary dignity and combustion. This placement alone gives no personal result.",
+      "content_sha256": "279a4d5803608385e72c07d647a8b3b1671412748ef268eae36f0bc2b28b61f3"
+    },
+    {
+      "key": "mars-house-3",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XX",
+        "page": "183",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0225.jp2/full/1050,/0/default.jpg",
+        "verse": "6",
+        "image_sha256": "88aff61825dce4109038989f61974748a7b08cd1ca287e78566b1f3098948ee4"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Mars",
+        "house": 3
+      },
+      "text": "For Mars in the third house the verse directs readers to the Sun in that house. The shared themes are intelligence and power. The Bṛhat Jātaka also weighs the strength of the house and its lord, planetary dignity and combustion. This placement alone gives no personal result.",
+      "content_sha256": "8ef3081c5dfc40e99339a59935485cbc669237f167974050ca2a4ab1245393e5"
+    },
+    {
+      "key": "mars-leo",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "167",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0209.jp2/full/1050,/0/default.jpg",
+        "verse": "7",
+        "image_sha256": "fcafba08143151748b22a9669e7d396837f88d62e3d12bce015268b29d649222"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Mars",
+        "sign": "Leo"
+      },
+      "text": "The account of Mars in Leo mentions roaming in forests and patiently enduring hardships. For the full traditional effect, the Bṛhat Jātaka requires strength in the planet, the sign and its lord. Sign placement alone cannot establish this.",
+      "content_sha256": "1da29e0a5acdd9b93a87f8902cf6f9960a72bdbd6bce5fb8173822ae901aa030"
+    },
+    {
+      "key": "mercury-gemini",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "167",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0209.jp2/full/1050,/0/default.jpg",
+        "verse": "9",
+        "image_sha256": "fcafba08143151748b22a9669e7d396837f88d62e3d12bce015268b29d649222"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Mercury",
+        "sign": "Gemini"
+      },
+      "text": "The passage on Mercury in Gemini brings study of the sciences together with music, dance and painting. For the full traditional effect, the Bṛhat Jātaka requires strength in the planet, the sign and its lord. Sign placement alone cannot establish this.",
+      "content_sha256": "e5e2296e8b50436dbc5e00744cc88cd532844b04221c6ba63f7b550b8d4caa2b"
+    },
+    {
+      "key": "mercury-house-1",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XX",
+        "page": "183",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0225.jp2/full/1050,/0/default.jpg",
+        "verse": "6",
+        "image_sha256": "88aff61825dce4109038989f61974748a7b08cd1ca287e78566b1f3098948ee4"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Mercury",
+        "house": 1
+      },
+      "text": "For Mercury in the first house, the ascendant, the text emphasises learning without specifying a subject. The Bṛhat Jātaka also weighs the strength of the house and its lord, planetary dignity and combustion. This placement alone gives no personal result.",
+      "content_sha256": "f99fea2e52993e34e3e58fc7cc28808652cade96ccd8ce37b3d860d0c5b855db"
+    },
+    {
+      "key": "mercury-house-2",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XX",
+        "page": "183",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0225.jp2/full/1050,/0/default.jpg",
+        "verse": "6",
+        "image_sha256": "88aff61825dce4109038989f61974748a7b08cd1ca287e78566b1f3098948ee4"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Mercury",
+        "house": 2
+      },
+      "text": "The entry for Mercury in the second house names wealth. It gives no amount or means of acquisition. The Bṛhat Jātaka also weighs the strength of the house and its lord, planetary dignity and combustion. This placement alone gives no personal result.",
+      "content_sha256": "f628e6bb77daf8937f3549a85eb36afed8b6813f2809e2c386629342defe46ff"
+    },
+    {
+      "key": "mercury-house-4",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XX",
+        "page": "183",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0225.jp2/full/1050,/0/default.jpg",
+        "verse": "6",
+        "image_sha256": "88aff61825dce4109038989f61974748a7b08cd1ca287e78566b1f3098948ee4"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Mercury",
+        "house": 4
+      },
+      "text": "The fourth house entry for Mercury returns to the theme of learning also found in the entry for Mercury in the ascendant. The Bṛhat Jātaka also weighs the strength of the house and its lord, planetary dignity and combustion. This placement alone gives no personal result.",
+      "content_sha256": "685e2747de42bb602953f28c05305b089b33d57c3616e974187d9083ebe0fd2d"
+    },
+    {
+      "key": "mercury-house-5",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XX",
+        "page": "183",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0225.jp2/full/1050,/0/default.jpg",
+        "verse": "6",
+        "image_sha256": "88aff61825dce4109038989f61974748a7b08cd1ca287e78566b1f3098948ee4"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Mercury",
+        "house": 5
+      },
+      "text": "The passage on Mercury in the fifth house uses a historical office, that of a minister serving a king. The Bṛhat Jātaka also weighs the strength of the house and its lord, planetary dignity and combustion. This placement alone gives no personal result.",
+      "content_sha256": "334c23aa29140b11a17a01e8ca024f92da2fa93a0ee44c59c96e0aba00f94c05"
+    },
+    {
+      "key": "mercury-house-7",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XX",
+        "page": "183",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0225.jp2/full/1050,/0/default.jpg",
+        "verse": "6",
+        "image_sha256": "88aff61825dce4109038989f61974748a7b08cd1ca287e78566b1f3098948ee4"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Mercury",
+        "house": 7
+      },
+      "text": "For Mercury in the seventh house the verse refers to knowledge of law. It names no particular profession. The Bṛhat Jātaka also weighs the strength of the house and its lord, planetary dignity and combustion. This placement alone gives no personal result.",
+      "content_sha256": "508f3767534670707453df8cd8a2383ac38292f78365eed72e86bcdf36132478"
+    },
+    {
+      "key": "mercury-house-8",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XX",
+        "page": "183",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0225.jp2/full/1050,/0/default.jpg",
+        "verse": "6",
+        "image_sha256": "88aff61825dce4109038989f61974748a7b08cd1ca287e78566b1f3098948ee4"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Mercury",
+        "house": 8
+      },
+      "text": "In the eighth house entry for Mercury the verse connects public recognition with personal virtues. The Bṛhat Jātaka also weighs the strength of the house and its lord, planetary dignity and combustion. This placement alone gives no personal result.",
+      "content_sha256": "a066ef2db966e0f666f3108c5fca8c1a53a3ea1f4ba4e32b60de3cfd59d23d30"
+    },
+    {
+      "key": "mercury-pisces",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "168",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0210.jp2/full/1050,/0/default.jpg",
+        "verse": "11",
+        "image_sha256": "2b6e8c4f6b15bc7517eb66d4d05ccaabfddc6fee35169b8ca8f1b8690a6beccd"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Mercury",
+        "sign": "Pisces"
+      },
+      "text": "The portrait for Mercury in Pisces mentions making friends and readily grasping other people’s views. For the full traditional effect, the Bṛhat Jātaka requires strength in the planet, the sign and its lord. Sign placement alone cannot establish this.",
+      "content_sha256": "94627c2a5325e1709a1ca29a4ef1ce8b7886589fa75b9d7507ecdb33460d17fc"
+    },
+    {
+      "key": "mercury-sagittarius",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "168",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0210.jp2/full/1050,/0/default.jpg",
+        "verse": "11",
+        "image_sha256": "2b6e8c4f6b15bc7517eb66d4d05ccaabfddc6fee35169b8ca8f1b8690a6beccd"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Mercury",
+        "sign": "Sagittarius"
+      },
+      "text": "For Mercury in Sagittarius the text names science and law as fields of learning. For the full traditional effect, the Bṛhat Jātaka requires strength in the planet, the sign and its lord. Sign placement alone cannot establish this.",
+      "content_sha256": "e9f1d18fe8d8d166bd180a367c6ef45074d86667be62ab568a0accff284545cb"
+    },
+    {
+      "key": "mercury-virgo",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "168",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0210.jp2/full/1050,/0/default.jpg",
+        "verse": "10",
+        "image_sha256": "2b6e8c4f6b15bc7517eb66d4d05ccaabfddc6fee35169b8ca8f1b8690a6beccd"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Mercury",
+        "sign": "Virgo"
+      },
+      "text": "For Mercury in Virgo the account pairs patience with ingenuity and courage. For the full traditional effect, the Bṛhat Jātaka requires strength in the planet, the sign and its lord. Sign placement alone cannot establish this.",
+      "content_sha256": "225322b216011edc5c555cf8972385793ed27470130df569defb5601de993424"
+    },
+    {
+      "key": "moon-aquarius",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XVII",
+        "page": "164",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0206.jp2/full/1050,/0/default.jpg",
+        "verse": "11",
+        "image_sha256": "df3c623010fc85679b419ac15d2146d3e5249c6d95a80d0c4509ba730dc504f8"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Moon",
+        "sign": "Aquarius"
+      },
+      "text": "The description of the Moon in Aquarius includes a liking for flowers and fragrances alongside affection for friends. For the full traditional effect, the Bṛhat Jātaka requires strength in the planet, the sign and its lord. Sign placement alone cannot establish this.",
+      "content_sha256": "b1a55239ed0ec23061f63ff1bde1c9e8a0f17315bcee23b8705d20421d9ea729"
+    },
+    {
+      "key": "moon-aries",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XVII",
+        "page": "161",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0203.jp2/full/1050,/0/default.jpg",
+        "verse": "1",
+        "image_sha256": "d6a65c2fdd4080f36881e21e86b460e7d85f0f65e161e6a94222c132aa9219be"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Moon",
+        "sign": "Aries"
+      },
+      "text": "The Moon in Aries appears in a portrait of someone who enjoys travel and makes friends easily. For the full traditional effect, the Bṛhat Jātaka requires strength in the planet, the sign and its lord. Sign placement alone cannot establish this.",
+      "content_sha256": "d8e5951dcb270f5ae47cbc0c49826b6af6fed1c869a70d8e47db5f1af685b818"
+    },
+    {
+      "key": "moon-cancer",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XVII",
+        "page": "162",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0204.jp2/full/1050,/0/default.jpg",
+        "verse": "4",
+        "image_sha256": "0d184eb7ac17e4b98bd8ce98cc8a6cd72b6f115e96f40aafb333e404095bde2c"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Moon",
+        "sign": "Cancer"
+      },
+      "text": "The Moon in Cancer is associated with a fondness for water and forests and an attachment to friends. For the full traditional effect, the Bṛhat Jātaka requires strength in the planet, the sign and its lord. Sign placement alone cannot establish this.",
+      "content_sha256": "d33e3db311e2fc5bf76ef48b85c3f7c109af97543523984a70da4fb21a5c8c0b"
+    },
+    {
+      "key": "moon-capricorn",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XVII",
+        "page": "163",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0205.jp2/full/1050,/0/default.jpg",
+        "verse": "10",
+        "image_sha256": "cf8589c13430cc7532eb39109267f91cad0276d1fbb2e2f964406656b9090269"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Moon",
+        "sign": "Capricorn"
+      },
+      "text": "The Moon in Capricorn is linked with a willingness to listen to advice and a pleasant manner. For the full traditional effect, the Bṛhat Jātaka requires strength in the planet, the sign and its lord. Sign placement alone cannot establish this.",
+      "content_sha256": "b998647e429be1a0c89f387f2782f5491a8bc3c375e61eecdb6ea3496f838f0a"
+    },
+    {
+      "key": "moon-gemini",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XVII",
+        "page": "162",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0204.jp2/full/1050,/0/default.jpg",
+        "verse": "3",
+        "image_sha256": "0d184eb7ac17e4b98bd8ce98cc8a6cd72b6f115e96f40aafb333e404095bde2c"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Moon",
+        "sign": "Gemini"
+      },
+      "text": "The account of the Moon in Gemini pairs a liking for music with knowledge of the rules of dance. For the full traditional effect, the Bṛhat Jātaka requires strength in the planet, the sign and its lord. Sign placement alone cannot establish this.",
+      "content_sha256": "f2b33e863439ce0a326de334300dcad955a819c0214860585693dcd1b00c7dd6"
+    },
+    {
+      "key": "moon-house-10",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XX",
+        "page": "183",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0225.jp2/full/1050,/0/default.jpg",
+        "verse": "5",
+        "image_sha256": "88aff61825dce4109038989f61974748a7b08cd1ca287e78566b1f3098948ee4"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Moon",
+        "house": 10
+      },
+      "text": "The passage on the Moon in the tenth house includes success in all places, intelligence and courage. The Bṛhat Jātaka also weighs the strength of the house and its lord, planetary dignity and combustion. This placement alone gives no personal result.",
+      "content_sha256": "1fd85343f2bbf34048071750fc52df5d4344005cedf7611c61273a10bf68734b"
+    },
+    {
+      "key": "moon-house-11",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XX",
+        "page": "183",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0225.jp2/full/1050,/0/default.jpg",
+        "verse": "5",
+        "image_sha256": "88aff61825dce4109038989f61974748a7b08cd1ca287e78566b1f3098948ee4"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Moon",
+        "house": 11
+      },
+      "text": "For the Moon in the eleventh house the account links public renown with gaining wealth. The Bṛhat Jātaka also weighs the strength of the house and its lord, planetary dignity and combustion. This placement alone gives no personal result.",
+      "content_sha256": "79e4a07fdaf0271170d3cc29dd7322a8c204c42a32329a3236c08fbd63b34277"
+    },
+    {
+      "key": "moon-house-2",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XX",
+        "page": "182",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0224.jp2/full/1050,/0/default.jpg",
+        "verse": "4",
+        "image_sha256": "018ea0520e19ace7c2f3c3a6f77eb36acbaada883e0bbb0fd1521f7a05e94498"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Moon",
+        "house": 2
+      },
+      "text": "The description of the Moon in the second house centres on a large family. The verse gives no specific number. The Bṛhat Jātaka also weighs the strength of the house and its lord, planetary dignity and combustion. This placement alone gives no personal result.",
+      "content_sha256": "a4297c16af2bd927c4c71dbb1060bfe318609aa9f7c1bf8b52672e28eb44a25a"
+    },
+    {
+      "key": "moon-house-4",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XX",
+        "page": "182",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0224.jp2/full/1050,/0/default.jpg",
+        "verse": "4, note (a)",
+        "image_sha256": "018ea0520e19ace7c2f3c3a6f77eb36acbaada883e0bbb0fd1521f7a05e94498"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Moon",
+        "house": 4
+      },
+      "text": "For the Moon in the fourth house the verse refers to the benefits of that house. Iyer’s note names happiness, relatives, homes and learning. The Bṛhat Jātaka also weighs the strength of the house and its lord, planetary dignity and combustion. This placement alone gives no personal result.",
+      "content_sha256": "73344646be5180cc425f56ff3abd664fc7dddc74ee446e787ecc07f5422f330e"
+    },
+    {
+      "key": "moon-house-5",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XX",
+        "page": "182",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0224.jp2/full/1050,/0/default.jpg",
+        "verse": "4, note (a)",
+        "image_sha256": "018ea0520e19ace7c2f3c3a6f77eb36acbaada883e0bbb0fd1521f7a05e94498"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Moon",
+        "house": 5
+      },
+      "text": "For the Moon in the fifth house the verse refers to what that house signifies. Iyer gives intelligence and sons as historical examples. The Bṛhat Jātaka also weighs the strength of the house and its lord, planetary dignity and combustion. This placement alone gives no personal result.",
+      "content_sha256": "acf4c7ede0f7498c240f9a55d79520e9ab02b083daf1779b65046c61a04af700"
+    },
+    {
+      "key": "moon-libra",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XVII",
+        "page": "163",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0205.jp2/full/1050,/0/default.jpg",
+        "verse": "7",
+        "image_sha256": "cf8589c13430cc7532eb39109267f91cad0276d1fbb2e2f964406656b9090269"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Moon",
+        "sign": "Libra"
+      },
+      "text": "The portrait for the Moon in Libra brings together travel, commerce and protecting the family. For the full traditional effect, the Bṛhat Jātaka requires strength in the planet, the sign and its lord. Sign placement alone cannot establish this.",
+      "content_sha256": "324722624798d3215fb334ec0699d12ddfdf7b795ec8e33e87053e0cd0cabfe8"
+    },
+    {
+      "key": "moon-pisces",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XVII",
+        "page": "164",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0206.jp2/full/1050,/0/default.jpg",
+        "verse": "12",
+        "image_sha256": "df3c623010fc85679b419ac15d2146d3e5249c6d95a80d0c4509ba730dc504f8"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Moon",
+        "sign": "Pisces"
+      },
+      "text": "For the Moon in Pisces the text gives trade in goods from the sea as a particular example of commerce. For the full traditional effect, the Bṛhat Jātaka requires strength in the planet, the sign and its lord. Sign placement alone cannot establish this.",
+      "content_sha256": "3316d3eaad5d4f245bdaf0501deebcc84af6c94cc3f620f92f2a08fb258f6be8"
+    },
+    {
+      "key": "moon-sagittarius",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XVII",
+        "page": "163",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0205.jp2/full/1050,/0/default.jpg",
+        "verse": "9",
+        "image_sha256": "cf8589c13430cc7532eb39109267f91cad0276d1fbb2e2f964406656b9090269"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Moon",
+        "sign": "Sagittarius"
+      },
+      "text": "For the Moon in Sagittarius the verse mentions both literary authorship and skill in sculpture. For the full traditional effect, the Bṛhat Jātaka requires strength in the planet, the sign and its lord. Sign placement alone cannot establish this.",
+      "content_sha256": "d1c2e6715264ada81290897206e500a5935b7b8a9ce1f4bc7460228ec89ad7db"
+    },
+    {
+      "key": "moon-taurus",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XVII",
+        "page": "161",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0203.jp2/full/1050,/0/default.jpg",
+        "verse": "2",
+        "image_sha256": "d6a65c2fdd4080f36881e21e86b460e7d85f0f65e161e6a94222c132aa9219be"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Moon",
+        "sign": "Taurus"
+      },
+      "text": "For the Moon in Taurus the verse mentions patience, generosity in giving and attachment to friends. For the full traditional effect, the Bṛhat Jātaka requires strength in the planet, the sign and its lord. Sign placement alone cannot establish this.",
+      "content_sha256": "94be411b9d895f8af28c824c54028e81c172d1547209df91637c3b7db170fc8f"
+    },
+    {
+      "key": "moon-virgo",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XVII",
+        "page": "162",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0204.jp2/full/1050,/0/default.jpg",
+        "verse": "6",
+        "image_sha256": "0d184eb7ac17e4b98bd8ce98cc8a6cd72b6f115e96f40aafb333e404095bde2c"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Moon",
+        "sign": "Virgo"
+      },
+      "text": "The passage on the Moon in Virgo groups dancing, music and painting as three artistic skills. For the full traditional effect, the Bṛhat Jātaka requires strength in the planet, the sign and its lord. Sign placement alone cannot establish this.",
+      "content_sha256": "270fe2853b5e0c84249a4b89e26999ddab5c84db0403f89e706582d9690f8da5"
+    },
+    {
+      "key": "saturn-capricorn",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "170",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0212.jp2/full/1050,/0/default.jpg",
+        "verse": "19",
+        "image_sha256": "174d54774e61571b8e2f62745d964bccc0a6b7931c9fca7e6783410a5290cd50"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Saturn",
+        "sign": "Capricorn"
+      },
+      "text": "The shared account for Saturn in Capricorn or Aquarius mentions heading a town, a village or an army. For the full traditional effect, the Bṛhat Jātaka requires strength in the planet, the sign and its lord. Sign placement alone cannot establish this.",
+      "content_sha256": "6e11a931363ecb67e2bae4971d3d8824603dbbdcca986c2189d7284f4cd523bc"
+    },
+    {
+      "key": "saturn-house-10",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XX",
+        "page": "184",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0226.jp2/full/1050,/0/default.jpg",
+        "verse": "9",
+        "image_sha256": "82e0c3e8b8b7fe12a9224a5dd101a92b977587d7977048ed18af432f00b3927d"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Saturn",
+        "house": 10
+      },
+      "text": "The entry for Saturn in the tenth house follows the Sun’s reading there, with comfort and power as its themes. The Bṛhat Jātaka also weighs the strength of the house and its lord, planetary dignity and combustion. This placement alone gives no personal result.",
+      "content_sha256": "b71cb6c508d69c2ea89f991860047d7b9e026da9a185a0f4241b9dbfa5a74bef"
+    },
+    {
+      "key": "saturn-house-11",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XX",
+        "page": "184",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0226.jp2/full/1050,/0/default.jpg",
+        "verse": "9",
+        "image_sha256": "82e0c3e8b8b7fe12a9224a5dd101a92b977587d7977048ed18af432f00b3927d"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Saturn",
+        "house": 11
+      },
+      "text": "For Saturn in the eleventh house the verse refers back to the Sun in that house and its association with substantial wealth. The Bṛhat Jātaka also weighs the strength of the house and its lord, planetary dignity and combustion. This placement alone gives no personal result.",
+      "content_sha256": "5c8bdf2b3d9793ff39f22937cb1bf696b3c3a07cbd55b95a261807442a3fb445"
+    },
+    {
+      "key": "saturn-house-3",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XX",
+        "page": "184",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0226.jp2/full/1050,/0/default.jpg",
+        "verse": "9",
+        "image_sha256": "82e0c3e8b8b7fe12a9224a5dd101a92b977587d7977048ed18af432f00b3927d"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Saturn",
+        "house": 3
+      },
+      "text": "For Saturn in the third house the text adopts the reading for the Sun in that house, pairing intelligence with power. The Bṛhat Jātaka also weighs the strength of the house and its lord, planetary dignity and combustion. This placement alone gives no personal result.",
+      "content_sha256": "20be7cc231c99cb65dea379c24dda7dbc9918f5cb3e07284396c8130f7ec04a9"
+    },
+    {
+      "key": "saturn-libra",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "170",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0212.jp2/full/1050,/0/default.jpg",
+        "verse": "18",
+        "image_sha256": "174d54774e61571b8e2f62745d964bccc0a6b7931c9fca7e6783410a5290cd50"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Saturn",
+        "sign": "Libra"
+      },
+      "text": "The description of Saturn in Libra imagines leadership of a group in a town, an army or a village. For the full traditional effect, the Bṛhat Jātaka requires strength in the planet, the sign and its lord. Sign placement alone cannot establish this.",
+      "content_sha256": "b59e5edd2f2e968c61929a9c1fd924043ff28c44d37408e5e13d308c2f6db39e"
+    },
+    {
+      "key": "sun-gemini",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "165",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0207.jp2/full/1050,/0/default.jpg",
+        "verse": "2",
+        "image_sha256": "b5a50d477f804c5e8b1071f6437c69797016f196e8ce4aa00bbfcb8c4bfcba2c"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Sun",
+        "sign": "Gemini"
+      },
+      "text": "The description of the Sun in Gemini places the study of grammar alongside the practice of astrology. For the full traditional effect, the Bṛhat Jātaka requires strength in the planet, the sign and its lord. Sign placement alone cannot establish this.",
+      "content_sha256": "f5583d48f5696dfc17882ece05d19165d865b37558bc60c659ab58f577cb7131"
+    },
+    {
+      "key": "sun-house-10",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XX",
+        "page": "182",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0224.jp2/full/1050,/0/default.jpg",
+        "verse": "3",
+        "image_sha256": "018ea0520e19ace7c2f3c3a6f77eb36acbaada883e0bbb0fd1521f7a05e94498"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Sun",
+        "house": 10
+      },
+      "text": "The account of the Sun in the tenth house pairs a comfortable life with power. The Bṛhat Jātaka also weighs the strength of the house and its lord, planetary dignity and combustion. This placement alone gives no personal result.",
+      "content_sha256": "956f287c04e5d2ae5de29e0f4dfc4a2b8a6538567b2ea4d79ccba0f8eda214d0"
+    },
+    {
+      "key": "sun-house-11",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XX",
+        "page": "182",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0224.jp2/full/1050,/0/default.jpg",
+        "verse": "3",
+        "image_sha256": "018ea0520e19ace7c2f3c3a6f77eb36acbaada883e0bbb0fd1521f7a05e94498"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Sun",
+        "house": 11
+      },
+      "text": "For the Sun in the eleventh house the verse singles out substantial wealth without describing its source. The Bṛhat Jātaka also weighs the strength of the house and its lord, planetary dignity and combustion. This placement alone gives no personal result.",
+      "content_sha256": "fb9d32ea1aa6805c10fbd90de78b990ca24e6e9ee2d6c67683cf8d8551add632"
+    },
+    {
+      "key": "sun-house-3",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XX",
+        "page": "181",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0223.jp2/full/1050,/0/default.jpg",
+        "verse": "2",
+        "image_sha256": "90f5d86e6f67b5a899dfba3ca3d5b8576ef5d03b3896fb70402e5b6ab7b05502"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Sun",
+        "house": 3
+      },
+      "text": "The Sun in the third house is linked with intelligence and power. The Bṛhat Jātaka also weighs the strength of the house and its lord, planetary dignity and combustion. This placement alone gives no personal result.",
+      "content_sha256": "3466e9c855098d16a6cd3c22f9f8b54b35e471240a2d6cf8049e25df475efac9"
+    },
+    {
+      "key": "sun-leo",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "165",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0207.jp2/full/1050,/0/default.jpg",
+        "verse": "2",
+        "image_sha256": "b5a50d477f804c5e8b1071f6437c69797016f196e8ce4aa00bbfcb8c4bfcba2c"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Sun",
+        "sign": "Leo"
+      },
+      "text": "For the Sun in Leo the text evokes a liking for living in forests, mountain country and cattle sheds. For the full traditional effect, the Bṛhat Jātaka requires strength in the planet, the sign and its lord. Sign placement alone cannot establish this.",
+      "content_sha256": "b235cd5d60d2566abdc122de9e4254b6786da9686c6d37a222eac553b55cf1bc"
+    },
+    {
+      "key": "sun-taurus",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "165",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0207.jp2/full/1050,/0/default.jpg",
+        "verse": "1",
+        "image_sha256": "b5a50d477f804c5e8b1071f6437c69797016f196e8ce4aa00bbfcb8c4bfcba2c"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Sun",
+        "sign": "Taurus"
+      },
+      "text": "For the Sun in Taurus the verse mentions trade in textiles and perfumes as well as musical skill. For the full traditional effect, the Bṛhat Jātaka requires strength in the planet, the sign and its lord. Sign placement alone cannot establish this.",
+      "content_sha256": "b551709d52a28a8a51d90ac3e174b3d3e15e62768c35e5d757b69c066d022ca5"
+    },
+    {
+      "key": "sun-virgo",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "165",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0207.jp2/full/1050,/0/default.jpg",
+        "verse": "2",
+        "image_sha256": "b5a50d477f804c5e8b1071f6437c69797016f196e8ce4aa00bbfcb8c4bfcba2c"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Sun",
+        "sign": "Virgo"
+      },
+      "text": "For the Sun in Virgo the text groups writing and painting with literary composition and mathematics. For the full traditional effect, the Bṛhat Jātaka requires strength in the planet, the sign and its lord. Sign placement alone cannot establish this.",
+      "content_sha256": "9cddfb69e6b8616904e88892a96741d43eee6a455a07913821d6255b1640553c"
+    },
+    {
+      "key": "venus-gemini",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "169",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0211.jp2/full/1050,/0/default.jpg",
+        "verse": "15",
+        "image_sha256": "6f84861ed546deb9e60fc7fd04b288463001e1f7da5cf3c53e51b940173e6332"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Venus",
+        "sign": "Gemini"
+      },
+      "text": "For Venus in Gemini the passage places musical learning alongside work in the service of a king. For the full traditional effect, the Bṛhat Jātaka requires strength in the planet, the sign and its lord. Sign placement alone cannot establish this.",
+      "content_sha256": "3b4ffe9237c115faaa85e5cbb61101aff457570a7123927c790112ef6e0d39f9"
+    },
+    {
+      "key": "venus-house-1",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XX",
+        "page": "184",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0226.jp2/full/1050,/0/default.jpg",
+        "verse": "8",
+        "image_sha256": "82e0c3e8b8b7fe12a9224a5dd101a92b977587d7977048ed18af432f00b3927d"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Venus",
+        "house": 1
+      },
+      "text": "For Venus in the first house the verse includes living in considerable comfort. It also gives a separate reading for Venus in Pisces. The Bṛhat Jātaka also weighs the strength of the house and its lord, planetary dignity and combustion. This placement alone gives no personal result.",
+      "content_sha256": "6d9588c5a4e90061b61a25cd0d3ebe3f6395784d6efde80d77b9df59954d4af7"
+    },
+    {
+      "key": "venus-house-5",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XX",
+        "page": "184",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0226.jp2/full/1050,/0/default.jpg",
+        "verse": "8",
+        "image_sha256": "82e0c3e8b8b7fe12a9224a5dd101a92b977587d7977048ed18af432f00b3927d"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Venus",
+        "house": 5
+      },
+      "text": "The entry for Venus in the fifth house speaks of a comfortable life. The same verse also treats Venus in Pisces separately. The Bṛhat Jātaka also weighs the strength of the house and its lord, planetary dignity and combustion. This placement alone gives no personal result.",
+      "content_sha256": "efcf8425e01431959a8ea2bc329650873aa2713f6b2f38c0ed14a1db2dcba344"
+    },
+    {
+      "key": "venus-pisces",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "170",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0212.jp2/full/1050,/0/default.jpg",
+        "verse": "16",
+        "image_sha256": "174d54774e61571b8e2f62745d964bccc0a6b7931c9fca7e6783410a5290cd50"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Venus",
+        "sign": "Pisces"
+      },
+      "text": "For Venus in Pisces the account links learning with authority and recognition by a king. For the full traditional effect, the Bṛhat Jātaka requires strength in the planet, the sign and its lord. Sign placement alone cannot establish this.",
+      "content_sha256": "496f3c15da57b817986ac431be74bea0118cef3a9e2a3971244088c02dc287a3"
+    },
+    {
+      "key": "venus-taurus",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "169",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0211.jp2/full/1050,/0/default.jpg",
+        "verse": "14",
+        "image_sha256": "6f84861ed546deb9e60fc7fd04b288463001e1f7da5cf3c53e51b940173e6332"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Venus",
+        "sign": "Taurus"
+      },
+      "text": "For Venus in Taurus or Libra the shared account associates personal effort with acquiring wealth and mentions prominence among relatives. For the full traditional effect, the Bṛhat Jātaka requires strength in the planet, the sign and its lord. Sign placement alone cannot establish this.",
+      "content_sha256": "2d1988089277d143ca927dbc9828afbaf8c84b52cce3b8d4b3ed85fbed2fdeac"
+    },
+    {
+      "key": "venus-virgo",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "169",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0211.jp2/full/1050,/0/default.jpg",
+        "verse": "15",
+        "image_sha256": "6f84861ed546deb9e60fc7fd04b288463001e1f7da5cf3c53e51b940173e6332"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Venus",
+        "sign": "Virgo"
+      },
+      "text": "The brief entry for Venus in Virgo mentions demanding work without naming an occupation. For the full traditional effect, the Bṛhat Jātaka requires strength in the planet, the sign and its lord. Sign placement alone cannot establish this.",
+      "content_sha256": "784ffa0bd23c1b8b7b0177e7cf837e167e95a89fb5a0e8c77d3fecd5226e97e6"
+    }
+  ]
+}

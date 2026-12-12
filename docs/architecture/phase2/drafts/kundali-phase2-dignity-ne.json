@@ -1,0 +1,707 @@
+{
+  "manifest_schema_version": 1,
+  "source": {
+    "source_id": "kundali-phase2-dignity-ne",
+    "version": 1,
+    "supersedes_version": null,
+    "tier": 2,
+    "collection": "production",
+    "title": "The Brihat Jataka of Varaha Mihira — Kundali NE dignity drafts",
+    "author": "Varāhamihira",
+    "translator": "N. Chidambaram Iyer",
+    "editor": null,
+    "edition": "Wellcome Collection digitization of the Iyer English edition",
+    "publisher": "Foster Press, Madras",
+    "publication": "1885",
+    "language": "ne",
+    "tradition": "Varāhamihira Jyotish",
+    "source_url": "https://wellcomecollection.org/works/afmgm695",
+    "artifact_url": "https://iiif.wellcomecollection.org/presentation/v2/b2488442x",
+    "archive_id": "b2488442x",
+    "retrieved_on": "2026-11-27",
+    "artifact_format": "IIIF Presentation 2 JSON",
+    "artifact_sha256": "cbfbdf9d96e378f8b925ac0b94585dbb62e435bb3c357c9094677df7398b4dbf",
+    "content_sha256": "4a1c2d59c31b3f53936727676c27550830e93d01e2546428fa25f2ff0194dc28",
+    "selection": "I.6, 13 and 14 with notes, pp. 6, 10–11",
+    "transcription": "Kundali AI-assisted educational adaptation from Iyer in Nepali via English. Pending human review.",
+    "rights": {
+      "status": "unresolved",
+      "basis": "Underlying Wellcome edition has a documented Public Domain Mark. This adapted release has pending local-use and processing decisions.",
+      "holder_or_custodian": "Wellcome Collection (archival edition)",
+      "evidence": [
+        "https://wellcomecollection.org/works/afmgm695",
+        "https://www.wipo.int/wipolex/en/legislation/details/7230",
+        "https://iapsop.com/archive/materials/theosophist/theosophist_v27_n4_jan_1906.pdf#page=68"
+      ],
+      "attribution": "Kundali adaptation of Varahamihira, English edition by N. Chidambaram Iyer. Archival source: Wellcome Collection.",
+      "jurisdictions": [
+        "Local academic scope pending confirmation"
+      ],
+      "permitted_uses": [],
+      "reviewed_on": "2026-12-12",
+      "review_reference": "Provenance and digest inventory only. Human editorial and rights decisions pending."
+    }
+  },
+  "chunks": [
+    {
+      "key": "jupiter-cancer-exalted",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "I",
+        "page": "10",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0050.jp2/full/1050,/0/default.jpg",
+        "verse": "13, table in note",
+        "image_sha256": "54e0fabeb655a9e9c8698ea08dd9049696d3a6d7b8a8b819a93ada00cfdd8296"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Jupiter",
+        "sign": "Cancer",
+        "dignity": "exalted"
+      },
+      "text": "अय्यरको तालिकामा बृहस्पतिका लागि कर्कट उच्च राशि हो। त्यहाँ 5° लाई परम उच्च बिन्दु मानिएको छ। राशि थाहा हुँदैमा ग्रह ठ्याक्कै त्यही अंशमा छ भन्न मिल्दैन।",
+      "content_sha256": "69e1c2646489130127c8d847bc42a6e36db85bea68cf311aee3d64f8d871dc2e"
+    },
+    {
+      "key": "jupiter-capricorn-debilitated",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "I",
+        "page": "10",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0050.jp2/full/1050,/0/default.jpg",
+        "verse": "13, table in note",
+        "image_sha256": "54e0fabeb655a9e9c8698ea08dd9049696d3a6d7b8a8b819a93ada00cfdd8296"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Jupiter",
+        "sign": "Capricorn",
+        "dignity": "debilitated"
+      },
+      "text": "अय्यरको तालिकामा बृहस्पतिका लागि मकर नीच राशि हो। त्यहाँ 5° लाई परम नीच बिन्दु मानिएको छ। राशि थाहा हुँदैमा ग्रह ठ्याक्कै त्यही अंशमा छ भन्न मिल्दैन।",
+      "content_sha256": "f4119853ce8f94d28a0b2040fa921232fb2ff13047252934485bb19b8e7a5224"
+    },
+    {
+      "key": "jupiter-pisces-own-sign",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "I",
+        "page": "6",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0046.jp2/full/1050,/0/default.jpg",
+        "verse": "6, commentary and Rasi Chakra",
+        "image_sha256": "33adb3f74ea5873277a3c5121699c7067d60e454b04f85cf622e49410b5ee2c9"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Jupiter",
+        "sign": "Pisces",
+        "dignity": "own_sign"
+      },
+      "text": "अय्यरका अनुसार मीन राशिको स्वामी बृहस्पति हो। स्वराशिमा रहेको ग्रह आफैँ त्यस राशिको स्वामी हो। कुण्डलीले उच्च वा मूलत्रिकोणको अंश लागू भएमा त्यसैलाई प्राथमिकता दिन्छ।",
+      "content_sha256": "6adc65ea03868d6739b70313a0e78c2709f259744e80b2307f329ba4c25ddad3"
+    },
+    {
+      "key": "jupiter-sagittarius-moolatrikona",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "I",
+        "page": "11",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0051.jp2/full/1050,/0/default.jpg",
+        "verse": "14, note (b)",
+        "image_sha256": "66421af85f0e336b1a0549dc33a9c0ae8d32f6cdecf156804155dff47a65c158"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Jupiter",
+        "sign": "Sagittarius",
+        "dignity": "moolatrikona"
+      },
+      "text": "अय्यरले धनुलाई बृहस्पतिको मूलत्रिकोण राशि मानेका छन्। कुण्डलीमा यो वर्ग पर्न सो राशिभित्र ग्रहको अंश कम्तीमा 0° र 10° भन्दा कम हुनुपर्छ।",
+      "content_sha256": "2a3091ccc48a837170ca42e4d1b759750eb00b0566836a70242bead03f4acae2"
+    },
+    {
+      "key": "jupiter-sagittarius-own-sign",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "I",
+        "page": "6",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0046.jp2/full/1050,/0/default.jpg",
+        "verse": "6, commentary and Rasi Chakra",
+        "image_sha256": "33adb3f74ea5873277a3c5121699c7067d60e454b04f85cf622e49410b5ee2c9"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Jupiter",
+        "sign": "Sagittarius",
+        "dignity": "own_sign"
+      },
+      "text": "अय्यरका अनुसार धनु राशिको स्वामी बृहस्पति हो। स्वराशिमा रहेको ग्रह आफैँ त्यस राशिको स्वामी हो। कुण्डलीले उच्च वा मूलत्रिकोणको अंश लागू भएमा त्यसैलाई प्राथमिकता दिन्छ।",
+      "content_sha256": "778db62a98cacc1ea64188b7ecf8cdeb25e6a5c8ec91814b3ef747f3da15129c"
+    },
+    {
+      "key": "mars-aries-moolatrikona",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "I",
+        "page": "11",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0051.jp2/full/1050,/0/default.jpg",
+        "verse": "14, note (b)",
+        "image_sha256": "66421af85f0e336b1a0549dc33a9c0ae8d32f6cdecf156804155dff47a65c158"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Mars",
+        "sign": "Aries",
+        "dignity": "moolatrikona"
+      },
+      "text": "अय्यरले मेषलाई मङ्गलको मूलत्रिकोण राशि मानेका छन्। कुण्डलीमा यो वर्ग पर्न सो राशिभित्र ग्रहको अंश कम्तीमा 0° र 12° भन्दा कम हुनुपर्छ।",
+      "content_sha256": "91c688b05d0064a3b95d881249a84a2f27e1b4a3d87f9cd41a67c3d549c0b5c0"
+    },
+    {
+      "key": "mars-aries-own-sign",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "I",
+        "page": "6",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0046.jp2/full/1050,/0/default.jpg",
+        "verse": "6, commentary and Rasi Chakra",
+        "image_sha256": "33adb3f74ea5873277a3c5121699c7067d60e454b04f85cf622e49410b5ee2c9"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Mars",
+        "sign": "Aries",
+        "dignity": "own_sign"
+      },
+      "text": "अय्यरका अनुसार मेष राशिको स्वामी मङ्गल हो। स्वराशिमा रहेको ग्रह आफैँ त्यस राशिको स्वामी हो। कुण्डलीले उच्च वा मूलत्रिकोणको अंश लागू भएमा त्यसैलाई प्राथमिकता दिन्छ।",
+      "content_sha256": "662624e4335eae04a7dc6390bbda777d08468dd560e80d7ce5d0538e6235eebc"
+    },
+    {
+      "key": "mars-cancer-debilitated",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "I",
+        "page": "10",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0050.jp2/full/1050,/0/default.jpg",
+        "verse": "13, table in note",
+        "image_sha256": "54e0fabeb655a9e9c8698ea08dd9049696d3a6d7b8a8b819a93ada00cfdd8296"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Mars",
+        "sign": "Cancer",
+        "dignity": "debilitated"
+      },
+      "text": "अय्यरको तालिकामा मङ्गलका लागि कर्कट नीच राशि हो। त्यहाँ 28° लाई परम नीच बिन्दु मानिएको छ। राशि थाहा हुँदैमा ग्रह ठ्याक्कै त्यही अंशमा छ भन्न मिल्दैन।",
+      "content_sha256": "3c4101fd88102b7261cc0a459b50f685e61c16f151497af4d0a2c3006088626c"
+    },
+    {
+      "key": "mars-capricorn-exalted",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "I",
+        "page": "10",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0050.jp2/full/1050,/0/default.jpg",
+        "verse": "13, table in note",
+        "image_sha256": "54e0fabeb655a9e9c8698ea08dd9049696d3a6d7b8a8b819a93ada00cfdd8296"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Mars",
+        "sign": "Capricorn",
+        "dignity": "exalted"
+      },
+      "text": "अय्यरको तालिकामा मङ्गलका लागि मकर उच्च राशि हो। त्यहाँ 28° लाई परम उच्च बिन्दु मानिएको छ। राशि थाहा हुँदैमा ग्रह ठ्याक्कै त्यही अंशमा छ भन्न मिल्दैन।",
+      "content_sha256": "0d463d05c394c00fac3365f4ac99cbab2e4078a7df891a7ee95c86794491bdec"
+    },
+    {
+      "key": "mars-scorpio-own-sign",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "I",
+        "page": "6",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0046.jp2/full/1050,/0/default.jpg",
+        "verse": "6, commentary and Rasi Chakra",
+        "image_sha256": "33adb3f74ea5873277a3c5121699c7067d60e454b04f85cf622e49410b5ee2c9"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Mars",
+        "sign": "Scorpio",
+        "dignity": "own_sign"
+      },
+      "text": "अय्यरका अनुसार वृश्चिक राशिको स्वामी मङ्गल हो। स्वराशिमा रहेको ग्रह आफैँ त्यस राशिको स्वामी हो। कुण्डलीले उच्च वा मूलत्रिकोणको अंश लागू भएमा त्यसैलाई प्राथमिकता दिन्छ।",
+      "content_sha256": "eaf61d05b12d6513c7a1df268ce5c01027fd3fd4f606e2807b2f799e75b33d8c"
+    },
+    {
+      "key": "mercury-gemini-own-sign",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "I",
+        "page": "6",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0046.jp2/full/1050,/0/default.jpg",
+        "verse": "6, commentary and Rasi Chakra",
+        "image_sha256": "33adb3f74ea5873277a3c5121699c7067d60e454b04f85cf622e49410b5ee2c9"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Mercury",
+        "sign": "Gemini",
+        "dignity": "own_sign"
+      },
+      "text": "अय्यरका अनुसार मिथुन राशिको स्वामी बुध हो। स्वराशिमा रहेको ग्रह आफैँ त्यस राशिको स्वामी हो। कुण्डलीले उच्च वा मूलत्रिकोणको अंश लागू भएमा त्यसैलाई प्राथमिकता दिन्छ।",
+      "content_sha256": "dc57318974686b99f06c9617742673e628d75b9d2c8eb9d991959f4a9678d795"
+    },
+    {
+      "key": "mercury-pisces-debilitated",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "I",
+        "page": "10",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0050.jp2/full/1050,/0/default.jpg",
+        "verse": "13, table in note",
+        "image_sha256": "54e0fabeb655a9e9c8698ea08dd9049696d3a6d7b8a8b819a93ada00cfdd8296"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Mercury",
+        "sign": "Pisces",
+        "dignity": "debilitated"
+      },
+      "text": "अय्यरको तालिकामा बुधका लागि मीन नीच राशि हो। त्यहाँ 15° लाई परम नीच बिन्दु मानिएको छ। राशि थाहा हुँदैमा ग्रह ठ्याक्कै त्यही अंशमा छ भन्न मिल्दैन।",
+      "content_sha256": "8ca7c1bf23a724468d1747f93b1f2a5767d943fee9d31b3dffb2a0b4026f5098"
+    },
+    {
+      "key": "mercury-virgo-exalted",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "I",
+        "page": "10",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0050.jp2/full/1050,/0/default.jpg",
+        "verse": "13, table in note",
+        "image_sha256": "54e0fabeb655a9e9c8698ea08dd9049696d3a6d7b8a8b819a93ada00cfdd8296"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Mercury",
+        "sign": "Virgo",
+        "dignity": "exalted"
+      },
+      "text": "अय्यरको तालिकामा बुधका लागि कन्या उच्च राशि हो। त्यहाँ 15° लाई परम उच्च बिन्दु मानिएको छ। राशि थाहा हुँदैमा ग्रह ठ्याक्कै त्यही अंशमा छ भन्न मिल्दैन। कुण्डलीमा यो वर्ग 0° देखि 15° सम्म सीमित छ।",
+      "content_sha256": "6d7f8e19cad23c0eeda6274b42e286bf6140d30362d4c228f7b0520300bacfb3"
+    },
+    {
+      "key": "mercury-virgo-moolatrikona",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "I",
+        "page": "11",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0051.jp2/full/1050,/0/default.jpg",
+        "verse": "14, note (b)",
+        "image_sha256": "66421af85f0e336b1a0549dc33a9c0ae8d32f6cdecf156804155dff47a65c158"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Mercury",
+        "sign": "Virgo",
+        "dignity": "moolatrikona"
+      },
+      "text": "अय्यरले कन्यालाई बुधको मूलत्रिकोण राशि मानेका छन्। कुण्डलीमा यो वर्ग पर्न सो राशिभित्र ग्रहको अंश 15° भन्दा बढी र 20° भन्दा कम हुनुपर्छ।",
+      "content_sha256": "2fab9db3477264d9c2c82285e5328cbc1c730254a292ba16ad9d836b1ff3091e"
+    },
+    {
+      "key": "mercury-virgo-own-sign",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "I",
+        "page": "6",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0046.jp2/full/1050,/0/default.jpg",
+        "verse": "6, commentary and Rasi Chakra",
+        "image_sha256": "33adb3f74ea5873277a3c5121699c7067d60e454b04f85cf622e49410b5ee2c9"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Mercury",
+        "sign": "Virgo",
+        "dignity": "own_sign"
+      },
+      "text": "अय्यरका अनुसार कन्या राशिको स्वामी बुध हो। स्वराशिमा रहेको ग्रह आफैँ त्यस राशिको स्वामी हो। कुण्डलीले उच्च वा मूलत्रिकोणको अंश लागू भएमा त्यसैलाई प्राथमिकता दिन्छ।",
+      "content_sha256": "4b7d42471518b9ef7a580aefa3cb7b56b248ecadb2acb98becc1ac3c8b8910e0"
+    },
+    {
+      "key": "moon-cancer-own-sign",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "I",
+        "page": "6",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0046.jp2/full/1050,/0/default.jpg",
+        "verse": "6, commentary and Rasi Chakra",
+        "image_sha256": "33adb3f74ea5873277a3c5121699c7067d60e454b04f85cf622e49410b5ee2c9"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Moon",
+        "sign": "Cancer",
+        "dignity": "own_sign"
+      },
+      "text": "अय्यरका अनुसार कर्कट राशिको स्वामी चन्द्रमा हो। स्वराशिमा रहेको ग्रह आफैँ त्यस राशिको स्वामी हो। कुण्डलीले उच्च वा मूलत्रिकोणको अंश लागू भएमा त्यसैलाई प्राथमिकता दिन्छ।",
+      "content_sha256": "bb94ddcb2eac59a9c6e844645a77df8ca80084940572733dfc6a13fe07514bd8"
+    },
+    {
+      "key": "moon-scorpio-debilitated",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "I",
+        "page": "10",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0050.jp2/full/1050,/0/default.jpg",
+        "verse": "13, table in note",
+        "image_sha256": "54e0fabeb655a9e9c8698ea08dd9049696d3a6d7b8a8b819a93ada00cfdd8296"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Moon",
+        "sign": "Scorpio",
+        "dignity": "debilitated"
+      },
+      "text": "अय्यरको तालिकामा चन्द्रमाका लागि वृश्चिक नीच राशि हो। त्यहाँ 3° लाई परम नीच बिन्दु मानिएको छ। राशि थाहा हुँदैमा ग्रह ठ्याक्कै त्यही अंशमा छ भन्न मिल्दैन।",
+      "content_sha256": "9482e8ceae71e162e03d9766be02a3d07151282b9f66f36f69465c1a460f5024"
+    },
+    {
+      "key": "moon-taurus-exalted",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "I",
+        "page": "10",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0050.jp2/full/1050,/0/default.jpg",
+        "verse": "13, table in note",
+        "image_sha256": "54e0fabeb655a9e9c8698ea08dd9049696d3a6d7b8a8b819a93ada00cfdd8296"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Moon",
+        "sign": "Taurus",
+        "dignity": "exalted"
+      },
+      "text": "अय्यरको तालिकामा चन्द्रमाका लागि वृष उच्च राशि हो। त्यहाँ 3° लाई परम उच्च बिन्दु मानिएको छ। राशि थाहा हुँदैमा ग्रह ठ्याक्कै त्यही अंशमा छ भन्न मिल्दैन। कुण्डलीमा यो वर्ग 0° देखि 3° सम्म सीमित छ।",
+      "content_sha256": "57be0c1f7860a2a1a58858f991fb94303ad3919bd2b90ec49b124f971fecdab7"
+    },
+    {
+      "key": "moon-taurus-moolatrikona",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "I",
+        "page": "11",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0051.jp2/full/1050,/0/default.jpg",
+        "verse": "14, note (b)",
+        "image_sha256": "66421af85f0e336b1a0549dc33a9c0ae8d32f6cdecf156804155dff47a65c158"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Moon",
+        "sign": "Taurus",
+        "dignity": "moolatrikona"
+      },
+      "text": "अय्यरले वृषलाई चन्द्रमाको मूलत्रिकोण राशि मानेका छन्। कुण्डलीमा यो वर्ग पर्न सो राशिभित्र ग्रहको अंश 3° भन्दा बढी र 30° भन्दा कम हुनुपर्छ।",
+      "content_sha256": "749a640507fac728e5d055ab74f1758264a6f0062757f32e893d70fdee57a782"
+    },
+    {
+      "key": "saturn-aquarius-moolatrikona",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "I",
+        "page": "11",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0051.jp2/full/1050,/0/default.jpg",
+        "verse": "14, note (b)",
+        "image_sha256": "66421af85f0e336b1a0549dc33a9c0ae8d32f6cdecf156804155dff47a65c158"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Saturn",
+        "sign": "Aquarius",
+        "dignity": "moolatrikona"
+      },
+      "text": "अय्यरले कुम्भलाई शनिको मूलत्रिकोण राशि मानेका छन्। कुण्डलीमा यो वर्ग पर्न सो राशिभित्र ग्रहको अंश कम्तीमा 0° र 20° भन्दा कम हुनुपर्छ।",
+      "content_sha256": "f7f7a4a44fa1cc1a3894b5212489bc91e59ccf448ee40b74b685d9c4476ba14f"
+    },
+    {
+      "key": "saturn-aquarius-own-sign",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "I",
+        "page": "6",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0046.jp2/full/1050,/0/default.jpg",
+        "verse": "6, commentary and Rasi Chakra",
+        "image_sha256": "33adb3f74ea5873277a3c5121699c7067d60e454b04f85cf622e49410b5ee2c9"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Saturn",
+        "sign": "Aquarius",
+        "dignity": "own_sign"
+      },
+      "text": "अय्यरका अनुसार कुम्भ राशिको स्वामी शनि हो। स्वराशिमा रहेको ग्रह आफैँ त्यस राशिको स्वामी हो। कुण्डलीले उच्च वा मूलत्रिकोणको अंश लागू भएमा त्यसैलाई प्राथमिकता दिन्छ।",
+      "content_sha256": "38e45f6cdb540336709d9a241dba5b2f5ecb057d150bc7a3024585630879dbf6"
+    },
+    {
+      "key": "saturn-aries-debilitated",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "I",
+        "page": "10",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0050.jp2/full/1050,/0/default.jpg",
+        "verse": "13, table in note",
+        "image_sha256": "54e0fabeb655a9e9c8698ea08dd9049696d3a6d7b8a8b819a93ada00cfdd8296"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Saturn",
+        "sign": "Aries",
+        "dignity": "debilitated"
+      },
+      "text": "अय्यरको तालिकामा शनिका लागि मेष नीच राशि हो। त्यहाँ 20° लाई परम नीच बिन्दु मानिएको छ। राशि थाहा हुँदैमा ग्रह ठ्याक्कै त्यही अंशमा छ भन्न मिल्दैन।",
+      "content_sha256": "31b47025202c14c36f9b026ea756d52685b5c5ff9f52ce0e2f243f6d9fcb85d9"
+    },
+    {
+      "key": "saturn-capricorn-own-sign",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "I",
+        "page": "6",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0046.jp2/full/1050,/0/default.jpg",
+        "verse": "6, commentary and Rasi Chakra",
+        "image_sha256": "33adb3f74ea5873277a3c5121699c7067d60e454b04f85cf622e49410b5ee2c9"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Saturn",
+        "sign": "Capricorn",
+        "dignity": "own_sign"
+      },
+      "text": "अय्यरका अनुसार मकर राशिको स्वामी शनि हो। स्वराशिमा रहेको ग्रह आफैँ त्यस राशिको स्वामी हो। कुण्डलीले उच्च वा मूलत्रिकोणको अंश लागू भएमा त्यसैलाई प्राथमिकता दिन्छ।",
+      "content_sha256": "4f1b7fed5cfc16bfb96cef174be6747d336af4048b3db1f702dc44cbe7203471"
+    },
+    {
+      "key": "saturn-libra-exalted",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "I",
+        "page": "10",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0050.jp2/full/1050,/0/default.jpg",
+        "verse": "13, table in note",
+        "image_sha256": "54e0fabeb655a9e9c8698ea08dd9049696d3a6d7b8a8b819a93ada00cfdd8296"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Saturn",
+        "sign": "Libra",
+        "dignity": "exalted"
+      },
+      "text": "अय्यरको तालिकामा शनिका लागि तुला उच्च राशि हो। त्यहाँ 20° लाई परम उच्च बिन्दु मानिएको छ। राशि थाहा हुँदैमा ग्रह ठ्याक्कै त्यही अंशमा छ भन्न मिल्दैन।",
+      "content_sha256": "ce984d479b753a7867dca5404832bb564a38021fab40a2092b277fa05197a19d"
+    },
+    {
+      "key": "sun-aries-exalted",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "I",
+        "page": "10",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0050.jp2/full/1050,/0/default.jpg",
+        "verse": "13, table in note",
+        "image_sha256": "54e0fabeb655a9e9c8698ea08dd9049696d3a6d7b8a8b819a93ada00cfdd8296"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Sun",
+        "sign": "Aries",
+        "dignity": "exalted"
+      },
+      "text": "अय्यरको तालिकामा सूर्यका लागि मेष उच्च राशि हो। त्यहाँ 10° लाई परम उच्च बिन्दु मानिएको छ। राशि थाहा हुँदैमा ग्रह ठ्याक्कै त्यही अंशमा छ भन्न मिल्दैन।",
+      "content_sha256": "60740e7905c8f04b6838824faa48e34c6bf69d2b4fc1a7d34105cfc8d3d9d8e0"
+    },
+    {
+      "key": "sun-leo-moolatrikona",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "I",
+        "page": "11",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0051.jp2/full/1050,/0/default.jpg",
+        "verse": "14, note (b)",
+        "image_sha256": "66421af85f0e336b1a0549dc33a9c0ae8d32f6cdecf156804155dff47a65c158"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Sun",
+        "sign": "Leo",
+        "dignity": "moolatrikona"
+      },
+      "text": "अय्यरले सिंहलाई सूर्यको मूलत्रिकोण राशि मानेका छन्। कुण्डलीमा यो वर्ग पर्न सो राशिभित्र ग्रहको अंश कम्तीमा 0° र 20° भन्दा कम हुनुपर्छ।",
+      "content_sha256": "63c0732e55dfc7c6cc7dd440279661243bfd7991b96bede0fe3b5420e4193add"
+    },
+    {
+      "key": "sun-leo-own-sign",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "I",
+        "page": "6",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0046.jp2/full/1050,/0/default.jpg",
+        "verse": "6, commentary and Rasi Chakra",
+        "image_sha256": "33adb3f74ea5873277a3c5121699c7067d60e454b04f85cf622e49410b5ee2c9"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Sun",
+        "sign": "Leo",
+        "dignity": "own_sign"
+      },
+      "text": "अय्यरका अनुसार सिंह राशिको स्वामी सूर्य हो। स्वराशिमा रहेको ग्रह आफैँ त्यस राशिको स्वामी हो। कुण्डलीले उच्च वा मूलत्रिकोणको अंश लागू भएमा त्यसैलाई प्राथमिकता दिन्छ।",
+      "content_sha256": "e7aff5139d811ff180c78397836d67ba754940fd5759f53a171032f39d392c75"
+    },
+    {
+      "key": "sun-libra-debilitated",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "I",
+        "page": "10",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0050.jp2/full/1050,/0/default.jpg",
+        "verse": "13, table in note",
+        "image_sha256": "54e0fabeb655a9e9c8698ea08dd9049696d3a6d7b8a8b819a93ada00cfdd8296"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Sun",
+        "sign": "Libra",
+        "dignity": "debilitated"
+      },
+      "text": "अय्यरको तालिकामा सूर्यका लागि तुला नीच राशि हो। त्यहाँ 10° लाई परम नीच बिन्दु मानिएको छ। राशि थाहा हुँदैमा ग्रह ठ्याक्कै त्यही अंशमा छ भन्न मिल्दैन।",
+      "content_sha256": "9d00a8d1b7e35448787ad39d38df133c9676eb41ba7708fe5a16feb0b676b72e"
+    },
+    {
+      "key": "venus-libra-moolatrikona",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "I",
+        "page": "11",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0051.jp2/full/1050,/0/default.jpg",
+        "verse": "14, note (b)",
+        "image_sha256": "66421af85f0e336b1a0549dc33a9c0ae8d32f6cdecf156804155dff47a65c158"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Venus",
+        "sign": "Libra",
+        "dignity": "moolatrikona"
+      },
+      "text": "अय्यरले तुलालाई शुक्रको मूलत्रिकोण राशि मानेका छन्। कुण्डलीमा यो वर्ग पर्न सो राशिभित्र ग्रहको अंश कम्तीमा 0° र 15° भन्दा कम हुनुपर्छ।",
+      "content_sha256": "f1fd08a802f28b3fa5ee50155967f9301cb49b0fa83174f2dcb0f1506b31e53c"
+    },
+    {
+      "key": "venus-libra-own-sign",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "I",
+        "page": "6",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0046.jp2/full/1050,/0/default.jpg",
+        "verse": "6, commentary and Rasi Chakra",
+        "image_sha256": "33adb3f74ea5873277a3c5121699c7067d60e454b04f85cf622e49410b5ee2c9"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Venus",
+        "sign": "Libra",
+        "dignity": "own_sign"
+      },
+      "text": "अय्यरका अनुसार तुला राशिको स्वामी शुक्र हो। स्वराशिमा रहेको ग्रह आफैँ त्यस राशिको स्वामी हो। कुण्डलीले उच्च वा मूलत्रिकोणको अंश लागू भएमा त्यसैलाई प्राथमिकता दिन्छ।",
+      "content_sha256": "c1bb1d421e0df7ac7460337e09ba1e4dde2a4776fc2e1e09f654fab3f4858737"
+    },
+    {
+      "key": "venus-pisces-exalted",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "I",
+        "page": "10",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0050.jp2/full/1050,/0/default.jpg",
+        "verse": "13, table in note",
+        "image_sha256": "54e0fabeb655a9e9c8698ea08dd9049696d3a6d7b8a8b819a93ada00cfdd8296"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Venus",
+        "sign": "Pisces",
+        "dignity": "exalted"
+      },
+      "text": "अय्यरको तालिकामा शुक्रका लागि मीन उच्च राशि हो। त्यहाँ 27° लाई परम उच्च बिन्दु मानिएको छ। राशि थाहा हुँदैमा ग्रह ठ्याक्कै त्यही अंशमा छ भन्न मिल्दैन।",
+      "content_sha256": "998df885affb341eb7dddd6b77a180f7e30e54354d5408607c1865debb83eb98"
+    },
+    {
+      "key": "venus-taurus-own-sign",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "I",
+        "page": "6",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0046.jp2/full/1050,/0/default.jpg",
+        "verse": "6, commentary and Rasi Chakra",
+        "image_sha256": "33adb3f74ea5873277a3c5121699c7067d60e454b04f85cf622e49410b5ee2c9"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Venus",
+        "sign": "Taurus",
+        "dignity": "own_sign"
+      },
+      "text": "अय्यरका अनुसार वृष राशिको स्वामी शुक्र हो। स्वराशिमा रहेको ग्रह आफैँ त्यस राशिको स्वामी हो। कुण्डलीले उच्च वा मूलत्रिकोणको अंश लागू भएमा त्यसैलाई प्राथमिकता दिन्छ।",
+      "content_sha256": "42cfa9bab5d6f8c3d7a61b5f9350bfd5a9179413bf431fb168ddcc92ba63c026"
+    },
+    {
+      "key": "venus-virgo-debilitated",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "I",
+        "page": "10",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0050.jp2/full/1050,/0/default.jpg",
+        "verse": "13, table in note",
+        "image_sha256": "54e0fabeb655a9e9c8698ea08dd9049696d3a6d7b8a8b819a93ada00cfdd8296"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Venus",
+        "sign": "Virgo",
+        "dignity": "debilitated"
+      },
+      "text": "अय्यरको तालिकामा शुक्रका लागि कन्या नीच राशि हो। त्यहाँ 27° लाई परम नीच बिन्दु मानिएको छ। राशि थाहा हुँदैमा ग्रह ठ्याक्कै त्यही अंशमा छ भन्न मिल्दैन।",
+      "content_sha256": "168514a52e00487bb1f2919f06cc6ce4eeb67c125d40da9dfe5b897183f03d3c"
+    }
+  ]
+}

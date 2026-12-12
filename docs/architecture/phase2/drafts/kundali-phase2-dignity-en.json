@@ -1,0 +1,707 @@
+{
+  "manifest_schema_version": 1,
+  "source": {
+    "source_id": "kundali-phase2-dignity-en",
+    "version": 1,
+    "supersedes_version": null,
+    "tier": 2,
+    "collection": "production",
+    "title": "The Brihat Jataka of Varaha Mihira — Kundali EN dignity drafts",
+    "author": "Varāhamihira",
+    "translator": "N. Chidambaram Iyer",
+    "editor": null,
+    "edition": "Wellcome Collection digitization of the Iyer English edition",
+    "publisher": "Foster Press, Madras",
+    "publication": "1885",
+    "language": "en",
+    "tradition": "Varāhamihira Jyotish",
+    "source_url": "https://wellcomecollection.org/works/afmgm695",
+    "artifact_url": "https://iiif.wellcomecollection.org/presentation/v2/b2488442x",
+    "archive_id": "b2488442x",
+    "retrieved_on": "2026-11-27",
+    "artifact_format": "IIIF Presentation 2 JSON",
+    "artifact_sha256": "cbfbdf9d96e378f8b925ac0b94585dbb62e435bb3c357c9094677df7398b4dbf",
+    "content_sha256": "d8f324c8828a7b66b14f29d476370c34e5bc184b5d2ceddce99831a79900fe93",
+    "selection": "I.6, 13 and 14 with notes, pp. 6, 10–11",
+    "transcription": "Kundali AI-assisted educational adaptation from Iyer in English. Pending human review.",
+    "rights": {
+      "status": "unresolved",
+      "basis": "Underlying Wellcome edition has a documented Public Domain Mark. This adapted release has pending local-use and processing decisions.",
+      "holder_or_custodian": "Wellcome Collection (archival edition)",
+      "evidence": [
+        "https://wellcomecollection.org/works/afmgm695",
+        "https://www.wipo.int/wipolex/en/legislation/details/7230",
+        "https://iapsop.com/archive/materials/theosophist/theosophist_v27_n4_jan_1906.pdf#page=68"
+      ],
+      "attribution": "Kundali adaptation of Varahamihira, English edition by N. Chidambaram Iyer. Archival source: Wellcome Collection.",
+      "jurisdictions": [
+        "Local academic scope pending confirmation"
+      ],
+      "permitted_uses": [],
+      "reviewed_on": "2026-12-12",
+      "review_reference": "Provenance and digest inventory only. Human editorial and rights decisions pending."
+    }
+  },
+  "chunks": [
+    {
+      "key": "jupiter-cancer-exalted",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "I",
+        "page": "10",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0050.jp2/full/1050,/0/default.jpg",
+        "verse": "13, table in note",
+        "image_sha256": "54e0fabeb655a9e9c8698ea08dd9049696d3a6d7b8a8b819a93ada00cfdd8296"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Jupiter",
+        "sign": "Cancer",
+        "dignity": "exalted"
+      },
+      "text": "Iyer’s table gives the sign of Cancer as the exaltation sign for Jupiter and marks 5° as the peak of that condition. The sign label alone does not place the planet at that degree.",
+      "content_sha256": "214ff1f67bda5db2ba51a874e30f1331c8c9891944993c9069f1781336b7a9cc"
+    },
+    {
+      "key": "jupiter-capricorn-debilitated",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "I",
+        "page": "10",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0050.jp2/full/1050,/0/default.jpg",
+        "verse": "13, table in note",
+        "image_sha256": "54e0fabeb655a9e9c8698ea08dd9049696d3a6d7b8a8b819a93ada00cfdd8296"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Jupiter",
+        "sign": "Capricorn",
+        "dignity": "debilitated"
+      },
+      "text": "Iyer’s table gives Capricorn as the debilitation sign for Jupiter and marks 5° as the peak of that condition. The sign label alone does not place the planet at that degree.",
+      "content_sha256": "c4c72aefb63786877004be57a5f0856747ec4e2e3438c6abb464d9984c04375b"
+    },
+    {
+      "key": "jupiter-pisces-own-sign",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "I",
+        "page": "6",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0046.jp2/full/1050,/0/default.jpg",
+        "verse": "6, commentary and Rasi Chakra",
+        "image_sha256": "33adb3f74ea5873277a3c5121699c7067d60e454b04f85cf622e49410b5ee2c9"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Jupiter",
+        "sign": "Pisces",
+        "dignity": "own_sign"
+      },
+      "text": "Iyer lists Jupiter as ruler of Pisces. In its own sign the occupying planet and the ruler coincide. Kundali gives any applicable exaltation or Moolatrikona interval priority over this label.",
+      "content_sha256": "c8bbc7b436df5371d35867ac012967e227c5da64d95294ea174a5659095199ed"
+    },
+    {
+      "key": "jupiter-sagittarius-moolatrikona",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "I",
+        "page": "11",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0051.jp2/full/1050,/0/default.jpg",
+        "verse": "14, note (b)",
+        "image_sha256": "66421af85f0e336b1a0549dc33a9c0ae8d32f6cdecf156804155dff47a65c158"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Jupiter",
+        "sign": "Sagittarius",
+        "dignity": "moolatrikona"
+      },
+      "text": "Iyer lists Sagittarius as the Moolatrikona sign of Jupiter. Kundali assigns this label only if the degree within the sign is at least 0° and less than 10°.",
+      "content_sha256": "ec06b38c0639be941fa0eb53e6f9039c60e95e0f89cc6835c84723bde93f73dd"
+    },
+    {
+      "key": "jupiter-sagittarius-own-sign",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "I",
+        "page": "6",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0046.jp2/full/1050,/0/default.jpg",
+        "verse": "6, commentary and Rasi Chakra",
+        "image_sha256": "33adb3f74ea5873277a3c5121699c7067d60e454b04f85cf622e49410b5ee2c9"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Jupiter",
+        "sign": "Sagittarius",
+        "dignity": "own_sign"
+      },
+      "text": "Iyer lists Jupiter as ruler of Sagittarius. In its own sign the occupying planet and the ruler coincide. Kundali gives any applicable exaltation or Moolatrikona interval priority over this label.",
+      "content_sha256": "875d295a1f9246bb82206d4725a30336ea3d2a2d7fc78776c9bc21986a0c097f"
+    },
+    {
+      "key": "mars-aries-moolatrikona",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "I",
+        "page": "11",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0051.jp2/full/1050,/0/default.jpg",
+        "verse": "14, note (b)",
+        "image_sha256": "66421af85f0e336b1a0549dc33a9c0ae8d32f6cdecf156804155dff47a65c158"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Mars",
+        "sign": "Aries",
+        "dignity": "moolatrikona"
+      },
+      "text": "Iyer lists Aries as the Moolatrikona sign of Mars. Kundali assigns this label only if the degree within the sign is at least 0° and less than 12°.",
+      "content_sha256": "29d3b5ca8105f210aeb81c75e2c771f9be42b2d278eeb20ba6e68b5e6cff0ae2"
+    },
+    {
+      "key": "mars-aries-own-sign",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "I",
+        "page": "6",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0046.jp2/full/1050,/0/default.jpg",
+        "verse": "6, commentary and Rasi Chakra",
+        "image_sha256": "33adb3f74ea5873277a3c5121699c7067d60e454b04f85cf622e49410b5ee2c9"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Mars",
+        "sign": "Aries",
+        "dignity": "own_sign"
+      },
+      "text": "Iyer lists Mars as ruler of Aries. In its own sign the occupying planet and the ruler coincide. Kundali gives any applicable exaltation or Moolatrikona interval priority over this label.",
+      "content_sha256": "4df6b58bf0bf78f908f863182fe973333133447c8648818d6a30dd6e1a7c4042"
+    },
+    {
+      "key": "mars-cancer-debilitated",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "I",
+        "page": "10",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0050.jp2/full/1050,/0/default.jpg",
+        "verse": "13, table in note",
+        "image_sha256": "54e0fabeb655a9e9c8698ea08dd9049696d3a6d7b8a8b819a93ada00cfdd8296"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Mars",
+        "sign": "Cancer",
+        "dignity": "debilitated"
+      },
+      "text": "Iyer’s table gives the sign of Cancer as the debilitation sign for Mars and marks 28° as the peak of that condition. The sign label alone does not place the planet at that degree.",
+      "content_sha256": "190a434d5145403297e9ad2cbda6e3c2adc04f22bfeef7b15e8dfd6822bbda6a"
+    },
+    {
+      "key": "mars-capricorn-exalted",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "I",
+        "page": "10",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0050.jp2/full/1050,/0/default.jpg",
+        "verse": "13, table in note",
+        "image_sha256": "54e0fabeb655a9e9c8698ea08dd9049696d3a6d7b8a8b819a93ada00cfdd8296"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Mars",
+        "sign": "Capricorn",
+        "dignity": "exalted"
+      },
+      "text": "Iyer’s table gives Capricorn as the exaltation sign for Mars and marks 28° as the peak of that condition. The sign label alone does not place the planet at that degree.",
+      "content_sha256": "e9829dba9986853a359a68588afe53eec0294add76c645967277fb8ccf159b1a"
+    },
+    {
+      "key": "mars-scorpio-own-sign",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "I",
+        "page": "6",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0046.jp2/full/1050,/0/default.jpg",
+        "verse": "6, commentary and Rasi Chakra",
+        "image_sha256": "33adb3f74ea5873277a3c5121699c7067d60e454b04f85cf622e49410b5ee2c9"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Mars",
+        "sign": "Scorpio",
+        "dignity": "own_sign"
+      },
+      "text": "Iyer lists Mars as ruler of Scorpio. In its own sign the occupying planet and the ruler coincide. Kundali gives any applicable exaltation or Moolatrikona interval priority over this label.",
+      "content_sha256": "c1441a96dfc27461e7a1c29a7afc48471e496af5be20b0d9b5402bd9913b4820"
+    },
+    {
+      "key": "mercury-gemini-own-sign",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "I",
+        "page": "6",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0046.jp2/full/1050,/0/default.jpg",
+        "verse": "6, commentary and Rasi Chakra",
+        "image_sha256": "33adb3f74ea5873277a3c5121699c7067d60e454b04f85cf622e49410b5ee2c9"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Mercury",
+        "sign": "Gemini",
+        "dignity": "own_sign"
+      },
+      "text": "Iyer lists Mercury as ruler of Gemini. In its own sign the occupying planet and the ruler coincide. Kundali gives any applicable exaltation or Moolatrikona interval priority over this label.",
+      "content_sha256": "cea77ea0e105f0c269144bcb785a6815e4ad7175273f124054da3fc9b25d25f0"
+    },
+    {
+      "key": "mercury-pisces-debilitated",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "I",
+        "page": "10",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0050.jp2/full/1050,/0/default.jpg",
+        "verse": "13, table in note",
+        "image_sha256": "54e0fabeb655a9e9c8698ea08dd9049696d3a6d7b8a8b819a93ada00cfdd8296"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Mercury",
+        "sign": "Pisces",
+        "dignity": "debilitated"
+      },
+      "text": "Iyer’s table gives Pisces as the debilitation sign for Mercury and marks 15° as the peak of that condition. The sign label alone does not place the planet at that degree.",
+      "content_sha256": "6073757c91e8c941528fe8a30452d5b61ef84d221c5102775071d941090ba1b3"
+    },
+    {
+      "key": "mercury-virgo-exalted",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "I",
+        "page": "10",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0050.jp2/full/1050,/0/default.jpg",
+        "verse": "13, table in note",
+        "image_sha256": "54e0fabeb655a9e9c8698ea08dd9049696d3a6d7b8a8b819a93ada00cfdd8296"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Mercury",
+        "sign": "Virgo",
+        "dignity": "exalted"
+      },
+      "text": "Iyer’s table gives Virgo as the exaltation sign for Mercury and marks 15° as the peak of that condition. The sign label alone does not place the planet at that degree. Kundali limits this label to 0° through 15° inclusive.",
+      "content_sha256": "fb6de6fe875b5bac0db2f07e81c7a93b52f757514be17e576501e1b6f9eb0716"
+    },
+    {
+      "key": "mercury-virgo-moolatrikona",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "I",
+        "page": "11",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0051.jp2/full/1050,/0/default.jpg",
+        "verse": "14, note (b)",
+        "image_sha256": "66421af85f0e336b1a0549dc33a9c0ae8d32f6cdecf156804155dff47a65c158"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Mercury",
+        "sign": "Virgo",
+        "dignity": "moolatrikona"
+      },
+      "text": "Iyer lists Virgo as the Moolatrikona sign of Mercury. Kundali assigns this label only if the degree within the sign is more than 15° and less than 20°.",
+      "content_sha256": "c27a718d83d14abfbb5e8fb1cd0633f46471e2366313c32b7fb0393c6b20c1f9"
+    },
+    {
+      "key": "mercury-virgo-own-sign",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "I",
+        "page": "6",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0046.jp2/full/1050,/0/default.jpg",
+        "verse": "6, commentary and Rasi Chakra",
+        "image_sha256": "33adb3f74ea5873277a3c5121699c7067d60e454b04f85cf622e49410b5ee2c9"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Mercury",
+        "sign": "Virgo",
+        "dignity": "own_sign"
+      },
+      "text": "Iyer lists Mercury as ruler of Virgo. In its own sign the occupying planet and the ruler coincide. Kundali gives any applicable exaltation or Moolatrikona interval priority over this label.",
+      "content_sha256": "c2640846f0d457824b642055b42b1ff63737ea69d2379c0aa5189102a6d12d17"
+    },
+    {
+      "key": "moon-cancer-own-sign",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "I",
+        "page": "6",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0046.jp2/full/1050,/0/default.jpg",
+        "verse": "6, commentary and Rasi Chakra",
+        "image_sha256": "33adb3f74ea5873277a3c5121699c7067d60e454b04f85cf622e49410b5ee2c9"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Moon",
+        "sign": "Cancer",
+        "dignity": "own_sign"
+      },
+      "text": "Iyer lists the Moon as ruler of the sign of Cancer. In its own sign the occupying planet and the ruler coincide. Kundali gives any applicable exaltation or Moolatrikona interval priority over this label.",
+      "content_sha256": "52384b380bb8ef8c4c94ad8d0a888a0b4f6a4b085e6a8bdb2e72934c4792626d"
+    },
+    {
+      "key": "moon-scorpio-debilitated",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "I",
+        "page": "10",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0050.jp2/full/1050,/0/default.jpg",
+        "verse": "13, table in note",
+        "image_sha256": "54e0fabeb655a9e9c8698ea08dd9049696d3a6d7b8a8b819a93ada00cfdd8296"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Moon",
+        "sign": "Scorpio",
+        "dignity": "debilitated"
+      },
+      "text": "Iyer’s table gives Scorpio as the debilitation sign for the Moon and marks 3° as the peak of that condition. The sign label alone does not place the planet at that degree.",
+      "content_sha256": "1f4ee4157af171c98bc9f84222e60bdb41ef19643bbb80109439cc14df91eb52"
+    },
+    {
+      "key": "moon-taurus-exalted",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "I",
+        "page": "10",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0050.jp2/full/1050,/0/default.jpg",
+        "verse": "13, table in note",
+        "image_sha256": "54e0fabeb655a9e9c8698ea08dd9049696d3a6d7b8a8b819a93ada00cfdd8296"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Moon",
+        "sign": "Taurus",
+        "dignity": "exalted"
+      },
+      "text": "Iyer’s table gives Taurus as the exaltation sign for the Moon and marks 3° as the peak of that condition. The sign label alone does not place the planet at that degree. Kundali limits this label to 0° through 3° inclusive.",
+      "content_sha256": "d9b76a47036624911803626cc02c5f21973557043e74e8f934615351df3ca3de"
+    },
+    {
+      "key": "moon-taurus-moolatrikona",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "I",
+        "page": "11",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0051.jp2/full/1050,/0/default.jpg",
+        "verse": "14, note (b)",
+        "image_sha256": "66421af85f0e336b1a0549dc33a9c0ae8d32f6cdecf156804155dff47a65c158"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Moon",
+        "sign": "Taurus",
+        "dignity": "moolatrikona"
+      },
+      "text": "Iyer lists Taurus as the Moolatrikona sign of the Moon. Kundali assigns this label only if the degree within the sign is more than 3° and less than 30°.",
+      "content_sha256": "c804077768707372a24bd28d74efa26eafc0c83813ae04368cb995a15625593c"
+    },
+    {
+      "key": "saturn-aquarius-moolatrikona",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "I",
+        "page": "11",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0051.jp2/full/1050,/0/default.jpg",
+        "verse": "14, note (b)",
+        "image_sha256": "66421af85f0e336b1a0549dc33a9c0ae8d32f6cdecf156804155dff47a65c158"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Saturn",
+        "sign": "Aquarius",
+        "dignity": "moolatrikona"
+      },
+      "text": "Iyer lists Aquarius as the Moolatrikona sign of Saturn. Kundali assigns this label only if the degree within the sign is at least 0° and less than 20°.",
+      "content_sha256": "71454577a517e9da28b8ede3831b4057ef522e414a068024b06c1a8c09e38fa5"
+    },
+    {
+      "key": "saturn-aquarius-own-sign",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "I",
+        "page": "6",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0046.jp2/full/1050,/0/default.jpg",
+        "verse": "6, commentary and Rasi Chakra",
+        "image_sha256": "33adb3f74ea5873277a3c5121699c7067d60e454b04f85cf622e49410b5ee2c9"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Saturn",
+        "sign": "Aquarius",
+        "dignity": "own_sign"
+      },
+      "text": "Iyer lists Saturn as ruler of Aquarius. In its own sign the occupying planet and the ruler coincide. Kundali gives any applicable exaltation or Moolatrikona interval priority over this label.",
+      "content_sha256": "f5b0cbb47461fd342d5bb93c07b100d7fe815880b4e530ad17dbcb7c6ffcb538"
+    },
+    {
+      "key": "saturn-aries-debilitated",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "I",
+        "page": "10",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0050.jp2/full/1050,/0/default.jpg",
+        "verse": "13, table in note",
+        "image_sha256": "54e0fabeb655a9e9c8698ea08dd9049696d3a6d7b8a8b819a93ada00cfdd8296"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Saturn",
+        "sign": "Aries",
+        "dignity": "debilitated"
+      },
+      "text": "Iyer’s table gives Aries as the debilitation sign for Saturn and marks 20° as the peak of that condition. The sign label alone does not place the planet at that degree.",
+      "content_sha256": "0f706d5dca8ddffad5722915880536af98b3308b0c62ca7a52931dfba6ea4527"
+    },
+    {
+      "key": "saturn-capricorn-own-sign",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "I",
+        "page": "6",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0046.jp2/full/1050,/0/default.jpg",
+        "verse": "6, commentary and Rasi Chakra",
+        "image_sha256": "33adb3f74ea5873277a3c5121699c7067d60e454b04f85cf622e49410b5ee2c9"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Saturn",
+        "sign": "Capricorn",
+        "dignity": "own_sign"
+      },
+      "text": "Iyer lists Saturn as ruler of Capricorn. In its own sign the occupying planet and the ruler coincide. Kundali gives any applicable exaltation or Moolatrikona interval priority over this label.",
+      "content_sha256": "6733c807eb151114e91de43cd163ec1533584e2303ffd90759acb0e3ede0ac9d"
+    },
+    {
+      "key": "saturn-libra-exalted",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "I",
+        "page": "10",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0050.jp2/full/1050,/0/default.jpg",
+        "verse": "13, table in note",
+        "image_sha256": "54e0fabeb655a9e9c8698ea08dd9049696d3a6d7b8a8b819a93ada00cfdd8296"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Saturn",
+        "sign": "Libra",
+        "dignity": "exalted"
+      },
+      "text": "Iyer’s table gives Libra as the exaltation sign for Saturn and marks 20° as the peak of that condition. The sign label alone does not place the planet at that degree.",
+      "content_sha256": "7f5103d286622c940b273e9b164c7a8b351b521b384f6a26bc93a69ee60654af"
+    },
+    {
+      "key": "sun-aries-exalted",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "I",
+        "page": "10",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0050.jp2/full/1050,/0/default.jpg",
+        "verse": "13, table in note",
+        "image_sha256": "54e0fabeb655a9e9c8698ea08dd9049696d3a6d7b8a8b819a93ada00cfdd8296"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Sun",
+        "sign": "Aries",
+        "dignity": "exalted"
+      },
+      "text": "Iyer’s table gives Aries as the exaltation sign for the Sun and marks 10° as the peak of that condition. The sign label alone does not place the planet at that degree.",
+      "content_sha256": "069251c54b8b9f0b21b1353bc34a44490d3a5319ad9aaa38494da444d0b9e2bf"
+    },
+    {
+      "key": "sun-leo-moolatrikona",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "I",
+        "page": "11",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0051.jp2/full/1050,/0/default.jpg",
+        "verse": "14, note (b)",
+        "image_sha256": "66421af85f0e336b1a0549dc33a9c0ae8d32f6cdecf156804155dff47a65c158"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Sun",
+        "sign": "Leo",
+        "dignity": "moolatrikona"
+      },
+      "text": "Iyer lists Leo as the Moolatrikona sign of the Sun. Kundali assigns this label only if the degree within the sign is at least 0° and less than 20°.",
+      "content_sha256": "420bf355d01e8034bfebe6576a9164aa2df19386c5b7058cb15f8ebbb15a4732"
+    },
+    {
+      "key": "sun-leo-own-sign",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "I",
+        "page": "6",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0046.jp2/full/1050,/0/default.jpg",
+        "verse": "6, commentary and Rasi Chakra",
+        "image_sha256": "33adb3f74ea5873277a3c5121699c7067d60e454b04f85cf622e49410b5ee2c9"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Sun",
+        "sign": "Leo",
+        "dignity": "own_sign"
+      },
+      "text": "Iyer lists the Sun as ruler of Leo. In its own sign the occupying planet and the ruler coincide. Kundali gives any applicable exaltation or Moolatrikona interval priority over this label.",
+      "content_sha256": "592f5ea96ba155381db6738a3b9225454ec867403df6c712246a6ec59c04953b"
+    },
+    {
+      "key": "sun-libra-debilitated",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "I",
+        "page": "10",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0050.jp2/full/1050,/0/default.jpg",
+        "verse": "13, table in note",
+        "image_sha256": "54e0fabeb655a9e9c8698ea08dd9049696d3a6d7b8a8b819a93ada00cfdd8296"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Sun",
+        "sign": "Libra",
+        "dignity": "debilitated"
+      },
+      "text": "Iyer’s table gives Libra as the debilitation sign for the Sun and marks 10° as the peak of that condition. The sign label alone does not place the planet at that degree.",
+      "content_sha256": "f59f893a42b0656e275d262ab8618c9ec45bd02303963bbea3266df5dae77d4a"
+    },
+    {
+      "key": "venus-libra-moolatrikona",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "I",
+        "page": "11",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0051.jp2/full/1050,/0/default.jpg",
+        "verse": "14, note (b)",
+        "image_sha256": "66421af85f0e336b1a0549dc33a9c0ae8d32f6cdecf156804155dff47a65c158"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Venus",
+        "sign": "Libra",
+        "dignity": "moolatrikona"
+      },
+      "text": "Iyer lists Libra as the Moolatrikona sign of Venus. Kundali assigns this label only if the degree within the sign is at least 0° and less than 15°.",
+      "content_sha256": "171b5b07c66f50d3c9e3a77498300176348ff0ad0616cc79e517cd6c891921e9"
+    },
+    {
+      "key": "venus-libra-own-sign",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "I",
+        "page": "6",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0046.jp2/full/1050,/0/default.jpg",
+        "verse": "6, commentary and Rasi Chakra",
+        "image_sha256": "33adb3f74ea5873277a3c5121699c7067d60e454b04f85cf622e49410b5ee2c9"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Venus",
+        "sign": "Libra",
+        "dignity": "own_sign"
+      },
+      "text": "Iyer lists Venus as ruler of Libra. In its own sign the occupying planet and the ruler coincide. Kundali gives any applicable exaltation or Moolatrikona interval priority over this label.",
+      "content_sha256": "8c24e392bc88e25667ea19c34b7fbc661ba4f7775b2f0ce18107d0a2d3e61c7b"
+    },
+    {
+      "key": "venus-pisces-exalted",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "I",
+        "page": "10",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0050.jp2/full/1050,/0/default.jpg",
+        "verse": "13, table in note",
+        "image_sha256": "54e0fabeb655a9e9c8698ea08dd9049696d3a6d7b8a8b819a93ada00cfdd8296"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Venus",
+        "sign": "Pisces",
+        "dignity": "exalted"
+      },
+      "text": "Iyer’s table gives Pisces as the exaltation sign for Venus and marks 27° as the peak of that condition. The sign label alone does not place the planet at that degree.",
+      "content_sha256": "e504deaeac76683e4689c7dc3fffc3c5191aafac3079d21fd56cfd93c9ff848a"
+    },
+    {
+      "key": "venus-taurus-own-sign",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "I",
+        "page": "6",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0046.jp2/full/1050,/0/default.jpg",
+        "verse": "6, commentary and Rasi Chakra",
+        "image_sha256": "33adb3f74ea5873277a3c5121699c7067d60e454b04f85cf622e49410b5ee2c9"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Venus",
+        "sign": "Taurus",
+        "dignity": "own_sign"
+      },
+      "text": "Iyer lists Venus as ruler of Taurus. In its own sign the occupying planet and the ruler coincide. Kundali gives any applicable exaltation or Moolatrikona interval priority over this label.",
+      "content_sha256": "38e2cd5bf255fb60813995fc4a69e7c26cd4c6098e8a8ac1282bac0cd65cd862"
+    },
+    {
+      "key": "venus-virgo-debilitated",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "I",
+        "page": "10",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0050.jp2/full/1050,/0/default.jpg",
+        "verse": "13, table in note",
+        "image_sha256": "54e0fabeb655a9e9c8698ea08dd9049696d3a6d7b8a8b819a93ada00cfdd8296"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Venus",
+        "sign": "Virgo",
+        "dignity": "debilitated"
+      },
+      "text": "Iyer’s table gives Virgo as the debilitation sign for Venus and marks 27° as the peak of that condition. The sign label alone does not place the planet at that degree.",
+      "content_sha256": "9b87c8503c0b53985d9ee51cf95f9ff6124297f6636511de555f7505138eaed1"
+    }
+  ]
+}

@@ -1,0 +1,503 @@
+{
+  "manifest_schema_version": 1,
+  "source": {
+    "source_id": "kundali-phase2-samhita-ne",
+    "version": 1,
+    "supersedes_version": null,
+    "tier": 2,
+    "collection": "production",
+    "title": "The Brihat Samhita of Varaha Mihira — Kundali NE samhita drafts",
+    "author": "Varāhamihira",
+    "translator": "N. Chidambaram Iyer",
+    "editor": null,
+    "edition": "Wellcome Collection digitization of the Iyer English edition",
+    "publisher": "South Indian Press, Madura (part I); Foster Press, Madras (part II)",
+    "publication": "1884–1885",
+    "language": "ne",
+    "tradition": "Varāhamihira Jyotish",
+    "source_url": "https://wellcomecollection.org/works/hzaaf9ak",
+    "artifact_url": "https://iiif.wellcomecollection.org/presentation/v2/b29353130",
+    "archive_id": "b29353130",
+    "retrieved_on": "2026-11-27",
+    "artifact_format": "IIIF Presentation 2 JSON",
+    "artifact_sha256": "0b57b7bc033e567cee0029b9f8abbdbbaad44d06503bf3c5e87be51c1a3a9b3d",
+    "content_sha256": "57d9dea71f7547de069e03222e1071eb9619730ce98cb792b739aecceba92408",
+    "selection": "II LIV (101), pp. 235–238 including final note",
+    "transcription": "Kundali AI-assisted educational adaptation from Iyer in Nepali via English. Pending human review.",
+    "rights": {
+      "status": "unresolved",
+      "basis": "Underlying Wellcome edition has a documented Public Domain Mark. This adapted release has pending local-use and processing decisions.",
+      "holder_or_custodian": "Wellcome Collection (archival edition)",
+      "evidence": [
+        "https://wellcomecollection.org/works/hzaaf9ak",
+        "https://www.wipo.int/wipolex/en/legislation/details/7230",
+        "https://iapsop.com/archive/materials/theosophist/theosophist_v27_n4_jan_1906.pdf#page=68"
+      ],
+      "attribution": "Kundali adaptation of Varahamihira, English edition by N. Chidambaram Iyer. Archival source: Wellcome Collection.",
+      "jurisdictions": [
+        "Local academic scope pending confirmation"
+      ],
+      "permitted_uses": [],
+      "reviewed_on": "2026-12-12",
+      "review_reference": "Provenance and digest inventory only. Human editorial and rights decisions pending."
+    }
+  },
+  "chunks": [
+    {
+      "key": "moon-anuradha",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "II, LIV (101)",
+        "page": "237",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0471.jp2/full/1050,/0/default.jpg",
+        "verse": "9, note on p. 238",
+        "image_sha256": "9d56a35dea381c8fcfd7dfe75cb329c1ff6a4e7bcd133f4f847c8c5759db3b23"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Anuradha",
+        "topic": "nakshatra"
+      },
+      "text": "जन्मका बेला चन्द्रमा अनुराधा नक्षत्रमा हुँदा अय्यरको अनुवादमा विदेशमा बसोबास र एक ठाउँबाट अर्को ठाउँमा जाने प्रवृत्तिको उल्लेख छ। अध्यायको अन्त्यमा यी परम्परागत वर्णन पूर्ण रूपमा फलित हुन चन्द्रमा बलवान् हुनुपर्ने भनिएको छ। नक्षत्र मात्रबाट चन्द्रबल थाहा हुँदैन।",
+      "content_sha256": "9772a07aab9a164f973da9ddee7a3823ec1814a51c00396705333bae9a870497"
+    },
+    {
+      "key": "moon-bharani",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "II, LIV (101)",
+        "page": "235",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0469.jp2/full/1050,/0/default.jpg",
+        "verse": "1, note on p. 238",
+        "image_sha256": "c817a79650b54e217333053a6a1332efdee3721d9b92a1774821c0790f11c224"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Bharani",
+        "topic": "nakshatra"
+      },
+      "text": "जन्मका बेला चन्द्रमा भरणी नक्षत्रमा हुँदा अय्यरको अनुवादमा सत्य बोल्ने बानी र काममा दक्षताको उल्लेख छ। अध्यायको अन्त्यमा यी परम्परागत वर्णन पूर्ण रूपमा फलित हुन चन्द्रमा बलवान् हुनुपर्ने भनिएको छ। नक्षत्र मात्रबाट चन्द्रबल थाहा हुँदैन।",
+      "content_sha256": "83c4072b4c0a0ab7b233d12240b018447f113f165480d91a402948b8db760909"
+    },
+    {
+      "key": "moon-chitra",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "II, LIV (101)",
+        "page": "236",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0470.jp2/full/1050,/0/default.jpg",
+        "verse": "8, note on p. 238",
+        "image_sha256": "03bc6dbcf889d05601ca24ef55388601225a417ab61ab5636fd80048f5b2f9d1"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Chitra",
+        "topic": "nakshatra"
+      },
+      "text": "जन्मका बेला चन्द्रमा चित्रा नक्षत्रमा हुँदा अय्यरको अनुवादमा रङ्गीचङ्गी पहिरन र फूलको शृङ्गारको उल्लेख छ। अध्यायको अन्त्यमा यी परम्परागत वर्णन पूर्ण रूपमा फलित हुन चन्द्रमा बलवान् हुनुपर्ने भनिएको छ। नक्षत्र मात्रबाट चन्द्रबल थाहा हुँदैन।",
+      "content_sha256": "0769301bb156706332d2d3c313bdac5cd0ae6e0cc7c8bb1c02c022e700b94efa"
+    },
+    {
+      "key": "moon-dhanishta",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "II, LIV (101)",
+        "page": "237",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0471.jp2/full/1050,/0/default.jpg",
+        "verse": "12, note on p. 238",
+        "image_sha256": "9d56a35dea381c8fcfd7dfe75cb329c1ff6a4e7bcd133f4f847c8c5759db3b23"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Dhanishta",
+        "topic": "nakshatra"
+      },
+      "text": "जन्मका बेला चन्द्रमा धनिष्ठा नक्षत्रमा हुँदा अय्यरको अनुवादमा सङ्गीतप्रतिको रुचिको उल्लेख छ। अध्यायको अन्त्यमा यी परम्परागत वर्णन पूर्ण रूपमा फलित हुन चन्द्रमा बलवान् हुनुपर्ने भनिएको छ। नक्षत्र मात्रबाट चन्द्रबल थाहा हुँदैन।",
+      "content_sha256": "6170d57feb62942b492db85bf4ae07decc0a3c0cab3c413324f6964836625fcd"
+    },
+    {
+      "key": "moon-hasta",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "II, LIV (101)",
+        "page": "236",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0470.jp2/full/1050,/0/default.jpg",
+        "verse": "7, note on p. 238",
+        "image_sha256": "03bc6dbcf889d05601ca24ef55388601225a417ab61ab5636fd80048f5b2f9d1"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Hasta",
+        "topic": "nakshatra"
+      },
+      "text": "जन्मका बेला चन्द्रमा हस्त नक्षत्रमा हुँदा अय्यरको अनुवादमा सक्रियता र उपाय खोज्ने सीपको उल्लेख छ। अध्यायको अन्त्यमा यी परम्परागत वर्णन पूर्ण रूपमा फलित हुन चन्द्रमा बलवान् हुनुपर्ने भनिएको छ। नक्षत्र मात्रबाट चन्द्रबल थाहा हुँदैन।",
+      "content_sha256": "c7685847b65111a3782432336dcab819737ed1f8a53ddca8fdd805f50232ab5b"
+    },
+    {
+      "key": "moon-jyeshtha",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "II, LIV (101)",
+        "page": "237",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0471.jp2/full/1050,/0/default.jpg",
+        "verse": "10, note on p. 238",
+        "image_sha256": "9d56a35dea381c8fcfd7dfe75cb329c1ff6a4e7bcd133f4f847c8c5759db3b23"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Jyeshtha",
+        "topic": "nakshatra"
+      },
+      "text": "जन्मका बेला चन्द्रमा ज्येष्ठा नक्षत्रमा हुँदा अय्यरको अनुवादमा हँसिलो स्वभाव र छिट्टै रिस उठ्ने प्रवृत्तिको उल्लेख छ। अध्यायको अन्त्यमा यी परम्परागत वर्णन पूर्ण रूपमा फलित हुन चन्द्रमा बलवान् हुनुपर्ने भनिएको छ। नक्षत्र मात्रबाट चन्द्रबल थाहा हुँदैन।",
+      "content_sha256": "27478365f6f26cf472aa1f37cfdcd31b2d0ef298f3762cfd05621f01f9939c6b"
+    },
+    {
+      "key": "moon-krittika",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "II, LIV (101)",
+        "page": "235",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0469.jp2/full/1050,/0/default.jpg",
+        "verse": "2, note on p. 238",
+        "image_sha256": "c817a79650b54e217333053a6a1332efdee3721d9b92a1774821c0790f11c224"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Krittika",
+        "topic": "nakshatra"
+      },
+      "text": "जन्मका बेला चन्द्रमा कृत्तिका नक्षत्रमा हुँदा अय्यरको अनुवादमा तेजिलो रूप र टाढासम्म फैलिएको ख्यातिको उल्लेख छ। अध्यायको अन्त्यमा यी परम्परागत वर्णन पूर्ण रूपमा फलित हुन चन्द्रमा बलवान् हुनुपर्ने भनिएको छ। नक्षत्र मात्रबाट चन्द्रबल थाहा हुँदैन।",
+      "content_sha256": "3d8081d7ae3a3f2353874d5928c3a96fc81b61c4f8745c93cb44c1d49fc40c54"
+    },
+    {
+      "key": "moon-magha",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "II, LIV (101)",
+        "page": "236",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0470.jp2/full/1050,/0/default.jpg",
+        "verse": "6, note on p. 238",
+        "image_sha256": "03bc6dbcf889d05601ca24ef55388601225a417ab61ab5636fd80048f5b2f9d1"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Magha",
+        "topic": "nakshatra"
+      },
+      "text": "जन्मका बेला चन्द्रमा मघा नक्षत्रमा हुँदा अय्यरको अनुवादमा देवता र पितृप्रति श्रद्धाको उल्लेख छ। अध्यायको अन्त्यमा यी परम्परागत वर्णन पूर्ण रूपमा फलित हुन चन्द्रमा बलवान् हुनुपर्ने भनिएको छ। नक्षत्र मात्रबाट चन्द्रबल थाहा हुँदैन।",
+      "content_sha256": "6c2f176ea0ea3f7a705e33d9001e794fb3056f8f9f9ef55e2c10d1c2e41b717f"
+    },
+    {
+      "key": "moon-mrigashira",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "II, LIV (101)",
+        "page": "235",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0469.jp2/full/1050,/0/default.jpg",
+        "verse": "3, note on p. 238",
+        "image_sha256": "c817a79650b54e217333053a6a1332efdee3721d9b92a1774821c0790f11c224"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Mrigashira",
+        "topic": "nakshatra"
+      },
+      "text": "जन्मका बेला चन्द्रमा मृगशिरा नक्षत्रमा हुँदा अय्यरको अनुवादमा राम्रो बोली र सक्रिय स्वभावको उल्लेख छ। अध्यायको अन्त्यमा यी परम्परागत वर्णन पूर्ण रूपमा फलित हुन चन्द्रमा बलवान् हुनुपर्ने भनिएको छ। नक्षत्र मात्रबाट चन्द्रबल थाहा हुँदैन।",
+      "content_sha256": "637f6c49f6fc00e144e7d7c5bbf24b1f47a889b6007ba6522d20c550e26a235c"
+    },
+    {
+      "key": "moon-mula",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "II, LIV (101)",
+        "page": "237",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0471.jp2/full/1050,/0/default.jpg",
+        "verse": "10, note on p. 238",
+        "image_sha256": "9d56a35dea381c8fcfd7dfe75cb329c1ff6a4e7bcd133f4f847c8c5759db3b23"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Mula",
+        "topic": "nakshatra"
+      },
+      "text": "जन्मका बेला चन्द्रमा मूल नक्षत्रमा हुँदा अय्यरको अनुवादमा विचारमा दृढता र अरूलाई हानि गर्न नचाहने प्रवृत्तिको उल्लेख छ। अध्यायको अन्त्यमा यी परम्परागत वर्णन पूर्ण रूपमा फलित हुन चन्द्रमा बलवान् हुनुपर्ने भनिएको छ। नक्षत्र मात्रबाट चन्द्रबल थाहा हुँदैन।",
+      "content_sha256": "f414aee81e6856c15477ea1818eb5ea59be93e6bb5317033ac479900703e8f78"
+    },
+    {
+      "key": "moon-punarvasu",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "II, LIV (101)",
+        "page": "235",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0469.jp2/full/1050,/0/default.jpg",
+        "verse": "4, note on p. 238",
+        "image_sha256": "c817a79650b54e217333053a6a1332efdee3721d9b92a1774821c0790f11c224"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Punarvasu",
+        "topic": "nakshatra"
+      },
+      "text": "जन्मका बेला चन्द्रमा पुनर्वसु नक्षत्रमा हुँदा अय्यरको अनुवादमा भक्ति र धैर्यको उल्लेख छ। अध्यायको अन्त्यमा यी परम्परागत वर्णन पूर्ण रूपमा फलित हुन चन्द्रमा बलवान् हुनुपर्ने भनिएको छ। नक्षत्र मात्रबाट चन्द्रबल थाहा हुँदैन।",
+      "content_sha256": "883c60d38e180336652030a7c86211157be2e36dd41897ff750c66b467f48423"
+    },
+    {
+      "key": "moon-purva-ashadha",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "II, LIV (101)",
+        "page": "237",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0471.jp2/full/1050,/0/default.jpg",
+        "verse": "11, note on p. 238",
+        "image_sha256": "9d56a35dea381c8fcfd7dfe75cb329c1ff6a4e7bcd133f4f847c8c5759db3b23"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Purva Ashadha",
+        "topic": "nakshatra"
+      },
+      "text": "जन्मका बेला चन्द्रमा पूर्वाषाढा नक्षत्रमा हुँदा अय्यरको अनुवादमा साथीहरूप्रतिको लगावको उल्लेख छ। अध्यायको अन्त्यमा यी परम्परागत वर्णन पूर्ण रूपमा फलित हुन चन्द्रमा बलवान् हुनुपर्ने भनिएको छ। नक्षत्र मात्रबाट चन्द्रबल थाहा हुँदैन।",
+      "content_sha256": "c57671b69d13e844094efc47491ce23451403bb4c3e77429a61c7786593dd4f0"
+    },
+    {
+      "key": "moon-purva-bhadrapada",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "II, LIV (101)",
+        "page": "238",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0472.jp2/full/1050,/0/default.jpg",
+        "verse": "13, note on p. 238",
+        "image_sha256": "cc2add7e45f3f0fc13dbb534324fa2c436b11dbd0debfe1a04b9b14f87b179c8"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Purva Bhadrapada",
+        "topic": "nakshatra"
+      },
+      "text": "जन्मका बेला चन्द्रमा पूर्वभाद्रपद नक्षत्रमा हुँदा अय्यरको अनुवादमा प्रस्ट बोलीको उल्लेख छ। अध्यायको अन्त्यमा यी परम्परागत वर्णन पूर्ण रूपमा फलित हुन चन्द्रमा बलवान् हुनुपर्ने भनिएको छ। नक्षत्र मात्रबाट चन्द्रबल थाहा हुँदैन।",
+      "content_sha256": "9394f01d92a709f00488b468bd90927647820691eefa4dd25cca30c2c28684a9"
+    },
+    {
+      "key": "moon-purva-phalguni",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "II, LIV (101)",
+        "page": "236",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0470.jp2/full/1050,/0/default.jpg",
+        "verse": "6, note on p. 238",
+        "image_sha256": "03bc6dbcf889d05601ca24ef55388601225a417ab61ab5636fd80048f5b2f9d1"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Purva Phalguni",
+        "topic": "nakshatra"
+      },
+      "text": "जन्मका बेला चन्द्रमा पूर्व फाल्गुनी नक्षत्रमा हुँदा अय्यरको अनुवादमा उदारता र घुमफिर गर्ने बानीको उल्लेख छ। अध्यायको अन्त्यमा यी परम्परागत वर्णन पूर्ण रूपमा फलित हुन चन्द्रमा बलवान् हुनुपर्ने भनिएको छ। नक्षत्र मात्रबाट चन्द्रबल थाहा हुँदैन।",
+      "content_sha256": "99c827a1dcc0317283fe364e95791ab439f10d6338b983d1794173be9ab3c1b0"
+    },
+    {
+      "key": "moon-pushya",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "II, LIV (101)",
+        "page": "236",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0470.jp2/full/1050,/0/default.jpg",
+        "verse": "5, note on p. 238",
+        "image_sha256": "03bc6dbcf889d05601ca24ef55388601225a417ab61ab5636fd80048f5b2f9d1"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Pushya",
+        "topic": "nakshatra"
+      },
+      "text": "जन्मका बेला चन्द्रमा पुष्य नक्षत्रमा हुँदा अय्यरको अनुवादमा शास्त्रको अध्ययन र दानशीलताको उल्लेख छ। अध्यायको अन्त्यमा यी परम्परागत वर्णन पूर्ण रूपमा फलित हुन चन्द्रमा बलवान् हुनुपर्ने भनिएको छ। नक्षत्र मात्रबाट चन्द्रबल थाहा हुँदैन।",
+      "content_sha256": "a70872687e98ca50fde6fbd540b6c42e98dca30d4ef490f23a76f751e6106cda"
+    },
+    {
+      "key": "moon-revati",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "II, LIV (101)",
+        "page": "238",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0472.jp2/full/1050,/0/default.jpg",
+        "verse": "14, note on p. 238",
+        "image_sha256": "cc2add7e45f3f0fc13dbb534324fa2c436b11dbd0debfe1a04b9b14f87b179c8"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Revati",
+        "topic": "nakshatra"
+      },
+      "text": "जन्मका बेला चन्द्रमा रेवती नक्षत्रमा हुँदा अय्यरको अनुवादमा मिलनसार व्यवहार र गहिरो अध्ययनको उल्लेख छ। अध्यायको अन्त्यमा यी परम्परागत वर्णन पूर्ण रूपमा फलित हुन चन्द्रमा बलवान् हुनुपर्ने भनिएको छ। नक्षत्र मात्रबाट चन्द्रबल थाहा हुँदैन।",
+      "content_sha256": "5e79c2f05aa3a7755fac69658ab00729cc8ea5deb71d1d3bdf1ba047cd6f0f6b"
+    },
+    {
+      "key": "moon-rohini",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "II, LIV (101)",
+        "page": "235",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0469.jp2/full/1050,/0/default.jpg",
+        "verse": "2, note on p. 238",
+        "image_sha256": "c817a79650b54e217333053a6a1332efdee3721d9b92a1774821c0790f11c224"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Rohini",
+        "topic": "nakshatra"
+      },
+      "text": "जन्मका बेला चन्द्रमा रोहिणी नक्षत्रमा हुँदा अय्यरको अनुवादमा मधुर बोली र आफ्नो विचारमा दृढताको उल्लेख छ। अध्यायको अन्त्यमा यी परम्परागत वर्णन पूर्ण रूपमा फलित हुन चन्द्रमा बलवान् हुनुपर्ने भनिएको छ। नक्षत्र मात्रबाट चन्द्रबल थाहा हुँदैन।",
+      "content_sha256": "ee418f02b62aa3f13c9ef56a3cf26e5875cb28bff8a434b28bb413f620cb16c6"
+    },
+    {
+      "key": "moon-shatabhisha",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "II, LIV (101)",
+        "page": "238",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0472.jp2/full/1050,/0/default.jpg",
+        "verse": "13, note on p. 238",
+        "image_sha256": "cc2add7e45f3f0fc13dbb534324fa2c436b11dbd0debfe1a04b9b14f87b179c8"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Shatabhisha",
+        "topic": "nakshatra"
+      },
+      "text": "जन्मका बेला चन्द्रमा शतभिषा नक्षत्रमा हुँदा अय्यरको अनुवादमा स्वतन्त्र ढङ्गले चल्ने बानीको उल्लेख छ। अध्यायको अन्त्यमा यी परम्परागत वर्णन पूर्ण रूपमा फलित हुन चन्द्रमा बलवान् हुनुपर्ने भनिएको छ। नक्षत्र मात्रबाट चन्द्रबल थाहा हुँदैन।",
+      "content_sha256": "c58355af7ee5d5fcb0434408bf12a1bbb9970d8371895bac0822816b474b4f74"
+    },
+    {
+      "key": "moon-shravana",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "II, LIV (101)",
+        "page": "237",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0471.jp2/full/1050,/0/default.jpg",
+        "verse": "12, note on p. 238",
+        "image_sha256": "9d56a35dea381c8fcfd7dfe75cb329c1ff6a4e7bcd133f4f847c8c5759db3b23"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Shravana",
+        "topic": "nakshatra"
+      },
+      "text": "जन्मका बेला चन्द्रमा श्रवण नक्षत्रमा हुँदा अय्यरको अनुवादमा विद्वत्ता र व्यापक ख्यातिको उल्लेख छ। अध्यायको अन्त्यमा यी परम्परागत वर्णन पूर्ण रूपमा फलित हुन चन्द्रमा बलवान् हुनुपर्ने भनिएको छ। नक्षत्र मात्रबाट चन्द्रबल थाहा हुँदैन।",
+      "content_sha256": "3ae537e870d08f2d4a3979f180bdd37c32241a29f432ee95a780d117189df89f"
+    },
+    {
+      "key": "moon-swati",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "II, LIV (101)",
+        "page": "236",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0470.jp2/full/1050,/0/default.jpg",
+        "verse": "8, note on p. 238",
+        "image_sha256": "03bc6dbcf889d05601ca24ef55388601225a417ab61ab5636fd80048f5b2f9d1"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Swati",
+        "topic": "nakshatra"
+      },
+      "text": "जन्मका बेला चन्द्रमा स्वाती नक्षत्रमा हुँदा अय्यरको अनुवादमा व्यापारमा निपुणता र दयाभावको उल्लेख छ। अध्यायको अन्त्यमा यी परम्परागत वर्णन पूर्ण रूपमा फलित हुन चन्द्रमा बलवान् हुनुपर्ने भनिएको छ। नक्षत्र मात्रबाट चन्द्रबल थाहा हुँदैन।",
+      "content_sha256": "fa263d271d4948402546d99a3edf7a58c237d3e92d235939cb2d7ee65ae89da8"
+    },
+    {
+      "key": "moon-uttara-ashadha",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "II, LIV (101)",
+        "page": "237",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0471.jp2/full/1050,/0/default.jpg",
+        "verse": "11, note on p. 238",
+        "image_sha256": "9d56a35dea381c8fcfd7dfe75cb329c1ff6a4e7bcd133f4f847c8c5759db3b23"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Uttara Ashadha",
+        "topic": "nakshatra"
+      },
+      "text": "जन्मका बेला चन्द्रमा उत्तराषाढा नक्षत्रमा हुँदा अय्यरको अनुवादमा गुनको बदला गुनले तिरेर देखाइने कृतज्ञताको उल्लेख छ। अध्यायको अन्त्यमा यी परम्परागत वर्णन पूर्ण रूपमा फलित हुन चन्द्रमा बलवान् हुनुपर्ने भनिएको छ। नक्षत्र मात्रबाट चन्द्रबल थाहा हुँदैन।",
+      "content_sha256": "8b74454b28f49849059f553ba46c9ba877486a2566bb603a09d13e5ad73e61ed"
+    },
+    {
+      "key": "moon-uttara-bhadrapada",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "II, LIV (101)",
+        "page": "238",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0472.jp2/full/1050,/0/default.jpg",
+        "verse": "14, note on p. 238",
+        "image_sha256": "cc2add7e45f3f0fc13dbb534324fa2c436b11dbd0debfe1a04b9b14f87b179c8"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Uttara Bhadrapada",
+        "topic": "nakshatra"
+      },
+      "text": "जन्मका बेला चन्द्रमा उत्तरभाद्रपद नक्षत्रमा हुँदा अय्यरको अनुवादमा वक्तृत्वकलाको उल्लेख छ। अध्यायको अन्त्यमा यी परम्परागत वर्णन पूर्ण रूपमा फलित हुन चन्द्रमा बलवान् हुनुपर्ने भनिएको छ। नक्षत्र मात्रबाट चन्द्रबल थाहा हुँदैन।",
+      "content_sha256": "79a185b795f2e8bd724359c3b677d8d7c65f001a38a2f19f06238bbaaf9ef1cf"
+    },
+    {
+      "key": "moon-uttara-phalguni",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "II, LIV (101)",
+        "page": "236",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0470.jp2/full/1050,/0/default.jpg",
+        "verse": "7, note on p. 238",
+        "image_sha256": "03bc6dbcf889d05601ca24ef55388601225a417ab61ab5636fd80048f5b2f9d1"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Uttara Phalguni",
+        "topic": "nakshatra"
+      },
+      "text": "जन्मका बेला चन्द्रमा उत्तर फाल्गुनी नक्षत्रमा हुँदा अय्यरको अनुवादमा विद्याबाट जीविका चलाउने प्रसङ्गको उल्लेख छ। अध्यायको अन्त्यमा यी परम्परागत वर्णन पूर्ण रूपमा फलित हुन चन्द्रमा बलवान् हुनुपर्ने भनिएको छ। नक्षत्र मात्रबाट चन्द्रबल थाहा हुँदैन।",
+      "content_sha256": "a36d5548f5080a04b25a698082e299710fb1ebc5a1f7284b039f95ac4de6310b"
+    },
+    {
+      "key": "moon-vishakha",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "II, LIV (101)",
+        "page": "237",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0471.jp2/full/1050,/0/default.jpg",
+        "verse": "9, note on p. 238",
+        "image_sha256": "9d56a35dea381c8fcfd7dfe75cb329c1ff6a4e7bcd133f4f847c8c5759db3b23"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Vishakha",
+        "topic": "nakshatra"
+      },
+      "text": "जन्मका बेला चन्द्रमा विशाखा नक्षत्रमा हुँदा अय्यरको अनुवादमा प्रस्ट बोलीको उल्लेख छ। अध्यायको अन्त्यमा यी परम्परागत वर्णन पूर्ण रूपमा फलित हुन चन्द्रमा बलवान् हुनुपर्ने भनिएको छ। नक्षत्र मात्रबाट चन्द्रबल थाहा हुँदैन।",
+      "content_sha256": "4d29bd38041859e91fd9c21527de312629d9ea922c207606f6730fba32718a9f"
+    }
+  ]
+}
