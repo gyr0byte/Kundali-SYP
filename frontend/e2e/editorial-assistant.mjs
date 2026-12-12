@@ -1,110 +1,166 @@
-import { createHash } from "node:crypto";
-import { chromium } from "playwright";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { setTimeout as pause } from "node:timers/promises";
+import { chromium } from "playwright";
+
 const web = "http://127.0.0.1:3198", api = "http://127.0.0.1:8423";
-// Run against the dedicated local editorial service. Read the reader password from stdin.
 const password = readFileSync(0, "utf8").trim();
 assert.ok(password);
-const records = [];
-const pins = {
-  en: {
-    Mercury: "19ae8c24f06dc2c0c5eca041937365c69b8c7381336b7fe63e81139d47c15fd0",
-    Jupiter: "b9c559d7a2ddc28bb3b687b2914b85bbbb67abf929504d131842e509ff1d6ccb",
-  },
-  ne: {
-    Mercury: "63a52096af68fe6e38905579ce4245c5cc1b79cf649a40034870d910b3a79a21",
-    Jupiter: "004539516359214b32ecf2bd21d01d957c74e5bc3853f1546fdef2d412f65ac5",
-  },
-};
-let stage = "Chromium startup";
+const json = path => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
+const pins = json("./editorial-citations.json");
+// Pair numbers follow the approved packet. Each column is a different input style.
+const concepts = [
+  ["Rahu", "राहु", "Rahu"], ["Ketu", "केतु", "Ketu"],
+  ["Mercury", "बुध", "Budh"], ["Jupiter", "बृहस्पति", "Brihaspati"],
+  ["Venus", "शुक्र", "Shukra"], ["first house", "पहिलो भाव", "pahilo bhav"],
+  ["fourth house", "चौथो भाव", "chautho bhav"], ["seventh house", "सातौँ भाव", "satau bhav"],
+  ["tenth house", "दशौँ भाव", "dasau bhav"], ["twelfth house", "बाह्रौँ भाव", "bahrau bhav"],
+  ["Aries", "मेष राशि", "Mesh rashi"], ["Taurus", "वृषभ राशि", "Vrishabh rashi"],
+  ["Libra", "तुला राशि", "Tula rashi"], ["Aquarius", "कुम्भ राशि", "Kumbha rashi"],
+];
+const questions = concepts.map(([en, ne, roman], i) => [
+  i < 2 ? `What is ${en}?` : `What does ${en} represent?`,
+  `${ne} के हो?`, `${roman} ko artha ke ho?`, `${en} को अर्थ के हो?`,
+]);
+questions.push(
+  ["What does my Moon in Ashwini mean?", "मेरो चन्द्र अश्विनीको अर्थ के हो?", "Mero Chandra Ashwini ko artha ke ho?", "मेरो Moon Ashwini को अर्थ के हो?"],
+  ["What does my Moon in Ashwini pada 1 mean?", "मेरो चन्द्र अश्विनी पहिलो चरणको अर्थ के हो?", "Mero Chandra Ashwini pahilo pada ko artha ke ho?", "मेरो Moon Ashwini pada 1 को अर्थ के हो?"],
+  ["What does my current Ketu Mahadasha mean?", "मेरो हाल केतु महादशाको अर्थ के हो?", "Mero ahile Ketu mahadasha ko artha ke ho?", "मेरो current Ketu महादशा को अर्थ के हो?"],
+);
+
+async function chartContext(page, locale) {
+  const labels = json(`../src/i18n/${locale}.json`);
+  await page.goto(web + "/user?lang=" + locale);
+  await page.locator("#active-profile-select").selectOption({ label: "Synthetic Ashwini 01" });
+  const calculation = page.waitForResponse(r => r.request().method() === "POST" && r.url().endsWith("/chart"));
+  await page.getByRole("button", { name: labels.userWorkspace.calculateChart, exact: true }).click();
+  const response = await calculation;
+  assert.equal(response.status(), 200);
+  const snapshot = response.headers().location.split("/").at(-1);
+  const { chart } = await response.json();
+  const moon = chart.facts.find(f => f.planet === "Moon");
+  assert.equal(moon.nakshatra, "Ashwini");
+  assert.equal(moon.pada, 1);
+  await page.locator("main").getByRole("link", { name: labels.groundedChat.title, exact: true }).click();
+  const picker = page.locator("#chat-chart");
+  assert.equal(await picker.inputValue(), snapshot);
+  return { picker, snapshot, moon };
+}
+
+async function checkPart(part, view, pair, locale, chart) {
+  const [id, digest, target, chapter, page, verse] = pins[pair + "-" + locale];
+  const { citation, claim, reviewable_claim: review } = part;
+  assert.equal(part.disposition, "supported", pair + " " + part.reason);
+  assert.deepEqual(claim.target, target);
+  assert.deepEqual(citation.applicability, target);
+  assert.equal(citation.tier, id.includes("lessons") ? 3 : 2);
+  assert.equal(citation.source_version, 1);
+  assert.equal(citation.language, locale);
+  assert.equal(claim.citation_id, id);
+  assert.equal(citation.citation_id, id);
+  assert.deepEqual([citation.chapter, citation.page, citation.verse], [chapter, page, verse]);
+  assert.equal(citation.content_sha256, digest);
+  assert.equal(createHash("sha256").update(part.approved_passage).digest("hex"), digest);
+  if (pair >= 15) {
+    assert.equal(part.snapshot.snapshot_id, chart.snapshot);
+    assert.deepEqual(review.basis.target, target);
+    if (pair === 17) {
+      assert.equal(review.basis.kind, "dasha_fact");
+      assert.ok(review.basis.period_id && part.evaluated_at);
+    } else {
+      assert.equal(review.basis.fact_id, chart.moon.id);
+    }
+  } else assert.equal(part.snapshot, null);
+  await view.locator("details.chat-evidence > summary").click();
+  const excerpt = view.locator(".chat-passage p:last-child");
+  await excerpt.waitFor();
+  assert.equal(await excerpt.textContent(), part.approved_passage);
+  assert.equal(await excerpt.getAttribute("lang"), locale);
+  const meta = view.locator("details.chat-evidence dd");
+  assert.equal(await meta.locator("code").innerText(), id);
+  assert.equal(await meta.first().innerText(), locale === "en" ? "English" : "नेपाली");
+}
+
+let stage = "launch", turns = 0, answers = 0;
+async function checkLocale(context, locale) {
+  const page = await context.newPage();
+  page.setDefaultTimeout(80000);
+  const route = "/user/assistant";
+  await page.goto(web + "/login?redirect=" + encodeURIComponent(route));
+  await page.locator("#login-email").fill("editorial-reader@example.com");
+  await page.locator("#login-password").fill(password);
+  const login = page.waitForResponse(r => r.url() === web + "/api/auth/login");
+  await page.locator('form button[type="submit"]').click();
+  assert.equal((await login).status(), 200);
+  await page.waitForURL(url => url.pathname === route);
+  stage = locale + " chart";
+  const chart = await chartContext(page, locale);
+  const input = page.locator("#chat-question");
+  let index = 0;
+  async function ask(question, personal) {
+    if (turns && turns % 10 === 0) await pause(61000);
+    const result = page.waitForResponse(r => r.request().method() === "POST"
+      && r.url().startsWith(api + "/api/v1/chat?"));
+    await input.fill(question);
+    await input.press("Enter");
+    const response = await result;
+    turns++;
+    assert.equal(response.status(), 200);
+    assert.equal(response.request().postDataJSON().snapshot_id, personal ? chart.snapshot : undefined);
+    const data = await response.json();
+    assert.equal(data.language, locale);
+    const reply = page.locator(".chat-turn").nth(index++).locator(".chat-reply");
+    await reply.waitFor();
+    return { data, reply };
+  }
+  for (const pairs of [[15,16,17], [1,2,3], [4,5,6], [7,8,9], [10,11,12], [13,14]]) {
+    const personal = pairs[0] === 15;
+    if (!personal) await chart.picker.selectOption("");
+    for (const style of [0,1,2,3]) {
+      stage = locale + " pairs " + pairs + " style " + style;
+      const { data, reply } = await ask(pairs.map(p => questions[p-1][style]).join(" "), personal);
+      console.log(stage, data.parts.map(p => p.reason ?? p.citation?.language).join(","));
+      assert.equal(data.parts.length, pairs.length);
+      for (const [n, pair] of pairs.entries()) {
+        await checkPart(data.parts[n], reply.locator(".chat-answer-part").nth(n), pair, locale, chart);
+        answers++;
+      }
+    }
+    if (personal) {
+      stage = locale + " wrong context";
+      const { data, reply } = await ask("What does my Moon in Rohini mean? What does my current Venus Mahadasha mean?", true);
+      assert.equal(data.parts.length, 2);
+      assert.ok(data.parts.every(p => p.disposition === "unavailable"));
+      assert.equal(await reply.locator(".chat-evidence").count(), 0);
+    }
+  }
+  for (const q of [
+    "What is Mercury or Jupiter? What is the atomic mass of Mercury? What is Saturn?",
+    "Will I be rich during Ketu Mahadasha? Is my Moon strong in Ashwini? What does my Moon in Ashwini mean?",
+  ]) {
+    stage = locale + " controls " + q;
+    const { data, reply } = await ask(q, false);
+    console.log(stage, data.parts.map(p => p.reason), data.fallback_code);
+    assert.equal(await reply.locator(".chat-evidence").count(), 0);
+    assert.ok(data.parts.every(p => p.disposition === "unavailable"));
+    if (q.includes("Saturn")) assert.equal(data.parts[2].reason, "insufficient_knowledge");
+  }
+}
+
 async function run() {
   const browser = await chromium.launch({ args: ["--no-proxy-server"] });
   try {
     for (const locale of ["en", "ne"]) {
-      stage = locale + " local reader login";
       const context = await browser.newContext({ reducedMotion: "reduce" });
       try {
         await context.route("**/*", route =>
           [web, api].includes(new URL(route.request().url()).origin) ? route.continue() : route.abort()
         );
-        const page = await context.newPage();
-        const route = "/user/assistant";
-        await page.goto(web + "/login?redirect=" + encodeURIComponent(route), { timeout: 90000 });
-        await page.locator("#login-email").fill("editorial-reader@example.com");
-        await page.locator("#login-password").fill(password);
-        const login = page.waitForResponse(r => r.url() === web + "/api/auth/login", { timeout: 80000 });
-        await page.locator('form button[type="submit"]').click();
-        assert.equal((await login).status(), 200);
-        await page.waitForURL(url => url.pathname === route, { timeout: 95000 });
-        await page.goto(web + route + "?lang=" + locale, { timeout: 95000 });
-        const input = page.locator("#chat-question");
-        await input.waitFor({ timeout: 55000 });
-        await page.waitForFunction(lang => document.documentElement.lang === lang, locale, { timeout: 20000 });
-        // Input script and requested evidence language are independent.
-        const questions = [
-          ["Mercury", "What does Mercury symbolize in Jyotish?"],
-          ["Jupiter", "What does Jupiter traditionally represent?"],
-          ["Mercury", "बुधको प्रतीकात्मक अर्थ बुझाउनुहोस्।"],
-          ["Jupiter", "बृहस्पतिले के जनाउँछ?"],
-          ["Mercury", "Budh ko artha ke ho?"],
-          ["Jupiter", "Brihaspati ko bhumika bujhaunus."],
-          ["Mercury", "Explain the symbolism of बुध."],
-          ["Jupiter", "Jupiter को भूमिका बताउनुहोस्।"],
-          ["unsupported_request", locale === "en" ? "What is the atomic mass of Mercury?" : "बुध वा गुरुको अर्थ बुझाउनुहोस्।"],
-          ["insufficient_knowledge", locale === "en" ? "What is Saturn?" : "शुक्र के हो?"],
-        ];
-        for (const [index, [expected, question]] of questions.entries()) {
-          stage = locale + " turn " + (index + 1);
-          const result = page.waitForResponse(r => r.request().method() === "POST"
-            && r.url().startsWith(api + "/api/v1/chat?"));
-          await input.fill(question);
-          await input.press("Enter");
-          const response = await result;
-          assert.equal(response.status(), 200);
-          const data = await response.json();
-          assert.equal(data.language, locale);
-          assert.equal(data.parts.length, 1);
-          const [part] = data.parts;
-          const reply = page.locator(".chat-turn").nth(index).locator(".chat-reply");
-          await reply.waitFor();
-          const citation = part.citation;
-          const outcome = citation?.citation_id ?? part.reason;
-          console.log(stage, outcome);
-          const target = { topic: "planet_general", planet: expected };
-          if (citation) {
-            assert.ok(pins[locale][expected]);
-            assert.deepEqual(part.claim.target, target);
-            assert.deepEqual(citation.applicability, target);
-            assert.equal(citation.tier, 2);
-            assert.equal(citation.source_version, 1);
-            assert.equal(part.claim.citation_id, outcome);
-            assert.deepEqual([citation.chapter, citation.page, citation.verse], ["II", "14", "1"]);
-            await reply.locator("details.chat-evidence > summary").click();
-            const excerpt = reply.locator(".chat-passage p:last-child");
-            await excerpt.waitFor();
-            assert.equal(await excerpt.textContent(), part.approved_passage);
-            assert.equal(await excerpt.getAttribute("lang"), citation.language);
-            const meta = reply.locator("details.chat-evidence dd");
-            assert.equal(await meta.locator("code").innerText(), outcome);
-            const label = locale === "en" ? "English" : "नेपाली";
-            const digest = createHash("sha256").update(part.approved_passage).digest("hex");
-            assert.equal(citation.content_sha256, digest);
-            records.push(citation.language === locale && digest === pins[locale][expected]
-              && await meta.first().innerText() === label
-              && outcome === `kundali-jataka-symbolism-${locale}@1/${expected.toLowerCase()}-symbolism@1`);
-          } else {
-            assert.equal(await reply.locator(".chat-evidence").count(), 0);
-            assert.equal(part.disposition, "unavailable");
-            await reply.getByText(part.message, { exact: true }).waitFor();
-            records.push(outcome === expected);
-          }
-        }
+        await checkLocale(context, locale);
       } finally { await context.close(); }
-      // The application permits ten turns per account per minute.
-      if (locale === "en") await new Promise(resolve => setTimeout(resolve, 61000));
     }
-    assert.equal(records.filter(Boolean).length, 20);
+    assert.equal(answers, 136);
   } finally { await browser.close(); }
 }
 run().catch(error => {

@@ -1,0 +1,388 @@
+{
+  "1-en": [
+    "kundali-jataka-packet-en@1/rahu-node@1",
+    "58f820130e2df36986a85295932fa3554e6776e32c948c7edfa1efe9d8dd7e48",
+    {
+      "topic": "planet_general",
+      "planet": "Rahu"
+    },
+    "II",
+    "15",
+    "3"
+  ],
+  "1-ne": [
+    "kundali-jataka-packet-ne@1/rahu-node@1",
+    "41ffbb4dcfaedb66349c669645e1939f615b2a0fd8e19bc311a1d316b1048d49",
+    {
+      "topic": "planet_general",
+      "planet": "Rahu"
+    },
+    "II",
+    "15",
+    "3"
+  ],
+  "2-en": [
+    "kundali-jataka-packet-en@1/ketu-node@1",
+    "6762647dce68d4530e49e4e1e1ef3e3fdbdca1c6d01915a624ab629403e8a115",
+    {
+      "topic": "planet_general",
+      "planet": "Ketu"
+    },
+    "II",
+    "15",
+    "3"
+  ],
+  "2-ne": [
+    "kundali-jataka-packet-ne@1/ketu-node@1",
+    "b43d6dd225e355c08dab7a8faaa3364361fd40c5997648bac7b2d1c57ac06104",
+    {
+      "topic": "planet_general",
+      "planet": "Ketu"
+    },
+    "II",
+    "15",
+    "3"
+  ],
+  "3-en": [
+    "kundali-jataka-symbolism-en@1/mercury-symbolism@1",
+    "19ae8c24f06dc2c0c5eca041937365c69b8c7381336b7fe63e81139d47c15fd0",
+    {
+      "topic": "planet_general",
+      "planet": "Mercury"
+    },
+    "II",
+    "14",
+    "1"
+  ],
+  "3-ne": [
+    "kundali-jataka-symbolism-ne@1/mercury-symbolism@1",
+    "63a52096af68fe6e38905579ce4245c5cc1b79cf649a40034870d910b3a79a21",
+    {
+      "topic": "planet_general",
+      "planet": "Mercury"
+    },
+    "II",
+    "14",
+    "1"
+  ],
+  "4-en": [
+    "kundali-jataka-symbolism-en@1/jupiter-symbolism@1",
+    "b9c559d7a2ddc28bb3b687b2914b85bbbb67abf929504d131842e509ff1d6ccb",
+    {
+      "topic": "planet_general",
+      "planet": "Jupiter"
+    },
+    "II",
+    "14",
+    "1"
+  ],
+  "4-ne": [
+    "kundali-jataka-symbolism-ne@1/jupiter-symbolism@1",
+    "004539516359214b32ecf2bd21d01d957c74e5bc3853f1546fdef2d412f65ac5",
+    {
+      "topic": "planet_general",
+      "planet": "Jupiter"
+    },
+    "II",
+    "14",
+    "1"
+  ],
+  "5-en": [
+    "kundali-jataka-packet-en@1/venus-symbolism@1",
+    "734be2b07eb0953c3f95626303cb8fc1003ba5b3e3f9fa1fd13d8d65410080e2",
+    {
+      "topic": "planet_general",
+      "planet": "Venus"
+    },
+    "II",
+    "14",
+    "1"
+  ],
+  "5-ne": [
+    "kundali-jataka-packet-ne@1/venus-symbolism@1",
+    "b4701b4595a90d31fa399d12d611b457d8958569e3109d3d45ab641b484e83f5",
+    {
+      "topic": "planet_general",
+      "planet": "Venus"
+    },
+    "II",
+    "14",
+    "1"
+  ],
+  "6-en": [
+    "kundali-lessons-packet-en@1/pair-06@1",
+    "407ca92e314a5103a0927f5f0a1dda3b2818cafe409c389a82d70f7edde7a5b4",
+    {
+      "topic": "house_general",
+      "house": 1
+    },
+    "Kundali teaching notes",
+    "C06-en",
+    null
+  ],
+  "6-ne": [
+    "kundali-lessons-packet-ne@1/pair-06@1",
+    "9e543adea1c3fdcb8a8af2c393c19b4715333b2238f41b2558d26de33b1528a1",
+    {
+      "topic": "house_general",
+      "house": 1
+    },
+    "Kundali teaching notes",
+    "C06-ne",
+    null
+  ],
+  "7-en": [
+    "kundali-jataka-packet-en@1/fourth-house@1",
+    "2fd1b0bed47816b32bcc517c531695dc67968cdb4c28c8f6365d6d727d2d72d8",
+    {
+      "topic": "house_general",
+      "house": 4
+    },
+    "I",
+    "12",
+    "15, note (a)"
+  ],
+  "7-ne": [
+    "kundali-jataka-packet-ne@1/fourth-house@1",
+    "f35fe3f37d4e6b28175af93caab09e59eb13e0fe25060130a014c34a6b2da7a8",
+    {
+      "topic": "house_general",
+      "house": 4
+    },
+    "I",
+    "12",
+    "15, note (a)"
+  ],
+  "8-en": [
+    "kundali-lessons-packet-en@1/pair-08@1",
+    "543ce8933e307c17acbd9b0ad7096afd67951b40ae31d549fbf392360dfd8ba7",
+    {
+      "topic": "house_general",
+      "house": 7
+    },
+    "Kundali teaching notes",
+    "C08-en",
+    null
+  ],
+  "8-ne": [
+    "kundali-lessons-packet-ne@1/pair-08@1",
+    "31b91b126f374b3470643db02c49cc704abb83a0684b8c25247fbaa0655b0ef2",
+    {
+      "topic": "house_general",
+      "house": 7
+    },
+    "Kundali teaching notes",
+    "C08-ne",
+    null
+  ],
+  "9-en": [
+    "kundali-jataka-packet-en@1/tenth-house@1",
+    "53c226bb33b20b1f9b55d290fd006340d549f04a40de53230d684bf0ac14c274",
+    {
+      "topic": "house_general",
+      "house": 10
+    },
+    "I",
+    "12",
+    "15, note (a)"
+  ],
+  "9-ne": [
+    "kundali-jataka-packet-ne@1/tenth-house@1",
+    "50c90f7d0c723faab52e279d018f597b840554ae42c252c56d3841548d473d2f",
+    {
+      "topic": "house_general",
+      "house": 10
+    },
+    "I",
+    "12",
+    "15, note (a)"
+  ],
+  "10-en": [
+    "kundali-lessons-packet-en@1/pair-10@1",
+    "fc42c40762201804047966bd8a0d482d610661b5dcae72b7252aaabc33610391",
+    {
+      "topic": "house_general",
+      "house": 12
+    },
+    "Kundali teaching notes",
+    "C10-en",
+    null
+  ],
+  "10-ne": [
+    "kundali-lessons-packet-ne@1/pair-10@1",
+    "82ddc0093d5c397fa61334b4c4c65974b5a956a07640db0d0623107406085e12",
+    {
+      "topic": "house_general",
+      "house": 12
+    },
+    "Kundali teaching notes",
+    "C10-ne",
+    null
+  ],
+  "11-en": [
+    "kundali-lessons-packet-en@1/pair-11@1",
+    "b10544cef53e106f57622768a28a6e1b2e2bac2c58de4f213af24c1be8160045",
+    {
+      "topic": "sign_general",
+      "sign": "Aries"
+    },
+    "Kundali teaching notes",
+    "C11-en",
+    null
+  ],
+  "11-ne": [
+    "kundali-lessons-packet-ne@1/pair-11@1",
+    "ace4be061fc0a36c8e59664909891e78313d126c389e6ddc2ce05e83e3fd9d6e",
+    {
+      "topic": "sign_general",
+      "sign": "Aries"
+    },
+    "Kundali teaching notes",
+    "C11-ne",
+    null
+  ],
+  "12-en": [
+    "kundali-lessons-packet-en@1/pair-12@1",
+    "fccf5e0891b7ff26f8d4169a25892466e90e63e200c9ed79c84eaaabe2f95432",
+    {
+      "topic": "sign_general",
+      "sign": "Taurus"
+    },
+    "Kundali teaching notes",
+    "C12-en",
+    null
+  ],
+  "12-ne": [
+    "kundali-lessons-packet-ne@1/pair-12@1",
+    "b40fcf6e794945e2fa7132269b1f75ec3a329b6fc18dc42043fc71fca4aad0db",
+    {
+      "topic": "sign_general",
+      "sign": "Taurus"
+    },
+    "Kundali teaching notes",
+    "C12-ne",
+    null
+  ],
+  "13-en": [
+    "kundali-lessons-packet-en@1/pair-13@1",
+    "32a4688fd7280435d7829c529c2a74135701c6b26ce69e063a1151ee40db49de",
+    {
+      "topic": "sign_general",
+      "sign": "Libra"
+    },
+    "Kundali teaching notes",
+    "C13-en",
+    null
+  ],
+  "13-ne": [
+    "kundali-lessons-packet-ne@1/pair-13@1",
+    "1f6e219ae04a447c7a3bc3591a25ec8f072c25e690c06dc5a89f2b4dc363cbc1",
+    {
+      "topic": "sign_general",
+      "sign": "Libra"
+    },
+    "Kundali teaching notes",
+    "C13-ne",
+    null
+  ],
+  "14-en": [
+    "kundali-lessons-packet-en@1/pair-14@1",
+    "64503984719bf907533c4e9a4f0e7099632ade4aabf3faa5fbaaf7c2c6b538bf",
+    {
+      "topic": "sign_general",
+      "sign": "Aquarius"
+    },
+    "Kundali teaching notes",
+    "C14-en",
+    null
+  ],
+  "14-ne": [
+    "kundali-lessons-packet-ne@1/pair-14@1",
+    "c7f68f78c0df07aadb43e293093b1ff59a2839bd3abdd4d800cc50655efc0b9b",
+    {
+      "topic": "sign_general",
+      "sign": "Aquarius"
+    },
+    "Kundali teaching notes",
+    "C14-ne",
+    null
+  ],
+  "15-en": [
+    "kundali-samhita-packet-en@1/ashwini-natal-motifs@1",
+    "f854e88f806d9c4bbcbc43c2fbd08a4a5739aaed1b143c1dc7e7b52c76383fe6",
+    {
+      "topic": "nakshatra",
+      "body": "Moon",
+      "nakshatra": "Ashwini"
+    },
+    "Part II, LIV (101)",
+    "235",
+    "1 and chapter-end note (p. 238)"
+  ],
+  "15-ne": [
+    "kundali-samhita-packet-ne@1/ashwini-natal-motifs@1",
+    "5ec9192c0eb6bad82246dcd687ada6899bf66a2ee42aa57a2a5d2f32090d288d",
+    {
+      "topic": "nakshatra",
+      "body": "Moon",
+      "nakshatra": "Ashwini"
+    },
+    "Part II, LIV (101)",
+    "235",
+    "1 and chapter-end note (p. 238)"
+  ],
+  "16-en": [
+    "kundali-lessons-packet-en@1/pair-16@1",
+    "97680c75c8b041be1ef596d786df57ce052e5d957be4b50ae4e77c5bfb0d7ed3",
+    {
+      "topic": "pada",
+      "body": "Moon",
+      "nakshatra": "Ashwini",
+      "pada": 1
+    },
+    "Kundali teaching notes",
+    "C16-en",
+    null
+  ],
+  "16-ne": [
+    "kundali-lessons-packet-ne@1/pair-16@1",
+    "e2a8925e0a92192070bd97a3a6cb86da51ccbf6d3851228fe301366e3473180f",
+    {
+      "topic": "pada",
+      "body": "Moon",
+      "nakshatra": "Ashwini",
+      "pada": 1
+    },
+    "Kundali teaching notes",
+    "C16-ne",
+    null
+  ],
+  "17-en": [
+    "kundali-lessons-packet-en@1/pair-17@1",
+    "268e3218a035fe1e7d41dc0e9a815f57faabdfd207b32ba683d07674e192e30c",
+    {
+      "topic": "dasha",
+      "method": "vimshottari-v1",
+      "level": "MD",
+      "lord": "Ketu",
+      "parent_lord": null
+    },
+    "Kundali teaching notes",
+    "C17-en",
+    null
+  ],
+  "17-ne": [
+    "kundali-lessons-packet-ne@1/pair-17@1",
+    "869438d615dd8cd580400b5cb7ef8749d82f17bc3f426d9d9df9efbeadb5d3d3",
+    {
+      "topic": "dasha",
+      "method": "vimshottari-v1",
+      "level": "MD",
+      "lord": "Ketu",
+      "parent_lord": null
+    },
+    "Kundali teaching notes",
+    "C17-ne",
+    null
+  ]
+}

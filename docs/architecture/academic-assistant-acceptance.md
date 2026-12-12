@@ -1,5 +1,7 @@
 # Local Assistant acceptance and publication
 
+For the published 17-pair corpus see [the local acceptance record](#prepared-corpus) and [launch commands](#run-the-published-batch-on-the-provisioned-machine). The first check below is for the separate synthetic demo.
+
 ## Connected check
 
 Use two Windows PowerShell terminals in the repository under the provisioning
@@ -134,7 +136,7 @@ database after the rehearsal.
 ### Run the published batch on the provisioned machine
 
 Use the provisioning Windows account with CIM access. The private local
-directory contains the two release manifests, updated worksheet copy,
+directory contains eight release manifests, the complete-confirmation.csv worksheet,
 protected credentials and a local configuration of the existing supervisor.
 Keep these files on D:. From the repository in PowerShell run
 
@@ -153,7 +155,7 @@ D:/DevCache/Kundali/editorial-nepal/local.ps1 -Action Password -Role user
 ```
 
 For automated verification allow a minute since the last reader request.
-The connected test respects the ten-turn limit and takes over a minute.
+The connected test uses the authorized Synthetic Ashwini 01 profile and takes several minutes. It waits 61 seconds after each ten turns. Run it without concurrent reader requests.
 
 ```powershell
 . ./scripts/env.ps1
@@ -162,10 +164,101 @@ $secret = ConvertTo-SecureString -String (Get-Content -Raw D:/DevCache/Kundali/e
 D:/DevCache/Kundali/editorial-nepal/local.ps1 -Action Stop
 ```
 
-**Next batch.** Start with Venus on the same leaf. Obtain separate acceptance,
-translation confirmation, scope and local rights for the two exact texts.
-Reuse the Jātaka drafts and check supersession before publication. For the
-other 14 pairs, review the four earlier English display records and their
-Nepali counterparts separately, check the Saṃhitā edition independently,
-and keep the nine original pairs on the genuine author and candidate path
-above. No approval transfers from Mercury or Jupiter.
+## Prepared corpus
+
+On 12 December 2026 the operator accepted the remaining 15 bilingual pairs
+and reported that a practising astrologer had reviewed them and recommended
+proceeding. The operator explicitly resolved the sign list in favor of
+Libra and Aquarius. The private worksheet records the operator report date.
+No practitioner identity, credential, signature or independent decision
+was inferred. An AI-assisted comparison of each pair found no material
+difference in meaning or caveats. This was not independent human translation
+certification. All 34 texts matched the worksheet and frozen review packet
+at 752c81e byte for byte after UTF-8 encoding, including draft wording.
+
+**Inventory.** All rows have one English and one Nepali revision published
+with active exact-text display and reviewed explanation purpose. Each row
+covers four input styles per response language. Counts refer to cited parts
+in compound requests. [Citation pins](../../frontend/e2e/editorial-citations.json)
+bind both languages to the exact rule, source and revision, digest and locator.
+
+| Pair | Subject | Approved explanatory scope | Tier | EN | NE |
+| --- | --- | --- | --- | --- | --- |
+| 01 | Rahu | Ascending node and entry names | 2 | 4/4 | 4/4 |
+| 02 | Ketu | Descending node and entry name | 2 | 4/4 | 4/4 |
+| 03 | Mercury | Speech and first prince | 2 | 4/4 | 4/4 |
+| 04 | Jupiter | Knowledge and counsel | 2 | 4/4 | 4/4 |
+| 05 | Venus | Desire and counsel in distinct analogies | 2 | 4/4 | 4/4 |
+| 06 | First house | Whole Sign starting point | 3 | 4/4 | 4/4 |
+| 07 | Fourth house | Home, relatives, education and comfort | 2 | 4/4 | 4/4 |
+| 08 | Seventh house | Opposite position and encounter analogy | 3 | 4/4 | 4/4 |
+| 09 | Tenth house | Occupation and knowledge, no career forecast | 2 | 4/4 | 4/4 |
+| 10 | Twelfth house | End of the count and cycle analogy | 3 | 4/4 | 4/4 |
+| 11 | Aries | Ram and initiative teaching image | 3 | 4/4 | 4/4 |
+| 12 | Taurus | Bull and steadiness teaching image | 3 | 4/4 | 4/4 |
+| 13 | Libra | Scales and balance teaching image | 3 | 4/4 | 4/4 |
+| 14 | Aquarius | Water bearer and sharing teaching image | 3 | 4/4 | 4/4 |
+| 15 | Moon in Ashwini | Historical motif with lunar-strength qualification | 2 | 4/4 | 4/4 |
+| 16 | Moon in Ashwini Pada 1 | First quarter of the sidereal arc | 3 | 4/4 | 4/4 |
+| 17 | Active Ketu Mahadasha | Nominal seven years, opening balance and year convention | 3 | 4/4 | 4/4 |
+
+**Rights and source checks.** All releases are local Nepal academic only.
+The operator permits reproduction, redistribution, adaptation, exact display
+and explanation within project-controlled rights. External processing and
+unrestricted distribution remain unauthorized. The historical editions and
+the project's licensed adaptations are distinct. The Admin workflow created
+six separate version-one releases with no predecessor. Both original releases
+retained their four exact approval IDs. Private authorizations, manifests,
+source renders and inventory readbacks remain on D:.
+
+- The [Jātaka edition](https://wellcomecollection.org/works/afmgm695) and
+  term evidence above apply to the fourth and tenth house note on page 12,
+  Venus on page 14 and the nodes on page 15. The tenth-house adaptation
+  uses occupation for the printed term avocation. Neither version predicts
+  employment.
+- [Wellcome's separate Saṃhitā record](https://wellcomecollection.org/works/hzaaf9ak)
+  identifies the 1884–85 edition, Part II printed at Foster Press, Madras,
+  in 1885, translated by N. Chidambaram Iyer and marked public domain.
+  The translator was [deceased by January 1906](https://iapsop.com/archive/materials/theosophist/theosophist_v27_n4_jan_1906.pdf#page=68),
+  placing this edition beyond the ordinary term in
+  [Nepal Copyright Act section 14](https://www.wipo.int/wipolex/en/legislation/details/7230).
+  The IIIF artifact and page 235 digest matched the pins. Chapter LIV (101),
+  verse 1 gives the motif and the note on page 238 qualifies its full effect
+  by lunar strength. Both versions retain that condition. The app verifies
+  placement only. It cannot infer strength or a person's character from it.
+- Nine pairs trace to the project's AI-assisted educational drafts in the
+  [frozen packet](https://github.com/gyr0byte/Kundali-SYP/blob/752c81e6968a80d729d55dd10684425837c35a6c/docs/architecture/assistant-knowledge-review.md).
+  The earlier Contributions suggestion did not establish outside authorship.
+  Houses 1, 7 and 12 use Whole Sign counting. The encounter, cycle and sign
+  images are original teaching devices. Pada and Dasha explain the implemented
+  geometry and timeline. No practitioner-authored contribution was identified.
+  Tier 1 permissions, independent authorization and lifecycle restrictions
+  are unchanged.
+
+**Verification.** Each response language received 24 multi-part positive
+turns, covering all 17 pairs in English, Devanagari Nepali, Romanized Nepali
+and mixed input. The browser compared the claim and citation rules, revision,
+visible source language and exact disclosed text. The reader's synthetic
+Moon was at 1.1142° sidereal, Ashwini Pada 1. The owned snapshot's period
+API confirmed active Ketu MD until 18 June 2030 UTC. Recheck the test context
+after that boundary. General requests omitted the snapshot. Requests for
+Rohini or Venus MD on this chart, ambiguous targets, atomic mass, unsupported
+personal predictions, lunar strength, missing chart context and missing Saturn
+evidence produced no cited answers. These are scoped regressions only.
+
+After a label correction and restart, single-question browser checks in both
+languages verified the educational label on Aries and the traditional label
+on house 4, Mercury and Jupiter. With the synthetic chart selected, the
+Assistant still declined lunar-strength and wealth-prediction requests.
+
+On a private PostgreSQL copy the authenticated Admin API published identical
+Nepali Jātaka packet texts at version two. All five prior approvals became
+superseded and Venus cited the replacement. Revoking its display produced
+English fallback. Withdrawing English then removed Venus from both languages.
+Rahu retained Nepali evidence and Mercury and Jupiter remained available.
+The active editorial database was unchanged by the rehearsal.
+
+**Outside this packet.** General explanations for Sun, Moon, Mars and Saturn,
+the other eight signs including Cancer and Pisces, and houses 2, 3, 5, 6,
+8, 9 and 11 are absent. Other placements, quarters and periods need their
+own evidence. Calculation availability is separate from explanation coverage.
