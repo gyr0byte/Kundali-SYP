@@ -142,7 +142,18 @@ export interface UnavailableChatPart {
   message: string;
 }
 
+interface ChartOverview {
+  topic: { kind: string; house: number | null; planet: string | null };
+  snapshot: NonNullable<ChatResponse["snapshot"]>;
+  evaluated_at: string | null;
+  title: string;
+  lines: readonly string[];
+  method: string;
+  limitation: string;
+}
+
 export interface MultipartChatResponse extends Qualification {
+  overview?: ChartOverview;
   explanations?: readonly { part_id: string; explanation: string; caveat: string }[];
   format: "parts-v1";
   language: Locale;
@@ -359,6 +370,23 @@ function validPart(value: unknown, id: string, request: ChatRequest): value is S
     citation.citation_id === review.citation_id && claim.citation_id === review.citation_id;
 }
 
+function validOverview(value: unknown, request: ChatRequest): value is ChartOverview {
+  if (!isRecord(value) || !hasFields(value, ["topic", "snapshot", "evaluated_at", "title", "lines", "method", "limitation"])) return false;
+  const { topic, snapshot, evaluated_at: at, lines } = value;
+  if (!isRecord(topic) || !hasFields(topic, ["kind", "house", "planet"]) ||
+    !member(topic.kind, ["birth", "placements", "career", "education", "relationships", "periods",
+      "dignity", "D9", "D10", "transits", "house", "ruler", "ruler_dignity", "planet"])) return false;
+  return !!request.snapshot_id && isRecord(snapshot) &&
+    hasFields(snapshot, ["snapshot_id", "is_current_profile_revision", "time_certainty"]) &&
+    snapshot.snapshot_id === request.snapshot_id && snapshot.is_current_profile_revision === true &&
+    member(snapshot.time_certainty, ["exact", "approximate"]) &&
+    (member(topic.kind, ["house", "ruler", "ruler_dignity"]) ? integer(topic.house, 12) : topic.house === null) &&
+    (topic.kind === "planet" ? member(topic.planet, planets) : topic.planet === null) &&
+    (member(topic.kind, ["birth", "periods", "career", "transits"]) ? isoInstant(at) : at === null) &&
+    bounded(value.title, 80) && bounded(value.method, 220) && bounded(value.limitation, 400) &&
+    Array.isArray(lines) && lines.length > 0 && lines.length <= 16 && lines.every(line => bounded(line, 400));
+}
+
 function isMultipart(value: unknown, request: ChatRequest): value is MultipartChatResponse {
   if (!isRecord(value)) return false;
   const multi = Object.hasOwn(value, "explanations");
@@ -388,6 +416,12 @@ function isMultipart(value: unknown, request: ChatRequest): value is MultipartCh
         (value.parts[0].snapshot === null ? value.caveat !== null : !bounded(value.caveat, 200))) return false;
     } else if (value.generation !== "fallback" || value.explanation !== null || value.caveat !== null) return false;
   }
+  const overview = value.overview;
+  if ("overview" in value) {
+    if (extra.length || !validOverview(overview, request) || !Array.isArray(value.parts) ||
+      value.parts.length > 2 || !member(value.outcome, ["answered", "partial"])) return false;
+    extra.push("overview");
+  }
   if (value.format !== "parts-v1" || value.language !== request.language ||
     !hasFields(value, ["format", "language", "outcome", "parts", "fallback_code", "message", "disclaimer", ...extra]) ||
     !Array.isArray(value.parts) || value.parts.length > 3 ||
@@ -396,7 +430,7 @@ function isMultipart(value: unknown, request: ChatRequest): value is MultipartCh
     return value.parts.length === 0 && value.fallback_code !== "answered" &&
       member(value.fallback_code, outcomes) && bounded(value.message, 400);
   }
-  if (!value.parts.length || value.fallback_code !== null || value.message !== null) return false;
+  if ((!value.parts.length && !overview) || value.fallback_code !== null || value.message !== null) return false;
   const slots = new Set<string>();
   const chartProperties = new Map<string, unknown>();
   let supported = 0;
@@ -405,6 +439,9 @@ function isMultipart(value: unknown, request: ChatRequest): value is MultipartCh
   for (const [index, part] of (value.parts as unknown[]).entries()) {
     if (!validPart(part, `part-${index + 1}`, request)) return false;
     if (part.disposition === "unavailable") continue;
+    if (validOverview(overview, request) && (!part.snapshot?.is_current_profile_revision ||
+      part.snapshot.time_certainty !== overview.snapshot.time_certainty ||
+      (part.evaluated_at && part.evaluated_at !== overview.evaluated_at))) return false;
     supported++;
     const { target } = part.claim;
     const subject = "planet" in target ? target.planet : "body" in target ? target.body : "";
@@ -430,7 +467,7 @@ function isMultipart(value: unknown, request: ChatRequest): value is MultipartCh
       instant = part.evaluated_at;
     }
   }
-  return value.outcome === (supported === value.parts.length ? "answered" : supported ? "partial" : "unavailable");
+  return value.outcome === (supported === value.parts.length ? "answered" : supported || overview ? "partial" : "unavailable");
 }
 
 async function verifyPassage(part: SupportedChatPart | UnavailableChatPart) {
@@ -468,7 +505,7 @@ export function parseSavedAnswer(value: unknown, request: ChatRequest, signal: A
 
 export function replyLanguage(question: string, preference: Locale): Locale {
   const command = question.trim().toLowerCase().replace(/[?.।]+$/, "");
-  if (["in nepali", "please answer in nepali", "say that in nepali", "नेपालीमा", "nepali ma"].includes(command)) return "ne";
+  if (["in nepali", "please answer in nepali", "say that in nepali", "नेपालीमा", "नेपालीमा बुझाउनुहोस्", "nepali ma"].includes(command)) return "ne";
   if (["in english", "please answer in english", "say that in english", "अंग्रेजीमा"].includes(command)) return "en";
   return preference;
 }

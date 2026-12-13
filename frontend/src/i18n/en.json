@@ -56,6 +56,10 @@
     "independent": "Follow up on the last answer for up to 15 minutes. Unsaved chat clears when you leave this page.",
     "nextStar": "What about its Nakshatra?",
     "nextEnd": "When does it end?",
+    "nextRuler": "Where is its ruler?",
+    "nextDignity": "Is that planet exalted?",
+    "nextPeriod": "When does this Mahadasha end?",
+    "nextMoon": "Tell me more about my Moon.",
     "nextMeaning": "What does that mean?",
     "disclaimer": "Astrology is a traditional interpretive practice. Science has not established it as a way to predict outcomes.",
     "suggestions": "Questions to try",
@@ -121,6 +125,9 @@
       "unknown": "Unknown birth time"
     },
     "chartQuestions": [
+      "Birth chart overview",
+      "Explore my career",
+      "Vimshottari period overview",
       "Which house is my Moon in?",
       "Which sign is my Moon in?",
       "Which Nakshatra is my Moon in?",

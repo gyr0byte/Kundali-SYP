@@ -20,10 +20,28 @@ const body = {
 };
 
 test("only explicit language commands change the reply preference", () => {
+  assert.equal(replyLanguage("नेपालीमा बुझाउनुहोस्।", "en"), "ne");
   assert.equal(replyLanguage("अनि यसको नक्षत्र के हो?", "en"), "en");
   assert.equal(replyLanguage("Mero Jupiter chai?", "ne"), "ne");
   assert.equal(replyLanguage("In English?", "ne"), "en");
   assert.equal(replyLanguage("नेपालीमा।", "en"), "ne");
+});
+
+test("saved overviews require a bounded, current chart and the original dynamic instant", async () => {
+  const overview = { snapshot: body.snapshot, title: "Periods", method: "vimshottari-v1",
+    lines: ["Synthetic interval"], limitation: "Timing only", evaluated_at: "2026-12-13T01:00:00Z",
+    topic: { kind: "periods", planet: null, house: null } };
+  const response = { language: "en", format: "parts-v1", parts: [], overview,
+    outcome: "answered", disclaimer: "Fixture", fallback_code: null, message: null };
+  const parse = value => parseSavedAnswer(value, input, new AbortController().signal);
+  assert.deepEqual(await parse(response), response);
+  for (const change of [{ evaluated_at: null }, { lines: Array(17).fill("extra") },
+    { snapshot: { ...body.snapshot, snapshot_id: "other" } },
+    { snapshot: { ...body.snapshot, is_current_profile_revision: false } },
+    { topic: { ...overview.topic, kind: "yoga" } }, { extra: "unbound" }]) {
+    await assert.rejects(parse({ ...response, overview: { ...overview, ...change } }));
+  }
+  await assert.rejects(parse({ ...response, generation: "fallback", explanations: [] }));
 });
 
 test("POSTs only the single question and selected snapshot, with single token refresh", async () => {

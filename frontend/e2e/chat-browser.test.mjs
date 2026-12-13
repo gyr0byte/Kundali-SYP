@@ -287,6 +287,42 @@ for (const locale of ["en", "ne"]) {
 }
 
 for (const locale of ["en", "ne"]) {
+  test(`chart overview with partial evidence (${locale})`, { timeout: 60_000 }, async () => {
+    const { groundedChat: chat, userWorkspace: workspace } = labels(locale);
+    const ne = locale === "ne";
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage({ viewport: { width: ne ? 390 : 1440, height: 900 } });
+      const controls = await mockApi(page);
+      const errors = [];
+      page.on("pageerror", error => errors.push(error.message));
+      const line = ne ? "भाव 10 · मकर · ग्रहहरू शनि, केतु" : "House 10 · Capricorn · occupants Saturn, Ketu";
+      const overview = { title: ne ? "पेसा" : "Career exploration", lines: [line],
+        topic: { kind: "career", house: null, planet: null }, evaluated_at: "2026-12-13T01:00:00Z",
+        snapshot: { snapshot_id: snapshotId, time_certainty: "approximate", is_current_profile_revision: true },
+        method: "0.2.1 · lahiri · mean · whole_sign · vimshottari-v1 · 365.25 d/y",
+        limitation: ne ? "पूर्ण बल जाँचिएको छैन।" : "Full strength is unverified." };
+      controls.respond = route => route.fulfill({
+        headers: { ...headers, "access-control-expose-headers": "X-Kundali-Context", "X-Kundali-Context": "synthetic_scope" },
+        json: { format: "parts-v1", language: locale, outcome: "partial", overview,
+          parts: [{ id: "part-1", disposition: "unavailable", reason: "insufficient_knowledge", message: logged[locale] }],
+          disclaimer: "Fixture", message: null, fallback_code: null } });
+      await page.goto(`${origin}/user?lang=${locale}`);
+      await openAssistantFromChart(page, workspace, chat);
+      const composer = page.getByLabel(chat.question, { exact: true });
+      await composer.fill(chat.chartQuestions[1]);
+      await composer.press("Enter");
+      await page.getByText(line, { exact: true }).waitFor();
+      await page.getByText(overview.limitation, { exact: true }).waitFor();
+      await page.locator(".chat-conditional").first().waitFor();
+      await page.getByText(logged[locale], { exact: true }).first().waitFor();
+      await page.getByRole("button", { name: chat.nextRuler, exact: true }).press("Enter");
+      assert.equal(await composer.inputValue(), chat.nextRuler);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+      assert.deepEqual(errors, []);
+    } finally { await browser.close(); }
+  });
+
   test(`contextual follow-ups and chart reset (${locale})`, { timeout: 90_000 }, async () => {
     const { groundedChat: chat, userWorkspace: workspace } = labels(locale);
     const ne = locale === "ne";

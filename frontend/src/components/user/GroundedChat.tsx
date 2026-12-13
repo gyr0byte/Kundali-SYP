@@ -46,6 +46,10 @@ export interface ChatMessages {
   independent: string;
   nextStar: string;
   nextEnd: string;
+  nextRuler: string;
+  nextDignity: string;
+  nextPeriod: string;
+  nextMoon: string;
   nextMeaning: string;
   disclaimer: string;
   suggestions: string;
@@ -554,7 +558,12 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
   const latest = turns.at(-1)?.response;
   const parts = latest && (token || saved) && "format" in latest ? latest.parts : [];
   const target = parts.length === 1 && parts[0].disposition === "supported" ? parts[0].claim.target : null;
-  const suggestion = target?.topic === "dasha" ? t.nextEnd
+  const topic = latest && (token || saved) && "format" in latest ? latest.overview?.topic.kind : null;
+  const suggestion = topic === "periods" ? t.nextPeriod
+    : topic === "ruler" ? t.nextDignity
+    : topic && ["career", "education", "relationships", "house"].includes(topic) ? t.nextRuler
+    : topic ? t.nextMoon
+    : target?.topic === "dasha" ? t.nextEnd
     : target?.topic === "planet_in_sign" || target?.topic === "planet_in_house" ? t.nextStar
     : target?.topic === "nakshatra" || target?.topic === "pada" ? t.nextMeaning : null;
   const showEmpty = !turns.length && !isPending;
@@ -761,7 +770,8 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
               const key = id ?? index;
               const responses = turnResponse ? replyParts(turnResponse) : [];
               const multipart = turnResponse && "format" in turnResponse;
-              const grouped = !!(multipart && (responses.length > 1 || turnResponse.outcome === "partial" || turnResponse.outcome === "unavailable"));
+              const overview = multipart ? turnResponse.overview : undefined;
+              const grouped = !!(multipart && (overview || responses.length > 1 || turnResponse.outcome === "partial" || turnResponse.outcome === "unavailable"));
               const renderPart = (response: ChatResponse, partKey: string, partId: string) => {
                 const claim = response.reviewable_claim;
                 const ticket = invitation?.partId === partId ? invitation.ticket : undefined;
@@ -875,7 +885,7 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
                   {followUp && !transient && first?.claims[0] && <small>{savedMsg.followUpQuestion}</small>}
                 </div>
                 <div lang={turnResponse?.language ?? locale} className="chat-reply" data-outcome={grouped ? turnResponse?.outcome : first?.outcome} data-claim={grouped ? undefined : first?.claims[0]?.kind}>
-                  {!turnResponse || !first ? <>
+                  {!turnResponse || (!first && !overview) ? <>
                     <p lang={locale}>{savedMsg.unavailableAnswer}</p>
                     {saved && id && !transient ? <ReportAction
                       selection={null} reasonOnly canCite={false} locale={locale} owner={owner}
@@ -883,9 +893,23 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
                   </> : grouped ? <>
                     <div className="chat-reply-header" lang={locale}>
                       <span>{t.assistant}</span>
-                      <h3>{turnResponse.outcome === "partial" ? t.partialAnswer : turnResponse.outcome === "unavailable" ? t.unavailableAnswer : t.answerParts}</h3>
+                      <h3>{overview ? <span lang={turnResponse.language}>{overview.title}</span>
+                        : turnResponse.outcome === "partial" ? t.partialAnswer : turnResponse.outcome === "unavailable" ? t.unavailableAnswer : t.answerParts}</h3>
                     </div>
-                    <ol className="chat-answer-parts" role="list" aria-label={t.answerParts}>
+                    {overview && <section className="grid min-w-0 gap-2 wrap-anywhere">
+                      <h4 lang={locale}>{t.calculatedFact}</h4>
+                      {overview.snapshot.time_certainty === "approximate" &&
+                        <p className="chat-conditional" lang={locale}>{t.conditional}</p>}
+                      <ul role="list" className="grid gap-1">
+                        {overview.lines.map((line, i) => <li key={i}>{line}</li>)}
+                      </ul>
+                      {overview.evaluated_at && <p className="chat-answer-note" lang={locale}>{t.evaluatedAt} ·{" "}
+                        <time dateTime={overview.evaluated_at}>{overview.evaluated_at}</time></p>}
+                      <small>{overview.method}</small>
+                      <p className="chat-answer-note">{overview.limitation}</p>
+                      {turnResponse.outcome === "partial" && <strong lang={locale}>{t.partialAnswer}</strong>}
+                    </section>}
+                    {!!responses.length && <ol className="chat-answer-parts" role="list" aria-label={t.answerParts}>
                       {responses.map(({ id, response }) => <li key={id} className="chat-answer-part"
                         data-disposition={response.outcome === "answered" ? "supported" : "unavailable"}>
                         <div id={`chat-part-claim-${key}-${id}`} className="sr-only">
@@ -895,7 +919,7 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
                         </div>
                         {renderPart(response, `${key}-${id}`, id)}
                       </li>)}
-                    </ol>
+                    </ol>}
                   </> : renderPart(first, String(key), responses[0].id)}
                   {multipart && turnResponse.disclaimer && <p className="chat-answer-note">{turnResponse.disclaimer}</p>}
                 </div>
