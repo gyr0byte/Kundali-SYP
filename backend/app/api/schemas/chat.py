@@ -7,6 +7,7 @@ from uuid import UUID
 from pydantic import AwareDatetime, Field, StringConstraints, model_validator
 
 from app.ai.guardrails import MAX_QUESTION_CHARS
+from app.ai.overview_scope import Topic
 from app.ai.rendering import FallbackCode
 from app.ai.schemas import (
     ActiveDashaClaim,
@@ -163,7 +164,28 @@ class UnavailableChatPart(Record):
 ChatPart = Annotated[SupportedChatPart | UnavailableChatPart, Field(discriminator="disposition")]
 
 
+class Overview(Record):
+    topic: Topic
+    snapshot: ChatSnapshotContext
+    evaluated_at: AwareDatetime | None
+    method: str = Field(min_length=1, max_length=220)
+    title: str = Field(min_length=1, max_length=80)
+    lines: tuple[str, ...] = Field(min_length=1, max_length=16)
+    limitation: str = Field(min_length=1, max_length=400)
+
+    @model_validator(mode="after")
+    def validate_scope(self) -> "Overview":
+        if (
+            (self.topic.timed or self.topic.kind == "transits") != (self.evaluated_at is not None)
+            or not self.snapshot.is_current_profile_revision
+            or any(not line or len(line) > 400 for line in self.lines)
+        ):
+            raise ValueError("Invalid overview")
+        return self
+
+
 class MultipartChatResponse(Record):
+    overview: Overview | None = Field(default=None, exclude_if=lambda value: value is None)
     format: Literal["parts-v1"] = "parts-v1"
     language: Locale
     outcome: Literal["answered", "partial", "unavailable", "fallback"]
@@ -184,6 +206,14 @@ class MultipartChatResponse(Record):
             if len(supported) == len(self.parts)
             else "partial"
         )
+        if self.overview:
+            if len(self.parts) > 2 or any(
+                p.snapshot != self.overview.snapshot
+                or (p.evaluated_at and p.evaluated_at != self.overview.evaluated_at)
+                for p in supported
+            ):
+                raise ValueError("Unbound overview")
+            expected = "answered" if len(supported) == len(self.parts) else "partial"
         fallback = expected == "fallback"
         if (
             self.outcome != expected

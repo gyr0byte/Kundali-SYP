@@ -103,6 +103,7 @@ class Context:
     now: datetime
     retrieve: Callable[[Search], tuple[Match, ...]]
     limit: int
+    explain_period: bool = False
 
     def result(self, op: Operation, status: Status, **values: Any) -> Result:
         chart = self.snapshot.chart
@@ -127,6 +128,8 @@ class Context:
             else "verified"
         )
         if question := op.clause():
+            if self.explain_period and op.name == "get_active_dasha" and op.level == "MD":
+                question = "What does my current Mahadasha mean?"
             (item,) = resolve_clauses(
                 (ScreenedClause(question, question_options(question)),),
                 self.evidence,

@@ -177,7 +177,7 @@ def test_parts(thread: SimpleNamespace) -> None:
 
 
 @pytest.mark.parametrize(
-    "scenario", ["timeline", "transit", "division", "house", "meaning", "star"]
+    "scenario", ["timeline", "transit", "division", "house", "meaning", "star", "birth", "sky"]
 )
 def test_reopen(
     thread: SimpleNamespace, monkeypatch: pytest.MonkeyPatch, test_settings: Settings, scenario: str
@@ -225,7 +225,17 @@ def test_reopen(
         request = SubmitTurn(question=q, request_id=uuid4(), expected_revision=row.revision)
         return saved.submit_turn(db, row.id, request, s.owner, test_settings, clock)
 
+    if scenario in {"birth", "sky"}:
+        from app.calc.facts import ChartFactLagna
+
+        s.snapshot.chart.facts.append(
+            ChartFactLagna(
+                sign="Aries", sign_index=0, degree=1, longitude=1, nakshatra="Ashwini", pada=1
+            )
+        )
     start, continuation, word = {
+        "birth": ("Birth chart overview", "Again", "Ashwini"),
+        "sky": ("Current transits", "Again", "Mercury"),
         "timeline": (
             "When does my current Mahadasha end?",
             "What about my Antardasha?",
@@ -247,7 +257,9 @@ def test_reopen(
     assert again.turn and word in again.turn.response.model_dump_json()
     if scenario == "transit":
         assert again.turn.response.evaluated_at == clock.now()
-    if scenario == "meaning":
+    if scenario == "sky":
+        assert again.turn.response.overview.evaluated_at == clock.now()
+    if scenario in {"meaning", "birth"}:
         s.active = False
         assert not send("Explain that").turn and len(turns) == 2
     if scenario == "star":

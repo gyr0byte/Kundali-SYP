@@ -7,11 +7,13 @@ from uuid import UUID
 from pydantic import AwareDatetime, Field
 
 from app.ai.intent import _PLANETS, general_question
+from app.ai.overview_scope import Topic
 from app.ai.schemas import GeneralExplanation, GeneralTarget, Interpretation
 from app.ai.tool_scope import (
     _BODY,
     LEVELS,
     Body,
+    House,
     Knowledge,
     Operation,
     Placement,
@@ -43,7 +45,7 @@ class Concept(Record):
     target: GeneralTarget
 
 
-Focus = tuple[Reference | Concept, ...]
+Focus = tuple[Reference | Concept | Topic, ...]
 
 
 class Temporary(Record):
@@ -62,6 +64,7 @@ def references(response: MultipartChatResponse) -> Focus:
         "partial",
     }:
         return ()
+    overview = (response.overview.topic,) if response.overview else ()
     items: list[Reference | Concept] = []
     for i, part in enumerate(response.parts, 1):
         if not isinstance(part, SupportedChatPart):
@@ -76,7 +79,7 @@ def references(response: MultipartChatResponse) -> Focus:
         target = (claim.basis if isinstance(claim, Interpretation) else claim).target
         if isinstance(target, DashaRule):
             if explain:
-                return ()
+                return overview
             op = operation("get_active_dasha", level=target.level)
         elif isinstance(target, PlanetInSign):
             op = natal(target.planet, "dignity" if target.dignity else "sign", explain)
@@ -85,7 +88,7 @@ def references(response: MultipartChatResponse) -> Focus:
         else:
             op = natal(target.body, target.topic, explain)
         items.append(Reference.capture(op, i))
-    return tuple(items)
+    return (*overview, *items)
 
 
 _FIELDS = {
@@ -108,7 +111,7 @@ _LEVEL = {v.lower(): k for k, v in LEVELS.items()} | {
 }
 
 
-def follow_up(question: str, focus: Focus) -> Scope | str | None:
+def follow_up(question: str, focus: Focus) -> Scope | Topic | str | None:
     """None delegates a new question. Empty string asks for clarification."""
     q = " ".join(normalize("NFKC", question).casefold().split()).rstrip("?.।")
     try:
@@ -117,10 +120,42 @@ def follow_up(question: str, focus: Focus) -> Scope | str | None:
         return ""
 
 
-def _resolve(q: str, focus: Focus) -> Scope | str | None:
+def _resolve(q: str, focus: Focus) -> Scope | Topic | str | None:
+    if focus and isinstance(focus[0], Topic):
+        # Explicit part references may use released claims. Never infer the subject
+        # of a pronoun from the subset of placements that happened to have citations.
+        if re.fullmatch(
+            r"(?:explain|repeat|what about) (?:the )?(?:first|second|third|[123])"
+            r"(?: part| one| answer)?",
+            q,
+        ) or re.fullmatch(rf"(?:explain|repeat) (?:the )?{_BODY} (?:part|answer)", q):
+            return _resolve(q, focus[1:])
+        focus = focus[:1]
     prior = focus[0] if len(focus) == 1 else None
     ops = [ref.resolve() for ref in focus if isinstance(ref, Reference)]
     last = prior.resolve() if isinstance(prior, Reference) else None
+    topic = prior if isinstance(prior, Topic) else None
+    if q in {"where is its ruler", "where is its lord", "यसको स्वामी कहाँ छ", "yesko swami kaha cha"}:
+        house = (
+            topic.house_number
+            if topic
+            else last.args.house
+            if last and isinstance(last.args, House)
+            else None
+        )
+        return Topic(kind="ruler", house=house) if house else ""
+    if q in {"is that planet exalted", "is it exalted", "त्यो ग्रह उच्च छ"}:
+        if topic and topic.kind == "ruler":
+            return Topic(kind="ruler_dignity", house=topic.house)
+        return _resolve("its dignity", focus)
+    if q in {"when does this mahadasha end", "यो महादशा कहिले सकिन्छ"}:
+        return (
+            Scope((operation("get_dasha_timeline", level="MD"),))
+            if (topic and topic.timed) or any(op.level == "MD" for op in ops)
+            else ""
+        )
+    if topic and topic.planet:
+        ops = [natal(topic.planet, "sign")]
     if q in {
         "when does it end",
         "when does that end",
@@ -162,6 +197,8 @@ def _resolve(q: str, focus: Focus) -> Scope | str | None:
         q,
     ):
         planet = _PLANETS[(m[1],)]
+        if topic and topic.kind in {"birth", "placements", "planet"}:
+            return Topic.model_validate(dict(kind="planet", planet=planet))
         if isinstance(prior, Concept) and isinstance(prior.target, PlanetGeneral):
             return general_question(
                 PlanetGeneral.model_validate(dict(topic="planet_general", planet=planet))
@@ -184,6 +221,7 @@ def _resolve(q: str, focus: Focus) -> Scope | str | None:
         "in nepali",
         "in english",
         "नेपालीमा",
+        "नेपालीमा बुझाउनुहोस्",
         "अंग्रेजीमा",
         "nepali ma",
         "please answer in nepali",
@@ -191,6 +229,10 @@ def _resolve(q: str, focus: Focus) -> Scope | str | None:
         "say that in nepali",
         "say that in english",
     }
+    if topic and repeat:
+        return topic
+    if topic:
+        return "" if q in {"explain", "tell me more", "explain it", "explain that"} else None
     if repeat and len(ops) == len(focus) > 1:
         return Scope(tuple(ops))
     if m := re.fullmatch(rf"(explain|repeat) (?:the )?{_BODY} (?:part|answer)", q):
@@ -207,7 +249,7 @@ def _resolve(q: str, focus: Focus) -> Scope | str | None:
         q,
     ):
         index = ["first", "second", "third", "1", "2", "3"].index(m[1]) % 3 + 1
-        prior = next((r for r in focus if r.part == index), None)
+        prior = next((r for r in focus if not isinstance(r, Topic) and r.part == index), None)
         last = prior.resolve() if isinstance(prior, Reference) else None
         repeat = not q.startswith("explain")
     elif not repeat and q not in {

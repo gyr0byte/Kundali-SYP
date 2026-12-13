@@ -16,6 +16,8 @@ from app.ai.intent import (
     intent_search,
     project_authorized_evidence,
 )
+from app.ai.overview import build_overview
+from app.ai.overview_scope import Topic
 from app.ai.rendering import FallbackCode, disclaimer_text, fallback_text
 from app.ai.response_planning import response_evidence, screen_question
 from app.ai.schemas import (
@@ -98,8 +100,16 @@ class StoredCalculation(Record):
     digest: Digest
 
 
+class StoredOverview(Record):
+    disposition: Literal["overview"] = "overview"
+    topic: Topic
+    evaluated_at: AwareDatetime | None
+    digest: Digest
+
+
 StoredPart = Annotated[
-    StoredCalculation | StoredClaim | StoredUnavailable, Field(discriminator="disposition")
+    StoredOverview | StoredCalculation | StoredClaim | StoredUnavailable,
+    Field(discriminator="disposition"),
 ]
 
 
@@ -162,6 +172,15 @@ def seal_turn(
     calculation: Reference | None = None,
 ) -> bytes:
     parts: list[StoredPart] = []
+    if isinstance(response, MultipartChatResponse) and response.overview:
+        summary = response.overview
+        parts.append(
+            StoredOverview(
+                topic=summary.topic,
+                evaluated_at=summary.evaluated_at,
+                digest=sha256(summary.model_dump_json().encode()),
+            )
+        )
     if isinstance(response, CalculationResponse):
         if not calculation or calculation.name != response.calculation:
             raise ValueError("Missing calculation binding")
@@ -336,7 +355,28 @@ def reconstruct(
         return None
     language = turn.submission.language
     parts: list[ChatPart] = []
+    overview = None
     for part in turn.parts:
+        if isinstance(part, StoredOverview):
+            if parts or overview or not isinstance(snapshot, ChartSnapshotResponse):
+                return None
+            try:
+                at = part.evaluated_at or turn.created_at
+                dasha = derive_snapshot_dasha(snapshot, at) if part.topic.timed else None
+                ctx = Context(
+                    snapshot,
+                    response_evidence(snapshot, dasha, current_at=at),
+                    dasha,
+                    at,
+                    lambda _: (),
+                    0,
+                )
+                overview = build_overview(ctx, part.topic, language).facts
+                if sha256(overview.model_dump_json().encode()) != part.digest:
+                    return None
+            except Exception:
+                return None
+            continue
         if isinstance(part, StoredCalculation):
             return None
         if isinstance(part, StoredUnavailable):
@@ -351,9 +391,10 @@ def reconstruct(
             return None
         parts.append(current)
     supported = sum(part.disposition == "supported" for part in parts)
-    if not supported:
+    if not supported and not overview:
         return None
     response = MultipartChatResponse(
+        overview=overview,
         language=language,
         outcome="answered" if supported == len(parts) else "partial",
         parts=tuple(parts),

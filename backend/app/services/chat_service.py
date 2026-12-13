@@ -61,6 +61,7 @@ from app.api.schemas.chat import (
     ChatResponse,
     ChatSnapshotContext,
     MultipartChatResponse,
+    Overview,
     SupportedChatPart,
     UnavailableChatPart,
 )
@@ -474,6 +475,7 @@ def release_plan(
     approval_ids: dict[str, UUID] | None = None,
     *,
     require_current: bool = False,
+    overview: Overview | None = None,
 ) -> MultipartChatResponse | None:
     # User/profile writers serialize through L3. Publication mutations serialize through L2;
     # acquire shared L2 first, then L3, and make all final reads inside the same transaction.
@@ -527,9 +529,10 @@ def release_plan(
                 approval_ids[position] = part.match.display_approval_id
     supported = sum(isinstance(part, SupportedChatPart) for part in parts)
     return MultipartChatResponse(
+        overview=overview,
         language=language,
         outcome="unavailable"
-        if not supported
+        if not supported and not overview
         else "answered"
         if supported == len(parts)
         else "partial",

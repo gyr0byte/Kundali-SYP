@@ -1,7 +1,7 @@
 """Bounded local tool routing shared by saved and temporary conversations."""
 
 import asyncio
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, timedelta
 from uuid import UUID
 
@@ -9,8 +9,15 @@ from sqlalchemy.orm import Session
 
 from app.ai.chart_tools import Context, ToolSelectionModel, run_tools
 from app.ai.conversation_context import Focus, Reference, Temporary, follow_up, references
+from app.ai.overview import build_overview
+from app.ai.overview_scope import Topic, topic_for
 from app.ai.rendering import FallbackCode, disclaimer_text
-from app.ai.response_planning import plan_resolved_response, response_evidence, screen_question
+from app.ai.response_planning import (
+    UnavailablePart,
+    plan_resolved_response,
+    response_evidence,
+    screen_question,
+)
 from app.ai.tool_scope import Scope, request_scope
 from app.api.schemas.chart import ChartSnapshotResponse
 from app.api.schemas.chat import (
@@ -112,7 +119,8 @@ def respond_with_tools(
     turn = turn or TurnContext()
     safe = not isinstance(screen_question(request.question), FallbackCode)
     scope = request_scope(request.question) if safe else None
-    if safe and scope is None:
+    topic = topic_for(request.question) if safe and not scope else None
+    if safe and scope is None and topic is None:
         resolved = follow_up(request.question, turn.previous)
         if resolved == "":
             chat.recheck_chat_account(db, owner_id)
@@ -122,9 +130,11 @@ def respond_with_tools(
         turn.inherited = resolved is not None
         if isinstance(resolved, Scope):
             scope = resolved
+        elif isinstance(resolved, Topic):
+            topic = resolved
         elif resolved:
             request = request.model_copy(update={"question": resolved})
-    if not scope:
+    if not scope and not topic:
         return chat.respond_to_multipart_chat(
             db,
             request,
@@ -164,7 +174,7 @@ def respond_with_tools(
 
     now = clock.now().astimezone(UTC)
     dasha = None
-    if any(op.level for op in scope.baseline):
+    if (topic and topic.timed) or (scope and any(op.level for op in scope.baseline)):
         try:
             dasha = derive_snapshot_dasha(snapshot, now)
         except DashaInputError:
@@ -180,13 +190,23 @@ def respond_with_tools(
                 db, search, scan_limit=chat._MAX_SCANNED_PER_CLAUSE
             ),
             chat._MAX_RETRIEVED,
+            explain_period=bool(topic and topic.kind == "periods"),
         )
-        results = run_tools(context, request.question, scope, offline_model=offline_model)
+        reading = build_overview(context, topic, language) if topic else None
+        if reading:
+            scope = Scope(reading.explanations) if reading.explanations else None
+        results = (
+            run_tools(context, request.question, scope, offline_model=offline_model)
+            if scope
+            else ()
+        )
     except Exception:
         return failed
     finally:
         db.rollback()
-    if not results or any(r.status in {"failed", "stale", "contradiction"} for r in results):
+    if (scope and not results) or any(
+        r.status in {"failed", "stale", "contradiction"} for r in results
+    ):
         return failed
     if len(results) == 1 and results[0].clause is None:
         result = results[0]
@@ -231,9 +251,19 @@ def respond_with_tools(
             dasha=dasha,
             evaluation=evidence.evaluation,
             current_at=now,
-            include_unexplained_fact=True,
+            include_unexplained_fact=reading is None,
         )
     )
+    if reading and not plan.fallback:
+        if reading.facts.topic.kind == "periods" and not evidence.current_dasha_lookup:
+            plan = replace(plan, fallback=FallbackCode.DASHA_UNAVAILABLE)
+        elif (
+            len(plan.parts) == 2
+            and isinstance(plan.parts[0], UnavailablePart)
+            and plan.parts[0] == plan.parts[1]
+        ):
+            # A single identical missing-source notice covers both searches.
+            plan = replace(plan, parts=plan.parts[:1])
     return chat.release_plan(
         db,
         owner_id,
@@ -244,4 +274,5 @@ def respond_with_tools(
         plan,
         approval_ids=approval_ids,
         require_current=True,
+        overview=reading.facts if reading else None,
     )
