@@ -83,6 +83,18 @@ class ChatResponse(Record):
     reviewable_claim: ReviewableClaim | None = None
 
 
+class CalculationResponse(ChatResponse):
+    """Unsaved aggregate or derived result outside the reviewable claim vocabulary."""
+
+    calculation: Literal[
+        "get_house_details", "get_divisional_placement", "get_dasha_timeline", "get_transit_details"
+    ]
+    outcome: Literal["answered"] = "answered"
+    snapshot: ChatSnapshotContext
+    answer: str = Field(min_length=1, max_length=400)
+    disclaimer: str = Field(min_length=1, max_length=400)
+
+
 class ChatPartCitation(ChatCitation):
     applicability: Applicability
     content_sha256: Digest

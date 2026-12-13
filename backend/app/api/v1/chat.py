@@ -20,6 +20,7 @@ from app.ai.validator import ResponseDecodeError, decode_response
 from app.api.schemas.chat import (
     MAX_CHAT_BODY_BYTES,
     MAX_CHAT_RESPONSE_BYTES,
+    CalculationResponse,
     ChatRequest,
     ChatResponse,
     MultipartChatResponse,
@@ -39,6 +40,7 @@ from app.services.chat_service import (
     respond_to_multipart_chat,
 )
 from app.services.quality_capture import INVITATION_HEADER, capture
+from app.services.tool_chat import respond_with_tools
 
 CHAT_PATH = "/api/v1/chat"
 
@@ -108,7 +110,7 @@ class BoundedChatRoute(APIRoute):
 router = APIRouter(tags=["chat"], route_class=BoundedChatRoute)
 
 
-@router.post("/chat", response_model=ChatResponse | MultipartChatResponse)
+@router.post("/chat", response_model=CalculationResponse | ChatResponse | MultipartChatResponse)
 def chat(
     request: ChatRequest,
     http: Request,
@@ -127,7 +129,7 @@ def chat(
         )
     try:
         started = monotonic()
-        respond = respond_to_multipart_chat if format == "parts-v1" else respond_to_chat
+        respond = respond_with_tools if format == "parts-v1" else respond_to_chat
         with observe() as observation:
             qualify = getattr(http.app.state, "qualify_reading", None)
             if (

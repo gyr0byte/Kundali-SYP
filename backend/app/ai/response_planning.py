@@ -283,7 +283,7 @@ async def plan_resolved_response(
             code = result.fallback
             if (
                 include_unexplained_fact
-                and len(clauses) == 1
+                and len(clauses) < MAX_CHAT_PARTS
                 and code == FallbackCode.INSUFFICIENT_KNOWLEDGE
                 and options.mode == "interpretation"
                 and resolution.scope == "chart"
@@ -310,6 +310,12 @@ async def plan_resolved_response(
                 FallbackCode.UNCERTAIN_BIRTH_TIME,
             }:
                 return ResponsePlan(language, fallback=code)
+        if (
+            include_unexplained_fact
+            and code == FallbackCode.INSUFFICIENT_KNOWLEDGE
+            and any(isinstance(p, UnavailablePart) and p.reason == code for p in parts)
+        ):
+            continue
         message = fallback_text(code, language)
         parts.append(UnavailablePart(code, message))
     return ResponsePlan(language, tuple(parts))

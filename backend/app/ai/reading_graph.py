@@ -1,4 +1,4 @@
-"""Ephemeral graph for the unsaved synthetic Assistant. No checkpoint or tools."""
+"""Ephemeral graph shared by bounded tool turns and synthetic qualification."""
 
 import os
 from collections.abc import Callable

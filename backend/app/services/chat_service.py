@@ -34,6 +34,7 @@ from app.ai.rendering import (
 )
 from app.ai.response_planning import (
     PlannedClaim,
+    ResponsePlan,
     UnavailablePart,
     plan_resolved_response,
     resolve_clauses,
@@ -49,7 +50,7 @@ from app.ai.schemas import (
     ReviewableClaim,
 )
 from app.ai.validator import GroundingEvidence
-from app.api.schemas.chart import ChartSnapshotResponse
+from app.api.schemas.chart import ChartSnapshotResponse, SnapshotResponse
 from app.api.schemas.chat import (
     MAX_CHAT_PASSAGE_CHARS,
     ChatCitation,
@@ -73,16 +74,23 @@ from app.knowledge.retrieval import (
     Match,
     Search,
     active_display_approval_tuples,
-    approved_current_matches,
     matches_target,
     rank_keyword,
 )
+from app.knowledge.retrieval import (
+    approved_current_matches as approved_current_matches,
+)
 from app.services.account_locks import lock_knowledge_shared, lock_user
 from app.services.chart_service import (
+    SnapshotEvidenceStamp,
     get_chart_snapshot,
     get_owned_snapshot_revisions,
-    read_owned_snapshot_evidence,
-    recheck_owned_snapshot_evidence,
+)
+from app.services.chart_service import (
+    read_owned_snapshot_evidence as read_owned_snapshot_evidence,
+)
+from app.services.chart_service import (
+    recheck_owned_snapshot_evidence as recheck_owned_snapshot_evidence,
 )
 from app.services.dasha_service import derive_snapshot_dasha
 
@@ -444,6 +452,24 @@ def respond_to_multipart_chat(
         )
     )
 
+    return release_plan(
+        db, owner_id, language, snapshot_id, snapshot, stamp, plan, proofs, approval_ids
+    )
+
+
+def release_plan(
+    db: Session,
+    owner_id: UUID,
+    language: Locale,
+    snapshot_id: UUID | None,
+    snapshot: SnapshotResponse | None,
+    stamp: SnapshotEvidenceStamp | None,
+    plan: ResponsePlan,
+    proofs: dict[str, Proof] | None = None,
+    approval_ids: dict[str, UUID] | None = None,
+    *,
+    require_current: bool = False,
+) -> MultipartChatResponse | None:
     # User/profile writers serialize through L3. Publication mutations serialize through L2;
     # acquire shared L2 first, then L3, and make all final reads inside the same transaction.
     if any(isinstance(part, PlannedClaim) and part.match is not None for part in plan.parts):
@@ -458,7 +484,7 @@ def respond_to_multipart_chat(
             if check is None:
                 return None
             unchanged, current = check
-            if not unchanged:
+            if not unchanged or (require_current and stamp.profile_revision != current):
                 return multipart_fallback(language, FallbackCode.GROUNDING_FAILED)
             context = ChatSnapshotContext(
                 snapshot_id=snapshot_id,
