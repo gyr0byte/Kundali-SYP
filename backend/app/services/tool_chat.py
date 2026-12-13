@@ -1,15 +1,17 @@
-"""Stateless chart tool entry point for authenticated, unsaved Assistant requests."""
+"""Bounded local tool routing shared by saved and temporary conversations."""
 
 import asyncio
-from datetime import UTC
+from dataclasses import dataclass, field
+from datetime import UTC, timedelta
 from uuid import UUID
 
 from sqlalchemy.orm import Session
 
 from app.ai.chart_tools import Context, ToolSelectionModel, run_tools
+from app.ai.conversation_context import Focus, Reference, Temporary, follow_up, references
 from app.ai.rendering import FallbackCode, disclaimer_text
 from app.ai.response_planning import plan_resolved_response, response_evidence, screen_question
-from app.ai.tool_scope import request_scope
+from app.ai.tool_scope import Scope, request_scope
 from app.api.schemas.chart import ChartSnapshotResponse
 from app.api.schemas.chat import (
     CalculationResponse,
@@ -20,8 +22,79 @@ from app.api.schemas.chat import (
 from app.calc.dasha import DashaInputError
 from app.core.clock import Clock
 from app.core.config import Settings
+from app.core.security import decrypt_text, encrypt_text
 from app.services import chat_service as chat
+from app.services.chart_service import SnapshotEvidenceStamp
 from app.services.dasha_service import derive_snapshot_dasha
+
+
+@dataclass
+class TurnContext:
+    previous: Focus = ()
+    inherited: bool = False
+    calculation: Reference | None = None
+    stamps: list[SnapshotEvidenceStamp] = field(default_factory=list)
+    token: Temporary | None = None
+
+    def restore(
+        self, request: ChatRequest, session: UUID, owner: UUID, settings: Settings, clock: Clock
+    ) -> None:
+        if not request.context_token:
+            return
+        try:
+            value = Temporary.model_validate_json(
+                decrypt_text(request.context_token.encode(), settings.ENCRYPTION_KEY)
+            )
+        except ValueError:
+            return
+        if (value.session, value.owner, value.snapshot) == (
+            session,
+            owner,
+            request.snapshot_id,
+        ) and timedelta(0) <= clock.now() - value.issued < timedelta(minutes=15):
+            self.previous = value.focus
+            self.token = value
+
+    def issue(
+        self,
+        response: MultipartChatResponse | CalculationResponse,
+        request: ChatRequest,
+        session: UUID,
+        owner: UUID,
+        settings: Settings,
+        clock: Clock,
+    ) -> str | None:
+        focus = (
+            references(response)
+            if isinstance(response, MultipartChatResponse)
+            else ((self.calculation,) if self.calculation else ())
+        )
+        if not focus:
+            return None
+        stamp = self.stamps[0] if self.stamps else None
+        if request.snapshot_id and not stamp:
+            return None
+        value = Temporary(
+            session=session,
+            owner=owner,
+            snapshot=request.snapshot_id,
+            revision=stamp.profile_revision if stamp else None,
+            digest=stamp.ciphertext_sha256.hex() if stamp else None,
+            issued=clock.now(),
+            focus=focus,
+        )
+        return encrypt_text(value.model_dump_json(), settings.ENCRYPTION_KEY).decode()
+
+
+def clarify(request: ChatRequest) -> MultipartChatResponse:
+    message = (
+        "कुन ग्रह, भाव वा दशाको कुन तहबारे सोध्नुभएको हो?"
+        if request.language == "ne"
+        else "Which planet, house or Dasha level do you mean?"
+    )
+    return chat.multipart_fallback(request.language, FallbackCode.UNSUPPORTED_REQUEST).model_copy(
+        update={"message": message}
+    )
 
 
 def respond_with_tools(
@@ -31,14 +104,35 @@ def respond_with_tools(
     owner_id: UUID,
     settings: Settings,
     clock: Clock,
+    turn: TurnContext | None = None,
+    approval_ids: dict[str, UUID] | None = None,
     offline_model: ToolSelectionModel | None = None,
 ) -> MultipartChatResponse | CalculationResponse | None:
     language, key = request.language, request.snapshot_id
-    if isinstance(screen_question(request.question), FallbackCode) or not (
-        scope := request_scope(request.question)
-    ):
+    turn = turn or TurnContext()
+    safe = not isinstance(screen_question(request.question), FallbackCode)
+    scope = request_scope(request.question) if safe else None
+    if safe and scope is None:
+        resolved = follow_up(request.question, turn.previous)
+        if resolved == "":
+            chat.recheck_chat_account(db, owner_id)
+            if key and chat.get_owned_snapshot_revisions(db, key, owner_id=owner_id) is None:
+                return None
+            return clarify(request)
+        turn.inherited = resolved is not None
+        if isinstance(resolved, Scope):
+            scope = resolved
+        elif resolved:
+            request = request.model_copy(update={"question": resolved})
+    if not scope:
         return chat.respond_to_multipart_chat(
-            db, request, owner_id=owner_id, settings=settings, clock=clock
+            db,
+            request,
+            owner_id=owner_id,
+            settings=settings,
+            clock=clock,
+            approval_ids=approval_ids,
+            stamps=turn.stamps,
         )
     if key is None:
         chat.recheck_chat_account(db, owner_id)
@@ -47,6 +141,15 @@ def respond_with_tools(
     if loaded is None:
         return None
     snapshot, stamp = loaded
+    turn.stamps.append(stamp)
+    if (
+        turn.inherited
+        and turn.token
+        and (turn.token.revision, turn.token.digest)
+        != (stamp.profile_revision, stamp.ciphertext_sha256.hex())
+    ):
+        chat.recheck_chat_account(db, owner_id)
+        return clarify(request)
     db.rollback()
     failed = chat.multipart_fallback(language, FallbackCode.GROUNDING_FAILED)
     if not isinstance(snapshot, ChartSnapshotResponse):
@@ -100,6 +203,7 @@ def respond_with_tools(
                 if result.operation.level
                 else FallbackCode.UNSUPPORTED_REQUEST,
             )
+        turn.calculation = Reference.capture(result.operation)
         return CalculationResponse.model_validate(
             dict(
                 language=language,
@@ -131,5 +235,13 @@ def respond_with_tools(
         )
     )
     return chat.release_plan(
-        db, owner_id, language, key, snapshot, stamp, plan, require_current=True
+        db,
+        owner_id,
+        language,
+        key,
+        snapshot,
+        stamp,
+        plan,
+        approval_ids=approval_ids,
+        require_current=True,
     )

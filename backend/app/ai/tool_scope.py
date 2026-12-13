@@ -197,7 +197,11 @@ def _single(q: str) -> Scope | None:
     ):
         body = _PLANETS[(next(w for w in m.groups() if w),)]
         return Scope(tuple(natal(body, f, True) for f in ("sign", "nakshatra")))
-    if m := re.fullmatch(rf"(?:is my {_BODY} exalted|mero {_BODY} ko dignity kasto cha)", q):
+    if m := re.fullmatch(
+        rf"(?:is (?:my )?{_BODY} (?:exalted|debilitated)(?: in my chart)?"
+        rf"|mero {_BODY} ko dignity kasto cha)",
+        q,
+    ):
         return Scope((natal(_PLANETS[(m[1] or m[2],)], "dignity"),))
     for level, label in LEVELS.items():
         alias = {"MD": "महादशा", "AD": "अन्तर्दशा", "PD": "प्रत्यन्तर्दशा"}[level]

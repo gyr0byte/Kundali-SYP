@@ -6,6 +6,8 @@ from uuid import UUID
 from pydantic import AwareDatetime, Field
 from sqlalchemy.orm import Session
 
+from app.ai.chart_tools import Context
+from app.ai.conversation_context import Reference
 from app.ai.embeddings import EmbeddingQuery
 from app.ai.evidence_adequacy import is_reference_only
 from app.ai.intent import (
@@ -15,7 +17,7 @@ from app.ai.intent import (
     project_authorized_evidence,
 )
 from app.ai.rendering import FallbackCode, disclaimer_text, fallback_text
-from app.ai.response_planning import screen_question
+from app.ai.response_planning import response_evidence, screen_question
 from app.ai.schemas import (
     ActiveDashaClaim,
     GeneralExplanation,
@@ -30,6 +32,7 @@ from app.api.schemas.chat import (
     MAX_CHAT_PARTS,
     MAX_CHAT_PASSAGE_CHARS,
     MAX_CHAT_RESPONSE_BYTES,
+    CalculationResponse,
     ChatPart,
     ChatSnapshotContext,
     MultipartChatResponse,
@@ -88,7 +91,16 @@ class StoredUnavailable(Record):
     ]
 
 
-StoredPart = Annotated[StoredClaim | StoredUnavailable, Field(discriminator="disposition")]
+class StoredCalculation(Record):
+    disposition: Literal["calculation"] = "calculation"
+    reference: Reference
+    evaluated_at: AwareDatetime | None
+    digest: Digest
+
+
+StoredPart = Annotated[
+    StoredCalculation | StoredClaim | StoredUnavailable, Field(discriminator="disposition")
+]
 
 
 class StoredTurn(Record):
@@ -144,12 +156,23 @@ def seal_turn(
     turn: ConversationTurn,
     submission: TurnInput,
     question: str,
-    response: MultipartChatResponse,
+    response: MultipartChatResponse | CalculationResponse,
     approval_ids: dict[str, UUID],
     key: str,
+    calculation: Reference | None = None,
 ) -> bytes:
     parts: list[StoredPart] = []
-    for part in response.parts:
+    if isinstance(response, CalculationResponse):
+        if not calculation or calculation.name != response.calculation:
+            raise ValueError("Missing calculation binding")
+        parts.append(
+            StoredCalculation(
+                reference=calculation,
+                evaluated_at=response.evaluated_at,
+                digest=sha256(response.answer.encode()),
+            )
+        )
+    for part in response.parts if isinstance(response, MultipartChatResponse) else ():
         if isinstance(part, UnavailableChatPart):
             parts.append(StoredUnavailable(id=part.id, reason=part.reason))
         else:
@@ -260,6 +283,51 @@ def _reconstruct_claim(
     return render_supported_part(claim, part.id, context, language, match)
 
 
+def historical_calculation(
+    turn: StoredTurn, snapshot: SnapshotResponse | None
+) -> CalculationResponse | None:
+    """Recompute only a single authenticated operation at its original instant."""
+    part = turn.parts[0]
+    if (
+        not isinstance(snapshot, ChartSnapshotResponse)
+        or not snapshot.is_current_profile_revision
+        or len(turn.parts) != 1
+        or not isinstance(part, StoredCalculation)
+        or isinstance(screen_question(turn.question), FallbackCode)
+    ):
+        return None
+    try:
+        op = part.reference.resolve()
+        if op.clause() is not None:
+            return None
+        at = part.evaluated_at or turn.created_at
+        dasha = derive_snapshot_dasha(snapshot, at) if op.level else None
+        evidence = response_evidence(snapshot, dasha, current_at=at)
+        result = Context(snapshot, evidence, dasha, at, lambda _: (), 0).execute(op)
+        if not result.summary or result.instant != part.evaluated_at:
+            return None
+        lang = turn.submission.language
+        answer = result.summary[lang == "ne"]
+        if sha256(answer.encode()) != part.digest:
+            return None
+        return CalculationResponse.model_validate(
+            dict(
+                calculation=op.name,
+                language=lang,
+                answer=answer,
+                evaluated_at=result.instant,
+                disclaimer=disclaimer_text(lang),
+                snapshot=ChatSnapshotContext(
+                    snapshot_id=snapshot.snapshot_id,
+                    is_current_profile_revision=True,
+                    time_certainty=snapshot.time_certainty,
+                ),
+            )
+        )
+    except Exception:
+        return None
+
+
 def reconstruct(
     db: Session, turn: StoredTurn, snapshot: SnapshotResponse | None
 ) -> MultipartChatResponse | None:
@@ -269,6 +337,8 @@ def reconstruct(
     language = turn.submission.language
     parts: list[ChatPart] = []
     for part in turn.parts:
+        if isinstance(part, StoredCalculation):
+            return None
         if isinstance(part, StoredUnavailable):
             current: ChatPart | None = UnavailableChatPart(
                 id=part.id,

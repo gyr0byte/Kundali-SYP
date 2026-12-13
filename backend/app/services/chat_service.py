@@ -84,7 +84,9 @@ from app.services.account_locks import lock_knowledge_shared, lock_user
 from app.services.chart_service import (
     SnapshotEvidenceStamp,
     get_chart_snapshot,
-    get_owned_snapshot_revisions,
+)
+from app.services.chart_service import (
+    get_owned_snapshot_revisions as get_owned_snapshot_revisions,
 )
 from app.services.chart_service import (
     read_owned_snapshot_evidence as read_owned_snapshot_evidence,
@@ -350,6 +352,7 @@ def respond_to_multipart_chat(
     general_assistance: GeneralAssistance | None = None,
     assistance_trace: list[HostedAttempt] | None = None,
     include_unexplained_fact: bool = False,
+    stamps: list[SnapshotEvidenceStamp] | None = None,
 ) -> MultipartChatResponse | None:
     """Keep release locks held until the caller has serialized the response."""
     language, snapshot_id = request.language, request.snapshot_id
@@ -366,6 +369,8 @@ def respond_to_multipart_chat(
             if loaded is None:
                 return None
             snapshot, stamp = loaded
+            if stamps is not None:
+                stamps.append(stamp)
         elif get_owned_snapshot_revisions(db, snapshot_id, owner_id=owner_id) is None:
             return None
     db.rollback()

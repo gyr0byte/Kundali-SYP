@@ -40,7 +40,7 @@ from app.services.chat_service import (
     respond_to_multipart_chat,
 )
 from app.services.quality_capture import INVITATION_HEADER, capture
-from app.services.tool_chat import respond_with_tools
+from app.services.tool_chat import TurnContext, respond_with_tools
 
 CHAT_PATH = "/api/v1/chat"
 
@@ -129,7 +129,8 @@ def chat(
         )
     try:
         started = monotonic()
-        respond = respond_with_tools if format == "parts-v1" else respond_to_chat
+        turn = TurnContext()
+        session = db.info.get("chat_session")
         with observe() as observation:
             qualify = getattr(http.app.state, "qualify_reading", None)
             if (
@@ -156,8 +157,16 @@ def chat(
                     )
 
                 result = qualify(request, owner_id, resolve, db.rollback)
+            elif format == "parts-v1":
+                if isinstance(session, UUID):
+                    turn.restore(request, session, owner_id, settings, clock)
+                result = respond_with_tools(
+                    db, request, owner_id=owner_id, settings=settings, clock=clock, turn=turn
+                )
             else:
-                result = respond(db, request, owner_id=owner_id, settings=settings, clock=clock)
+                result = respond_to_chat(
+                    db, request, owner_id=owner_id, settings=settings, clock=clock
+                )
         if result is None:
             raise HTTPException(404, "Item not found")
         payload = result.model_dump_json().encode("utf-8")
@@ -166,6 +175,11 @@ def chat(
             result = fallback(request.language, FallbackCode.GROUNDING_FAILED)
             payload = result.model_dump_json().encode("utf-8")
         headers = {"Cache-Control": "no-store"}
+        if isinstance(session, UUID) and isinstance(
+            result, (MultipartChatResponse, CalculationResponse)
+        ):
+            if token := turn.issue(result, request, session, owner_id, settings, clock):
+                headers["X-Kundali-Context"] = token
         invitation = capture(
             db,
             settings,

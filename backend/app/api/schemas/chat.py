@@ -30,6 +30,7 @@ MAX_CHAT_PARTS = 3
 
 
 class ChatRequest(Record):
+    context_token: str | None = Field(default=None, max_length=2048, exclude=True, repr=False)
     question: Annotated[
         str,
         StringConstraints(
@@ -84,7 +85,7 @@ class ChatResponse(Record):
 
 
 class CalculationResponse(ChatResponse):
-    """Unsaved aggregate or derived result outside the reviewable claim vocabulary."""
+    """Aggregate or derived result outside the reviewable claim vocabulary."""
 
     calculation: Literal[
         "get_house_details", "get_divisional_placement", "get_dasha_timeline", "get_transit_details"

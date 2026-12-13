@@ -8,12 +8,18 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 from sqlalchemy.sql.elements import ColumnElement
 
+from app.ai.conversation_context import Focus, follow_up, references
 from app.ai.intent import general_question
 from app.ai.rendering import FallbackCode
 from app.ai.response_planning import screen_question
 from app.ai.schemas import GeneralExplanation
 from app.api.schemas.chart import SnapshotResponse
-from app.api.schemas.chat import ChatRequest, SupportedChatPart
+from app.api.schemas.chat import (
+    CalculationResponse,
+    ChatRequest,
+    MultipartChatResponse,
+    SupportedChatPart,
+)
 from app.api.schemas.conversation import (
     ConversationPage,
     ConversationView,
@@ -39,12 +45,15 @@ from app.services.chat_service import (
     respond_to_multipart_chat,
 )
 from app.services.conversation_history import (
+    StoredCalculation,
+    historical_calculation,
     read_title,
     read_turn,
     reconstruct,
     seal_title,
     seal_turn,
 )
+from app.services.tool_chat import TurnContext, respond_with_tools
 
 _CLEANUP_BATCH = 64
 
@@ -245,7 +254,9 @@ def _turn_view(
         question=stored.question,
         language=stored.submission.language,
         follow_up=stored.submission.follow_up is not None,
-        response=reconstruct(db, stored, chart),
+        response=historical_calculation(stored, chart)
+        if isinstance(stored.parts[0], StoredCalculation)
+        else reconstruct(db, stored, chart),
     )
 
 
@@ -329,7 +340,7 @@ def _resolve_question(
     )
     if turn is not None:
         response = _turn_view(db, row, turn, chart, settings).response
-        if response is not None:
+        if isinstance(response, MultipartChatResponse):
             for part in response.parts:
                 if not isinstance(part, SupportedChatPart) or part.id != request.follow_up.part_id:
                     continue
@@ -377,6 +388,26 @@ def _prepare_turn(
     return row, view, chart, None
 
 
+def _latest(
+    db: Session, row: Conversation, settings: Settings, chart: SnapshotResponse | None
+) -> Focus:
+    if not row.turn_count or (chart and not chart.is_current_profile_revision):
+        return ()
+    prior = db.scalar(
+        select(ConversationTurn).where(
+            ConversationTurn.conversation_id == row.id, ConversationTurn.position == row.turn_count
+        )
+    )
+    if prior is None:
+        return ()
+    stored = read_turn(row, prior, settings.ENCRYPTION_KEY)
+    first = stored.parts[0]
+    if isinstance(first, StoredCalculation):
+        return (first.reference,) if historical_calculation(stored, chart) else ()
+    answer = reconstruct(db, stored, chart)
+    return references(answer) if answer else ()
+
+
 def submit_turn(
     db: Session,
     item_id: UUID,
@@ -403,17 +434,29 @@ def submit_turn(
         )
     question = _resolve_question(db, row, submission, settings, chart)
     snapshot_id = row.snapshot_id
+    context = TurnContext()
+    continuation = submission.question is not None and follow_up(question, ()) is not None
+    if continuation:
+        context.previous = _latest(db, row, settings, chart)
     db.rollback()
 
     approval_ids: dict[str, UUID] = {}
-    response = respond_to_multipart_chat(
-        db,
-        ChatRequest(question=question, language=request.language, snapshot_id=snapshot_id),
-        owner_id=owner_id,
-        settings=settings,
-        clock=clock,
-        approval_ids=approval_ids,
-    )
+    prompt = ChatRequest(question=question, language=request.language, snapshot_id=snapshot_id)
+    response: CalculationResponse | MultipartChatResponse | None
+    if snapshot_id is None and not continuation:
+        response = respond_to_multipart_chat(
+            db, prompt, owner_id=owner_id, settings=settings, clock=clock, approval_ids=approval_ids
+        )
+    else:
+        response = respond_with_tools(
+            db,
+            prompt,
+            owner_id=owner_id,
+            settings=settings,
+            clock=clock,
+            approval_ids=approval_ids,
+            turn=context,
+        )
     # The stateless release can hold L3 without L2. Restart in the canonical order,
     # revalidate the exact released claims, then write under the final locks.
     db.rollback()
@@ -426,7 +469,19 @@ def submit_turn(
         raise HTTPException(404, "Item not found")
     if _resolve_question(db, row, submission, settings, chart) != question:
         raise HTTPException(409, "follow_up_unavailable")
-    if response.outcome not in {"answered", "partial"}:
+    if context.inherited and _latest(db, row, settings, chart) != context.previous:
+        raise HTTPException(409, "follow_up_unavailable")
+    if (
+        context.stamps
+        and chart
+        and not chart.is_current_profile_revision
+        and (context.inherited or context.calculation)
+    ):
+        raise HTTPException(409, "follow_up_unavailable")
+    if isinstance(response, MultipartChatResponse) and response.outcome not in {
+        "answered",
+        "partial",
+    }:
         return TurnReceipt(conversation=view, turn=None, transient_response=response)
 
     now = clock.now().astimezone(UTC)
@@ -440,7 +495,14 @@ def submit_turn(
         created_at=now,
     )
     turn.payload_enc = seal_turn(
-        row, turn, submission, question, response, approval_ids, settings.ENCRYPTION_KEY
+        row,
+        turn,
+        submission,
+        question,
+        response,
+        approval_ids,
+        settings.ENCRYPTION_KEY,
+        context.calculation,
     )
     if len(turn.payload_enc) <= TURN_BYTES:
         released = _turn_view(db, row, turn, chart, settings)

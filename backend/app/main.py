@@ -157,7 +157,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             allow_credentials=True,
             allow_methods=["*"],
             allow_headers=["*"],
-            expose_headers=["Location", "Retry-After", "X-Kundali-Review-Invitation"],
+            expose_headers=[
+                "Location",
+                "Retry-After",
+                "X-Kundali-Review-Invitation",
+                "X-Kundali-Context",
+            ],
         )
 
     tier1_scope = _tier1_demo_scope(app_settings)

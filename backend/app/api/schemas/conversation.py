@@ -7,7 +7,7 @@ from pydantic import AwareDatetime, Field, StringConstraints, field_validator, m
 
 from app.ai.guardrails import MAX_QUESTION_CHARS
 from app.ai.schemas import Locale
-from app.api.schemas.chat import MultipartChatResponse
+from app.api.schemas.chat import CalculationResponse, MultipartChatResponse
 from app.db.models.profile import TimeCertainty
 from app.knowledge.provenance import Record
 
@@ -100,7 +100,7 @@ class TurnView(Record):
     question: Question
     follow_up: bool
     language: Locale
-    response: MultipartChatResponse | None
+    response: MultipartChatResponse | CalculationResponse | None
 
 
 class TurnPage(Record):
