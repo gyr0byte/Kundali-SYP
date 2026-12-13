@@ -8,6 +8,7 @@ from unicodedata import category
 from uuid import UUID
 
 from fastapi import HTTPException
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.ai.evidence_adequacy import is_reference_only
@@ -68,7 +69,8 @@ from app.api.schemas.chat import (
 from app.calc.dasha import DashaInputError
 from app.core.clock import Clock
 from app.core.config import Settings
-from app.core.permissions import Permission, has_permission
+from app.core.permissions import Permission, UserRole, has_permission
+from app.db.models import RefreshToken
 from app.knowledge.chunking import HouseGeneral, PlanetGeneral, SignGeneral
 from app.knowledge.retrieval import (
     Evaluation,
@@ -162,6 +164,25 @@ def recheck_chat_account(db: Session, owner_id: UUID) -> None:
     user = lock_user(db, owner_id)
     if user is None or not user.is_active or user.deleted_at is not None:
         raise HTTPException(401, "Authentication required", headers={"WWW-Authenticate": "Bearer"})
+    # HTTP authentication precedes planning. Logout can commit while we wait
+    # for the owner lock or between transactions. Rotation preserves the family.
+    family = db.info.get("chat_session")
+    if user.role == UserRole.ADMIN and db.info.get("chat_admin_token") is False:
+        raise HTTPException(401, "Sign in again to access this account")
+    if (
+        isinstance(family, UUID)
+        and db.scalar(
+            select(RefreshToken.id).where(
+                RefreshToken.user_id == owner_id,
+                RefreshToken.family_id == family,
+                RefreshToken.revoked_at.is_(None),
+            )
+        )
+        is None
+    ):
+        raise HTTPException(
+            401, "Invalid or expired session", headers={"WWW-Authenticate": "Bearer"}
+        )
     if not has_permission(user.role, Permission.CHAT_USE):
         raise HTTPException(403, "Insufficient permissions")
 

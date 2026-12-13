@@ -126,6 +126,7 @@ def get_current_user(
         )
 
     db.info["chat_session"] = family_id
+    db.info["chat_admin_token"] = payload.get("role") == UserRole.ADMIN
     return user
 
 

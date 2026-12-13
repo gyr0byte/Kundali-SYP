@@ -17,6 +17,7 @@ from app.db.models import (
     ConversationTurn,
     KnowledgeDisplayApproval,
     KnowledgeSource,
+    RefreshToken,
     ReviewItem,
     User,
 )
@@ -332,7 +333,9 @@ def test_limits_paging_retention_safety_and_separate_review(client, db_session, 
     assert first["id"] not in str(list(db_session.scalars(select(AuditLog.target_id))))
 
 
-@pytest.mark.parametrize("change", ["delete", "deactivate", "revoke_permission", "withdraw"])
+@pytest.mark.parametrize(
+    "change", ["delete", "deactivate", "revoke_permission", "withdraw", "logout", "promote"]
+)
 def test_release_rechecks_after_stateless_pipeline(
     client, db_session, owner, monkeypatch, test_clock, change
 ):
@@ -354,6 +357,13 @@ def test_release_rechecks_after_stateless_pipeline(
             db.execute(delete(Conversation).where(Conversation.id == UUID(conversation["id"])))
         elif change == "deactivate":
             db.get(User, owner_id).is_active = False
+        elif change == "promote":
+            db.get(User, owner_id).role = UserRole.ADMIN
+        elif change == "logout":
+            token = db.scalars(
+                select(RefreshToken).where(RefreshToken.family_id == db.info["chat_session"])
+            ).one()
+            token.revoked_at = test_clock.now()
         else:
             monkeypatch.setitem(
                 ROLE_PERMISSIONS,
@@ -367,7 +377,14 @@ def test_release_rechecks_after_stateless_pipeline(
     response = send(client, auth, conversation)
     assert (
         response.status_code
-        == {"delete": 404, "deactivate": 401, "revoke_permission": 403, "withdraw": 200}[change]
+        == {
+            "delete": 404,
+            "deactivate": 401,
+            "revoke_permission": 403,
+            "withdraw": 200,
+            "logout": 401,
+            "promote": 401,
+        }[change]
     )
     assert PASSAGE not in response.text
     if change == "withdraw":
