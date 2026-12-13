@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { askCompoundChat, askGroundedChat, chatIssue, parseCompoundChat } from "./chat.ts";
+import { replyLanguage, parseSavedAnswer, askCompoundChat, askGroundedChat, chatIssue, parseCompoundChat } from "./chat.ts";
 import { createSaved, readSavedTurns, savedError, sendSaved } from "./conversations.ts";
 import { resolveSafePostLoginRedirect } from "../auth/navigation.ts";
 
@@ -18,6 +18,13 @@ const body = {
   snapshot: { snapshot_id: id, time_certainty: "exact", is_current_profile_revision: true },
   evaluated_at: null,
 };
+
+test("only explicit language commands change the reply preference", () => {
+  assert.equal(replyLanguage("अनि यसको नक्षत्र के हो?", "en"), "en");
+  assert.equal(replyLanguage("Mero Jupiter chai?", "ne"), "ne");
+  assert.equal(replyLanguage("In English?", "ne"), "en");
+  assert.equal(replyLanguage("नेपालीमा।", "en"), "ne");
+});
 
 test("POSTs only the single question and selected snapshot, with single token refresh", async () => {
   const requests = [];
@@ -49,6 +56,11 @@ test("only accepts bounded current chart summaries with the right time and no re
     fetchImpl: async () => Response.json(value),
   }, input, new AbortController().signal);
   assert.deepEqual(await send(summary), summary);
+  const saved = value => parseSavedAnswer(value, input, new AbortController().signal);
+  assert.deepEqual(await saved(summary), summary);
+  await assert.rejects(saved(body));
+  await assert.rejects(saved({ ...summary, generation: "generated" }));
+  await assert.rejects(saved({ ...summary, evaluated_at: "2026-01-01T00:00:00Z" }));
   for (const changes of [
     { calculation: "publish" }, { answer: "x".repeat(401) }, { claims: body.claims },
     { snapshot: { ...summary.snapshot, is_current_profile_revision: false } },

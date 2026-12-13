@@ -6,7 +6,7 @@ import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { div as MotionDiv, li as MotionItem } from "motion/react-m";
 import { useAuthSession } from "@/components/auth/AuthSessionProvider";
 import { HeritageMotionProvider, useHeritageMotion } from "@/components/design/HeritageMotionProvider";
-import { askCompoundChat, chatIssue, CHAT_QUESTION_LIMIT, readReviewInvitation, type ReviewInvitation,
+import { askCompoundChat, replyLanguage, chatIssue, CHAT_QUESTION_LIMIT, readReviewInvitation, type ReviewInvitation,
   type ChatClaimKind, type ChatOutcome, type ChatResponse, type MultipartChatResponse } from "@/lib/api/chat";
 import { createSaved, deleteSaved, listSaved, readSavedTurns, renameSaved, savedError, sendSaved,
   type FollowUp, type SavedConversation, type SavedTurn, type TurnSubmission } from "@/lib/api/conversations";
@@ -44,6 +44,9 @@ export interface ChatMessages {
   activeChart: string;
   certainty: Record<TimeCertainty, string>;
   independent: string;
+  nextStar: string;
+  nextEnd: string;
+  nextMeaning: string;
   disclaimer: string;
   suggestions: string;
   chartQuestions: string[];
@@ -178,11 +181,13 @@ interface GroundedChatProps {
 }
 
 export function GroundedChat(props: GroundedChatProps) {
-  return <HeritageMotionProvider><AssistantConversation {...props} /></HeritageMotionProvider>;
+  return <HeritageMotionProvider><AssistantConversation key={props.owner} {...props} /></HeritageMotionProvider>;
 }
 
 function AssistantConversation({ locale, messages: t, reviewMessages: rt, reviewCommon: rc, owner, chart, backToChart }: GroundedChatProps) {
   const session = useAuthSession();
+  const [replyLocale, setReplyLocale] = useState(locale);
+  const [token, setToken] = useState<string>();
   const [selected, setSelected] = useState(chart?.id ?? null);
   const [saved, setSaved] = useState<SavedConversation | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -225,6 +230,8 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
   // The parent can replace the saved chart while this workspace stays mounted.
   if (previousContext !== activeId) {
     setPreviousContext(activeId);
+    setToken(undefined);
+    setReplyLocale(locale);
     setPending(null);
     setReviewDraft(null);
     setIssue(null);
@@ -258,6 +265,8 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
   }, [editMode]);
 
   function invalidate() {
+    setToken(undefined);
+    setReplyLocale(locale);
     if (request.current) {
       request.current.controller.abort();
       window.clearTimeout(request.current.timer);
@@ -456,6 +465,9 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
     if ((!followUp && (!question || question.length > CHAT_QUESTION_LIMIT)) || request.current ||
       historyRequest.current || !stillOwner()) return;
     const controller = new AbortController();
+    const language = replyLanguage(question, replyLocale);
+    const contextToken = token;
+    setToken(undefined);
     const current: Pending = { question, chartId: activeId, controller, timer: 0 };
     const active = () => request.current === current && stillOwner();
     const finish = () => {
@@ -482,17 +494,22 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
     }
     try {
       let invitation: ReviewInvitation | undefined;
-      const receiveInvitation = (headers: Headers) => { invitation = readReviewInvitation(headers); };
+      let nextToken: string | undefined;
+      const receiveInvitation = (headers: Headers) => {
+        invitation = readReviewInvitation(headers);
+        const value = headers.get("X-Kundali-Context");
+        if (value && /^[A-Za-z0-9_-]{1,2046}={0,2}$/.test(value)) nextToken = value;
+      };
       const config = {
         getAccessToken: () => scopedToken(session.getAccessToken),
         onUnauthorizedRefresh: (token?: string) => scopedToken(() => session.onUnauthorizedRefresh(token)),
       };
       if (saved) {
         const input = followUp ? { follow_up: followUp } : { question };
-        const signature = JSON.stringify({ ...input, language: locale });
+        const signature = JSON.stringify({ ...input, language });
         if (retry.current?.id !== saved.id || retry.current.signature !== signature) {
           retry.current = { id: saved.id, signature, body: {
-            ...input, language: locale, expected_revision: saved.revision, request_id: crypto.randomUUID(),
+            ...input, language, expected_revision: saved.revision, request_id: crypto.randomUUID(),
           } };
         }
         const receipt = await sendSaved({ config, signal: controller.signal }, saved.id, retry.current.body, receiveInvitation);
@@ -501,6 +518,7 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
         setSaved(receipt.conversation);
         upsertSaved(receipt.conversation);
         if (receipt.item) {
+          setReplyLocale(language);
           const next = { ...asTurn(receipt.item, receipt.conversation), invitation };
           setTurns((previous) => [...previous.filter((turn) => turn.id !== next.id), next]
             .sort((a, b) => (a.position ?? Infinity) - (b.position ?? Infinity)));
@@ -512,8 +530,13 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
         return;
       }
       const response = await askCompoundChat(config,
-        { question, language: locale, ...(activeId ? { snapshot_id: activeId } : {}) }, controller.signal, receiveInvitation);
+        { question, language, ...(activeId ? { snapshot_id: activeId } : {}),
+          ...(contextToken ? { context_token: contextToken } : {}) }, controller.signal, receiveInvitation);
       if (active()) {
+        if (response.outcome === "answered" || response.outcome === "partial") {
+          setToken(nextToken);
+          setReplyLocale(language);
+        }
         setTurns((previous) => [...previous, { question, context, response, invitation }]);
         setDraft("");
       }
@@ -528,6 +551,12 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
   }
 
   const suggestions = context && context.certainty !== "unknown" ? t.chartQuestions : t.generalQuestions;
+  const latest = turns.at(-1)?.response;
+  const parts = latest && (token || saved) && "format" in latest ? latest.parts : [];
+  const target = parts.length === 1 && parts[0].disposition === "supported" ? parts[0].claim.target : null;
+  const suggestion = target?.topic === "dasha" ? t.nextEnd
+    : target?.topic === "planet_in_sign" || target?.topic === "planet_in_house" ? t.nextStar
+    : target?.topic === "nakshatra" || target?.topic === "pada" ? t.nextMeaning : null;
   const showEmpty = !turns.length && !isPending;
   const savedMsg = t.saved;
   const buttonsBusy = historyBusy || isPending;
@@ -699,6 +728,8 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
             }}
             className="chat-input"
           />
+          {suggestion && !draft && !buttonsBusy && <button type="button" className="chat-suggestion"
+            onClick={() => { setDraft(suggestion); textarea.current?.focus(); }}>{suggestion}</button>}
           <p id="chat-compound-hint" className="chat-answer-note">{t.compoundHint}</p>
           {issue ? <p id="chat-issue" role="alert" className="chat-error">
             {t.errors[issue]}

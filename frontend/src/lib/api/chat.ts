@@ -113,6 +113,7 @@ export interface ChatResponse extends Qualification {
 }
 
 export interface ChatRequest {
+  context_token?: string;
   question: string;
   language: Locale;
   snapshot_id?: string;
@@ -457,6 +458,19 @@ export async function askCompoundChat(
   // Older deployments ignore the format selector and return the original contract.
   if (isResponse(response, request) && isRecord(response) && !("format" in response)) return response;
   return parseCompoundChat(response, request, signal, true);
+}
+
+export function parseSavedAnswer(value: unknown, request: ChatRequest, signal: AbortSignal) {
+  signal.throwIfAborted();
+  if (isResponse(value, request) && value.calculation) return value;
+  return parseCompoundChat(value, request, signal);
+}
+
+export function replyLanguage(question: string, preference: Locale): Locale {
+  const command = question.trim().toLowerCase().replace(/[?.।]+$/, "");
+  if (["in nepali", "please answer in nepali", "say that in nepali", "नेपालीमा", "nepali ma"].includes(command)) return "ne";
+  if (["in english", "please answer in english", "say that in english", "अंग्रेजीमा"].includes(command)) return "en";
+  return preference;
 }
 
 export async function parseCompoundChat(value: unknown, request: ChatRequest, signal: AbortSignal, unsaved = false) {

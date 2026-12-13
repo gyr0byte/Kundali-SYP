@@ -1,4 +1,4 @@
-import { parseCompoundChat, type MultipartChatResponse } from "./chat.ts";
+import { parseCompoundChat, parseSavedAnswer, type ChatResponse, type MultipartChatResponse } from "./chat.ts";
 import { ApiClientError, apiRequest, type ApiClientConfig } from "./client.ts";
 import type { Locale, TimeCertainty } from "../kundali/types";
 
@@ -21,7 +21,7 @@ export interface SavedTurn {
   question: string;
   language: Locale;
   follow_up: boolean;
-  response: MultipartChatResponse | null;
+  response: MultipartChatResponse | ChatResponse | null;
 }
 
 export type FollowUp = { turn_id: string; part_id: string };
@@ -61,7 +61,7 @@ async function turn(value: unknown, conversation: SavedConversation, signal: Abo
   if (!record(value) || !uuid(value.id) || !integer(value.position, 1, conversation.turn_count) ||
     typeof value.question !== "string" || !value.question.trim() || [...value.question].length > 300 ||
     (value.language !== "en" && value.language !== "ne") || typeof value.follow_up !== "boolean") throw invalid();
-  const response = value.response === null ? null : await parseCompoundChat(value.response, {
+  const response = value.response === null ? null : await parseSavedAnswer(value.response, {
     question: value.question, language: value.language, snapshot_id: conversation.snapshot_id ?? undefined,
   }, signal);
   if (response && response.outcome !== "answered" && response.outcome !== "partial") throw invalid();

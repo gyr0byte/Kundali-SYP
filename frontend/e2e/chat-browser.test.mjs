@@ -287,6 +287,60 @@ for (const locale of ["en", "ne"]) {
 }
 
 for (const locale of ["en", "ne"]) {
+  test(`contextual follow-ups and chart reset (${locale})`, { timeout: 90_000 }, async () => {
+    const { groundedChat: chat, userWorkspace: workspace } = labels(locale);
+    const ne = locale === "ne";
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage({ viewport: { width: ne ? 390 : 1440, height: 900 } });
+      const controls = await mockApi(page);
+      const errors = [];
+      page.on("pageerror", error => errors.push(error.message));
+      const snapshot = { snapshot_id: snapshotId, time_certainty: "approximate", is_current_profile_revision: true };
+      const questions = [ne ? "मेरो चन्द्रमा कुन राशिमा छ?" : "Where is my Moon?", chat.nextStar,
+        ne ? "Mero Jupiter chai?" : "And Jupiter?", ne ? "In English" : "नेपालीमा"];
+      const targets = [
+        { topic: "planet_in_sign", planet: "Moon", sign: "Aries" },
+        { topic: "nakshatra", body: "Moon", nakshatra: "Ashwini" },
+        { topic: "nakshatra", body: "Jupiter", nakshatra: "Pushya" },
+        { topic: "nakshatra", body: "Jupiter", nakshatra: "Pushya" },
+      ];
+      const text = ne ? ["चन्द्रमा मेष राशिमा छ।", "चन्द्रमा अश्विनी नक्षत्रमा छ।", "गुरु पुष्य नक्षत्रमा छ।", "Jupiter is in Pushya."]
+        : ["Moon is in Aries.", "Moon is in Ashwini.", "Jupiter is in Pushya.", "गुरु पुष्य नक्षत्रमा छ।"];
+      controls.respond = async (route, body) => {
+        const i = controls.requests.length - 1;
+        const target = targets[i];
+        const parts = target ? [{ id: "part-1", disposition: "supported", snapshot, evaluated_at: null,
+          approved_passage: null, citation: null, claim: { kind: "chart_fact", target, conditional: true,
+            text: text[i], citation_id: null }, reviewable_claim: { kind: "chart_fact", target,
+              certainty: "approximate", fact_id: i < 2 ? "f_moon" : "f_jupiter" } }] : [];
+        await route.fulfill({ headers: { ...headers, "access-control-expose-headers": "X-Kundali-Context",
+          "X-Kundali-Context": `synthetic_${i}` }, json: { format: "parts-v1", language: body.language,
+          outcome: target ? "answered" : "fallback", parts, disclaimer: "Fixture",
+          message: target ? null : "Which planet?", fallback_code: target ? null : "unsupported_request" } });
+      };
+      await page.goto(`${origin}/user?lang=${locale}`);
+      const picker = await openAssistantFromChart(page, workspace, chat);
+      const composer = page.getByLabel(chat.question, { exact: true });
+      for (const [i, question] of questions.entries()) {
+        if (i === 1) await page.getByRole("button", { name: question, exact: true }).press("Enter");
+        else await composer.fill(question);
+        await composer.press("Enter");
+        await page.getByText(text[i], { exact: true }).first().waitFor();
+        assert.deepEqual(controls.requests[i], { question, language: i === 3 ? (ne ? "en" : "ne") : locale,
+          snapshot_id: snapshotId, ...(i ? { context_token: `synthetic_${i - 1}` } : {}) });
+      }
+      await picker.selectOption("");
+      await picker.selectOption(snapshotId);
+      await composer.fill(chat.nextStar);
+      await composer.press("Enter");
+      await page.getByText("Which planet?", { exact: true }).waitFor();
+      assert.equal(controls.requests[4].context_token, undefined);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+      assert.deepEqual(errors, []);
+    } finally { await browser.close(); }
+  });
+
   test(`chart tools on the unsaved Assistant (${locale})`, { timeout: 60_000 }, async () => {
     const { groundedChat: chat, userWorkspace: workspace } = labels(locale);
     const ne = locale === "ne";
