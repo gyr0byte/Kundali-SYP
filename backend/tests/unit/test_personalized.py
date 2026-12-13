@@ -21,7 +21,7 @@ from app.ai.reading_semantics import KETU, PROPOSITIONS, supported
 from app.api.schemas.chat import ChatRequest
 from app.core.config import Settings
 from app.knowledge.chunking import Applicability
-from app.knowledge.provenance import sha256
+from app.knowledge.provenance import canonical_bytes, sha256
 from app.knowledge.retrieval import Match
 from app.services import chat_service
 from tests.unit.test_grounding import _rows
@@ -150,6 +150,7 @@ def synthetic(
                 control.task + "-" + control.lang, (request.snapshot_id, fingerprint(p))
             )
             control.expected = wire(p)
+            control.plan = p
         return qualify_personalized(trial, request, owner, resolve, unlock)
 
     control.app.state.qualify_reading = qualify
@@ -299,3 +300,24 @@ def test_composed_balance() -> None:
         text.split(" when")[0] + ".",
     ):
         assert not supported(unit, wrong)
+
+
+def test_rights_binding_has_stable_sealed_order(synthetic: SimpleNamespace) -> None:
+    s = synthetic
+    s.task = "sun"
+    match = s.matches["F01-en"]
+    uses = ["adapt", "reproduce", "redistribute"]
+    rights = match.rights.model_copy(update={"permitted_uses": frozenset(uses)})
+    s.matches["F01-en"] = match.model_copy(update={"rights": rights})
+    s.post()
+    expected = rights.model_dump(mode="json")
+    expected["permitted_uses"] = uses
+    assert s.plan.units["k1"].binding == sha256(
+        canonical_bytes([expected, match.source_version, match.tradition, "None", None])
+    )
+    changed = rights.model_copy(
+        update={"permitted_uses": frozenset([*uses, "third_party_processing"])}
+    )
+    s.matches["F01-en"] = match.model_copy(update={"rights": changed})
+    assert "generation" not in s.post()
+    assert len(s.calls) == 1

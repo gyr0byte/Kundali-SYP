@@ -282,6 +282,10 @@ def plan(
             continue
         key = f"k{index}"
         caveat = LIMITS[scope][lang == "ne"]
+        # The original seal serialized a frozenset in this order. Preserve every
+        # permission, including new ones, without depending on Python's hash seed.
+        rights = match.rights.model_dump(mode="json")
+        rights["permitted_uses"] = sorted(match.rights.permitted_uses, key=lambda v: (len(v), v))
         units[key] = Unit(
             part.id,
             match.citation_id,
@@ -292,7 +296,7 @@ def plan(
             sha256(
                 canonical_bytes(
                     [
-                        match.rights.model_dump(mode="json"),
+                        rights,
                         match.source_version,
                         match.tradition,
                         str(request.snapshot_id),
