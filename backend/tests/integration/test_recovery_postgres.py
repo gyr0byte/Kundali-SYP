@@ -167,14 +167,23 @@ def test_disposable_recovery(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) ->
         auth = {k: login(client, k) for k in roles}
         for k in ("owner", "erase"):
             pid = profile(client, auth[k], "Synthetic profile")
-            assert (
-                client.post(
-                    API + "/profiles/" + pid + "/chart", headers=auth[k], json={}
-                ).status_code
-                == 200
-            )
+            chart = client.post(API + "/profiles/" + pid + "/chart", headers=auth[k], json={})
+            assert chart.status_code == 200
+            if k == "owner":
+                snapshot_id = chart.headers["Location"].rsplit("/", 1)[1]
         create: Any = history.create
         send: Any = history.send
+        thread = create(client, auth["owner"], snapshot_id=snapshot_id).json()
+        expected = {}
+        for question in ("Where is Jupiter transiting now?", "Birth chart overview"):
+            receipt = send(client, auth["owner"], thread, question).json()
+            thread = receipt["conversation"]
+            answer = receipt["turn"]["response"]
+
+            expected[question] = answer
+        assert expected["Where is Jupiter transiting now?"]["calculation"] == "get_transit_details"
+        assert expected["Birth chart overview"]["overview"]["limitation"]
+        assert send(client, auth["erase"], create(client, auth["erase"]).json()).json()["turn"]
         saved = create(client, auth["owner"]).json()
         turn = send(client, auth["owner"], saved).json()["turn"]
         pick = {
@@ -453,7 +462,10 @@ def test_disposable_recovery(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) ->
         live = login(client, "owner")
         exported = client.get(API + "/me/export", headers=live).json()
         assert exported["birth_profiles"][0]["label"] == "Synthetic profile"
-        assert len(exported["chart_snapshots"]) == len(exported["conversations"]) == 1
+        assert len(exported["chart_snapshots"]) == 1
+        assert len(exported["conversations"]) == 2
+        page = client.get(API + "/conversations/" + thread["id"] + "/turns", headers=live).json()
+        assert {item["question"]: item["response"] for item in page["items"]} == expected
         assert passage not in str(exported)
         for planet in ("Moon", "Mars", "Sun"):
             result = client.post(
