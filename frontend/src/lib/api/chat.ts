@@ -99,6 +99,7 @@ interface Qualification {
 }
 
 export interface ChatResponse extends Qualification {
+  calculation?: "get_house_details" | "get_divisional_placement" | "get_dasha_timeline" | "get_transit_details";
   language: Locale;
   outcome: ChatOutcome;
   answer: string;
@@ -241,6 +242,17 @@ function isResponse(value: unknown, request: ChatRequest): value is ChatResponse
     typeof value.snapshot.is_current_profile_revision !== "boolean" ||
     !member(value.snapshot.time_certainty, ["exact", "approximate", "unknown"]))) return false;
   if (value.evaluated_at !== null && !isoInstant(value.evaluated_at)) return false;
+  if ("calculation" in value) {
+    const timed = value.calculation === "get_dasha_timeline" || value.calculation === "get_transit_details";
+    return hasFields(value, ["calculation", "language", "outcome", "answer", "disclaimer", "snapshot",
+      "evaluated_at", "claims", "citations", "approved_passage", "reviewable_claim"]) &&
+      member(value.calculation, ["get_house_details", "get_divisional_placement",
+        "get_dasha_timeline", "get_transit_details"]) && value.outcome === "answered" &&
+      isRecord(value.snapshot) && value.snapshot.is_current_profile_revision === true &&
+      value.snapshot.time_certainty !== "unknown" && timed === (value.evaluated_at !== null) &&
+      bounded(value.answer, 400) && bounded(value.disclaimer, 400) && value.claims.length === 0 &&
+      value.citations.length === 0 && value.approved_passage === null && value.reviewable_claim === null;
+  }
   const hasPassage = value.approved_passage !== undefined && value.approved_passage !== null;
   if (hasPassage && !bounded(value.approved_passage, 1200)) return false;
   if (value.outcome !== "answered") {

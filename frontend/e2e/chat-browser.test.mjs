@@ -286,6 +286,53 @@ for (const locale of ["en", "ne"]) {
   });
 }
 
+for (const locale of ["en", "ne"]) {
+  test(`chart tools on the unsaved Assistant (${locale})`, { timeout: 60_000 }, async () => {
+    const { groundedChat: chat, userWorkspace: workspace } = labels(locale);
+    const ne = locale === "ne";
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage({ viewport: { width: ne ? 375 : 1440, height: 900 } });
+      const errors = [];
+      page.on("pageerror", error => errors.push(error.message));
+      const controls = await mockApi(page);
+      const summary = ne ? "१० औँ भावमा Saturn र Ketu छन्।" : "House 10 contains Saturn, Ketu.";
+      const snapshot = { snapshot_id: snapshotId, time_certainty: "approximate", is_current_profile_revision: true };
+      const base = { language: locale, disclaimer: "Synthetic fixture" };
+      const signs = [["Sun", "Taurus"], ["Moon", "Aries"]];
+      const parts = signs.map(([planet, sign], index) => {
+        const target = { topic: "planet_in_sign", planet, sign };
+        return { id: `part-${index + 1}`, disposition: "supported", snapshot, evaluated_at: null,
+          approved_passage: null, citation: null, claim: { kind: "chart_fact", target, conditional: true,
+            text: ne ? `${planet} ${sign} राशिमा छ।` : `${planet} is in ${sign}.`, citation_id: null },
+          reviewable_claim: { kind: "chart_fact", target, certainty: "approximate", fact_id: `f_${planet.toLowerCase()}` } };
+      });
+      const unsupported = ne ? "ग्रहको पूर्ण बल उपलब्ध छैन।" : "Full strength is unavailable.";
+      const responses = [
+        { ...base, calculation: "get_house_details", outcome: "answered", snapshot, answer: summary,
+          approved_passage: null, evaluated_at: null, claims: [], citations: [], reviewable_claim: null },
+        { ...base, format: "parts-v1", outcome: "answered", parts, fallback_code: null, message: null },
+        { ...base, format: "parts-v1", outcome: "fallback", parts: [], fallback_code: "unsupported_request", message: unsupported },
+      ];
+      controls.respond = route => route.fulfill({ headers, json: responses.shift() });
+      await page.goto(`${origin}/user?lang=${locale}`, { waitUntil: "domcontentloaded" });
+      await openAssistantFromChart(page, workspace, chat);
+      const composer = page.getByLabel(chat.question, { exact: true });
+      const send = async question => { await composer.fill(question); await composer.press("Enter"); };
+      await send(ne ? "मेरो दशौँ भावमा कुन ग्रहहरू छन्?" : "Which planets are in my tenth house?");
+      await page.getByText(summary, { exact: true }).waitFor();
+      await page.getByRole("heading", { name: chat.calculatedFact, exact: true }).waitFor();
+      await send(ne ? "मेरो सूर्य कुन राशिमा छ र मेरो चन्द्रमा कुन राशिमा छ?" : "Compare my Sun and Moon placements.");
+      const group = page.getByRole("list", { name: chat.answerParts, exact: true });
+      for (const part of parts) await group.getByText(part.claim.text, { exact: true }).waitFor();
+      await send(ne ? "मेरो गुरुको पूर्ण बल कति छ?" : "How strong is my Jupiter?");
+      await page.getByText(unsupported, { exact: true }).waitFor();
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+      assert.deepEqual(errors, []);
+    } finally { await browser.close(); }
+  });
+}
+
 async function openAssistantFromChart(page, workspace, chat) {
   await page.getByRole("button", { name: workspace.calculateChart, exact: true })
     .or(page.getByRole("button", { name: workspace.moonWindow.calculate, exact: true })).click();

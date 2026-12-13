@@ -893,7 +893,8 @@ function ReplyContent({ response, t, locale, nested }: {
   const claim = response.claims[0];
   const reviewable = response.reviewable_claim;
   const basis = reviewable && "basis" in reviewable ? reviewable.basis : reviewable;
-  const heading = response.outcome === "answered" ? t.claimKinds[claim.kind] : t.outcomes[response.outcome];
+  const heading = response.calculation ? t.calculatedFact
+    : response.outcome === "answered" ? t.claimKinds[claim.kind] : t.outcomes[response.outcome];
   const nextStep = response.outcome === "snapshot_required" || response.outcome === "insufficient_knowledge" ||
     response.outcome === "unsupported_request" ? t.nextSteps[response.outcome] : null;
   const Heading = nested ? "h4" : "h3";
@@ -908,7 +909,8 @@ function ReplyContent({ response, t, locale, nested }: {
     {response.explanation && response.snapshot && <strong>{t.calculatedFact}</strong>}
     <p className="chat-answer">{subject ?? (response.approved_passage ? claim.text : response.answer)}</p>
     {nextStep && <p className="chat-answer-note" lang={locale}>{nextStep}</p>}
-    {claim?.conditional && <p className="chat-conditional" lang={locale}>{t.conditional}</p>}
+    {(claim?.conditional || (response.calculation && response.snapshot?.time_certainty === "approximate")) &&
+      <p className="chat-conditional" lang={locale}>{t.conditional}</p>}
     {response.snapshot && !response.snapshot.is_current_profile_revision && (
       <p className="chat-answer-note" lang={locale}>{t.historical}</p>
     )}

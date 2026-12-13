@@ -41,6 +41,22 @@ test("POSTs only the single question and selected snapshot, with single token re
   assert.deepEqual(requests, ["Bearer test-first", "Bearer test-second"]);
 });
 
+test("only accepts bounded current chart summaries with the right time and no review claim", async () => {
+  const summary = { ...body, calculation: "get_house_details", claims: [], approved_passage: null,
+    reviewable_claim: null, disclaimer: "Synthetic", answer: "House 5 contains Moon." };
+  const send = value => askCompoundChat({
+    getAccessToken: async () => "test",
+    fetchImpl: async () => Response.json(value),
+  }, input, new AbortController().signal);
+  assert.deepEqual(await send(summary), summary);
+  for (const changes of [
+    { calculation: "publish" }, { answer: "x".repeat(401) }, { claims: body.claims },
+    { snapshot: { ...summary.snapshot, is_current_profile_revision: false } },
+    { snapshot: { ...summary.snapshot, snapshot_id: "another" } },
+    { calculation: "get_transit_details" }, { approved_passage: "unverified" },
+  ]) await assert.rejects(send({ ...summary, ...changes }));
+});
+
 test("rejects mismatched response scope and fabricated or malformed citation structures", async () => {
   for (const response of [
     { ...body, language: "ne" },
