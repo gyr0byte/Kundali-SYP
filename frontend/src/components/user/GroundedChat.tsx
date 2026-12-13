@@ -133,14 +133,20 @@ function replyParts(response: ChatResponse | MultipartChatResponse): { id: strin
       ...base, outcome: response.fallback_code, answer: response.message, claims: [], citations: [],
     } }];
   }
-  return response.parts.map((part) => ({
-    id: part.id,
-    response: part.disposition === "supported" ? {
-      ...base, outcome: "answered", answer: part.claim.text, claims: [part.claim],
-      citations: part.citation ? [part.citation] : [], approved_passage: part.approved_passage,
-      snapshot: part.snapshot, evaluated_at: part.evaluated_at, reviewable_claim: part.reviewable_claim,
-    } : { ...base, outcome: part.reason, answer: part.message, claims: [], citations: [] },
-  }));
+  return response.parts.map((part) => {
+    const reading = response.explanations?.find(item => item.part_id === part.id);
+    const qualification: Pick<ChatResponse, "generation" | "explanation" | "caveat"> =
+      reading ? { generation: "generated", explanation: reading.explanation, caveat: reading.caveat }
+        : response.explanations ? { generation: "fallback" } : {};
+    return {
+      id: part.id,
+      response: part.disposition === "supported" ? {
+        ...base, ...qualification, outcome: "answered", answer: part.claim.text, claims: [part.claim],
+        citations: part.citation ? [part.citation] : [], approved_passage: part.approved_passage,
+        snapshot: part.snapshot, evaluated_at: part.evaluated_at, reviewable_claim: part.reviewable_claim,
+      } : { ...base, generation: undefined, outcome: part.reason, answer: part.message, claims: [], citations: [] },
+    };
+  });
 }
 
 function generalSubject(claim: ChatResponse["claims"][number] | undefined, locale: Locale, t: ChatMessages) {

@@ -93,7 +93,7 @@ interface ChatClaim {
 }
 
 interface Qualification {
-  generation?: "generated" | "fallback";
+  generation?: "generated" | "fallback" | "personalized";
   explanation?: string | null;
   caveat?: string | null;
 }
@@ -141,6 +141,7 @@ export interface UnavailableChatPart {
 }
 
 export interface MultipartChatResponse extends Qualification {
+  explanations?: readonly { part_id: string; explanation: string; caveat: string }[];
   format: "parts-v1";
   language: Locale;
   outcome: "answered" | "partial" | "unavailable" | "fallback";
@@ -347,8 +348,26 @@ function validPart(value: unknown, id: string, request: ChatRequest): value is S
 
 function isMultipart(value: unknown, request: ChatRequest): value is MultipartChatResponse {
   if (!isRecord(value)) return false;
-  const extra = Object.hasOwn(value, "generation") ? ["generation", "explanation", "caveat"] : [];
-  if (extra.length) {
+  const multi = Object.hasOwn(value, "explanations");
+  const extra = multi ? ["generation", "explanations"] :
+    Object.hasOwn(value, "generation") ? ["generation", "explanation", "caveat"] : [];
+  if (multi) {
+    const { parts, explanations, generation } = value;
+    if (!Array.isArray(explanations) || explanations.length > 3 || !Array.isArray(parts) ||
+      generation !== (explanations.length ? "personalized" : "fallback")) return false;
+    const seen = new Set<string>();
+    for (const item of explanations) {
+      if (!isRecord(item) || !hasFields(item, ["part_id", "explanation", "caveat"]) ||
+        typeof item.part_id !== "string" || seen.has(item.part_id) ||
+        !bounded(item.explanation, 500) || !bounded(item.caveat, 200)) return false;
+      seen.add(item.part_id);
+      const part: unknown = parts.find(p => isRecord(p) && p.id === item.part_id);
+      if (!isRecord(part) || part.disposition !== "supported" || !isRecord(part.citation) ||
+        part.citation.language !== request.language || !isRecord(part.claim) || part.claim.conditional ||
+        (part.snapshot !== null && (!isRecord(part.snapshot) || part.snapshot.time_certainty !== "exact" ||
+          !part.snapshot.is_current_profile_revision))) return false;
+    }
+  } else if (extra.length) {
     if (value.generation === "generated") {
       if (value.outcome !== "answered" || !Array.isArray(value.parts) || value.parts.length !== 1 ||
         !isRecord(value.parts[0]) || !isRecord(value.parts[0].citation) ||

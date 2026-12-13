@@ -163,7 +163,16 @@ test("negotiates parts-v1 and rejects contradictory claims, changed text and nei
     explanation: "A synthetic explanation.", caveat: null };
   assert.deepEqual(await get(generated), generated);
   await assert.rejects(parseCompoundChat(generated, input, new AbortController().signal));
+  const item = { part_id: "part-2", explanation: "An explanation.", caveat: "Traditional only." };
+  const personalized = { ...response, generation: "personalized", explanations: [item] };
+  assert.deepEqual(await get(personalized), personalized);
+  await assert.rejects(parseCompoundChat(personalized, input, new AbortController().signal));
   for (const bad of [
+    { ...personalized, generation: "fallback" },
+    { ...personalized, explanations: [item, item] },
+    { ...personalized, explanations: [{ ...item, part_id: "part-3" }] },
+    { ...personalized, explanations: [{ ...item, caveat: "" }] },
+    { ...personalized, explanations: [{ ...item, citation_id: "invented" }] },
     { ...generated, generation: "fallback" },
     { ...generated, parts: [first, second] },
     { ...generated, explanation: "" },

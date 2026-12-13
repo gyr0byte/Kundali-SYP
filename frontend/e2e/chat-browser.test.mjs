@@ -124,6 +124,46 @@ async function mockApi(page, savedProfile = profile) {
 }
 
 for (const locale of ["en", "ne"]) {
+  test(`personalized Assistant (${locale})`, {
+    skip: !process.env.KUNDALI_MOCK_READINGS, timeout: 90_000,
+  }, async () => {
+    const { groundedChat: chat, userWorkspace: workspace } = labels(locale);
+    const payload = JSON.parse(readFileSync(resolve(process.env.KUNDALI_MOCK_READINGS,
+      `moon-${locale}.json`), "utf8"));
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage({ viewport: { width: locale === "ne" ? 390 : 1366, height: 900 },
+        reducedMotion: "reduce" });
+      const controls = await mockApi(page, { ...profile, time_certainty: "exact" });
+      assert.equal(payload.explanations.length, 3);
+      const omitted = payload.explanations.splice(1, 1)[0];
+      controls.respond = route => route.fulfill({ headers, json: payload });
+      await page.goto(`${origin}/user?lang=${locale}`, { waitUntil: "domcontentloaded" });
+      await openAssistantFromChart(page, workspace, chat);
+      const composer = page.getByLabel(chat.question, { exact: true });
+      await composer.fill(locale === "en" ?
+        "What does my Moon in Aries mean? What does my Moon in Ashwini mean? What does my Moon in Ashwini pada 1 mean?" :
+        "मेरो चन्द्रमाको राशिको अर्थ के हो? मेरो चन्द्र अश्विनीको अर्थ के हो? मेरो चन्द्र अश्विनी पहिलो चरणको अर्थ के हो?");
+      await composer.press("Enter");
+      const parts = page.getByRole("list", { name: chat.answerParts, exact: true }).locator(":scope > li");
+      await parts.nth(2).waitFor();
+      for (const [i, part] of payload.parts.entries()) {
+        const row = parts.nth(i);
+        const reading = payload.explanations.find(item => item.part_id === part.id);
+        await row.getByText(part.approved_passage, { exact: true }).waitFor();
+        await row.getByText(reading ? chat.generatedExplanation : chat.generationFallback, { exact: true }).waitFor();
+        if (reading) {
+          await row.getByText(reading.explanation, { exact: true }).waitFor();
+          await row.getByText(reading.caveat, { exact: true }).waitFor();
+        }
+        await row.getByText(chat.sources, { exact: true }).press("Enter");
+        await row.getByText(part.citation.citation_id, { exact: true }).waitFor();
+      }
+      assert.equal(await page.getByText(omitted.explanation).count(), 0);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    } finally { await browser.close(); }
+  });
+
   test(`compound assistant and selected reviews (${locale})`, { timeout: 90_000 }, async () => {
     const { groundedChat: chat, userWorkspace: workspace, userReviews: reviews } = labels(locale);
     const browser = await chromium.launch();
