@@ -44,10 +44,10 @@ def test_complete_packet_only() -> None:
         rows.append(
             dict(
                 case=case,
-                body=json.loads(wire(p)),
-                body_sha256=sha256(wire(p)),
+                body=json.loads(wire(p, historical=True)),
+                body_sha256=sha256(wire(p, historical=True)),
                 normalized=data,
-                binding=fingerprint(p),
+                binding=fingerprint(p, historical=True),
                 sources={k: dict(citation=u.citation, digest=u.digest) for k, u in units.items()},
             )
         )

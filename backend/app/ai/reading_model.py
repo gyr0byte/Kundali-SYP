@@ -13,9 +13,11 @@ from langchain_core.outputs import ChatGeneration, ChatResult
 from langchain_core.prompts import ChatPromptTemplate
 from pydantic import BaseModel, ValidationError
 
-from app.ai.personalized import POLICY, Draft
-from app.ai.provider_gateway import HostedAttempt, HostedGateway, Operation
+from app.ai.llm_adapter import ProviderFailure
+from app.ai.personalized import POLICY, Draft, response_schema
+from app.ai.provider_gateway import HostedAttempt, HostedFailure, HostedGateway, Operation
 from app.ai.reading_contract import MODEL, REPAIR, SYSTEM, Evidence, ProseReading
+from app.ai.reading_validation import Issue, validation_issues
 from app.knowledge.provenance import canonical_bytes, sha256
 
 COMPARISON = "f99cccb449c090c8ab0574b7b2df350a761446b5b50d8dcf5f162d329b1223c7"
@@ -141,7 +143,27 @@ def personalized(
     payload: bytes,
     reserve: Callable[[], bool],
     attempts: list[HostedAttempt],
+    issues: list[Issue],
 ) -> Draft:
+    schema = response_schema(payload)
+    keys = json.loads(payload)["evidence"]
+
+    def validate(decoded: object) -> Draft:
+        try:
+            draft = Draft.model_validate(decoded)
+        except ValidationError as exc:
+            issues.extend(validation_issues(exc))
+        else:
+            for i, claim in enumerate(draft.claims):
+                if claim.evidence not in keys:
+                    issues.append(Issue("reference", "invalid_evidence", f"$.claims[{i}].evidence"))
+            if not issues:
+                return draft
+        # Do not propagate the ValidationError, its input or its exception context.
+        stage = issues[0].stage
+        detail = "output_schema" if stage == "structure" else f"{stage}_rejection"
+        raise HostedFailure(ProviderFailure.INVALID_RESPONSE, detail=detail)
+
     def dispatch(system: str, packet: bytes) -> Draft:
         if system != POLICY or packet != payload:
             raise ValueError("Unexpected message")
@@ -150,8 +172,8 @@ def personalized(
                 Operation.PERSONALIZED,
                 system,
                 packet,
-                Draft.model_json_schema(),
-                Draft.model_validate,
+                schema,
+                validate,
                 attempts,
                 timeout_seconds=6,
                 allowed_models=frozenset({("groq", MODEL)}),

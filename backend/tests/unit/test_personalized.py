@@ -44,14 +44,22 @@ def synthetic(
     control.root.mkdir()
     control.matches = {}
     for lang in ("en", "ne"):
-        for key in ("F01", "15", "16", "17", "aries"):
+        entries = {
+            "aries": ("placements", "moon-aries"),
+            "house": ("placements", "saturn-house-3"),
+            "sign": ("placements", "venus-virgo"),
+            "dignity": ("dignity", "venus-virgo-debilitated"),
+            "period": ("periods", "sun-md"),
+        }
+        for key in ("F01", "15", "16", "17", *entries):
             code = key + "-" + lang
-            if key == "aries":
+            if key in entries:
+                section, name = entries[key]
                 folder = Path(__file__).parents[3] / "docs/architecture/phase2/drafts"
-                data = json.loads((folder / f"kundali-phase2-placements-{lang}.json").read_bytes())
-                chunk = next(c for c in data["chunks"] if c["key"] == "moon-aries")
+                data = json.loads((folder / f"kundali-phase2-{section}-{lang}.json").read_bytes())
+                chunk = next(c for c in data["chunks"] if c["key"] == name)
                 target = chunk["applicability"]
-                cid = f"kundali-phase2-placements-{lang}@1/moon-aries@1"
+                cid = f"kundali-phase2-{section}-{lang}@1/{name}@1"
                 content = chunk["text"]
             else:
                 target = CASES[code]["scope"]
@@ -104,7 +112,7 @@ def synthetic(
             return httpx.Response(400, json={"error": {"code": "json_validate_failed"}})
         if action == "limit":
             return httpx.Response(429, json={})
-        claims = []
+        claims: list[dict[str, Any]] = []
         for k, item in data["evidence"].items():
             unit = PROPOSITIONS.get(sha256(item["passage"].encode()))
             value = (
@@ -124,12 +132,15 @@ def synthetic(
                 value = value.replace("seven", "eight")
             if action == "attribution":
                 value = value.replace("Iyer", "Another author")
+            if hasattr(control, "prose"):
+                value = control.prose[len(claims)]
             claims.append({"evidence": k, "text": value})
         if action == "wrong":
             claims[0]["evidence"] = "k3"
         if action == "extra":
             claims[0]["fact_ids"] = ["f1"]
         body = "{" if action == "decode" else json.dumps({"claims": claims}, ensure_ascii=False)
+        body = getattr(control, "raw", body)
         return httpx.Response(
             200, json={"choices": [{"finish_reason": "stop", "message": {"content": body}}]}
         )
@@ -219,6 +230,7 @@ def test_opening(synthetic: SimpleNamespace, action: str) -> None:
             "provider": "provider_schema",
             "decode": "json_decode",
             "extra": "output_schema",
+            "wrong": "reference_rejection",
         }.get(action)
 
 

@@ -31,7 +31,7 @@ from app.ai.llm_adapter import (
 from app.ai.llm_adapter import (
     Operation as Operation,
 )
-from app.ai.validator import MAX_RESPONSE_BYTES, ResponseDecodeError, decode_response
+from app.ai.validator import MAX_RESPONSE_BYTES, GroundingCode, ResponseDecodeError, decode_response
 from app.knowledge.chunking import HouseGeneral, PlanetGeneral, SignGeneral
 from app.knowledge.provenance import canonical_bytes, sha256
 
@@ -575,6 +575,12 @@ class HostedGateway:
                     detail = (
                         "json_decode" if isinstance(exc, ResponseDecodeError) else "output_schema"
                     )
+                    if (
+                        operation == Operation.PERSONALIZED
+                        and isinstance(exc, ResponseDecodeError)
+                        and exc.code == GroundingCode.RESPONSE_TOO_LARGE
+                    ):
+                        detail = "response_too_large"
                 except ProviderError as exc:
                     failure = exc.reason
                     outcome = failure.value

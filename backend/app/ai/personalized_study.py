@@ -11,16 +11,28 @@ from uuid import UUID
 
 from pydantic import SecretStr
 
+from app.ai.guardrails import passage_is_safe
 from app.ai.hosted_config import DispatchLedger
 from app.ai.hosted_transport import RestAdapter
 from app.ai.llm_adapter import HostedAttempt, ProviderError, ProviderFailure
-from app.ai.personalized import POLICY, TASKS, Draft, Plan, Proof, plan, question
+from app.ai.personalized import (
+    POLICY,
+    SEALED_POLICY,
+    TASKS,
+    Draft,
+    Plan,
+    Proof,
+    plan,
+    question,
+    response_schema,
+)
 from app.ai.provider_gateway import HostedGateway
 from app.ai.reading_contract import MODEL
 from app.ai.reading_graph import State, run_graph
 from app.ai.reading_model import personalized
 from app.ai.reading_review import Verdict
-from app.ai.reading_semantics import reviewable, supported
+from app.ai.reading_semantics import PROPOSITIONS, reviewable, supported
+from app.ai.reading_validation import Issue
 from app.api.schemas.chat import (
     ChatRequest,
     GeneratedPart,
@@ -33,16 +45,18 @@ from app.recovery.journal import dpapi
 Resolve = Callable[[dict[str, UUID], bool, dict[str, Proof]], MultipartChatResponse | None]
 
 
-def wire(p: Plan) -> bytes:
+def wire(p: Plan, *, historical: bool = False) -> bytes:
     adapter = RestAdapter("groq", MODEL, SecretStr("offline"), reading=True)
-    return adapter._request(POLICY, p.payload, Draft.model_json_schema())[2]
+    if historical:
+        return adapter._request(SEALED_POLICY, p.payload, Draft.model_json_schema())[2]
+    return adapter._request(POLICY, p.payload, response_schema(p.payload))[2]
 
 
-def fingerprint(p: Plan) -> str:
+def fingerprint(p: Plan, *, historical: bool = False) -> str:
     return sha256(
         canonical_bytes(
             [
-                sha256(wire(p)),
+                sha256(wire(p, historical=historical)),
                 {k: {**asdict(u), "approval": str(u.approval)} for k, u in p.units.items()},
             ]
         )
@@ -127,6 +141,7 @@ def qualify_personalized(
     folder = trial.root / case
     start = monotonic()
     attempts: list[HostedAttempt] = []
+    issues: list[Issue] = []
     response: MultipartChatResponse | None = None
     original: Plan | None = None
     draft: Draft | None = None
@@ -165,8 +180,17 @@ def qualify_personalized(
                     p.payload,
                     lambda: trial.current(case, request, p) and DispatchLedger(folder, 1).reserve(),
                     attempts,
+                    issues,
                 )
             except ProviderError as error:
+                if attempts and not issues:
+                    detail = attempts[-1].detail
+                    if detail == "provider_schema":
+                        issues.append(Issue("provider", "provider_schema"))
+                    elif detail in ("json_decode", "provider_json"):
+                        issues.append(Issue("decode", "malformed_json"))
+                    elif detail == "response_too_large":
+                        issues.append(Issue("decode", "excessive_length"))
                 if error.reason == ProviderFailure.RATE_LIMIT:
                     (trial.root / "halt").touch()
                 return {"decision": "fallback"}
@@ -176,6 +200,18 @@ def qualify_personalized(
         nonlocal released
         assert original and draft
         released = release(original, draft, not attempts and accepted(folder, original, draft))
+        for index, claim in enumerate(draft.claims):
+            unit = original.units.get(claim.evidence)
+            if not unit or any(item.part_id == unit.part for item in released):
+                continue
+            path = f"$.claims[{index}].text"
+            proposition = PROPOSITIONS.get(unit.digest)
+            if proposition and claim.text == proposition.attributed_relation:
+                issues.append(Issue("semantic", "missing_qualification", path))
+            elif not passage_is_safe(claim.text):
+                issues.append(Issue("security", "safety_veto", path))
+            else:
+                issues.append(Issue("semantic", "semantic_rejection", path))
         return {"decision": "release" if released else "fallback"}
 
     def finish(_: State) -> State:
@@ -192,6 +228,7 @@ def qualify_personalized(
                     canonical_bytes(
                         dict(
                             attempts=[asdict(a) for a in attempts],
+                            diagnostics=[asdict(issue) for issue in issues],
                             elapsed_ms=round((monotonic() - start) * 1000),
                             released=[g.part_id for g in released],
                             claims=len(draft.claims) if draft else None,

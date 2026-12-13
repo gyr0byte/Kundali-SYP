@@ -50,7 +50,7 @@ def verify_packet(raw: bytes, expected: str, plans: dict[str, Plan]) -> dict[str
     revisions = set()
     for case, row in zip(CASES, rows, strict=True):
         plan = plans[case]
-        body = wire(plan)
+        body = wire(plan, historical=True)
         sources = {k: dict(citation=u.citation, digest=u.digest) for k, u in plan.units.items()}
         normalized = json.loads(plan.payload)
         if (
@@ -58,7 +58,7 @@ def verify_packet(raw: bytes, expected: str, plans: dict[str, Plan]) -> dict[str
             or len(body) > 5120
             or sha256(body) != row["body_sha256"]
             or canonical_bytes(row["body"]) != body
-            or row["binding"] != fingerprint(plan)
+            or row["binding"] != fingerprint(plan, historical=True)
             or row["normalized"] != normalized
             or row["sources"] != sources
             or set(normalized["evidence"]) != set(sources)

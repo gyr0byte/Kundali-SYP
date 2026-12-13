@@ -1,0 +1,44 @@
+{
+  "sun-en": [
+    "What does the Sun symbolize? Iyer offers two images: the soul of Kālapuruṣa and, alongside the Moon, the rank of king. Both are traditional analogies."
+  ],
+  "sun-ne": [
+    "अय्यरले सूर्यलाई कसरी चिनाएका छन्? एउटा उपमामा सूर्य कालपुरुषको आत्मा हो। अर्कोमा सूर्य र चन्द्रमा दुवैले राजाको स्थान पाउँछन्। यी परम्परागत उपमा हुन्।"
+  ],
+  "moon-en": [
+    "For the Moon in Aries, the Bṛhat Jātaka depicts a fondness for travel and ease in making friends. The full reading requires strength of the planet, the sign and its lord; the placement alone cannot show that strength.",
+    "Iyer’s Saṃhitā account of the birth Moon in Aśvinī describes agreeable manners and skill.\nThe note ties the portrait to lunar strength, which this placement does not establish. It is not a judgment about you.",
+    "In the chart’s sidereal convention, each Nakṣatra has four equal quarters. Aśvinī Pada one places the Moon in the first quarter of Aśvinī’s arc."
+  ],
+  "moon-ne": [
+    "बृहत् जातकमा मेष राशिको चन्द्रमासँग यात्राको रुचि र सहज मित्रता जोडिएका छन्। पूरा फलका लागि ग्रह, राशि र राशिस्वामीको बल चाहिन्छ। राशि मात्रले त्यो बल देखाउँदैन।",
+    "अय्यरको वर्णनमा जन्मको चन्द्रमा अश्विनीमा पर्दा मिलनसार व्यवहार र सीपको चर्चा हुन्छ। चन्द्रबलको सर्त छ, तर नक्षत्रबाट मात्र त्यो बल थाहा हुँदैन। यो तपाईंको स्वभावको निर्णय होइन।",
+    "निरयन गणनामा प्रत्येक नक्षत्रका चार समान चरण हुन्छन्। अश्विनीको पहिलो चरणमा चन्द्रमा छ भन्नुको अर्थ हो: चन्द्रमा अश्विनीको चापको पहिलो चौथाइमा छ।"
+  ],
+  "opening-en": [
+    "In Vimśottari, seven years is the full Ketu Mahādaśā. When Ketu is the opening lord at birth, the Moon’s progress through the birth Nakshatra determines the remaining balance. Kundali calculates dates from the chart and chosen year convention."
+  ],
+  "opening-ne": [
+    "विंशोत्तरीमा केतुको पूर्ण महादशा सात वर्षको हुन्छ। जन्ममा केतुको दशा सुरुको दशा भए मात्र जन्म नक्षत्रमा चन्द्रमाले पार गरेको अंशबाट केतुको बाँकी अवधि निकालिन्छ। कुण्डलीले जन्मकुण्डली र छानिएको वर्षमानअनुसार मिति गणना गर्छ।"
+  ],
+  "house-en": [
+    "For Saturn in house three, the Bṛhat Jātaka uses the Sun’s reading for that house: intelligence paired with power. The strength of the house and its lord, planetary dignity and combustion have not been assessed here. Traditional weights differ; the placement alone cannot establish an individual outcome."
+  ],
+  "house-ne": [
+    "तेस्रो भावमा शनिका लागि बृहत् जातकले त्यही भावको सूर्यको वर्णन लिन्छ: बुद्धि र शक्ति। यहाँ भाव र भावेशको बल, ग्रहको उच्चादि अवस्था र अस्तता जाँचिएका छैनन्। परम्पराअनुसार तिनको महत्त्व फरक हुन्छ। यसैबाट व्यक्तिगत फल निकाल्न मिल्दैन।"
+  ],
+  "venus-en": [
+    "The Bṛhat Jātaka mentions hard work for Venus in Virgo without specifying an occupation. The full description depends on strength of the planet, sign and sign lord. The placement cannot establish those conditions.",
+    "Venus at 24.753918° in Virgo is classified as debilitated. Iyer’s table places the peak at 27°; the sign alone does not put Venus at that degree. This classification does not measure overall strength."
+  ],
+  "venus-ne": [
+    "बृहत् जातकमा कन्या राशिको शुक्रको वर्णनमा परिश्रमको उल्लेख छ, तर खास पेसा तोकिएको छैन। पूरा फलका लागि ग्रह, राशि र राशिस्वामीको बल चाहिन्छ। राशि मात्रले ती सर्त पूरा भएको देखाउँदैन।",
+    "कन्यामा 24.753918° मा रहेको शुक्रको अवस्था नीच हो। अय्यरको तालिकामा परम नीच बिन्दु 27° हो। कन्या राशिमा हुँदैमा त्यही अंशमा पुगेको हुँदैन। यो वर्गीकरणले मात्र ग्रहको समग्र बल बताउँदैन।"
+  ],
+  "period-en": [
+    "In Kundali’s Vimśottari cycle, the Sun follows Venus. A full Sun Mahādaśā spans 6 years under the fixed year convention. The remaining time runs only to the calculated end. The active lord cannot identify the opening lord at birth."
+  ],
+  "period-ne": [
+    "कुण्डलीको विंशोत्तरी चक्रमा शुक्रपछि सूर्यको महादशा आउँछ। छानिएको वर्षमानअनुसार पूरा अवधि 6 वर्ष हो। बाँकी समय भनेको छानिएको क्षणदेखि गणना गरिएको अन्त्यसम्म मात्र हो। अहिलेको दशाले मात्रै जन्मको पहिलो दशा खुल्दैन।"
+  ]
+}
