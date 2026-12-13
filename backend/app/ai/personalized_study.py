@@ -57,6 +57,7 @@ def fingerprint(p: Plan, *, historical: bool = False) -> str:
         canonical_bytes(
             [
                 sha256(wire(p, historical=historical)),
+                *([] if historical else ["placement-grammar-v1"]),
                 {k: {**asdict(u), "approval": str(u.approval)} for k, u in p.units.items()},
             ]
         )
@@ -199,7 +200,10 @@ def qualify_personalized(
     def validate(_: State) -> State:
         nonlocal released
         assert original and draft
-        released = release(original, draft, not attempts and accepted(folder, original, draft))
+        reviewed = not attempts and accepted(folder, original, draft)
+        if not attempts and (folder / "verdict.json").exists() and not reviewed:
+            return {"decision": "fallback"}
+        released = release(original, draft, reviewed)
         for index, claim in enumerate(draft.claims):
             unit = original.units.get(claim.evidence)
             if not unit or any(item.part_id == unit.part for item in released):

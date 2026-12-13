@@ -10,6 +10,7 @@ from pydantic_core import PydanticCustomError
 
 from app.ai.guardrails import passage_is_safe
 from app.ai.reading_contract import CASES
+from app.ai.reading_semantics import PLACEMENTS
 from app.ai.reading_validation import normalize_prose
 from app.ai.schemas import ActiveDashaClaim, GeneralExplanation, Interpretation
 from app.api.schemas.chart import ChartSnapshotResponse
@@ -255,8 +256,10 @@ def plan(
         citation = part.citation
         rule = match.applicability
         scope = match.scope
+        placement = PLACEMENTS.get(citation.content_sha256)
         if (
             not match.display_approval_id
+            or (placement and not placement.binds(lang, rule))
             or not match.explanation_reviewed
             or match.language != lang
             or citation.language != lang

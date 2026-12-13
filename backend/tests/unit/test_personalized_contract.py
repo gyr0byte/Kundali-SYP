@@ -71,16 +71,19 @@ def test_bilingual_pipeline(synthetic: SimpleNamespace, case: str, controlled: b
     metrics = json.loads((s.root / case / "metrics.json").read_bytes())
     assert metrics["attempts"][0]["outcome"] == "accepted", metrics["diagnostics"]
     assert metrics["claims"] == len(keys)
-    assert len(result["explanations"]) == (len(keys) if controlled else 0)
+    surviving = len(keys) if controlled else int(s.task in ("moon", "venus"))
+    assert len(result["explanations"]) == surviving
     if controlled:
         assert metrics["diagnostics"] == []
     else:
-        assert len(metrics["diagnostics"]) == len(keys)
+        assert len(metrics["diagnostics"]) == len(keys) - surviving
         assert all(
             i["code"] in ("semantic_rejection", "safety_veto") for i in metrics["diagnostics"]
         )
-        assert result["generation"] == "fallback"
-        assert all(t not in str(result) for t in s.prose)
+        assert result["generation"] == ("personalized" if surviving else "fallback")
+        if surviving:
+            assert result["explanations"][0]["explanation"] == s.prose[0]
+        assert all(t not in str(result) for t in s.prose[surviving:])
 
 
 def claim(text: str) -> dict[str, str]:

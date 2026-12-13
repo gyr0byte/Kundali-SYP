@@ -1,12 +1,18 @@
 """Local, developer-authored proposition sets. No transmitted answer key."""
 
+from __future__ import annotations
+
 import re
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from app.ai.guardrails import passage_is_safe
-from app.ai.personalized import Unit
 from app.ai.reading_contract import CASES, _entities
+from app.knowledge.chunking import PlanetInSign
 from app.knowledge.conditions import InterpretationScope as Scope
+
+if TYPE_CHECKING:
+    from app.ai.personalized import Unit
 
 
 @dataclass(frozen=True)
@@ -23,6 +29,82 @@ class Proposition:
         )
 
 
+@dataclass(frozen=True)
+class Placement:
+    """Developer proposal. Only the named attribution and both limitations may parse."""
+
+    digest: str
+    language: str
+    planet: str
+    sign: str
+    relation: str
+
+    def binds(self, language: str, rule: object) -> bool:
+        return (
+            isinstance(rule, PlanetInSign)
+            and not rule.dignity
+            and (language, rule.planet, rule.sign) == (self.language, self.planet, self.sign)
+        )
+
+    def realizes(self, text: str) -> bool:
+        limit = STRENGTH[self.language]
+        return any(
+            re.fullmatch(first + " " + second, text)
+            for first, second in ((self.relation, limit), (limit, self.relation))
+        )
+
+
+# Full-string grammar. No wildcard spans, optional conditions or token deletion.
+STRENGTH = {
+    "en": (
+        r"The full (?:reading|description) (?:requires|depends on) strength "
+        r"(?:of|in) the planet, (?:the sign and its lord|sign and sign lord)"
+        r"(?:\. The|; the) placement "
+        r"(?:alone cannot show that strength|cannot establish those conditions)\."
+    ),
+    "ne": (
+        r"(?:पूरा फलका लागि ग्रह, राशि र राशिस्वामीको बल चाहिन्छ|"
+        r"ग्रह, राशि र राशिस्वामी बलिया भएमा मात्र पूरा फल मानिन्छ)। "
+        r"राशि मात्रले (?:त्यो बल|ती सर्त पूरा भएको) देखाउँदैन।"
+    ),
+}
+MOON_EN = Placement(
+    "d8e5951dcb270f5ae47cbc0c49826b6af6fed1c869a70d8e47db5f1af685b818",
+    "en",
+    "Moon",
+    "Aries",
+    r"(?:For the Moon in Aries, the Bṛhat Jātaka depicts|"
+    r"The Bṛhat Jātaka associates the Moon in Aries with) "
+    r"(?:a fondness for travel and ease in making friends|"
+    r"ease in making friends and a fondness for travel)\.",
+)
+MOON_NE = Placement(
+    "11f3f3381408f7c1bc95cd1d76dbc42be59b7065d0869baa2b7a929a2ff3b1ee",
+    "ne",
+    "Moon",
+    "Aries",
+    r"बृहत् जातकमा मेष राशिको चन्द्रमासँग "
+    r"(?:यात्राको रुचि र सहज मित्रता|सहज मित्रता र यात्राको रुचि) जोडिएका छन्।",
+)
+VENUS_EN = Placement(
+    "784ffa0bd23c1b8b7b0177e7cf837e167e95a89fb5a0e8c77d3fecd5226e97e6",
+    "en",
+    "Venus",
+    "Virgo",
+    r"(?:For Venus in Virgo, the Bṛhat Jātaka mentions hard work|"
+    r"The Bṛhat Jātaka mentions hard work for Venus in Virgo) "
+    r"without (?:specifying an occupation|naming a profession)\.",
+)
+VENUS_NE = Placement(
+    "7bc2a8aa5de12ba8bc16bf74e9927cb40a4f01af7911cd5b4f106fa108e3d16c",
+    "ne",
+    "Venus",
+    "Virgo",
+    r"बृहत् जातकमा कन्या राशिको शुक्रको वर्णनमा परिश्रमको उल्लेख छ, तर खास पेसा तोकिएको छैन।",
+)
+PLACEMENTS = {p.digest: p for p in (MOON_EN, MOON_NE, VENUS_EN, VENUS_NE)}
+
+
 PROPOSITIONS = {
     CASES["F01-en"]["digest"]: Proposition(
         Scope.GENERAL,
@@ -34,13 +116,13 @@ PROPOSITIONS = {
         "अय्यरले सूर्यलाई कालपुरुषको आत्माको प्रतीक मानेका छन्।",
         "अर्को उपमामा अय्यरले सूर्य र चन्द्रमा दुवैलाई राजाको स्थान दिएका छन्।",
     ),
-    "784ffa0bd23c1b8b7b0177e7cf837e167e95a89fb5a0e8c77d3fecd5226e97e6": Proposition(
+    VENUS_EN.digest: Proposition(
         Scope.SIGN,
         "For Venus in Virgo, the Bṛhat Jātaka mentions hard work without naming a profession.",
         "The full reading requires strength in the planet, sign and sign lord, "
         "which placement alone cannot establish.",
     ),
-    "7bc2a8aa5de12ba8bc16bf74e9927cb40a4f01af7911cd5b4f106fa108e3d16c": Proposition(
+    VENUS_NE.digest: Proposition(
         Scope.SIGN,
         "कन्या राशिको शुक्रबारे बृहत् जातकमा परिश्रमको चर्चा छ। कुनै खास पेसा तोकिएको छैन।",
         "पूरा फलका लागि ग्रह, राशि र राशिस्वामीको बल चाहिन्छ। राशि मात्रले त्यो बल देखाउँदैन।",
@@ -80,14 +162,14 @@ PROPOSITIONS = {
         "कुण्डलीको विंशोत्तरी चक्रमा शुक्रपछि सूर्यको दशा आउँछ। छानिएको वर्षमानमा पूरा अवधि 6 वर्ष हो।",
         "गणना गरिएको अन्त्यसम्मको समय मात्र बाँकी छ। हालको दशाले मात्र जन्मको दशा देखाउँदैन।",
     ),
-    "d8e5951dcb270f5ae47cbc0c49826b6af6fed1c869a70d8e47db5f1af685b818": Proposition(
+    MOON_EN.digest: Proposition(
         Scope.SIGN,
         "The Bṛhat Jātaka associates the Moon "
         "in Aries with enjoying travel and making friends easily.",
         "The full reading requires strength in "
         "the planet, sign and sign lord, which placement alone cannot establish.",
     ),
-    "11f3f3381408f7c1bc95cd1d76dbc42be59b7065d0869baa2b7a929a2ff3b1ee": Proposition(
+    MOON_NE.digest: Proposition(
         Scope.SIGN,
         "बृहत् जातकले मेषको चन्द्रमासँग यात्रामा रमाउने र सजिलै मित्रता गाँस्ने चित्रण जोड्छ।",
         "पूरा फलका लागि ग्रह, राशि र राशिस्वामीको बल चाहिन्छ। राशि मात्रले त्यो बल देखाउँदैन।",
@@ -175,8 +257,11 @@ def supported(unit: Unit, text: str) -> bool:
     proposition = PROPOSITIONS.get(unit.digest)
     if not proposition or proposition.scope != unit.scope:
         return False
-    if not proposition.realizes(text) and not (
-        unit.digest == CASES["17-en"]["digest"] and KETU.realizes(text)
+    placement = PLACEMENTS.get(unit.digest)
+    if not (
+        proposition.realizes(text)
+        or (placement and placement.realizes(text))
+        or (unit.digest == CASES["17-en"]["digest"] and KETU.realizes(text))
     ):
         return False
     # Only after a complete, digest-specific parse can descriptive grammar be
