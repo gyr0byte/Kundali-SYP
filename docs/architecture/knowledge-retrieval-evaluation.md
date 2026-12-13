@@ -1,5 +1,10 @@
 # Multilingual intent and retrieval evaluation
 
+The [Phase 7.3 expanded corpus replay](expanded-corpus-retrieval.md) covers
+326 published revisions. E5 improved raw language ordering but changed no
+selected citations. Canonical keyword retrieval remains the serving baseline.
+The smaller studies below retain their original fixtures and results.
+
 ## Hybrid qualification protocol
 
 The offline comparison uses original-question keyword, canonical keyword,
