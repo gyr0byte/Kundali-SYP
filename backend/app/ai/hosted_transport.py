@@ -123,6 +123,7 @@ class RestAdapter:
     mock: httpx.MockTransport | None = None
     reading: bool = False
     native: bool = False
+    require_model: bool = False
 
     def _request(
         self, instruction: str, packet: bytes, schema: dict[str, object]
@@ -216,6 +217,10 @@ class RestAdapter:
                         raise HostedFailure(reason, detail="provider_json") from None
                     if response.status_code != 200:
                         raise _failure(response.status_code, response.headers, data)
+                    if self.require_model and (
+                        not isinstance(data, dict) or data.get("model") != self.model_id
+                    ):
+                        raise ProviderError(ProviderFailure.INTEGRITY)
                     return _text(data, self.provider_id == "groq", self.native)
         except (httpx.ConnectError, httpx.ConnectTimeout):
             raise ProviderError(ProviderFailure.TRANSPORT) from None

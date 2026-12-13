@@ -275,6 +275,7 @@ def run_tools(
     scope: Scope,
     *,
     offline_model: ToolSelectionModel | None = None,
+    selected: AIMessage | None = None,
     trace: list[ToolMessage] | None = None,
 ) -> tuple[Result, ...]:
     """One proposal, atomic validation, one execution per call. No model sees results."""
@@ -287,6 +288,9 @@ def run_tools(
         return {"eligible": scope.permits(scope.baseline)}
 
     def propose(_: State) -> State:
+        if selected is not None:
+            calls.extend(validate(selected, scope))
+            return {"decision": "validate"}
         # No arbitrary model or provider can be injected into this offline seam.
         if type(offline_model) is ToolSelectionModel:
             try:

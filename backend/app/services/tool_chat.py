@@ -2,10 +2,12 @@
 
 import asyncio
 import json
+from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from datetime import UTC, timedelta
 from uuid import UUID
 
+from langchain_core.messages import AIMessage
 from sqlalchemy.orm import Session
 
 from app.ai.chart_tools import Context, ToolSelectionModel, run_tools
@@ -106,6 +108,15 @@ def clarify(request: ChatRequest) -> MultipartChatResponse:
     )
 
 
+@dataclass
+class Qualification:
+    """Internal, single-use handoff. Never populated by a client request."""
+
+    scope: Scope
+    proposal: AIMessage | None
+    recheck: Callable[[dict[str, Proof]], MultipartChatResponse | None] | None = None
+
+
 def respond_with_tools(
     db: Session,
     request: ChatRequest,
@@ -117,6 +128,7 @@ def respond_with_tools(
     approval_ids: dict[str, UUID] | None = None,
     offline_model: ToolSelectionModel | None = None,
     proofs: dict[str, Proof] | None = None,
+    qualification: Qualification | None = None,
 ) -> MultipartChatResponse | CalculationResponse | None:
     language, key = request.language, request.snapshot_id
     turn = turn or TurnContext()
@@ -137,6 +149,11 @@ def respond_with_tools(
             topic = resolved
         elif resolved:
             request = request.model_copy(update={"question": resolved})
+    if qualification:
+        if not safe:
+            return clarify(request)
+        if not scope and not topic and not turn.inherited:
+            scope = qualification.scope
     if not scope and not topic:
         return chat.respond_to_multipart_chat(
             db,
@@ -209,7 +226,19 @@ def respond_with_tools(
                 ),
                 sort_keys=True,
             )
-        results = run_tools(context, selection, scope, offline_model=offline_model) if scope else ()
+        if qualification and scope != qualification.scope:
+            return failed
+        results = (
+            run_tools(
+                context,
+                selection,
+                scope,
+                offline_model=offline_model,
+                selected=qualification.proposal if qualification else None,
+            )
+            if scope
+            else ()
+        )
     except Exception:
         return failed
     finally:
@@ -274,16 +303,32 @@ def respond_with_tools(
         ):
             # A single identical missing-source notice covers both searches.
             plan = replace(plan, parts=plan.parts[:1])
-    return chat.release_plan(
-        db,
-        owner_id,
-        language,
-        key,
-        snapshot,
-        stamp,
-        plan,
-        proofs=proofs,
-        approval_ids=approval_ids,
-        require_current=True,
-        overview=reading.facts if reading else None,
-    )
+
+    def release(current: dict[str, Proof] | None) -> MultipartChatResponse | None:
+        response = chat.release_plan(
+            db,
+            owner_id,
+            language,
+            key,
+            snapshot,
+            stamp,
+            plan,
+            proofs=current,
+            approval_ids=approval_ids,
+            require_current=True,
+            overview=reading.facts if reading else None,
+        )
+        if qualification and dasha:
+            active = dasha.lookup.periods
+            instant = clock.now().astimezone(UTC)
+            if not active or not all(
+                p.start_utc <= instant < p.end_utc_exclusive
+                for p in (active.mahadasha, active.antardasha, active.pratyantardasha)
+            ):
+                return failed
+        return response
+
+    if qualification:
+        # Revalidate the same plan under fresh locks without another tool batch.
+        qualification.recheck = release
+    return release(proofs)
