@@ -189,30 +189,35 @@ def qualify(
         return {}
 
     try:
-        with tracing_context(enabled=False):
-            graph = StateGraph(State)
-            graph.add_node("prepare", prepare)
-            graph.add_node("generate", dispatch)
-            graph.add_node("validate", validate)
-            graph.add_node("recheck", finish)
-            graph.add_node("fallback", stop)
-            graph.add_edge(START, "prepare")
-            graph.add_conditional_edges(
-                "prepare", lambda s: "generate" if s["eligible"] else "fallback"
-            )
-            graph.add_conditional_edges(
-                "generate",
-                lambda s: s["decision"],
-                {"repair": "prepare", "validate": "validate", "fallback": "recheck"},
-            )
-            graph.add_edge("validate", "recheck")
-            graph.add_edge("recheck", END)
-            graph.add_edge("fallback", END)
-            graph.compile().invoke(
-                {"retry": False}, config={"recursion_limit": 10, "callbacks": []}
-            )
+        run_graph(prepare, dispatch, validate, finish, stop)
         return response
     except Exception:
         # Never release the original response after unlocking, even on graph failure.
         unlock()
         return resolve({}, True)
+
+
+Step = Callable[[State], State]
+
+
+def run_graph(prepare: Step, dispatch: Step, validate: Step, finish: Step, stop: Step) -> None:
+    with tracing_context(enabled=False):
+        graph = StateGraph(State)
+        graph.add_node("prepare", lambda state: prepare(state))
+        graph.add_node("generate", lambda state: dispatch(state))
+        graph.add_node("validate", lambda state: validate(state))
+        graph.add_node("recheck", lambda state: finish(state))
+        graph.add_node("fallback", lambda state: stop(state))
+        graph.add_edge(START, "prepare")
+        graph.add_conditional_edges(
+            "prepare", lambda s: "generate" if s["eligible"] else "fallback"
+        )
+        graph.add_conditional_edges(
+            "generate",
+            lambda s: s["decision"],
+            {"repair": "prepare", "validate": "validate", "fallback": "recheck"},
+        )
+        graph.add_edge("validate", "recheck")
+        graph.add_edge("recheck", END)
+        graph.add_edge("fallback", END)
+        graph.compile().invoke({"retry": False}, config={"recursion_limit": 10, "callbacks": []})

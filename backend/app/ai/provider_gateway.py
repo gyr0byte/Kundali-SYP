@@ -514,7 +514,7 @@ class HostedGateway:
         allowed_models: frozenset[tuple[str, str]] | None = None,
         reserve_probe: Callable[[], bool] | None = None,
     ) -> _T:
-        if operation == Operation.GENERATE_READING:
+        if operation in (Operation.GENERATE_READING, Operation.PERSONALIZED):
             if (
                 reserve_probe is None
                 or allowed_models != frozenset({("groq", "openai/gpt-oss-120b")})
@@ -525,7 +525,7 @@ class HostedGateway:
             raise ProviderError(ProviderFailure.NOT_AUTHORIZED)
         if self._active:
             raise ProviderError(ProviderFailure.UNAVAILABLE)
-        if len(packet) > 2048:
+        if len(packet) > (5120 if operation == Operation.PERSONALIZED else 2048):
             raise ProviderError(ProviderFailure.NOT_AUTHORIZED)
         budget = SelectionBudget(timeout_seconds)
         failure = ProviderFailure.UNAVAILABLE

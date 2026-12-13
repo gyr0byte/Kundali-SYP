@@ -11,8 +11,9 @@ from langchain_core.messages import AIMessage, BaseMessage
 from langchain_core.output_parsers import PydanticOutputParser
 from langchain_core.outputs import ChatGeneration, ChatResult
 from langchain_core.prompts import ChatPromptTemplate
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
+from app.ai.personalized import POLICY, Draft
 from app.ai.provider_gateway import HostedAttempt, HostedGateway, Operation
 from app.ai.reading_contract import MODEL, REPAIR, SYSTEM, Evidence, ProseReading
 from app.knowledge.provenance import canonical_bytes, sha256
@@ -21,7 +22,7 @@ COMPARISON = "f99cccb449c090c8ab0574b7b2df350a761446b5b50d8dcf5f162d329b1223c7"
 
 
 class ReadingModel(BaseChatModel):
-    dispatch: Callable[[str, bytes], ProseReading]
+    dispatch: Callable[[str, bytes], BaseModel]
 
     @property
     def _llm_type(self) -> str:
@@ -132,12 +133,45 @@ def _invoke(
             )
         )
 
+    return ProseReading.model_validate(invoke(instruction, payload, dispatch, ProseReading))
+
+
+def personalized(
+    gateway: HostedGateway,
+    payload: bytes,
+    reserve: Callable[[], bool],
+    attempts: list[HostedAttempt],
+) -> Draft:
+    def dispatch(system: str, packet: bytes) -> Draft:
+        if system != POLICY or packet != payload:
+            raise ValueError("Unexpected message")
+        return asyncio.run(
+            gateway.run(
+                Operation.PERSONALIZED,
+                system,
+                packet,
+                Draft.model_json_schema(),
+                Draft.model_validate,
+                attempts,
+                timeout_seconds=6,
+                allowed_models=frozenset({("groq", MODEL)}),
+                reserve_probe=reserve,
+            )
+        )
+
+    return Draft.model_validate(invoke(POLICY, payload, dispatch, Draft))
+
+
+def invoke(
+    instruction: str,
+    payload: bytes,
+    dispatch: Callable[[str, bytes], BaseModel],
+    schema: type[BaseModel],
+) -> BaseModel:
     prompt = ChatPromptTemplate.from_messages([("system", "{policy}"), ("human", "{data}")])
     chain = (
         prompt
         | ReadingModel(dispatch=dispatch, disable_streaming=True, cache=False)
-        | PydanticOutputParser(pydantic_object=ProseReading)
+        | PydanticOutputParser(pydantic_object=schema)
     )
-    return ProseReading.model_validate(
-        chain.invoke({"policy": instruction, "data": payload.decode()})
-    )
+    return schema.model_validate(chain.invoke({"policy": instruction, "data": payload.decode()}))

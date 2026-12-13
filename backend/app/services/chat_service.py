@@ -22,6 +22,7 @@ from app.ai.intent import (
     question_options,
 )
 from app.ai.llm_adapter import HostedAttempt
+from app.ai.personalized import Proof
 from app.ai.public_explanation import resolve_assistant_intent
 from app.ai.rendering import (
     FallbackCode,
@@ -337,6 +338,7 @@ def respond_to_multipart_chat(
     settings: Settings,
     clock: Clock,
     approval_ids: dict[str, UUID] | None = None,
+    proofs: dict[str, Proof] | None = None,
     general_assistance: GeneralAssistance | None = None,
     assistance_trace: list[HostedAttempt] | None = None,
     include_unexplained_fact: bool = False,
@@ -486,6 +488,8 @@ def respond_to_multipart_chat(
             if isinstance(released, FallbackCode):
                 return multipart_fallback(language, released)
             parts.append(released)
+            if proofs is not None and part.match and part.search:
+                proofs[position] = Proof.capture(part.match, part.search, snapshot)
             if approval_ids is not None and part.match is not None:
                 if part.match.display_approval_id is None:
                     return multipart_fallback(language, FallbackCode.GROUNDING_FAILED)

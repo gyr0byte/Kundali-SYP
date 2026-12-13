@@ -207,6 +207,8 @@ def run(
         assert result.status_code == 200, result.status_code
         return dict(result.json())
 
+    control.app = app
+    control.client = client
     control.ask = ask
     return control
 

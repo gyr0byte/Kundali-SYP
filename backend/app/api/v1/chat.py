@@ -14,6 +14,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.requests import ClientDisconnect
 from starlette.types import Message
 
+from app.ai.personalized import Proof
 from app.ai.rendering import FallbackCode
 from app.ai.validator import ResponseDecodeError, decode_response
 from app.api.schemas.chat import (
@@ -139,7 +140,7 @@ def chat(
             ):
 
                 def resolve(
-                    ids: dict[str, UUID], explain_gap: bool
+                    ids: dict[str, UUID], explain_gap: bool, proofs: dict[str, Proof] | None = None
                 ) -> MultipartChatResponse | None:
                     return respond_to_multipart_chat(
                         db,
@@ -148,6 +149,7 @@ def chat(
                         settings=settings,
                         clock=clock,
                         approval_ids=ids,
+                        proofs=proofs,
                         include_unexplained_fact=explain_gap,
                     )
 

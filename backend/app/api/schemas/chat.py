@@ -210,6 +210,37 @@ class MultipartChatResponse(Record):
         return self
 
 
+class GeneratedPart(Record):
+    part_id: Literal["part-1", "part-2", "part-3"]
+    explanation: str = Field(min_length=1, max_length=500)
+    caveat: str = Field(min_length=1, max_length=200)
+
+
+class PersonalizedResponse(MultipartChatResponse):
+    generation: Literal["personalized", "fallback"]
+    explanations: tuple[GeneratedPart, ...] = Field(max_length=3)
+
+    @model_validator(mode="after")
+    def bound(self) -> "PersonalizedResponse":
+        eligible = {
+            part.id
+            for part in self.parts
+            if isinstance(part, SupportedChatPart)
+            and part.citation
+            and part.citation.language == self.language
+            and not part.claim.conditional
+            and (not part.snapshot or part.snapshot.is_current_profile_revision)
+        }
+        ids = {item.part_id for item in self.explanations}
+        if (
+            (self.generation == "personalized") != bool(ids)
+            or len(ids) != len(self.explanations)
+            or not ids <= eligible
+        ):
+            raise ValueError("Unbound explanation")
+        return self
+
+
 class QualifiedResponse(MultipartChatResponse):
     generation: Literal["generated", "fallback"]
     explanation: str | None = Field(default=None, min_length=1, max_length=500)

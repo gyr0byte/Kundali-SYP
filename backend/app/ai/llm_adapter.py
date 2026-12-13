@@ -145,6 +145,7 @@ class OfflineSelection:
 
 
 class Operation(StrEnum):
+    PERSONALIZED = "personalized"
     GENERATE_READING = "generate_reading"
     SELECT_GENERAL = "select_general"
     EXTRACT_INTENT = "extract_intent"
