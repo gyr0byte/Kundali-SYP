@@ -166,11 +166,19 @@ def _resolve(q: str, focus: Focus) -> Scope | str | None:
             return general_question(
                 PlanetGeneral.model_validate(dict(topic="planet_general", planet=planet))
             )
-        if not last or not isinstance(last.args, Body):
+        if not ops or len(ops) != len(focus):
             return ""
-        if isinstance(last.args, Knowledge):
-            return Scope((natal(planet, last.args.scope, True),))
-        return Scope((operation(last.name, **(last.args.model_dump() | {"planet": planet})),))
+        # Several subjects may share exactly one operation. Substitute into
+        # every candidate and require agreement, including all qualifiers.
+        replacements = set()
+        for op in ops:
+            if not isinstance(op.args, Body):
+                return ""
+            if isinstance(op.args, Knowledge):
+                replacements.add(natal(planet, op.args.scope, True))
+            else:
+                replacements.add(operation(op.name, **(op.args.model_dump() | {"planet": planet})))
+        return Scope(tuple(replacements)) if len(replacements) == 1 else ""
     repeat = q in {
         "again",
         "in nepali",
@@ -183,7 +191,17 @@ def _resolve(q: str, focus: Focus) -> Scope | str | None:
         "say that in nepali",
         "say that in english",
     }
-    if m := re.fullmatch(
+    if repeat and len(ops) == len(focus) > 1:
+        return Scope(tuple(ops))
+    if m := re.fullmatch(rf"(explain|repeat) (?:the )?{_BODY} (?:part|answer)", q):
+        matches = [
+            op for op in ops if isinstance(op.args, Body) and op.args.planet == _PLANETS[(m[2],)]
+        ]
+        if len(matches) != 1 or len(ops) != len(focus):
+            return ""
+        last = matches[0]
+        repeat = m[1] == "repeat"
+    elif m := re.fullmatch(
         r"(?:explain |repeat |what about )(?:the )?(first|second|third|1|2|3)"
         r"(?: part| one| answer)?",
         q,

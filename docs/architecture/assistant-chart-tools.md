@@ -1,5 +1,7 @@
 # Phase 4 · Read-only Assistant tools
 
+[Phase 5](assistant-context.md) extends this baseline to contextual and saved turns.
+
 The authenticated, unsaved **parts-v1** Assistant runs the local baseline.
 The legacy single-answer route, saved conversations and synthetic qualification
 keep their existing entry points. There is no model registration for tool

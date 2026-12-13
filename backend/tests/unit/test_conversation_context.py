@@ -286,3 +286,48 @@ def test_missing_conversation(
         )
     assert exc.value.status_code == 404
     db.add.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "question,expected",
+    [
+        (
+            "Explain the Moon part",
+            [("retrieve_approved_knowledge", {"planet": "Moon", "scope": "sign"})],
+        ),
+        ("And Jupiter?", [("get_planet_placement", {"planet": "Jupiter", "field": "sign"})]),
+        (
+            "In Nepali",
+            [("get_planet_placement", {"planet": p, "field": "sign"}) for p in ("Sun", "Moon")],
+        ),
+    ],
+)
+def test_compound_follow_up(
+    thread: SimpleNamespace,
+    monkeypatch: pytest.MonkeyPatch,
+    question: str,
+    expected: list[tuple[str, dict[str, str]]],
+) -> None:
+    from app.ai.chart_tools import run_tools
+    from app.services import tool_chat
+
+    thread.ask("Compare my Sun and Moon placements.")
+    actual: list[tuple[str, dict[str, str]]] = []
+
+    def observe(*args: Any, **kwargs: Any) -> Any:
+        results = run_tools(*args, **kwargs)
+        actual.extend((r.operation.name, r.operation.args.model_dump()) for r in results)
+        return results
+
+    monkeypatch.setattr(tool_chat, "run_tools", observe)
+    answer = thread.ask(question, "ne" if question == "In Nepali" else "en")
+    assert answer["outcome"] == "answered"
+    assert [name for name, _ in actual] == [name for name, _ in expected]
+    assert [args for _, args in actual] == [args for _, args in expected]
+
+
+def test_ambiguous_operation(thread: SimpleNamespace) -> None:
+    thread.ask("Where is my Venus, and what is its dignity?")
+    assert not thread.ask("And Jupiter?")["parts"]
+    thread.ask("Where is my Venus, and what is its dignity?")
+    assert not thread.ask("Explain the Venus part")["parts"]
