@@ -12,11 +12,13 @@ from pydantic import SecretStr
 
 from app.ai.llm_adapter import ProviderError, ProviderFailure
 from app.ai.provider_gateway import HostedFailure, HostedUsage
+from app.ai.validator import _invalid_constant, _unique_object
 from app.knowledge.provenance import canonical_bytes
 
 GROQ_MODELS = ("qwen/qwen3.8-27b", "openai/gpt-oss-120b", "openai/gpt-oss-20b")
 GEMINI_MODELS = ("gemini-3.5-flash-lite",)
 _MAX_WIRE_BYTES = 32768
+SELECTION_BYTES = 5120
 
 
 def _retry_after(value: str) -> float:
@@ -57,7 +59,7 @@ def _tokens(data: Any, key: str) -> int | None:
     return value if type(value) is int and 0 <= value <= 2_000_000 else None
 
 
-def _text(data: Any, groq: bool) -> tuple[bytes, HostedUsage]:
+def _text(data: Any, groq: bool, native: bool = False) -> tuple[bytes, HostedUsage]:
     try:
         if groq:
             if len(data["choices"]) != 1:
@@ -68,6 +70,15 @@ def _text(data: Any, groq: bool) -> tuple[bytes, HostedUsage]:
                 raise ProviderError(ProviderFailure.SAFETY_REFUSAL)
             if choice["finish_reason"] == "length":
                 raise HostedFailure(ProviderFailure.INVALID_RESPONSE, detail="output_truncated")
+            if native:
+                if data["model"] != GROQ_MODELS[1] or message["role"] != "assistant":
+                    raise ProviderError(ProviderFailure.INTEGRITY)
+                return canonical_bytes(choice), HostedUsage(
+                    *(
+                        _tokens(data.get("usage"), k)
+                        for k in ("prompt_tokens", "completion_tokens", "total_tokens")
+                    )
+                )
             if choice["finish_reason"] != "stop" or message.get("tool_calls"):
                 raise ProviderError(ProviderFailure.INTEGRITY)
             result = message["content"]
@@ -111,6 +122,7 @@ class RestAdapter:
     key: SecretStr
     mock: httpx.MockTransport | None = None
     reading: bool = False
+    native: bool = False
 
     def _request(
         self, instruction: str, packet: bytes, schema: dict[str, object]
@@ -152,14 +164,22 @@ class RestAdapter:
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model_id}:generateContent"
         else:
             raise ProviderError(ProviderFailure.NOT_AUTHORIZED)
+        if self.native:
+            if not self.reading or set(schema) != {"tools"}:
+                raise ProviderError(ProviderFailure.NOT_AUTHORIZED)
+            del body["response_format"]
+            body.update(tools=schema["tools"], tool_choice="auto")
         encoded = canonical_bytes(body)
-        if self.reading and (self.model_id != "openai/gpt-oss-120b" or len(encoded) > 5120):
+        limit = SELECTION_BYTES if self.native else 5120
+        if self.reading and (self.model_id != "openai/gpt-oss-120b" or len(encoded) > limit):
             raise ProviderError(ProviderFailure.NOT_AUTHORIZED)
         return url, headers, encoded
 
     async def send(
         self, instruction: str, packet: bytes, schema: dict[str, object], deadline: float
     ) -> tuple[bytes, HostedUsage]:
+        if self.native and type(self.mock) is not httpx.MockTransport:
+            raise ProviderError(ProviderFailure.DISABLED)
         url, headers, body = self._request(instruction, packet, schema)
         left = deadline - asyncio.get_running_loop().time()
         if left <= 0:
@@ -184,7 +204,9 @@ class RestAdapter:
                             raise ProviderError(ProviderFailure.INTEGRITY)
                         raw.extend(chunk)
                     try:
-                        data = json.loads(raw)
+                        data = json.loads(
+                            raw, object_pairs_hook=_unique_object, parse_constant=_invalid_constant
+                        )
                     except (UnicodeError, ValueError, RecursionError):
                         reason = (
                             ProviderFailure.INVALID_RESPONSE
@@ -194,7 +216,7 @@ class RestAdapter:
                         raise HostedFailure(reason, detail="provider_json") from None
                     if response.status_code != 200:
                         raise _failure(response.status_code, response.headers, data)
-                    return _text(data, self.provider_id == "groq")
+                    return _text(data, self.provider_id == "groq", self.native)
         except (httpx.ConnectError, httpx.ConnectTimeout):
             raise ProviderError(ProviderFailure.TRANSPORT) from None
         except httpx.TimeoutException:

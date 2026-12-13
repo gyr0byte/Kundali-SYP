@@ -41,11 +41,7 @@ from app.services.transit_service import run_transit_calculation, transit_positi
 
 
 class ToolSelectionModel(BaseChatModel):
-    """LangChain adapter for an injected offline structured response.
-
-    As with ReadingModel, transport belongs outside the model. No provider
-    registration or HTTP dependency exists for this operation.
-    """
+    """Transport and reservations belong to the injected qualification dispatcher."""
 
     dispatch: Callable[[str, list[dict[str, Any]]], AIMessage]
     cache: Literal[False] = False

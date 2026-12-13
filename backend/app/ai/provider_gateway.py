@@ -514,11 +514,17 @@ class HostedGateway:
         allowed_models: frozenset[tuple[str, str]] | None = None,
         reserve_probe: Callable[[], bool] | None = None,
     ) -> _T:
-        if operation in (Operation.GENERATE_READING, Operation.PERSONALIZED):
+        if operation in (
+            Operation.GENERATE_READING,
+            Operation.PERSONALIZED,
+            Operation.SELECT_TOOLS,
+        ):
             if (
                 reserve_probe is None
                 or allowed_models != frozenset({("groq", "openai/gpt-oss-120b")})
                 or len(self.registrations) != 1
+                or bool(getattr(self.registrations[0].adapter, "native", False))
+                != (operation == Operation.SELECT_TOOLS)
             ):
                 raise ProviderError(ProviderFailure.NOT_AUTHORIZED)
         elif operation not in (Operation.EXTRACT_INTENT, Operation.EXPLAIN_GENERAL):
