@@ -147,6 +147,7 @@ def synthetic(
 
     adapter = RestAdapter("groq", MODEL, SecretStr("mock"), httpx.MockTransport(send), reading=True)
     gateway = HostedGateway((HostedRegistration(adapter, frozenset({Operation.PERSONALIZED})),), 2)
+    control.mock_gateway = gateway
     trial = Trial(
         control.owner, control.pins, datetime.now(UTC) + timedelta(hours=1), control.root, gateway
     )

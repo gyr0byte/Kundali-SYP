@@ -239,10 +239,43 @@ def plan(
         not response
         or response.language != lang
         or request.question != question(task, lang)
+        or response.overview is not None
         or (request.snapshot_id is None) != (task == "sun")
         or len(response.parts) != len(TASKS[task][0])
     ):
         return None
+    return _build_plan(request, response, proofs, TASKS[task][1][lang == "ne"])
+
+
+def section_plan(
+    request: ChatRequest,
+    response: MultipartChatResponse,
+    proofs: dict[str, Proof],
+) -> Plan | None:
+    """Offline only. Use released chart sections without forwarding chat or overview prose."""
+    if (
+        type(response) is not MultipartChatResponse
+        or response.language != request.language
+        or response.outcome not in {"answered", "partial"}
+        or request.snapshot_id is None
+        or not 1 <= len(response.parts) <= 3
+    ):
+        return None
+    instruction = (
+        "प्रत्येक प्रमाणित स्थितिको परम्परागत अर्थ छुट्टाछुट्टै बुझाउनुहोस्।"
+        if request.language == "ne"
+        else "Explain the traditional meaning of each verified chart item separately."
+    )
+    return _build_plan(request, response, proofs, instruction)
+
+
+def _build_plan(
+    request: ChatRequest,
+    response: MultipartChatResponse,
+    proofs: dict[str, Proof],
+    instruction: str,
+) -> Plan | None:
+    lang = request.language
     units = {}
     facts: dict[str, object] = {}
     evidence = {}
@@ -346,7 +379,7 @@ def plan(
         )
     payload = canonical_bytes(
         dict(
-            question=TASKS[task][1][lang == "ne"],
+            question=instruction,
             language=lang,
             request_type="chart_interpretation" if facts else "general_knowledge",
             facts=facts,

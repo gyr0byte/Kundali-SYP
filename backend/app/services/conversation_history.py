@@ -171,6 +171,8 @@ def seal_turn(
     key: str,
     calculation: Reference | None = None,
 ) -> bytes:
+    if type(response) not in (MultipartChatResponse, CalculationResponse):
+        raise ValueError("Only deterministic responses can enter saved history")
     parts: list[StoredPart] = []
     if isinstance(response, MultipartChatResponse) and response.overview:
         summary = response.overview

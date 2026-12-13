@@ -1,6 +1,7 @@
 """Bounded local tool routing shared by saved and temporary conversations."""
 
 import asyncio
+import json
 from dataclasses import dataclass, field, replace
 from datetime import UTC, timedelta
 from uuid import UUID
@@ -11,6 +12,7 @@ from app.ai.chart_tools import Context, ToolSelectionModel, run_tools
 from app.ai.conversation_context import Focus, Reference, Temporary, follow_up, references
 from app.ai.overview import build_overview
 from app.ai.overview_scope import Topic, topic_for
+from app.ai.personalized import Proof
 from app.ai.rendering import FallbackCode, disclaimer_text
 from app.ai.response_planning import (
     UnavailablePart,
@@ -114,6 +116,7 @@ def respond_with_tools(
     turn: TurnContext | None = None,
     approval_ids: dict[str, UUID] | None = None,
     offline_model: ToolSelectionModel | None = None,
+    proofs: dict[str, Proof] | None = None,
 ) -> MultipartChatResponse | CalculationResponse | None:
     language, key = request.language, request.snapshot_id
     turn = turn or TurnContext()
@@ -142,6 +145,7 @@ def respond_with_tools(
             settings=settings,
             clock=clock,
             approval_ids=approval_ids,
+            proofs=proofs,
             stamps=turn.stamps,
         )
     if key is None:
@@ -195,11 +199,17 @@ def respond_with_tools(
         reading = build_overview(context, topic, language) if topic else None
         if reading:
             scope = Scope(reading.explanations) if reading.explanations else None
-        results = (
-            run_tools(context, request.question, scope, offline_model=offline_model)
-            if scope
-            else ()
-        )
+        selection = request.question
+        if offline_model and scope and turn.inherited:
+            # Only typed referents cross the offline selector boundary. No prior prose.
+            selection = json.dumps(
+                dict(
+                    question=request.question,
+                    resolved=[op.args.model_dump() for op in scope.baseline],
+                ),
+                sort_keys=True,
+            )
+        results = run_tools(context, selection, scope, offline_model=offline_model) if scope else ()
     except Exception:
         return failed
     finally:
@@ -272,6 +282,7 @@ def respond_with_tools(
         snapshot,
         stamp,
         plan,
+        proofs=proofs,
         approval_ids=approval_ids,
         require_current=True,
         overview=reading.facts if reading else None,
