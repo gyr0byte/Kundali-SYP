@@ -1,10 +1,14 @@
 # Personalized interpretation · synthetic qualification
 
+The [live qualification](personalized-live-results.md) subsequently used
+an isolated one-run registration. Dispatch is closed. The design and mock
+verification below describe the implementation before that run.
+
 The [existing Assistant](generative-foundation.md) accepts an injected
 [qualification function](../../backend/app/ai/personalized_study.py) on the
 loopback, same-origin, unsaved parts-v1 route. No startup registration for
 Phase 3 exists. Trial requires a mock transport. The old permit, ledger and
-review files cannot activate it. No external request was made.
+review files cannot activate it. The mock checks made no external requests.
 
 ## What can reach the reader
 
