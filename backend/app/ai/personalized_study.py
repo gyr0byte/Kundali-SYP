@@ -29,6 +29,7 @@ from app.ai.personalized import (
 from app.ai.provider_gateway import HostedGateway
 from app.ai.reading_contract import MODEL
 from app.ai.reading_graph import State, run_graph
+from app.ai.reading_language import matches_language
 from app.ai.reading_model import personalized
 from app.ai.reading_review import Verdict
 from app.ai.reading_semantics import PROPOSITIONS, reviewable, supported
@@ -113,6 +114,7 @@ def release(p: Plan, draft: Draft, reviewed: bool = False) -> tuple[GeneratedPar
         GeneratedPart.model_validate(dict(part_id=u.part, explanation=c.text, caveat=u.caveat))
         for c in draft.claims
         if (u := p.units[c.evidence])
+        and matches_language(c.text, data["language"])
         and (
             supported(u, c.text)
             or (
@@ -210,7 +212,9 @@ def qualify_personalized(
                 continue
             path = f"$.claims[{index}].text"
             proposition = PROPOSITIONS.get(unit.digest)
-            if proposition and claim.text == proposition.attributed_relation:
+            if not matches_language(claim.text, json.loads(original.payload)["language"]):
+                issues.append(Issue("language", "wrong_or_uncertain_language", path))
+            elif proposition and claim.text == proposition.attributed_relation:
                 issues.append(Issue("semantic", "missing_qualification", path))
             elif not passage_is_safe(claim.text):
                 issues.append(Issue("security", "safety_veto", path))

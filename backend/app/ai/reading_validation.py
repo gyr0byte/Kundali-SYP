@@ -24,7 +24,7 @@ _IDENTIFIER = re.compile(
 
 def normalize_prose(value: str) -> str:
     """Accept ordinary line endings as word boundaries. Never delete hidden characters."""
-    text = normalize("NFC", value.replace("\r\n", "\n").replace("\n", " "))
+    text = normalize("NFC", value.replace("\r\n", "\n").replace("\n", " ").replace("\xa0", " "))
     if not text.strip(" "):
         raise PydanticCustomError("empty_prose", "Empty prose")
     if len(text) > 500:
@@ -62,7 +62,9 @@ def normalize_prose(value: str) -> str:
 
 @dataclass(frozen=True)
 class Issue:
-    stage: Literal["provider", "decode", "structure", "text", "reference", "security", "semantic"]
+    stage: Literal[
+        "provider", "decode", "structure", "text", "reference", "security", "language", "semantic"
+    ]
     code: str
     path: str = "$"
 
