@@ -1,5 +1,7 @@
 # Phase 7.5A · Assistant release assessment
 
+[Phase 7 closure](assistant-phase7-closure.md) records the connected regression, context correction, original requirements and deployment gaps.
+
 14 December 2026 · Starting revision `3dcda707bf9dd11097be0e58e595e2c1c29550ef`
 
 **Keep the deterministic Assistant. Do not enable ordinary model routing or free-form automatic serving.** No additional live comparison is justified now. The candidate can enforce a recognized request, but cannot independently establish what an unfamiliar one means. No independent evidence establishes bilingual generated quality. A repeat generation run would leave both gaps open.
