@@ -5,7 +5,7 @@ import json
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import httpx
 from pydantic import SecretStr
@@ -14,6 +14,9 @@ from app.ai.llm_adapter import ProviderError, ProviderFailure
 from app.ai.provider_gateway import HostedFailure, HostedUsage
 from app.ai.validator import _invalid_constant, _unique_object
 from app.knowledge.provenance import canonical_bytes
+
+if TYPE_CHECKING:
+    from app.ai.integrated_live import Ticket
 
 GROQ_MODELS = ("qwen/qwen3.8-27b", "openai/gpt-oss-120b", "openai/gpt-oss-20b")
 GEMINI_MODELS = ("gemini-3.5-flash-lite",)
@@ -124,6 +127,7 @@ class RestAdapter:
     reading: bool = False
     native: bool = False
     require_model: bool = False
+    ticket: "Ticket | None" = None
 
     def _request(
         self, instruction: str, packet: bytes, schema: dict[str, object]
@@ -179,7 +183,12 @@ class RestAdapter:
     async def send(
         self, instruction: str, packet: bytes, schema: dict[str, object], deadline: float
     ) -> tuple[bytes, HostedUsage]:
-        if self.native and type(self.mock) is not httpx.MockTransport:
+        if self.ticket is not None:
+            from app.ai.integrated_live import Ticket
+
+            if type(self.ticket) is not Ticket or self.mock is not None or not self.require_model:
+                raise ProviderError(ProviderFailure.NOT_AUTHORIZED)
+        elif self.native and type(self.mock) is not httpx.MockTransport:
             raise ProviderError(ProviderFailure.DISABLED)
         url, headers, body = self._request(instruction, packet, schema)
         left = deadline - asyncio.get_running_loop().time()
@@ -192,9 +201,13 @@ class RestAdapter:
                 transport=transport, trust_env=False, follow_redirects=False
             ) as client:
                 timeout = httpx.Timeout(left, connect=min(2.0, left))
+                if self.ticket is not None:
+                    self.ticket.consume(url, body)
                 async with client.stream(
                     "POST", url, headers=headers, content=body, timeout=timeout
                 ) as response:
+                    if self.ticket is not None:
+                        self.ticket.observe(response)
                     if response.headers.get("content-encoding", "identity").lower() != "identity":
                         raise ProviderError(ProviderFailure.INTEGRITY)
                     if response.status_code not in (200, 400, 422):

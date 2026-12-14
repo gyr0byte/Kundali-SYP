@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.ai.chart_tools import validate
 from app.ai.conversation_context import follow_up
 from app.ai.integrated_cases import CASES, Case, prior_for
+from app.ai.integrated_live import LiveStudy
 from app.ai.integrated_seal import Branch, Pin, Rehearsal
 from app.ai.llm_adapter import HostedAttempt, ProviderError
 from app.ai.native_selection import select
@@ -108,7 +109,9 @@ class Runner:
         )
         return turn, Pin(self.owner, key, digest, sha256(case.wire()))
 
-    def run(self, index: int, request: ChatRequest, study: Rehearsal | None = None) -> Assessment:
+    def run(
+        self, index: int, request: ChatRequest, study: Rehearsal | LiveStudy | None = None
+    ) -> Assessment:
         """Without a study, build the proposed local branch only. No inferred accuracy."""
         if any(
             k.startswith(("LANGSMITH_", "LANGCHAIN_", "LANGGRAPH_", "OTEL_")) for k in os.environ
@@ -124,8 +127,11 @@ class Runner:
             finally:
                 self.db.rollback()
 
-    def _run(self, index: int, req: ChatRequest, study: Rehearsal | None) -> Assessment:
+    def _run(self, index: int, req: ChatRequest, study: Rehearsal | LiveStudy | None) -> Assessment:
         case = CASES[index]
+        if isinstance(study, LiveStudy):
+            self.db.rollback()
+            study.pace()
         turn, pin = self.check(case, req)
         out = Assessment(pin=pin)
         expected = case.expected
@@ -143,6 +149,15 @@ class Runner:
                 pass
             finally:
                 metered = study.settle(out.attempts)
+            if (
+                metered
+                and isinstance(study, LiveStudy)
+                and approved.generation
+                and out.raw
+                and out.raw.tool_calls
+            ):
+                # No release locks during pacing. Reauthenticate before local execution.
+                study.pace()
             turn, current = self.check(case, req)
             if current != pin:
                 study.halted = True
