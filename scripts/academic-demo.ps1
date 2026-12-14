@@ -1,12 +1,16 @@
 param(
     [ValidateSet('Start', 'Stop', 'Password')][string]$Action = 'Start',
     [ValidateSet('user', 'astrologer', 'reviewer', 'admin', 'editor')][string]$Role = 'user',
-    [switch]$Legacy
+    [switch]$Legacy,
+    [switch]$Unified
 )
 
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot -Parent
-$demo = if ($Legacy) { 'D:\DevCache\Kundali\academic-demo-0017' } else { 'D:\DevCache\Kundali\academic-demo-0020' }
+if ($Legacy -and $Unified) { throw 'Select one demonstration environment.' }
+$demo = if ($Unified) { 'D:\DevCache\Kundali\academic-demo-unified' }
+        elseif ($Legacy) { 'D:\DevCache\Kundali\academic-demo-0017' }
+        else { 'D:\DevCache\Kundali\academic-demo-0020' }
 if (-not (Test-Path -LiteralPath (Join-Path $demo 'provisioned') -PathType Leaf)) {
     throw 'The dedicated synthetic demo has not been provisioned.'
 }
@@ -19,7 +23,7 @@ if ($Action -eq 'Password') {
     $account = ($privateJson | ConvertFrom-Json).accounts.$Role
     if (-not $account) { throw 'Synthetic role credentials are unavailable.' }
     Set-Clipboard -Value $account
-    $prefix = if ($Legacy) { 'kundali-demo' } else { 'tier1-demo' }
+    $prefix = if ($Unified) { 'tier1-viva' } elseif ($Legacy) { 'kundali-demo' } else { 'tier1-demo' }
     Write-Host "Copied the password for $prefix-$Role@example.com. Paste it into the local sign-in form, then clear the clipboard."
     return
 }
@@ -30,7 +34,10 @@ $launch.FileName = Join-Path $repo 'backend\.venv\Scripts\python.exe'
 $launch.Arguments = '-B "' + (Join-Path $PSScriptRoot 'academic_demo.py') + '"'
 $launch.UseShellExecute = $false
 $launch.CreateNoWindow = $true
+$launch.RedirectStandardOutput = $true
+$launch.RedirectStandardError = $true
 if ($Legacy) { $launch.Arguments += ' --legacy' }
+if ($Unified) { $launch.Arguments += ' --unified' }
 if ($Action -eq 'Stop') {
     $port = [int]($privateJson | ConvertFrom-Json).port
     $launch.Arguments += " --stop $port"
@@ -45,7 +52,17 @@ $supervisor = [Diagnostics.Process]::Start($launch)
 try {
     $launch.EnvironmentVariables.Remove('KUNDALI_LOCAL_DEMO_PRIVATE')
     $privateJson = $null
-    while (-not $supervisor.WaitForExit(500)) { }
+    $errors = $supervisor.StandardError.ReadToEndAsync()
+    while ($true) {
+        $line = $supervisor.StandardOutput.ReadLineAsync()
+        while (-not $line.Wait(500)) { }
+        if ($null -eq $line.Result) { break }
+        Write-Host $line.Result
+    }
+    $supervisor.WaitForExit()
+    if ($errors.Result -match '(?m)^Academic demo failed [^\r\n]+') {
+        Write-Warning $Matches[0]
+    }
     if ($supervisor.ExitCode -ne 0) { throw 'Demo command failed. See the service logs on D:.' }
 } finally {
     if ($Action -eq 'Start' -and -not $supervisor.HasExited) {

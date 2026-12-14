@@ -231,7 +231,7 @@ def check_ports(port):
                 ) from error
 
 
-def run(private, port, legacy):
+def run(private, port, legacy, unified=False):
     # Starting a second supervisor must never stop an existing service.
     if not process_identity(os.getpid()):
         raise RuntimeError("Windows could not identify the demo supervisor.")
@@ -321,16 +321,19 @@ def run(private, port, legacy):
         api_env.update(
             TIER1_ACADEMIC_DEMO_DATABASE=f"{DATABASE}:{oid}",
             REVIEW_AGREEMENT_ENABLED="true",
-            QUALITY_TELEMETRY_ENABLED="true",
-            QUALITY_SYNTHETIC_DATA="true",
-            HOSTED_ASSISTANT_DEMO_ENABLED="true",
         )
         frontend_env.update(
             NEXT_PUBLIC_REVIEW_AGREEMENT_ENABLED="true",
-            NEXT_PUBLIC_QUALITY_TELEMETRY_ENABLED="true",
             KUNDALI_INTEGRATED_NEXT="true",
         )
-    hosted_enabled = (
+        if not unified:
+            api_env.update(
+                QUALITY_TELEMETRY_ENABLED="true",
+                QUALITY_SYNTHETIC_DATA="true",
+                HOSTED_ASSISTANT_DEMO_ENABLED="true",
+            )
+            frontend_env["NEXT_PUBLIC_QUALITY_TELEMETRY_ENABLED"] = "true"
+    hosted_enabled = not unified and (
         not legacy or os.environ.get("HOSTED_ASSISTANT_DEMO_ENABLED") == "true"
     )
     if hosted_enabled:
@@ -420,6 +423,8 @@ def run(private, port, legacy):
         )
         label = "Legacy" if legacy else "Integrated synthetic"
         suffix = " -Legacy" if legacy else ""
+        if unified:
+            label, suffix = "Unified academic", " -Unified"
         print(
             f"{label} demo ready at {web_origin}/login. "
             f"Use Ctrl+C or .\\scripts\\academic-demo.ps1 Stop{suffix}.",
@@ -448,10 +453,17 @@ def run(private, port, legacy):
 def main():
     global HOME, DATA, WEB_PORT, API_PORT, DATABASE
     parser = argparse.ArgumentParser()
-    parser.add_argument("--legacy", action="store_true")
+    profile = parser.add_mutually_exclusive_group()
+    profile.add_argument("--legacy", action="store_true")
+    profile.add_argument("--unified", action="store_true")
     parser.add_argument("--stop", type=int, metavar="DB_PORT")
     args = parser.parse_args()
-    if args.legacy:
+    if args.unified:
+        HOME = HOME.with_name("academic-demo-unified")
+        DATA = HOME / "cluster"
+        WEB_PORT, API_PORT = 3200, 8425
+        DATABASE = "kundali_tier1_unified"
+    elif args.legacy:
         HOME = HOME.with_name("academic-demo-0017")
         DATA = HOME / "cluster"
         WEB_PORT, API_PORT = 3000, 8000
@@ -471,7 +483,7 @@ def main():
         if request.exists() and request.stat().st_mtime < entered:
             request.unlink()
         (HOME / "supervisor.pid").write_text(str(os.getpid()), encoding="ascii")
-        run(private, port, args.legacy)
+        run(private, port, args.legacy, args.unified)
 
 
 if __name__ == "__main__":

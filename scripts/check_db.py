@@ -32,6 +32,16 @@ def inspect_database(engine: Engine) -> tuple[str, str]:
         driver = connection.connection.driver_connection
         if driver is None or not driver.pgconn.ssl_in_use:
             raise DatabaseConnectionError("PostgreSQL did not negotiate TLS.")
+        expected_demo = os.environ.get("TIER1_ACADEMIC_DEMO_DATABASE")
+        if expected_demo is not None:
+            actual_demo = connection.scalar(
+                text(
+                    "SELECT datname || ':' || oid::text FROM pg_catalog.pg_database "
+                    "WHERE datname = current_database() AND inet_server_addr() = inet '127.0.0.1'"
+                )
+            )
+            if actual_demo != expected_demo:
+                raise DatabaseConnectionError("Academic database identity mismatch.")
 
         revision = "not migrated"
         if connection.scalar(
@@ -97,7 +107,11 @@ def inspect_database(engine: Engine) -> tuple[str, str]:
         """)
         ):
             revision = f"{revision} (missing erasure trigger)"
-        if revision in (TIER1_SCHEMA, AGREEMENT_SCHEMA, QUALITY_SCHEMA) and not connection.scalar(
+        if revision in (
+            TIER1_SCHEMA,
+            AGREEMENT_SCHEMA,
+            QUALITY_SCHEMA,
+        ) and not connection.scalar(
             text("""
             SELECT to_regclass('public.tier1_publications') IS NOT NULL
             AND to_regclass('public.tier1_accepted_candidates') IS NOT NULL
@@ -128,13 +142,15 @@ def inspect_database(engine: Engine) -> tuple[str, str]:
         ):
             revision = f"{revision} (incomplete agreement lifecycle)"
 
-        if revision == QUALITY_SCHEMA and not connection.scalar(text("""
+        if revision == QUALITY_SCHEMA and not connection.scalar(
+            text("""
             SELECT to_regclass('public.quality_daily') IS NOT NULL
             AND to_regclass('public.quality_replay_keys') IS NOT NULL
             AND has_table_privilege(current_user, 'public.quality_daily', 'SELECT')
             AND has_column_privilege(current_user, 'public.quality_daily', 'value', 'UPDATE')
             AND has_table_privilege(current_user, 'public.quality_replay_keys', 'INSERT')
-        """)):
+        """)
+        ):
             revision = f"{revision} (incomplete quality grants)"
 
         installed = connection.scalar(
