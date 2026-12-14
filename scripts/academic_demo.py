@@ -98,7 +98,7 @@ def postgres_args(port):
     return [str(PG / "postgres.exe"), "-D", str(DATA), "-h", HOST, "-p", str(port)]
 
 
-def stop_postgres(port, owned=None, stale=None):
+def stop_postgres(port, owned=None, stale=None, *, check_only=False):
     if owned is not None:
         # Stop can arrive while PostgreSQL is still creating its identity file.
         deadline = time.monotonic() + 12
@@ -125,6 +125,11 @@ def stop_postgres(port, owned=None, stale=None):
     identity = process_identity(pid)
     if identity is None:
         return lines  # Only PostgreSQL itself may replace this verified stale file.
+    if check_only:
+        raise RuntimeError(
+            "A process still holds the demo cluster PID. Check the supervisor "
+            "and use the matching Stop command before restarting."
+        )
     expected = subprocess.list2cmdline(postgres_args(port))
     if (
         not identity.get("ExecutablePath")
@@ -212,14 +217,26 @@ def verify_paths(port):
         raise ValueError("Invalid dedicated cluster path or marker.")
 
 
+def check_ports(port):
+    if port in (WEB_PORT, API_PORT):
+        raise ValueError("Overlapping demo ports.")
+    for service_port in (WEB_PORT, API_PORT, port):
+        with socket.socket() as probe:
+            probe.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+            try:
+                probe.bind((HOST, service_port))
+            except OSError as error:
+                raise RuntimeError(
+                    f"Cannot reserve {HOST}:{service_port}. Check for a port conflict."
+                ) from error
+
+
 def run(private, port, legacy):
-    # Verify we can perform shutdown checks before launching any services.
+    # Starting a second supervisor must never stop an existing service.
     if not process_identity(os.getpid()):
         raise RuntimeError("Windows could not identify the demo supervisor.")
-    stale = stop_postgres(port)
-    for service_port in (port, WEB_PORT, API_PORT):
-        with socket.socket() as probe:
-            probe.bind((HOST, service_port))
+    check_ports(port)
+    stale = stop_postgres(port, check_only=True)
 
     def dsn(role, password):
         return URL.create(
@@ -342,7 +359,7 @@ def run(private, port, legacy):
         )
         if not legacy and "0020_quality_observations" not in ready.stdout:
             raise RuntimeError("Integrated demo requires migration 0020.")
-        print(ready.stdout, end="", flush=True)
+        print("Database readiness checks passed.", flush=True)
         if legacy and hosted_enabled:
             for name in (
                 "HOSTED_ASSISTANT_DEMO_ENABLED",
@@ -401,8 +418,11 @@ def run(private, port, legacy):
         wait_until(
             web, lambda: http_ready(f"{web_origin}/login", 65), 180, "Next.js login"
         )
+        label = "Legacy" if legacy else "Integrated synthetic"
+        suffix = " -Legacy" if legacy else ""
         print(
-            f"Kundali demo ready at {web_origin}. Use Ctrl+C or academic-demo.ps1 Stop.",
+            f"{label} demo ready at {web_origin}/login. "
+            f"Use Ctrl+C or .\\scripts\\academic-demo.ps1 Stop{suffix}.",
             flush=True,
         )
         while not (HOME / "stop.request").exists():

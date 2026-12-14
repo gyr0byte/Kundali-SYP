@@ -43,6 +43,42 @@ def test_cim_denial_is_not_a_dead_pid():
         demo.process_identity(10)
 
 
+def test_start_leaves_running_cluster_alone():
+    with (
+        patch.object(demo, "read_identity", return_value=record(21)),
+        patch.object(demo, "process_identity", return_value={"ExecutablePath": "busy"}),
+        patch.object(demo, "check_ports"),
+        patch.object(subprocess, "run") as shutdown,
+        patch.object(demo, "start") as start,
+        pytest.raises(RuntimeError, match="matching Stop"),
+    ):
+        demo.run({}, PORT, False)
+    shutdown.assert_not_called()
+    start.assert_not_called()
+
+
+@pytest.mark.parametrize("busy", [demo.WEB_PORT, demo.API_PORT, PORT])
+def test_port_conflict_before_database_handling(busy):
+    def bind(address):
+        if address == (demo.HOST, busy):
+            raise OSError
+
+    with (
+        patch.object(demo, "process_identity", return_value={"pid": 1}),
+        patch.object(demo.socket, "socket") as probe,
+        patch.object(demo, "stop_postgres") as shutdown,
+        pytest.raises(RuntimeError, match=f":{busy}"),
+    ):
+        probe.return_value.__enter__.return_value.bind.side_effect = bind
+        demo.run({}, PORT, False)
+    shutdown.assert_not_called()
+
+
+def test_overlapping_ports_are_invalid():
+    with pytest.raises(ValueError, match="Overlapping"):
+        demo.check_ports(demo.API_PORT)
+
+
 @pytest.mark.parametrize("scenario", ["changed", "wrong-command", "wrong-child"])
 def test_never_stop_unverified_process(scenario):
     child = Mock(pid=22 if scenario == "wrong-child" else 21)

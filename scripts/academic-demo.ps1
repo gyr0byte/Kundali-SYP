@@ -35,7 +35,11 @@ if ($Action -eq 'Stop') {
     $port = [int]($privateJson | ConvertFrom-Json).port
     $launch.Arguments += " --stop $port"
 } else {
-    $launch.EnvironmentVariables['KUNDALI_LOCAL_DEMO_PRIVATE'] = $privateJson
+    $launch.EnvironmentVariables['KUNDALI_LOCAL_DEMO_PRIVATE'] = (
+        $privateJson | ConvertFrom-Json |
+        Select-Object port, runtime, editorial, jwt, fernet, oid |
+        ConvertTo-Json -Compress
+    )
 }
 $supervisor = [Diagnostics.Process]::Start($launch)
 try {
