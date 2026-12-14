@@ -122,9 +122,39 @@ class Scope:
 
 _BODIES = "|".join(re.escape(word) for (word,) in _PLANETS)
 _BODY = f"({_BODIES})"
+_FIELDS = {
+    **{field: field for field in KINDS},
+    "राशि": "sign",
+    "भाव": "house",
+    "नक्षत्र": "nakshatra",
+    "चरण": "pada",
+    "अवस्था": "dignity",
+    "rashi": "sign",
+    "bhav": "house",
+    "charan": "pada",
+}
+
+
+def _field_list(q: str) -> Scope | None:
+    """One verb and one subject govern every field. Never drop a qualifier."""
+    if m := re.fullmatch(rf"(show|list|explain|interpret) my {_BODY}(?:'s)? (.+)", q):
+        verb, subject, words = m.groups()
+    elif m := re.fullmatch(rf"मेरो {_BODY}को (.+) (देखाउनुहोस्|बुझाउनुहोस्)", q):
+        subject, words, verb = m.groups()
+    elif m := re.fullmatch(rf"mero {_BODY} ko (.+) (dekhaunu|bujhaunu)", q):
+        subject, words, verb = m.groups()
+    else:
+        return None
+    explain = verb in {"explain", "interpret", "बुझाउनुहोस्", "bujhaunu"}
+    fields = [_FIELDS.get(w, "") for w in re.split(r", (?:and )?| (?:and|र|ra) ", words)]
+    if "" in fields or len(set(fields)) != len(fields) or len(fields) > (2 if explain else 3):
+        return None
+    return Scope(tuple(natal(_PLANETS[(subject,)], field, explain) for field in fields))
 
 
 def _single(q: str) -> Scope | None:
+    if fields_scope := _field_list(q):
+        return fields_scope
     # A broad placement overview admits several equally relevant selections.
     # Never allow an overview to widen into interpretation or a different body.
     if m := re.fullmatch(

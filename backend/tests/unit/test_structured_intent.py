@@ -5,13 +5,14 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 from uuid import UUID, uuid4
 
+import httpx
 import pytest
 from fastapi import HTTPException
 
 from app.ai.conversation_context import Reference
 from app.ai.integrated_cases import CASES, prior_for
 from app.ai.overview_scope import Topic
-from app.ai.structured_intent import Decision, assess, compile_response
+from app.ai.structured_intent import CONTRACT, Decision, assess, compile_response
 from app.ai.tool_scope import Operation, natal, operation
 from app.api.schemas.chat import ChatRequest
 from app.core.clock import FrozenClock
@@ -242,3 +243,41 @@ def test_single(question: str, raw: bytes) -> None:
 
 def test_ordinary_ambiguous(reading: SimpleNamespace) -> None:
     assert "Dasha level" in reading.ask("my Dasha")["message"]
+
+
+@pytest.mark.parametrize(
+    "question,lang",
+    [
+        ("Explain my Moon sign and nakshatra", "en"),
+        ("मेरो चन्द्रमाको राशि र नक्षत्र बुझाउनुहोस्", "ne"),
+        ("mero chandra ko rashi ra nakshatra bujhaunu", "ne"),
+        ("मेरो Moonको sign र नक्षत्र बुझाउनुहोस्", "en"),
+    ],
+)
+def test_shared_compound(reading: SimpleNamespace, question: str, lang: str) -> None:
+    assert assess(question, PAIR).status == "matched"
+    assert assess(question, meaning("Moon", "sign")).status == "fallback"
+    data = reading.ask(question, lang)
+    assert data["outcome"] == "answered" and len(data["parts"]) == 2
+    assert all(p["citation"]["language"] == lang for p in data["parts"])
+
+
+@pytest.mark.parametrize("index", CASES)
+def test_mock_round_trip(index: int) -> None:
+    case = CASES[index]
+    calls = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        calls.append(request)
+        body = json.loads(request.content)
+        assert body["input"] == json.loads(case.packet())
+        assert body["schema"] == CONTRACT.json_schema()
+        return httpx.Response(200, content=REGRESSION[index - 1])
+
+    with httpx.Client(transport=httpx.MockTransport(respond)) as client:
+        response = client.post(
+            "https://offline.invalid/plan",
+            json={"input": json.loads(case.packet()), "schema": CONTRACT.json_schema()},
+        )
+    assert len(calls) == 1 and response.status_code == 200
+    assert compile_response(response.content) == compile_response(REGRESSION[index - 1])

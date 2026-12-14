@@ -10,12 +10,10 @@ from pydantic import Field, TypeAdapter
 
 from app.ai.chart_tools import validate
 from app.ai.conversation_context import Focus, follow_up
-from app.ai.intent import _PLANETS
 from app.ai.overview_scope import Topic, needs_period_level, topic_for
 from app.ai.rendering import FallbackCode
 from app.ai.response_planning import screen_question
 from app.ai.tool_scope import (
-    _BODY,
     Arguments,
     Body,
     House,
@@ -110,19 +108,6 @@ def resolve(question: str, focus: Focus = ()) -> Target | None:
         return previous
     if previous == "":
         return "clarify"
-    # A shared subject and verb can govern a list. Consume the entire clause.
-    if m := re.fullmatch(rf"(show|list|explain|interpret) my {_BODY}(?:'s)? (.+)", q):
-        fields = re.split(r", (?:and )?| and ", m[3])
-        explain = m[1] in {"explain", "interpret"}
-        body = _PLANETS[(m[2],)]
-        if (
-            not 1 <= len(fields) <= (2 if explain else 3)
-            or len(set(fields)) != len(fields)
-            or set(fields) - {"sign", "house", "nakshatra", "pada", "dignity"}
-            or ("dignity" in fields and body in {"Rahu", "Ketu"})
-        ):
-            return "clarify"
-        return Scope(tuple(natal(body, f, explain) for f in fields))
     if re.search(r"dasha|दशा|period|running|चलिरहेको", q):
         return "clarify"
     return None
