@@ -15,7 +15,7 @@ from app.ai.integrated_seal import Branch, Pin, Rehearsal
 from app.ai.llm_adapter import HostedAttempt, ProviderError
 from app.ai.native_selection import select
 from app.ai.overview_scope import topic_for
-from app.ai.personalized import Draft, Proof
+from app.ai.personalized import Draft, Plan, Proof
 from app.ai.reading_model import personalized
 from app.ai.reading_validation import Issue
 from app.ai.rendering import FallbackCode
@@ -42,6 +42,7 @@ class Assessment:
     released: tuple[GeneratedPart, ...] = ()
     branch: Branch | None = None
     pin: Pin | None = None
+    preparation: Plan | None = None
 
 
 @dataclass(repr=False)
@@ -217,6 +218,8 @@ class Runner:
                 study.halted = True
             return out
         out.branch = branch
+        if study is None:
+            out.preparation = original.plan
         if not study or not approved or not approved.generation:
             return out
         if approved.generation != branch:
