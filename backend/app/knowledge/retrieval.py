@@ -41,7 +41,7 @@ from app.knowledge.provenance import (
     sha256,
 )
 from app.knowledge.tier1_eligibility import active_tier1
-from app.knowledge.tier1_scope import enabled as tier1_enabled
+from app.knowledge.tier1_scope import retrieval_enabled as tier1_enabled
 
 
 class PlacementEvidence(Record):

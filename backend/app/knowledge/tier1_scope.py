@@ -15,6 +15,12 @@ class DemoDatabase(NamedTuple):
 demo_database: ContextVar[DemoDatabase | None] = ContextVar("tier1_demo_database", default=None)
 
 
+def retrieval_enabled(db: Session) -> bool:
+    """The unified viva permits promotion exercises but serves only editorial evidence."""
+    scope = demo_database.get()
+    return scope is not None and scope.name != "kundali_tier1_unified" and enabled(db)
+
+
 def enabled(db: Session) -> bool:
     scope = demo_database.get()
     if scope is None or db.get_bind().dialect.name != "postgresql":
