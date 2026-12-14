@@ -1,8 +1,10 @@
 # Kundali
 
+**Supervised local academic demonstration** · [Start, sign in and follow the viva walkthrough](docs/architecture/academic-demonstration.md) · [Signed build, licensing and release prerequisites](docs/architecture/academic-release.md)
+
 Kundali is a full-stack Vedic astrology web application designed to generate astronomically accurate birth charts and provide transparent, verifiable interpretations. The system is architected around human-in-the-loop review, source provenance, and strict layer isolation between astronomical calculation and AI-assisted interpretation.
 
-The core idea is "Compute First, Interpret Second". Every planetary position and house cusp is deterministically computed from raw birth data before any interpretation occurs, ensuring that AI reasoning operates solely on validated, immutable chart facts.
+Kundali computes chart facts first. The ordinary Assistant uses deterministic rules and approved evidence. It can ask for clarification or withhold an unsupported explanation. Experimental language models and vector ranking remain outside ordinary serving.
 
 ---
 
@@ -15,7 +17,7 @@ The core idea is "Compute First, Interpret Second". Every planetary position and
 | Practitioner and administration | Application and approval, review assignment and decisions, account and audit management, review oversight, and separate administrator knowledge inspection and publication controls. |
 | Interpretation | Local structured selection and approved citations, with abstention on unsupported questions. Hosted inference experiments are separate from the application serving path. |
 
-The browser supports password recovery and password change, with a mocked transactional email foundation awaiting live configuration. Saved-chart history navigation, chart PDF/PNG export, enhanced calculations, practitioner knowledge authoring, administration metrics, push delivery, independent evaluation and deployment verification remain outstanding. [Transactional email architecture](docs/architecture/transactional-email.md)
+The browser also supports chart history and downloads, password recovery and password change. Practitioner contributions and Admin quality views have local workflows. Real practitioner promotion, [live email](docs/architecture/transactional-email.md), push delivery, independent evaluation and public deployment remain outside the qualified demonstration.
 
 See the [Milestone 19 frontend acceptance report](docs/architecture/frontend-acceptance-19.4.md), [system design](SYSTEM_DESIGN.md), and [project plan](docs/Kundali_Project_Plan.md).
 
