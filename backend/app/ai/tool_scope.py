@@ -135,8 +135,7 @@ _FIELDS = {
 }
 
 
-def _field_list(q: str) -> Scope | None:
-    """One verb and one subject govern every field. Never drop a qualifier."""
+def _field_request(q: str) -> tuple[str, list[str], bool] | None:
     if m := re.fullmatch(rf"(show|list|explain|interpret) my {_BODY}(?:'s)? (.+)", q):
         verb, subject, words = m.groups()
     elif m := re.fullmatch(rf"मेरो {_BODY}को (.+) (देखाउनुहोस्|बुझाउनुहोस्)", q):
@@ -147,9 +146,38 @@ def _field_list(q: str) -> Scope | None:
         return None
     explain = verb in {"explain", "interpret", "बुझाउनुहोस्", "bujhaunu"}
     fields = [_FIELDS.get(w, "") for w in re.split(r", (?:and )?| (?:and|र|ra) ", words)]
-    if "" in fields or len(set(fields)) != len(fields) or len(fields) > (2 if explain else 3):
+    return _PLANETS[(subject,)], fields, explain
+
+
+def _invalid_fields(fields: list[str], explain: bool) -> bool:
+    return len(set(fields)) != len(fields) or len(fields) > (2 if explain else 3)
+
+
+def malformed_compound(question: str) -> bool:
+    """Prevent the generic clause parser from silently answering only a prefix."""
+    q = " ".join(normalize("NFKC", question).casefold().replace("’", "'").split()).rstrip("?.।! ")
+    if re.search(
+        r",$| (?:and|also|र|अनि|साथै|ani|ra)"
+        r"(?:$| (?:देखाउनुहोस्|बुझाउनुहोस्|dekhaunu|bujhaunu)$| (?:and|र|ra) )",
+        q,
+    ):
+        return True
+    request = _field_request(q)
+    if not request:
+        return False
+    _, fields, explain = request
+    return "" not in fields and _invalid_fields(fields, explain)
+
+
+def _field_list(q: str) -> Scope | None:
+    """One verb and one subject govern every field. Never drop a qualifier."""
+    request = _field_request(q)
+    if not request:
         return None
-    return Scope(tuple(natal(_PLANETS[(subject,)], field, explain) for field in fields))
+    planet, fields, explain = request
+    if "" in fields or _invalid_fields(fields, explain):
+        return None
+    return Scope(tuple(natal(planet, field, explain) for field in fields))
 
 
 def _single(q: str) -> Scope | None:

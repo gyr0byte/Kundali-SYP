@@ -177,7 +177,8 @@ def test_parts(thread: SimpleNamespace) -> None:
 
 
 @pytest.mark.parametrize(
-    "scenario", ["timeline", "transit", "division", "house", "meaning", "star", "birth", "sky"]
+    "scenario",
+    ["timeline", "transit", "division", "house", "meaning", "star", "birth", "sky", "incomplete"],
 )
 def test_reopen(
     thread: SimpleNamespace, monkeypatch: pytest.MonkeyPatch, test_settings: Settings, scenario: str
@@ -225,6 +226,15 @@ def test_reopen(
         request = SubmitTurn(question=q, request_id=uuid4(), expected_revision=row.revision)
         return saved.submit_turn(db, row.id, request, s.owner, test_settings, clock)
 
+    if scenario == "incomplete":
+        assert not send("Explain my Moon sign and").turn
+        assert not send("And Venus?").turn
+        assert row.revision == 1 and not turns
+        partial = send("What does my Moon sign and bogus mean?")
+        assert partial.turn and partial.turn.response.outcome == "partial"
+        assert not send("And Venus?").turn
+        assert row.revision == 2 and len(turns) == 1
+        return
     if scenario in {"birth", "sky"}:
         from app.calc.facts import ChartFactLagna
 
@@ -343,3 +353,31 @@ def test_ambiguous_operation(thread: SimpleNamespace) -> None:
     assert not thread.ask("And Jupiter?")["parts"]
     thread.ask("Where is my Venus, and what is its dignity?")
     assert not thread.ask("Explain the Venus part")["parts"]
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Explain my Moon sign and",
+        "Show my Venus sign and sign",
+        "मेरो शुक्रको राशि र",
+        "मेरो शुक्रको राशि र देखाउनुहोस्",
+        "mero shukra ko rashi ra dekhaunu",
+        "Show my Moon sign and and house",
+        "mero shukra ko rashi ra?",
+        "मेरो Moonको sign र राशि देखाउनुहोस्",
+        "List my Mars sign, house, pada and dignity",
+    ],
+)
+def test_incomplete_compound_has_no_focus(thread: SimpleNamespace, question: str) -> None:
+    assert thread.ask(question)["outcome"] == "fallback"
+    assert thread.token is None
+    assert not thread.ask("And Venus?")["parts"]
+
+
+def test_unresolved_sibling_cannot_seed_substitution(thread: SimpleNamespace) -> None:
+    result = thread.ask("What does my Moon sign and bogus mean?")
+    assert result["outcome"] == "partial"
+    assert result["parts"][1]["reason"] == "unsupported_request"
+    assert thread.token is None
+    assert not thread.ask("And Venus?")["parts"]

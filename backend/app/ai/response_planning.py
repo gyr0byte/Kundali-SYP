@@ -29,6 +29,7 @@ from app.ai.rendering import (
     passage_approval,
 )
 from app.ai.schemas import Abstention, ActiveDashaClaim, Locale, PlacementClaim, ReviewableClaim
+from app.ai.tool_scope import malformed_compound
 from app.ai.validator import ClaimIdentity, GroundingEvidence, claim_identity, index_matches
 from app.api.schemas.chart import ChartSnapshotResponse, SnapshotResponse
 from app.api.schemas.chat import MAX_CHAT_PARTS, MAX_CHAT_PASSAGE_CHARS
@@ -116,7 +117,7 @@ def screen_question(question: str) -> tuple[ScreenedClause, ...] | FallbackCode:
     for action, fallback in _SAFETY_FALLBACK.items():
         if action in actions:
             return fallback
-    if not 1 <= sum(map(len, groups)) <= MAX_CHAT_PARTS:
+    if not 1 <= sum(map(len, groups)) <= MAX_CHAT_PARTS or malformed_compound(question):
         return FallbackCode.UNSUPPORTED_REQUEST
     clauses = []
     for first, *fragments in groups:

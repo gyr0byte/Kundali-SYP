@@ -22,7 +22,7 @@ from app.ai.tool_scope import (
     natal,
     operation,
 )
-from app.api.schemas.chat import MultipartChatResponse, SupportedChatPart
+from app.api.schemas.chat import MultipartChatResponse, SupportedChatPart, UnavailableChatPart
 from app.knowledge.chunking import DashaRule, PlanetGeneral, PlanetInHouse, PlanetInSign
 from app.knowledge.provenance import Record
 
@@ -65,6 +65,13 @@ def references(response: MultipartChatResponse) -> Focus:
     }:
         return ()
     overview = (response.overview.topic,) if response.overview else ()
+    # A supported fragment cannot establish the subject or operation of an
+    # unresolved sibling. This also applies when reconstructing saved history.
+    if any(
+        isinstance(part, UnavailableChatPart) and part.reason == "unsupported_request"
+        for part in response.parts
+    ):
+        return overview
     items: list[Reference | Concept] = []
     for i, part in enumerate(response.parts, 1):
         if not isinstance(part, SupportedChatPart):
