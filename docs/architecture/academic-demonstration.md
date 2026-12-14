@@ -1,4 +1,49 @@
-# Supervised Kundali demonstration · Phase 8.1
+# Supervised Kundali demonstration · Phase 8.2A
+
+14 December 2026 · Windows · Controlled Nepal academic use
+
+**Use [the unified login](http://127.0.0.1:3200/login) for the entire viva.** It contains five fictional accounts, two synthetic profiles and six approved bilingual passages. The Assistant uses deterministic chart facts and reviewed evidence. No live model or independent practitioner assessment is involved.
+
+## Start and sign in
+
+Use the Windows account that provisioned this machine. Open two PowerShell terminals at `D:\SYP\Kundali`. Run this in the first and wait for the login URL. Cold compilation can take several minutes.
+
+```powershell
+.\scripts\academic-demo.ps1 Start -Unified
+```
+
+Run one matching command in the second terminal. Keep the clipboard private, disable clipboard history and sync, paste only into the local sign-in form and immediately run `Set-Clipboard -Value ''`. Log out between accounts or use isolated browser profiles. Never reuse personal data. Keep other demo launchers stopped because browser cookies share the host and the integrated launchers share a Next dev directory.
+
+| Sign-in | Panel and purpose | Password command |
+| --- | --- | --- |
+| tier1-viva-user@example.com | User | `.\scripts\academic-demo.ps1 Password -Unified -Role user` |
+| tier1-viva-astrologer@example.com | Approved Astrologer | `.\scripts\academic-demo.ps1 Password -Unified -Role astrologer` |
+| tier1-viva-reviewer@example.com | Second approved Astrologer for blinded review | `.\scripts\academic-demo.ps1 Password -Unified -Role reviewer` |
+| tier1-viva-admin@example.com | Admin for users, sources and candidate acceptance | `.\scripts\academic-demo.ps1 Password -Unified -Role admin` |
+| tier1-viva-editor@example.com | Separate Admin for synthetic release authorization | `.\scripts\academic-demo.ps1 Password -Unified -Role editor` |
+
+## One-session walkthrough
+
+1. In User, choose **Synthetic Ashwini** or create a new profile using a unique fictional label, Gregorian 18 January 2024, exact 05:45, Asia/Kathmandu, 27.7172 N and 85.324 E. Use Lahiri, Whole Sign and 365.25 days. Avoid the built-in sample, which hides Dasha.
+2. Calculate. Expect Sagittarius rising, Moon in Aries in house 5 at Ashwini Pada 1 and Venus in Scorpio in house 12. Switch North Indian to South Indian and compare the table. Select a Mahadasha, expand an Antardasha and show its nine Pratyantardashas.
+3. Open Assistant and select that calculated snapshot. Ask “What does Mercury represent?” then “Explain my Moon sign and nakshatra”. Expand the Mercury citation and the two Moon citations. Check the language and the [three source locators](unified-acceptance.md). Switch to Nepali and repeat with “बुध के हो?” and “मेरो चन्द्रमाको राशि र नक्षत्र बुझाउनुहोस्”.
+4. Ask “Where is my Moon?” followed by “What about its Nakshatra?” to show Aries then Ashwini. Ask “Show my Venus sign and dignity” for Scorpio and neutral. Compare “Birth chart overview”, “My Dasha” (clarification) and “D60” (unavailable). Allow a minute after ten chat requests. Honor Retry-After.
+5. Clear temporary chat. Open saved history, start a new thread, choose the chart and show that creation needs storage consent. Consent only for the synthetic demonstration. Repeat the Moon pair, reload and reopen the thread. Review consent is separate.
+6. Use Synthetic Companion as the second chart in Milan. Show the eight components. Open Panchang for 11 December 2026 in Kathmandu. Show Transits, the natal overlay and the Jupiter ingress preference. The scheduler and outbound delivery are off.
+7. Show the synthetic review under User reviews. For a fresh exercise, request review on the cited Mercury answer with explicit consent. In Astrologer, claim the matching request and inspect the evidence. Clearly identify any decision as simulated. Reviewer can inspect the independent queue, which may be empty.
+8. In Admin open User management and Knowledge library. Inspect the six `viva-` sources and the accepted synthetic contribution. Explain the separate author grant, Admin acceptance and Editor authorization. The rehearsal publication was withdrawn. Its fictional Venus entry cannot supply an Assistant citation even during promotion. Ask “What is Venus?” to show safe withholding. Leave the six approved sources unchanged.
+
+Log out, close the private session and run this in the second terminal. Wait for closed ports. The database persists.
+
+```powershell
+.\scripts\academic-demo.ps1 Stop -Unified
+```
+
+See [connected results, boundaries and custody](unified-acceptance.md). Only the three topics above have published explanations here. The wider editorial inventory, real practitioner promotion, live generation, vector serving, quality telemetry, email and push delivery are outside this session.
+
+---
+
+# Fallback · Phase 8.1 two-environment demonstration
 
 14 December 2026 · Windows · Controlled Nepal academic use
 
@@ -109,8 +154,4 @@ All rows remain **unqualified for public production**. Available means implement
 | Hosted generation and automatic routing | Experimental picker/status, no provider credentials | Disabled | No ordinary inference. No live dispatch |
 | Vector ranking and local generation | Experimental, inactive | Experimental, inactive | pgvector installation does not activate retrieval |
 
-## Consolidation decision
-
-The existing workflows can share one **synthetic** demonstration. Neither installation covers both genuine evidence and all five accounts today. App privileges, separate approval identities and the database-bound Tier 1 gate rule out a simple flag switch. Keep published knowledge separate unless the owner clears a new use.
-
-**Single optional authorization request for a later session.** May the operator use read-only local connections to verify the two named databases and, only after written clearance for the exact bilingual subset and audience, use the existing supervised import workflow to provision that subset in a new isolated, loopback-only synthetic instance using the existing integrated launcher and fresh accounts on D:, rebind its synthetic identity, verify all five roles and citations, then stop it and follow an approved disposal plan? Exclude all existing database writes, credential or personal-history copying, external processing and hosted access. Without this authorization keep both sessions.
+Phase 8.2A separately authorized the unified session above. The fallback environments remain separate and unchanged.

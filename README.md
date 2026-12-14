@@ -1,6 +1,6 @@
 # Kundali
 
-**Supervised local academic demonstration** · [Start, sign in and follow the viva walkthrough](docs/architecture/academic-demonstration.md) · [Signed build, licensing and release prerequisites](docs/architecture/academic-release.md)
+**Supervised local academic demonstration** · [Start the unified viva session](docs/architecture/academic-demonstration.md) · [Connected verification](docs/architecture/unified-acceptance.md) · [Licensing and release prerequisites](docs/architecture/academic-release.md)
 
 Kundali is a full-stack Vedic astrology web application designed to generate astronomically accurate birth charts and provide transparent, verifiable interpretations. The system is architected around human-in-the-loop review, source provenance, and strict layer isolation between astronomical calculation and AI-assisted interpretation.
 
