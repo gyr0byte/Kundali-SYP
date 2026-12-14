@@ -65,6 +65,16 @@ _ALIASES = {
 }
 
 
+def needs_period_level(question: str, topic: Topic | None) -> bool:
+    return bool(
+        topic
+        and topic.kind == "periods"
+        and not re.search(
+            r"overview|summary|summari[sz]e|सारांश|saransha", normalize("NFKC", question).casefold()
+        )
+    )
+
+
 def topic_for(question: str) -> Topic | None:
     q = " ".join(normalize("NFKC", question).casefold().split()).rstrip("?.।")
     subject = re.sub(

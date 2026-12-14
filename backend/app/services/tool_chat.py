@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from app.ai.chart_tools import Context, ToolSelectionModel, run_tools
 from app.ai.conversation_context import Focus, Reference, Temporary, follow_up, references
 from app.ai.overview import build_overview
-from app.ai.overview_scope import Topic, topic_for
+from app.ai.overview_scope import Topic, needs_period_level, topic_for
 from app.ai.personalized import Proof
 from app.ai.rendering import FallbackCode, disclaimer_text
 from app.ai.response_planning import (
@@ -135,8 +135,8 @@ def respond_with_tools(
     safe = not isinstance(screen_question(request.question), FallbackCode)
     scope = request_scope(request.question) if safe else None
     topic = topic_for(request.question) if safe and not scope else None
-    if safe and scope is None and topic is None:
-        resolved = follow_up(request.question, turn.previous)
+    if safe and scope is None and (topic is None or needs_period_level(request.question, topic)):
+        resolved = "" if topic else follow_up(request.question, turn.previous)
         if resolved == "":
             chat.recheck_chat_account(db, owner_id)
             if key and chat.get_owned_snapshot_revisions(db, key, owner_id=owner_id) is None:

@@ -188,7 +188,7 @@ def _single(q: str) -> Scope | None:
         q,
     ):
         body = _PLANETS[(next(w for w in m.groups() if w),)]
-        return Scope((natal(body, "house"), natal(body, "dignity")))
+        return Scope((natal(body, "house" if m[1] else "sign"), natal(body, "dignity")))
     if m := re.fullmatch(
         rf"(?:what does my {_BODY}'s sign and nakshatra mean"
         rf"|मेरो {_BODY}को राशि र नक्षत्रको अर्थ के हो"
