@@ -75,7 +75,7 @@ def parse(raw: bytes, explain: bool, usage: HostedUsage) -> Result:
 
 
 def list_nanodollars(model: str, usage: HostedUsage) -> int:
-    a, b = ((250, 1500), (330, 710))[MODELS.index(model)]
+    a, b = ((300, 2500), (330, 710))[MODELS.index(model)]
     i, o, t = usage.input_tokens, usage.output_tokens, usage.total_tokens
     if i is None or o is None or t is None or not (0 <= o <= t - i <= 1024 and 0 < i <= 5000):
         raise ValueError("usage")

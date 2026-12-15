@@ -10,7 +10,7 @@ from app.ai.capabilities import Proposal
 from app.ai.tool_scope import Arguments
 from tests.assistant_v2 import Family, Question, load
 
-MODELS = ("gemini-3.1-flash-lite", "openai/gpt-oss-120b")
+MODELS = ("gemini-3.5-flash-lite", "openai/gpt-oss-120b")
 URLS = (
     "https://generativelanguage.googleapis.com/v1beta/models/" + MODELS[0] + ":generateContent",
     "https://api.groq.com/openai/v1/chat/completions",

@@ -29,7 +29,7 @@ GOAL = dict(
 
 
 def test_frozen() -> None:
-    assert fingerprint() == "133b00345bd6827dbe3b9a4885dfd8910083b3aec905f20ed0f41f63bafa252d"
+    assert fingerprint() == "3f22b4c0d1775099c161269b2d35e7bb62bc4c2f9ac7814006769a1eeabe109c"
     with pytest.raises(ValueError):
         approved("auto")
     assert len({f.group for f, q in [*cases(True), *cases(False)]}) == 39
@@ -68,7 +68,7 @@ def test_closed() -> None:
         encode({"goals": [{k: v for k, v in GOAL.items() if k != "depth"}]}),
     ):
         assert parse(raw, False, USAGE).value is None
-    assert list_nanodollars(MODELS[0], USAGE) == 100000
+    assert list_nanodollars(MODELS[0], USAGE) == 155000
     assert list_nanodollars(MODELS[1], USAGE) == 68500
     for u in (HostedUsage(), HostedUsage(10, 6, 15), HostedUsage(1, 1025, 1026)):
         with pytest.raises(ValueError):
