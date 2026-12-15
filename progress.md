@@ -1,5 +1,15 @@
 # Kundali — Comprehensive Project Progress Report
 
+## 2026-12-15 Assistant V2.1I offline execution
+
+The [synthetic execution report](docs/architecture/assistant-v21i.md) traces
+manually injected requests through deterministic tools and release checks.
+The 21-question matrix returned 28 of 29 requested items and one explicit
+Yoga limitation. Three overview responses lacked approved interpretations.
+Separate checks covered contextual follow-up, joint Nakshatra and Pada coverage,
+authorization, evidence and isolation. All changes are confined to tests and
+documentation. The Stage C decision stands. No inference or V2.2 activation.
+
 ## 2026-12-15 Assistant V2.0 capability baseline
 
 [Architecture contracts, results and revised roadmap](docs/architecture/assistant-v2.md)
