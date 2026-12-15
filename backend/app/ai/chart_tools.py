@@ -15,7 +15,6 @@ from langchain_core.tools import StructuredTool
 from langchain_core.utils.function_calling import convert_to_openai_tool
 
 from app.ai.intent import AuthorizedEvidence, question_options
-from app.ai.reading_graph import State, run_graph
 from app.ai.response_planning import ResolvedClause, ScreenedClause, resolve_clauses
 from app.ai.tool_scope import (
     LEVELS,
@@ -28,6 +27,7 @@ from app.ai.tool_scope import (
     Varga,
     operation,
 )
+from app.ai.turn_graph import State, run_graph
 from app.api.schemas.chart import ChartSnapshotResponse
 from app.api.schemas.dasha import DashaResponse
 from app.api.schemas.transit import TransitSettings

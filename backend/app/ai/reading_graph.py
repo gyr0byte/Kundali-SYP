@@ -1,13 +1,9 @@
-"""Ephemeral graph shared by bounded tool turns and synthetic qualification."""
+"""Synthetic reading qualification on the shared ephemeral graph."""
 
 import os
 from collections.abc import Callable
 from time import monotonic
-from typing import Literal, TypedDict
 from uuid import UUID
-
-from langgraph.graph import END, START, StateGraph
-from langsmith import tracing_context
 
 from app.ai.llm_adapter import ProviderError, ProviderFailure
 from app.ai.provider_gateway import HostedAttempt
@@ -16,6 +12,7 @@ from app.ai.reading_model import generate
 from app.ai.reading_review import record, reviewed
 from app.ai.reading_study import Study
 from app.ai.schemas import Interpretation
+from app.ai.turn_graph import State, run_graph
 from app.api.schemas.chat import (
     ChatRequest,
     MultipartChatResponse,
@@ -24,13 +21,6 @@ from app.api.schemas.chat import (
 )
 
 Resolve = Callable[[dict[str, UUID], bool], MultipartChatResponse | None]
-
-
-class State(TypedDict, total=False):
-    retry: bool
-    eligible: bool
-    candidate: ProseReading | None
-    decision: Literal["repair", "validate", "fallback", "release"]
 
 
 def bind(
@@ -195,29 +185,3 @@ def qualify(
         # Never release the original response after unlocking, even on graph failure.
         unlock()
         return resolve({}, True)
-
-
-Step = Callable[[State], State]
-
-
-def run_graph(prepare: Step, dispatch: Step, validate: Step, finish: Step, stop: Step) -> None:
-    with tracing_context(enabled=False):
-        graph = StateGraph(State)
-        graph.add_node("prepare", lambda state: prepare(state))
-        graph.add_node("generate", lambda state: dispatch(state))
-        graph.add_node("validate", lambda state: validate(state))
-        graph.add_node("recheck", lambda state: finish(state))
-        graph.add_node("fallback", lambda state: stop(state))
-        graph.add_edge(START, "prepare")
-        graph.add_conditional_edges(
-            "prepare", lambda s: "generate" if s["eligible"] else "fallback"
-        )
-        graph.add_conditional_edges(
-            "generate",
-            lambda s: s["decision"],
-            {"repair": "prepare", "validate": "validate", "fallback": "recheck"},
-        )
-        graph.add_edge("validate", "recheck")
-        graph.add_edge("recheck", END)
-        graph.add_edge("fallback", END)
-        graph.compile().invoke({"retry": False}, config={"recursion_limit": 10, "callbacks": []})

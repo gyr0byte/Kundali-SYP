@@ -28,12 +28,12 @@ from app.ai.personalized import (
 )
 from app.ai.provider_gateway import HostedGateway
 from app.ai.reading_contract import MODEL
-from app.ai.reading_graph import State, run_graph
 from app.ai.reading_language import matches_language
 from app.ai.reading_model import personalized
 from app.ai.reading_review import Verdict
 from app.ai.reading_semantics import PROPOSITIONS, reviewable, supported
 from app.ai.reading_validation import Issue
+from app.ai.turn_graph import State, run_graph
 from app.api.schemas.chat import (
     ChatRequest,
     GeneratedPart,
