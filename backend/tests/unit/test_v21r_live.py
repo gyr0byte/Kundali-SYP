@@ -90,6 +90,10 @@ def test_full(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     output = capsys.readouterr().out
     assert "question" in output and "prior" in output
     assert not any(x in output for x in (*MODELS, "metrics", "equivalent", "expected"))
+    with patch("time.time", return_value=END - 10 * 86400):
+        expired = [r for r in assess(tmp_path) if r.get("expired")]
+        assert len(expired) == 23
+        assert all(r["metrics"]["valid"] and r["metrics"]["equivalent"] is None for r in expired)
 
 
 @pytest.mark.parametrize(

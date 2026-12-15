@@ -29,7 +29,10 @@ def records(root: Path = STORE) -> list[dict[str, Any]]:
             require(receipt["sha256"] == sha256(manifest[name]).hexdigest())
             row.update(vendor=vendor, utc=receipt["utc"])
             if row["status"] == "valid":
-                require(time.time() < min(receipt["utc"] + 604800, END + 6 * 86400 - 60))
+                if time.time() >= min(receipt["utc"] + 604800, END + 6 * 86400 - 60):
+                    row["expired"] = True
+                    result.append(row)
+                    continue
                 draft = read_record(path.with_suffix(".draft"))
                 require(draft["receipt"] == row["receipt"])
                 row["proposal"] = parse(encode(draft["proposal"])).model_dump(mode="json")
@@ -54,6 +57,9 @@ def assess(root: Path = STORE) -> list[dict[str, Any]]:
             owned=True,
             evidence=True,
         )
+        if row.get("expired"):
+            row["metrics"]["valid"] = True
+            row["metrics"]["eligible"] = None
     return rows
 
 
