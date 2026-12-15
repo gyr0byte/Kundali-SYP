@@ -1,5 +1,15 @@
 # Kundali — Comprehensive Project Progress Report
 
+## 2026-12-15 Assistant V2.0 capability baseline
+
+[Architecture contracts, results and revised roadmap](docs/architecture/assistant-v2.md)
+record the hosted-first direction and deferred local generation. The qualified
+deterministic service remains in place. The offline run completed 120 original
+questions and 32 challenges with synthetic doubles. It answered 27/52 answerable
+cases with exact operations. Only 1/7 compound routes matched. Graph extraction
+restored the existing import boundary without changing the case results.
+Hosted qualification remains a separately authorized future experiment.
+
 ## 2026-12-10 Grounded Assistant update
 
 The authenticated workspace supports up to three explicit parts with independent
