@@ -4,7 +4,7 @@
 
 ## Review and custody
 
-The owner reports completion by a blinded bilingual reviewer. The approved local store contained 19 validated drafts, 21 reservations, 21 encrypted outcomes and one lock, with no judgment or score files. The local review interface records decisions but cannot establish reviewer identity or prior exposure. A completion report alone supplies no yes/no labels. Do not attribute automated results to a reviewer or treat owner-exposed judgments as independent.
+The owner reports that a bilingual friend completed a blinded review outside the utility. No provider totals or individual decisions were supplied. Blinding is owner-reported and cannot be independently verified. There is no separate owner evaluation on file. For analysis, all seven Gemini finals (including one retry) and twelve Groq finals lack verifiable human labels. The actual numbers accepted, rejected or skipped are unknown. The approved local store contained 19 validated drafts, 21 reservations, 21 encrypted outcomes and one lock, with no judgment or score files. The local review interface records decisions but cannot establish reviewer identity or prior exposure. A completion report alone supplies no yes/no labels. Do not attribute automated results to a reviewer or treat owner-exposed judgments as independent.
 
 After the completion report the approved purge removed all 19 drafts. Zero drafts remain. The expiry helper exited. All 21 original receipt digests and manifest bindings still verify. No attempt was made to reconstruct deleted responses. The historical review and live trace instructions are now closed.
 
