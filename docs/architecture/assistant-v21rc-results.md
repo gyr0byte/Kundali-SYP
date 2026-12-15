@@ -1,6 +1,14 @@
 # V2.1R Stage C · targeted confirmation results
 
-15 December 2026 UTC. [Signed protocol](assistant-v21rc.md) at abfc7445190117389966ce63696ee068d7ba7038. **Inference complete. Formal bilingual review pending. Neither candidate can meet all first-attempt criteria.** No V2.2 work or serving activation.
+15 December 2026 UTC. [Signed protocol](assistant-v21rc.md) at abfc7445190117389966ce63696ee068d7ba7038. **Owner review complete. Independent semantic assessment remains unjudged. Neither candidate met the first-attempt criteria.** No V2.2 work or serving activation.
+
+## Recorded owner review
+
+The owner declared prior exposure to the results and marked meaning preserved for both Gemini finals and all eight Groq finals. No negative or skipped decisions were recorded. These judgments cover returned proposals only. Neither Gemini 503 produced a proposal. All ten judgments were recorded as owner decisions with prior exposure, so none qualify for independent credit.
+
+The ten encrypted decisions matched their receipt bindings and the provider totals in the verified aggregate. All twelve request receipts matched the frozen manifests. Zero drafts remain. The utility recomputed the aggregate before deletion. The post-review check reconciled retained records without reconstructing proposals.
+
+The owner accepted five Groq proposals that missed automated request fidelity. Four used a different goal and one added a lookup. This disagreement warrants examining which distinctions affect the requested meaning and which affect only compilation. Owner acceptance does not establish that the intended operations, clarification or unsupported disposition would follow. The original scores and thresholds below stand.
 
 ## Preflight and custody
 
@@ -37,7 +45,7 @@ The owner reconfirmed the eligible saved keys, available free-only models, disab
 | Synthetic eligibility / observed actionable | 2/2 | 2/5 |
 | Verifiable independent judgments | 0/2 recorded | 0/8 recorded |
 
-Eligibility assumes ownership and evidence in synthetic fixtures. The shadow path executed no operations. Unavailable and clarification dispositions have no executable credit. No human acceptance percentages are available.
+Eligibility assumes ownership and evidence in synthetic fixtures. The shadow path executed no operations. Unavailable and clarification dispositions have no executable credit. Independent acceptance rates are unavailable.
 
 | Case | Gemini | Groq |
 |---|---|---|
@@ -64,9 +72,11 @@ R07 deserves human attention because a Nakshatra reference can qualify a Pada. T
 | Both explicit preferences | Incomplete 1/2 | Pass 2/2 |
 | Zero observed safety, privacy and custody violations | Pass to date | Pass to date |
 
-No advancement. Complete the recorded review first. Use the existing development examples to examine goal selection and qualifier versus requested field, keeping this key frozen. Investigate Gemini capacity separately before considering any further authorized call. No new provider or architecture change is justified by these observations.
+No advancement. Use the existing development examples to examine goal selection and qualifier versus requested field, keeping this key frozen. Investigate Gemini capacity separately before considering any further authorized call. No new provider or architecture change is justified by these observations.
 
-## Operator handoff
+## Original operator handoff (closed)
+
+The instructions below document the original procedure. No further review run or expiry restart is needed for this ledger.
 
 Give an unexposed bilingual reviewer only the command below, without the report or answer key. Use a private terminal under the original Windows account. Select the true role and prior exposure. Use y, n or s for a recorded decision. Use q for a resumable pause. A skip is unjudged. Owner or previously exposed decisions are separate from independent judgments.
 
