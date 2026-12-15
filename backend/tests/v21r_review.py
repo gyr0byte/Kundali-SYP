@@ -6,6 +6,7 @@ from hashlib import sha256
 from pathlib import Path
 from typing import Any
 
+from tests import v21rc
 from tests.v21_live import END, read_record, require, seal
 from tests.v21_packets import MODELS, encode
 from tests.v21_study import decode
@@ -13,13 +14,13 @@ from tests.v21r_cases import parse, score
 from tests.v21r_live import STORE, approved, purge
 
 
-def records(root: Path = STORE) -> list[dict[str, Any]]:
+def records(root: Path = STORE, *, stage_c: bool = False) -> list[dict[str, Any]]:
     purge(root)
     result = []
     for vendor, model in enumerate(MODELS):
-        manifest = approved(vendor)
+        manifest = v21rc.approved(vendor) if stage_c else approved(vendor)
         for index, path in enumerate(sorted(root.glob(f"{vendor}-*.reserved"))):
-            require(path.stem == f"{vendor}-{index:02}" and index < 13)
+            require(path.stem == f"{vendor}-{index:02}" and index < (9 if stage_c else 13))
             raw = path.read_bytes()
             receipt = decode(raw)
             row = read_record(path.with_suffix(".result"))
@@ -35,7 +36,9 @@ def records(root: Path = STORE) -> list[dict[str, Any]]:
                     continue
                 draft = read_record(path.with_suffix(".draft"))
                 require(draft["receipt"] == row["receipt"])
-                row["proposal"] = parse(encode(draft["proposal"])).model_dump(mode="json")
+                row["proposal"] = (v21rc.parse if stage_c else parse)(
+                    encode(draft["proposal"])
+                ).model_dump(mode="json")
             result.append(row)
     return result
 

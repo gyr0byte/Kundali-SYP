@@ -1,4 +1,4 @@
-"""Mock-only V2.1R dispatch policy. No network transport or credential path."""
+"""Shared V2.1R response policy and mock rehearsal. No network transport or credential path."""
 
 from hashlib import sha256
 from pathlib import Path
@@ -9,6 +9,7 @@ from pydantic import ValidationError
 
 from app.ai.hosted_transport import _text
 from app.recovery.journal import persist
+from tests import v21rc
 from tests.v21_live import MAX_TOKENS, read_record, require, seal
 from tests.v21_packets import MODELS, URLS, encode
 from tests.v21_study import decode
@@ -22,7 +23,9 @@ PINS = (
 )
 
 
-def classify(response: httpx.Response, vendor: int) -> tuple[str, dict[str, Any]]:
+def classify(
+    response: httpx.Response, vendor: int, *, stage_c: bool = False
+) -> tuple[str, dict[str, Any]]:
     status = response.status_code
     if status in (401, 403):
         return "authentication", {}
@@ -63,7 +66,7 @@ def classify(response: httpx.Response, vendor: int) -> tuple[str, dict[str, Any]
         and usage.input_tokens + usage.output_tokens <= usage.total_tokens <= MAX_TOKENS
     )
     try:
-        plan = parse(raw)
+        plan = v21rc.parse(raw) if stage_c else parse(raw)
     except ValidationError as exc:
         # Only a missing required field is safe to skip. Unexpected keys or
         # out-of-vocabulary output require investigation without retaining text.

@@ -1,6 +1,7 @@
-"""D-drive Stage B expiry backstop. No networking, decryption or scheduled system task."""
+"""D-drive Stage B and C expiry backstop. No networking, decryption or scheduled system task."""
 
 import json
+import sys
 import time
 from datetime import UTC, datetime
 from pathlib import Path
@@ -36,5 +37,6 @@ def sweep(root: Path, now: float) -> float | None:
 
 
 if __name__ == "__main__":
-    while (due := sweep(STORE, time.time())) is not None:
+    root = STORE.with_name("v21r-c-202612") if sys.argv[1:] == ["--stage-c"] else STORE
+    while (due := sweep(root, time.time())) is not None:
         time.sleep(max(0, min(300, due - time.time())))
