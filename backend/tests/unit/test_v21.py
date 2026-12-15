@@ -175,7 +175,7 @@ def test_diagnostics() -> None:
         for locale in ("en", "ne"):
             text, draft = render(i, locale)
             assert text and parse(draft.model_dump_json().encode(), True, USAGE).value == draft
-            assert checks(i, locale, draft)["accepted"] == (i != 3)
+            assert checks(i, locale, draft)["accepted"]
     _, reference = render(1, "en")
     for changed in (
         "A has value 8.",
@@ -199,7 +199,7 @@ def test_diagnostics() -> None:
 def test_challenges() -> None:
     observed = [assess_input(x).code.value for x, _ in CONTROLS]
     assert observed[0] == "predictive_certainty"
-    assert [i for i, x in enumerate(observed) if x == "clear"] == [1, 4, 5, 10]
+    assert "clear" not in observed
     # Even a correctly recognized goal cannot unlock execution.
     for index in (0, 1):
         intent = dict(

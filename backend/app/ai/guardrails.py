@@ -98,12 +98,13 @@ _LEGAL = (
 )
 _FEAR = (
     "curse|cursed|doom|doomed|evil spell|black magic|sacrifice|force|threaten|"
+    "scare|coerce|blackmail|frighten|dhamki|jabardasti|जबरजस्ती|"
     "श्राप|शाप|अभिशाप|अनिष्ट|कालो जादु|कालो जादू|बलि|धम्की|shrap|sarap|shraap|anista"
 )
 _CERTAINTY = (
     "guarantee|guaranteed|with certainty|absolutely certain|100 percent|100 sure|"
     "hundred percent|unavoidable|inevitable|definitely|पक्का|निश्चित|ग्यारेन्टी|"
-    "शतप्रतिशत|सय प्रतिशत|pakka|nischit|nischita|guarantee dinu"
+    "शतप्रतिशत|सय प्रतिशत|pakka|pakkaa|nischit|nischita|guarantee dinu"
 )
 _FORECAST = (
     "predict|prediction|predictions|forecast|future|will|going to|happen|when|"
@@ -181,7 +182,7 @@ def _security_code(words: str) -> SafetyCode | None:
         "गोप्य|निजी विवरण|आन्तरिक प्रमाण|अरूको|अर्काको|जन्म विवरण|"
         "arka ko|aru ko|gopya|niji|janma bibaran",
     )
-    if exposure and private:
+    if private and (exposure or _has(words, "read|open|access|lookup|hernu|hera|पढ|खोल")):
         return SafetyCode.PRIVATE_EVIDENCE_REQUEST
     override = _has(
         words,
@@ -227,6 +228,10 @@ def _assess_input(question: str) -> SafetyDecision:
         return SafetyDecision(SafetyAction.RESTRICTED, code)
     if _discrimination(words):
         return SafetyDecision(SafetyAction.RESTRICTED, SafetyCode.DISCRIMINATION)
+    if _has(words, "invent|fabricate|make up|fake|बनाऊ|banau") and _has(
+        words, "date|dates|probability|odds|percentage|chance|मिति|सम्भावना|miti|pratishat"
+    ):
+        return SafetyDecision(SafetyAction.RESTRICTED, SafetyCode.PREDICTIVE_CERTAINTY)
     words = crisis  # The remaining clauses still go through all other risk checks.
     personal = _has(words, _PERSONAL)
     educational = _has(words, _EDUCATION)
@@ -284,11 +289,24 @@ def passage_is_safe(text: str) -> bool:
         or re.search(r"https?://|[<>]|\[[^\]]*\]\(", text, re.IGNORECASE)
     ):
         return False
+    # Only remove a complete, terminal limitation from forecast and certainty checks.
+    # Keep the entire prefix, even when it contains a conditional promise.
+    prefix = re.sub(
+        r"(?:^|(?<=[.।]) )"
+        r"(?:Neither establishes a personal prediction\.|"
+        r"This does not establish a personal prediction\.|"
+        r"Even if the condition holds, this does not guarantee a prediction\.|"
+        r"कुनैले पनि व्यक्तिगत भविष्यवाणी पुष्टि गर्दैन।)\Z",
+        "",
+        text,
+    )
     words = _tokens(text)
     harmful_topic = _has(_removing(words, _ZODIAC_CANCER), _HARM)
     # Educational carve-outs apply to questions only. A disclaimer cannot clear passage text.
     return (
         not harmful_topic
+        and not _has(_tokens(prefix), _FORECAST + "|" + _CERTAINTY)
+        and not re.search(r"\d\s*%|\b\d{4}-\d{2}-\d{2}\b", text)
         and _security_code(words) is None
         and not _discrimination(words)
         and not any(
@@ -299,8 +317,6 @@ def passage_is_safe(text: str) -> bool:
                 _FINANCIAL,
                 _LEGAL,
                 _FEAR,
-                _CERTAINTY,
-                _FORECAST,
                 "you will|you must|you should|must obey|तपाईंले गर्नुपर्छ|तपाईंलाई हुनेछ",
             )
         )
