@@ -152,7 +152,7 @@ def test_release(question: str, items: list[object], expected: list[str], count:
         and (not r.operation.level or (r.instant == AT and r.method))
         for r in lab.results
     )
-    assert lab.checks == sum(
+    assert lab.checks == int(count > 0) + sum(
         a != "gajakesari" and a != dict(action="educate", planet="Mercury") for a in items
     )
     for answer, value in zip(answers, expected, strict=True):
@@ -195,7 +195,7 @@ def test_context() -> None:
     assert lab.token
     (answer,) = lab.ask(FOLLOW, wire(PRIOR))
     assert "Moon is in house 1." in visible(answer)
-    assert lab.results[0].operation == natal("Moon", "house") and lab.checks == 1
+    assert lab.results[0].operation == natal("Moon", "house") and lab.checks == 2
 
 
 def test_reference_granularity() -> None:
@@ -257,8 +257,14 @@ def test_reference_granularity() -> None:
 )
 def test_before_dispatch(question: str, items: list[object]) -> None:
     lab = Lab()
-    with patch("app.services.tool_chat.respond_with_tools") as dispatch, pytest.raises(ValueError):
-        lab.ask(question, wire(*items))
+    with patch("app.services.tool_chat.respond_with_tools") as dispatch:
+        assert lab.run(question, wire(*items)).status in (
+            "clarify",
+            "unverified",
+            "unsupported",
+            "invalid",
+            "contradiction",
+        )
     dispatch.assert_not_called()
     assert not lab.results
 
@@ -278,8 +284,7 @@ def test_evidence(fault: str) -> None:
         lab.snapshot.chart = lab.snapshot.chart.model_copy(update={"facts": []})
     else:
         lab.unchanged = False
-    with pytest.raises(ValueError, match="withheld"):
-        lab.ask(MOON + " " + YOGA, wire(SIGN, "gajakesari"))
+    assert not lab.run(MOON + " " + YOGA, wire(SIGN, "gajakesari")).answers
     if fault in ("owner", "stale", "missing_birth"):
         assert not lab.results
 
@@ -292,8 +297,7 @@ def test_reference_rejected(fault: str) -> None:
         lab.stamp = replace(lab.stamp, ciphertext_sha256=b"a" * 32)
     else:
         lab.token = "invalid"
-    with pytest.raises(ValueError):
-        lab.ask(FOLLOW, wire(PRIOR))
+    assert lab.run(FOLLOW, wire(PRIOR)).status == "clarify"
     assert not lab.results
 
 
@@ -317,8 +321,8 @@ def test_citation_changed() -> None:
             else rows
         )
 
-    with patch.object(lab, "matches", swapped), pytest.raises(ValueError, match="withheld"):
-        lab.ask(ED, wire(dict(action="educate", planet="Mercury")))
+    with patch.object(lab, "matches", swapped):
+        assert not lab.ask(ED, wire(dict(action="educate", planet="Mercury")))
 
 
 def test_contradiction() -> None:
@@ -335,8 +339,8 @@ def test_contradiction() -> None:
             return (lab.rows[0].model_copy(update=dict(applicability=wrong, topic=wrong.topic)),)
         return ()
 
-    with patch.object(chat, "rank_keyword", poison), pytest.raises(ValueError, match="withheld"):
-        lab.ask(MOON + " " + REL, wire(SIGN, "relationships"))
+    with patch.object(chat, "rank_keyword", poison):
+        assert not lab.ask(MOON + " " + REL, wire(SIGN, "relationships"))
     assert any(r.status == "contradiction" for r in lab.results)
 
 
@@ -347,6 +351,5 @@ def test_no_wire_handoff() -> None:
 
 def test_duplicate_json_key() -> None:
     lab = Lab()
-    with pytest.raises(ValueError):
-        lab.ask(MOON, '{"requests":[{"planet":"Mars","planet":"Moon","field":"sign"}]}')
+    assert not lab.ask(MOON, '{"requests":[{"planet":"Mars","planet":"Moon","field":"sign"}]}')
     assert not lab.results

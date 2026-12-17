@@ -10,7 +10,7 @@ from uuid import UUID
 from langchain_core.messages import AIMessage
 from sqlalchemy.orm import Session
 
-from app.ai.chart_tools import Context, ToolSelectionModel, run_tools
+from app.ai.chart_tools import Context, Result, ToolSelectionModel, run_tools
 from app.ai.conversation_context import Focus, Reference, Temporary, follow_up, references
 from app.ai.overview import build_overview
 from app.ai.overview_scope import Topic, needs_period_level, topic_for
@@ -129,6 +129,7 @@ def respond_with_tools(
     offline_model: ToolSelectionModel | None = None,
     proofs: dict[str, Proof] | None = None,
     qualification: Qualification | None = None,
+    evidence_trace: list[Result] | None = None,
 ) -> MultipartChatResponse | CalculationResponse | None:
     language, key = request.language, request.snapshot_id
     turn = turn or TurnContext()
@@ -243,6 +244,8 @@ def respond_with_tools(
         return failed
     finally:
         db.rollback()
+    if evidence_trace is not None:
+        evidence_trace.extend(results)
     if (scope and not results) or any(
         r.status in {"failed", "stale", "contradiction"} for r in results
     ):

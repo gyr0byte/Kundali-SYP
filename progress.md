@@ -1,5 +1,14 @@
 # Kundali — Comprehensive Project Progress Report
 
+## 2026-12-17 Assistant V2.1I.1 request validation and compound release
+
+The [internal rehearsal](docs/architecture/assistant-v21i1.md) independently
+recognized 32/34 scripted development questions. It returned cited synthetic
+personal interpretations, resolved ordered follow-ups and checked all siblings
+in one final read transaction. Disposable PostgreSQL blocked three contending
+writers and withheld all nine changed-evidence bundles. The 301 focused tests
+passed. Both hosted providers remain experimental and ordinary serving is unchanged.
+
 ## 2026-12-15 Assistant V2.1I offline execution
 
 The [synthetic execution report](docs/architecture/assistant-v21i.md) traces
