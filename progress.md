@@ -1,5 +1,14 @@
 # Kundali — Comprehensive Project Progress Report
 
+## 2026-12-17 Assistant V2.1H preparation
+
+The [frozen eight-question comparison](docs/architecture/assistant-v21h.md)
+scored ordinary serving 6/8 and deterministic capability processing 7/8.
+Ideal local six-field and direct proposals achieved 6/8 and 7/8 respectively.
+The independent gate rejects the one paraphrase missed by the capability
+baseline before considering a proposal. Hold dispatch pending explicit owner
+authorization. Zero hosted attempts, no provider qualification or serving change.
+
 ## 2026-12-17 Assistant V2.1I.1 request validation and compound release
 
 The [internal rehearsal](docs/architecture/assistant-v21i1.md) independently

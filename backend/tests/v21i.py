@@ -1,5 +1,7 @@
 """Synthetic-only execution lab. No provider, application wiring or live storage."""
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import timedelta
 from typing import Any
@@ -70,18 +72,18 @@ class Lab:
             and m.citation_id in kw.get("citation_ids", (m.citation_id,))
         ]
 
-    def run(self, question: str, raw: str, language: Locale = "en") -> Outcome:
+    @contextmanager
+    def storage(self) -> Iterator[Mock]:
         self.results.clear()
         self.checks = 0
         db = Mock(info={"chat_session": self.family, "chat_admin_token": False})
         db.in_transaction.return_value = False
         db.scalar.return_value = AT + timedelta(days=180)
-        request = ChatRequest(
-            question=question,
-            language=language,
-            snapshot_id=self.snapshot.snapshot_id,
-            context_token=self.token,
-        )
+
+        def revisions(db: Any, key: UUID, *, owner_id: UUID) -> tuple[int, int] | None:
+            if self.read(db, key, owner_id=owner_id, app_settings=self.settings):
+                return self.stamp.profile_revision, self.stamp.profile_revision
+            return None
 
         def capture(*args: Any, **kwargs: Any) -> tuple[Result, ...]:
             results = run_tools(*args, **kwargs)
@@ -92,6 +94,7 @@ class Lab:
             patch.multiple(
                 chat,
                 read_owned_snapshot_evidence=self.read,
+                get_owned_snapshot_revisions=revisions,
                 recheck_owned_snapshot_evidence=self.check,
                 recheck_chat_account=self.account,
                 lock_knowledge_shared=Mock(),
@@ -99,6 +102,16 @@ class Lab:
             ),
             patch.object(tools, "run_tools", capture),
         ):
+            yield db
+
+    def run(self, question: str, raw: str, language: Locale = "en") -> Outcome:
+        request = ChatRequest(
+            question=question,
+            language=language,
+            snapshot_id=self.snapshot.snapshot_id,
+            context_token=self.token,
+        )
+        with self.storage() as db:
             result = Rehearsal(db, self.owner, self.family, self.settings, self.clock).run(
                 request, raw
             )
