@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { div as MotionDiv, li as MotionItem } from "motion/react-m";
 import { useAuthSession } from "@/components/auth/AuthSessionProvider";
 import { HeritageMotionProvider, useHeritageMotion } from "@/components/design/HeritageMotionProvider";
@@ -29,9 +29,14 @@ import { ReportCollection } from "../moderation/ReportCollection";
 import { moderationMessages } from "../moderation/ReportEvidence";
 import type { UserReviewMessages } from "./UserReviewsPanel";
 import { HostedAssistantDemo } from "./HostedAssistantDemo";
+import { AnswerText, Transcript, VerifiedReply } from "./VerifiedReply";
 import "./grounded-chat.css";
 
+const conversational = process.env.NEXT_PUBLIC_ASSISTANT_PROTOTYPE_ENABLED === "true";
+
 export interface ChatMessages {
+  dialogue: Record<"ready" | "show" | "stop" | "facts" | "method" | "actions" | "welcome" | "placeholder" | "gap" | "career" | "education" | "relationships" | "wait" | "stopped", string>;
+  starters: string[];
   prototype: Record<ChoiceAction | "edit" | "cancelled" | "label" | "expired", string>;
   nextSteps: Record<"snapshot_required" | "unsupported_request" | "insufficient_knowledge", string>;
   title: string;
@@ -219,7 +224,8 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
     id: activeId, label: t.saved.chart, certainty: saved.time_certainty,
   } : null) : null;
   const [previousContext, setPreviousContext] = useState(activeId);
-  const prototype = process.env.NEXT_PUBLIC_ASSISTANT_PROTOTYPE_ENABLED === "true" && !saved;
+  const prototype = conversational && !saved;
+  const [fresh, setFresh] = useState<Turn["response"]>(null);
   const [choice, setChoice] = useState<ChoicePrompt | null>(null);
   const [draft, setDraft] = useState("");
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -239,6 +245,7 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
   // The parent can replace the saved chart while this workspace stays mounted.
   if (previousContext !== activeId) {
     setChoice(null);
+    setFresh(null);
     setPreviousContext(activeId);
     setToken(undefined);
     setReplyLocale(locale);
@@ -274,7 +281,15 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
     if (editMode === "create" || editMode === "rename") titleField.current?.focus();
   }, [editMode]);
 
+  useLayoutEffect(() => {
+    const field = textarea.current;
+    if (!conversational || !field) return;
+    field.style.height = "auto";
+    field.style.height = field.scrollHeight + "px";
+  }, [draft, choice]);
+
   function invalidate() {
+    setFresh(null);
     setChoice(null);
     setToken(undefined);
     setReplyLocale(locale);
@@ -480,6 +495,7 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
     const contextToken = token;
     const reply = choice && selection ? { nonce: choice.nonce, action: selection === "edit" ? "cancel" as const : selection } : undefined;
     setToken(undefined);
+    setFresh(null);
     const current: Pending = { question, chartId: activeId, controller, timer: 0 };
     const active = () => request.current === current && stillOwner();
     const finish = () => {
@@ -532,6 +548,7 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
         upsertSaved(receipt.conversation);
         if (receipt.item) {
           setReplyLocale(language);
+          setFresh(receipt.item.response);
           const next = { ...asTurn(receipt.item, receipt.conversation), invitation };
           setTurns((previous) => [...previous.filter((turn) => turn.id !== next.id), next]
             .sort((a, b) => (a.position ?? Infinity) - (b.position ?? Infinity)));
@@ -563,6 +580,7 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
           setToken(nextToken);
           setReplyLocale(language);
         }
+        setFresh(response);
         const decision = choice && reply ? [choice.prompt, t.prototype[reply.action]].join(" · ") : undefined;
         setTurns((previous) => [...previous, { question, context, response, invitation, decision }]);
         setDraft("");
@@ -580,7 +598,7 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
     }
   }
 
-  const suggestions = context && context.certainty !== "unknown" ? t.chartQuestions : t.generalQuestions;
+  const suggestions = context && context.certainty !== "unknown" ? (conversational ? t.starters : t.chartQuestions) : t.generalQuestions;
   const latest = turns.at(-1)?.response;
   const parts = latest && (token || saved) && "format" in latest ? latest.parts : [];
   const target = parts.length === 1 && parts[0].disposition === "supported" ? parts[0].claim.target : null;
@@ -601,8 +619,283 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
     setReportsOpen(true);
     setReportRefresh((version) => version + 1);
   }
+  const welcome = <>
+        {showEmpty && (
+          <MotionDiv {...enter} className="chat-welcome"><>
+            <div className="chat-welcome-copy">
+              <h2>{conversational ? t.dialogue.welcome : t.welcome}</h2>
+              <p>{t.welcomeBody}</p>
+            </div>
+            <div className="chat-welcome-mark" aria-hidden="true">
+              <Image src="/brand/symbol.svg" width={72} height={72} alt="" unoptimized />
+            </div>
+            <div className="chat-suggestions">
+              <h3>{t.suggestions}</h3>
+              <ul>
+                {suggestions.map(question => <li key={question}>
+                  <button type="button" className="chat-suggestion" onClick={() => {
+                    setDraft(question);
+                    textarea.current?.focus();
+                  }}>
+                    {question}<span aria-hidden="true">↗</span>
+                  </button>
+                </li>)}
+              </ul>
+            </div>
+          </></MotionDiv>
+        )}
+
+  </>;
+  const composer = <>
+        {conversational && notice && <p className="chat-answer-note" role="status">{notice}</p>}
+        <form onSubmit={send} className="chat-composer">
+          {choice && isPending ? <button className="chat-action" type="button" onClick={event => { event.preventDefault(); invalidate(); }}>{t.dialogue.stop}</button> : choice ? <fieldset className="chat-saved-form" disabled={buttonsBusy}>
+            <legend className="font-semibold wrap-anywhere">{draft}</legend>
+            <p role="status">{choice.prompt}</p>
+            <div className="chat-saved-actions">
+              {([...actions, "edit", "cancel"] as const).map(key =>
+                <button type="button" key={key} data-choice={key}
+                  className={key === "confirm" ? "chat-primary" : action}
+                  onClick={() => void sendQuestion(draft.trim(), undefined, key)}>
+                  {t.prototype[key]}
+                </button>)}
+            </div>
+          </fieldset> : <>
+          <label htmlFor="chat-question" className="block text-sm font-semibold text-[var(--kundali-navy)]">{t.question}</label>
+          <textarea ref={textarea} id="chat-question" name="question" rows={conversational ? 1 : 2} maxLength={CHAT_QUESTION_LIMIT}
+            value={draft} readOnly={isPending} placeholder={context && context.certainty !== "unknown" ? (conversational ? t.dialogue.placeholder : t.chartPlaceholder) : t.placeholder}
+            aria-invalid={issue === "invalid" || undefined} aria-describedby={issue ? "chat-compound-hint chat-keyboard chat-issue" : "chat-compound-hint chat-keyboard"}
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                event.currentTarget.form?.requestSubmit();
+              }
+            }}
+            className="chat-input"
+          />
+          {suggestion && !draft && !buttonsBusy && <button type="button" className="chat-suggestion"
+            onClick={() => { setDraft(suggestion); textarea.current?.focus(); }}>{suggestion}</button>}
+          <p id="chat-compound-hint" className="chat-answer-note">{t.compoundHint}</p>
+          {issue ? <p id="chat-issue" role="alert" className="chat-error">
+            {t.errors[issue]}
+            {issue === "session" ? <Link href="/login?redirect=/user/assistant" className="ms-2 inline-flex min-h-11 items-center underline">{t.errors.sessionLink}</Link> : null}
+          </p> : null}
+          <div className="chat-composer-tools">
+            <p id="chat-keyboard" className="text-xs leading-relaxed text-[var(--kundali-muted)]">{t.keyboard}</p>
+            <div className="chat-send-tools">
+              <span className="chat-count" aria-hidden="true">{draft.length} / {CHAT_QUESTION_LIMIT}</span>
+              {conversational && isPending ? <button type="button" className="chat-primary chat-stop" key="stop" onClick={(event) => {
+                // The send control returns synchronously. Never submit the cancelled draft.
+                event.preventDefault();
+                invalidate();
+                setNotice(t.dialogue.stopped);
+                textarea.current?.focus();
+              }}>{t.dialogue.stop}</button> : <button key="send" type="submit" disabled={!draft.trim() || buttonsBusy} className="chat-primary">
+                {isPending ? t.sending : t.send} <span aria-hidden="true">↑</span>
+              </button>}
+            </div>
+          </div>
+          </>}
+          <p role="status" className="sr-only">{isPending ? t.sending : conversational && fresh ? t.dialogue.ready : ""}</p>
+          {!conversational && turns.length > 0 && <a className="chat-latest" href={`#chat-turn-${turns.at(-1)?.id ?? turns.length - 1}`}>{t.latestReply} <span aria-hidden="true">↓</span></a>}
+          <p className="mt-3 text-xs leading-relaxed text-[var(--kundali-muted)]">{t.disclaimer}</p>
+        </form>
+
+  </>;
+
+  const heading = <>
+        <div className="chat-thread-heading">
+          <div><h2>{conversational && !saved ? t.prototype.label : t.conversation}</h2>{!saved && <p>{t.independent}</p>}</div>
+          {!saved && <button className={action} type="button" onClick={clearConversation}
+            disabled={!turns.length && !isPending && !draft}>{t.clear}</button>}
+          {saved && historyBefore !== null && <button className={action} type="button" disabled={buttonsBusy}
+            onClick={() => refreshHistory(saved.id, historyBefore)}>{savedMsg.older}</button>}
+        </div>
+
+  </>;
+  const thread = <>
+        {(!showEmpty) && (
+          <ol aria-label={t.conversation} aria-live={conversational ? "off" : "polite"} aria-relevant="additions" className="chat-thread">
+            {turns.map(({ id, question, response: turnResponse, context, transient, followUp, invitation, decision }, index) => {
+              const key = id ?? index;
+              const responses = turnResponse ? replyParts(turnResponse) : [];
+              const multipart = turnResponse && "format" in turnResponse;
+              const overview = multipart ? turnResponse.overview : undefined;
+              const grouped = !!(multipart && (overview || responses.length > 1 || turnResponse.outcome === "partial" || turnResponse.outcome === "unavailable"));
+              const renderPart = (response: ChatResponse, partKey: string, partId: string) => {
+                const claim = response.reviewable_claim;
+                const ticket = invitation?.partId === partId ? invitation.ticket : undefined;
+                const openReview = (sampleTicket?: string) => setReviewDraft({
+                  partKey, sampleTicket, reason: "user_requested", consentGranted: false, submitting: false, error: null,
+                });
+                const ReviewHeading = grouped ? "h5" : "h3";
+                const canReview = claim && (claim.kind === "general_explanation" ||
+                  (activeId !== null && response.snapshot?.snapshot_id === activeId));
+                return <>
+                  <ReplyContent overviewGap={conversational && !!overview && responses.length === 1 && response.outcome === "insufficient_knowledge"} response={response} t={t} locale={locale} nested={grouped} />
+                  {(claim || canReview) && <Disclosure styleName="chat-tools" label={t.dialogue.actions}>
+                  {claim && response.outcome === "answered" ? <ReportAction
+                    selection={saved && id && !transient && (partId === "part-1" || partId === "part-2" || partId === "part-3")
+                      ? { kind: "saved", conversation_id: saved.id, turn_id: id, part_id: partId }
+                      : { kind: "unsaved", language: response.language, snapshot_id: response.snapshot?.snapshot_id ?? null, claim }}
+                    canCite={response.citations.length > 0} locale={locale} owner={owner} onSubmitted={onReportSubmitted} /> : null}
+                  {saved && id && claim?.kind === "general_explanation" && <button type="button" className={action}
+                    disabled={buttonsBusy} onClick={() => void sendQuestion(savedMsg.followUpQuestion, { turn_id: id, part_id: partId })}>
+                    {savedMsg.followUp}
+                  </button>}
+                  {canReview ? (
+                    <div className="mt-3 border-t border-[var(--kundali-border-subtle)] pt-3">
+                      {submittedReviews[partKey] ? (
+                        <div role="status" id={`chat-review-receipt-${partKey}`} tabIndex={-1} className="chat-receipt">
+                          <span className="font-semibold">
+                            {rt.submittedSuccess} ({rc.statuses[submittedReviews[partKey].status]})
+                          </span>
+                          <Link href={locale === "ne" ? "/user/reviews?lang=ne" : "/user/reviews"} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
+                            {rt.viewInMyReviews}
+                          </Link>
+                        </div>
+                      ) : reviewDraft?.partKey === partKey ? (
+                        <MotionDiv {...enter} className="chat-review-form" role="group" aria-labelledby={`chat-review-heading-${partKey}`}><>
+                          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--kundali-border-subtle)] pb-2">
+                            <ReviewHeading id={`chat-review-heading-${partKey}`} tabIndex={-1}>{rt.submitTitle}</ReviewHeading>
+                            <button type="button" disabled={reviewDraft.submitting} onClick={() => {
+                              focusAfterReview.current = { partKey, target: "trigger" };
+                              setReviewDraft(null);
+                            }} className={action}>
+                              {rt.closeForm}
+                            </button>
+                          </div>
+                          <div className="rounded border border-[var(--kundali-border-subtle)] bg-white px-3 py-2 text-xs leading-relaxed text-[var(--kundali-ink)]">
+                            <p className="font-semibold text-[var(--kundali-navy)]">{rt.sharedNoticeTitle}</p>
+                            <p className="mt-0.5">{rt.sharedItems}</p>
+                            <p className="mt-0.5 text-[var(--kundali-muted)]">{rt.excludedItems}</p>
+                          </div>
+                          <div className="grid gap-2.5 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] sm:items-start">
+                            <div>
+                              <label htmlFor={`review-reason-${partKey}`} className="block text-xs font-semibold text-[var(--kundali-navy)]">
+                                {rt.reasonLabel}
+                              </label>
+                              <select id={`review-reason-${partKey}`} value={reviewDraft.reason} disabled={reviewDraft.submitting}
+                                onChange={(event) => setReviewDraft({ ...reviewDraft, reason: event.target.value as ReviewSubmissionReason })}
+                                className="mt-1 min-h-11 w-full rounded border border-[var(--kundali-border)] bg-white px-2 text-sm"
+                              >
+                                {REVIEW_SUBMISSION_REASONS.map((reason) => (
+                                  <option key={reason} value={reason}>{rc.submissionReasons[reason]}</option>
+                                ))}
+                              </select>
+                            </div>
+                            <div className="space-y-1 sm:pt-1">
+                              <label className="flex items-start gap-2.5 text-xs leading-relaxed text-[var(--kundali-ink)]">
+                                <input type="checkbox" checked={reviewDraft.consentGranted} disabled={reviewDraft.submitting}
+                                  onChange={(event) => setReviewDraft({ ...reviewDraft, consentGranted: event.target.checked, error: null })}
+                                  className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--kundali-navy)]"
+                                />
+                                <span>{rt.consentLabel}</span>
+                              </label>
+                              <p className="ps-7 text-xs text-[var(--kundali-muted)]">{rt.consentHint}</p>
+                            </div>
+                          </div>
+                          {reviewDraft.error && <p role="alert" className="text-xs font-medium text-[var(--kundali-crimson)]">
+                            {rc.errors[reviewDraft.error]}
+                          </p>}
+                          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--kundali-border-subtle)] pt-2">
+                            <p className="max-w-[54ch] text-xs leading-relaxed text-[var(--kundali-muted)]">{rc.honestFraming}</p>
+                            <button type="button" disabled={!reviewDraft.consentGranted || reviewDraft.submitting}
+                              onClick={() => void submitTurnReview(partKey, response)}
+                              className="min-h-11 shrink-0 rounded bg-[var(--kundali-navy)] px-4 text-sm font-semibold text-white hover:bg-[var(--kundali-navy-hover)] disabled:opacity-60"
+                            >
+                              {reviewDraft.submitting ? rt.submittingButton : rt.submitButton}
+                            </button>
+                          </div>
+                        </></MotionDiv>
+                      ) : (
+                        <div className="flex flex-wrap gap-2">
+                          {ticket ? <button type="button" disabled={reviewDraft?.submitting} className={action}
+                            onClick={() => openReview(ticket)}>
+                            {locale === "ne" ? "चयनित उत्तरको वैकल्पिक समीक्षा" : "Optional review of this sampled answer"}
+                          </button> : null}
+                          <button id={`chat-review-trigger-${partKey}`} type="button" disabled={reviewDraft?.submitting}
+                            aria-describedby={grouped ? `chat-part-claim-${partKey}` : undefined}
+                            onClick={() => openReview()} className={action}>{rt.requestReview}</button>
+                        </div>
+                      )}
+                    </div>
+                  ) : null}
+                  </Disclosure>}
+                </>;
+              };
+              const first = responses[0]?.response;
+              return (
+              <MotionItem {...enter} key={key} id={`chat-turn-${key}`} tabIndex={-1} className="chat-turn"><>
+                <div className="chat-question">
+                  <div className="chat-question-meta"><strong>{t.you}</strong>
+                    <span>{context ? `${context.label} · ${t.certainty[context.certainty]}` : t.general}</span>
+                  </div>
+                  <p className="whitespace-pre-wrap wrap-anywhere">{followUp && !transient
+                    ? generalSubject(first?.claims[0], locale, t) ?? savedMsg.followUpQuestion : question}</p>
+                  {decision && <small>{decision}</small>}
+                  {transient && <small>{savedMsg.transient}</small>}
+                  {followUp && !transient && first?.claims[0] && <small>{savedMsg.followUpQuestion}</small>}
+                </div>
+                <div lang={turnResponse?.language ?? locale} className="chat-reply" data-outcome={grouped ? turnResponse?.outcome : first?.outcome} data-claim={grouped ? undefined : first?.claims[0]?.kind}>
+                  <VerifiedReply fresh={conversational && !!turnResponse && fresh === turnResponse && session.isAuthenticated && turnResponse.outcome !== "fallback"} showAll={t.dialogue.show}>
+                  {!turnResponse || (!first && !overview) ? <>
+                    <p lang={locale}>{savedMsg.unavailableAnswer}</p>
+                    {saved && id && !transient ? <ReportAction
+                      selection={null} reasonOnly canCite={false} locale={locale} owner={owner}
+                      onSubmitted={onReportSubmitted} /> : null}
+                  </> : grouped ? <>
+                    <div className="chat-reply-header" lang={locale}>
+                      <span>{t.assistant}</span>
+                      <h3>{overview ? <span lang={turnResponse.language}>{overview.title}</span>
+                        : turnResponse.outcome === "partial" ? t.partialAnswer : turnResponse.outcome === "unavailable" ? t.unavailableAnswer : t.answerParts}</h3>
+                    </div>
+                    {overview && <section className="grid min-w-0 gap-2 wrap-anywhere">
+                      {overview.snapshot.time_certainty === "approximate" &&
+                        <p className="chat-conditional" lang={locale}>{t.conditional}</p>}
+                      {conversational && (overview.topic.kind === "career" || overview.topic.kind === "education" || overview.topic.kind === "relationships") &&
+                        <p className="chat-answer" lang={locale}><AnswerText>{t.dialogue[overview.topic.kind]}</AnswerText></p>}
+                      <ul className="chat-lines" role="list">
+                        {overview.lines.slice(0, conversational ? 2 : undefined).map((line, i) => <li key={i}><AnswerText>{line}</AnswerText></li>)}
+                      </ul>
+                      <Disclosure styleName="chat-basis" label={t.dialogue.method}>
+                        {conversational && <ul>{overview.lines.slice(2).map((line, i) => <li key={i}>{line}</li>)}</ul>}
+                        {overview.evaluated_at && <p className="chat-answer-note">{t.evaluatedAt} ·{" "}
+                          <time dateTime={overview.evaluated_at}>{overview.evaluated_at}</time></p>}
+                        <small>{overview.method}</small>
+                      </Disclosure>
+                      <p className="chat-answer-note">{overview.limitation}</p>
+                      {turnResponse.outcome === "partial" && (!conversational || responses.length !== 1 || first?.outcome !== "insufficient_knowledge") && <strong lang={locale}>{t.partialAnswer}</strong>}
+                    </section>}
+                    {!!responses.length && <ol className="chat-answer-parts" role="list" aria-label={t.answerParts}>
+                      {responses.map(({ id, response }) => <li key={id} className="chat-answer-part"
+                        data-disposition={response.outcome === "answered" ? "supported" : "unavailable"}>
+                        <div id={`chat-part-claim-${key}-${id}`} className="sr-only">
+                          {response.claims[0] && <>
+                            {t.claimKinds[response.claims[0].kind]} · {generalSubject(response.claims[0], locale, t) ?? response.claims[0].text}
+                          </>}
+                        </div>
+                        {renderPart(response, `${key}-${id}`, id)}
+                      </li>)}
+                    </ol>}
+                  </> : renderPart(first, String(key), responses[0].id)}
+                  {multipart && !conversational && turnResponse.disclaimer && <p className="chat-answer-note">{turnResponse.disclaimer}</p>}
+                  </VerifiedReply>
+                </div>
+              </></MotionItem>
+              );
+            })}
+            {isPending ? <li className="chat-question chat-pending">
+              <p className="text-sm font-semibold">{t.you}</p>
+              <p className="mt-1 whitespace-pre-wrap wrap-anywhere leading-relaxed">{pending.question}</p>
+              <p className="chat-pending-status">{conversational ? t.dialogue.wait : t.sending}</p>
+            </li> : null}
+          </ol>
+        )}
+  </>;
   return (
-    <div className="grounded-chat">
+    <div className="grounded-chat" data-dialogue={conversational || undefined}>
       <aside className="chat-context">
         <details id="assistant-reports" className="chat-saved" open={reportsOpen}
           onToggle={(event) => setReportsOpen(event.currentTarget.open)}>
@@ -708,7 +1001,7 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
           <label htmlFor="chat-chart">{t.context}</label>
           <select id="chat-chart" value={activeId ?? ""} onChange={(event) => changeContext(event.target.value)}>
             <option value="">{t.general}</option>
-            {chart && <option value={chart.id}>{t.activeChart}</option>}
+            {chart && <option value={chart.id}>{conversational ? chart.label : t.activeChart}</option>}
           </select>
         </div>
         <MotionDiv {...enter} key={activeId ?? "general"} className="chat-context-note"><>
@@ -724,265 +1017,31 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
         </Link>
       </aside>
       <section className="chat-reading" aria-label={t.conversation}>
-        {!prototype && <p className="sr-only" role="status">{notice}</p>}
+        {!conversational && <p className="sr-only" role="status">{notice}</p>}
         {process.env.NEXT_PUBLIC_HOSTED_ASSISTANT_DEMO_ENABLED === "true" &&
           <HostedAssistantDemo key={owner} owner={owner} locale={locale} />}
-        {showEmpty && (
-          <MotionDiv {...enter} className="chat-welcome"><>
-            <div className="chat-welcome-copy">
-              <h2>{t.welcome}</h2>
-              <p>{t.welcomeBody}</p>
-            </div>
-            <div className="chat-welcome-mark" aria-hidden="true">
-              <Image src="/brand/symbol.svg" width={72} height={72} alt="" unoptimized />
-            </div>
-            <div className="chat-suggestions">
-              <h3>{t.suggestions}</h3>
-              <ul>
-                {suggestions.map(question => <li key={question}>
-                  <button type="button" className="chat-suggestion" onClick={() => {
-                    setDraft(question);
-                    textarea.current?.focus();
-                  }}>
-                    {question}<span aria-hidden="true">↗</span>
-                  </button>
-                </li>)}
-              </ul>
-            </div>
-          </></MotionDiv>
-        )}
-        {prototype && <p className="chat-answer-note" role="status">{notice || t.prototype.label}</p>}
-        <form onSubmit={send} className="chat-composer">
-          {choice ? <fieldset className="chat-saved-form" disabled={buttonsBusy}>
-            <legend className="font-semibold wrap-anywhere">{draft}</legend>
-            <p role="status">{choice.prompt}</p>
-            <div className="chat-saved-actions">
-              {([...actions, "edit", "cancel"] as const).map(key =>
-                <button type="button" key={key} data-choice={key}
-                  className={key === "confirm" ? "chat-primary" : action}
-                  onClick={() => void sendQuestion(draft.trim(), undefined, key)}>
-                  {t.prototype[key]}
-                </button>)}
-            </div>
-          </fieldset> : <>
-          <label htmlFor="chat-question" className="block text-sm font-semibold text-[var(--kundali-navy)]">{t.question}</label>
-          <textarea ref={textarea} id="chat-question" name="question" rows={2} maxLength={CHAT_QUESTION_LIMIT}
-            value={draft} readOnly={isPending} placeholder={context && context.certainty !== "unknown" ? t.chartPlaceholder : t.placeholder}
-            aria-invalid={issue === "invalid" || undefined} aria-describedby={issue ? "chat-compound-hint chat-keyboard chat-issue" : "chat-compound-hint chat-keyboard"}
-            onChange={(event) => setDraft(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-                event.preventDefault();
-                event.currentTarget.form?.requestSubmit();
-              }
-            }}
-            className="chat-input"
-          />
-          {suggestion && !draft && !buttonsBusy && <button type="button" className="chat-suggestion"
-            onClick={() => { setDraft(suggestion); textarea.current?.focus(); }}>{suggestion}</button>}
-          <p id="chat-compound-hint" className="chat-answer-note">{t.compoundHint}</p>
-          {issue ? <p id="chat-issue" role="alert" className="chat-error">
-            {t.errors[issue]}
-            {issue === "session" ? <Link href="/login?redirect=/user/assistant" className="ms-2 inline-flex min-h-11 items-center underline">{t.errors.sessionLink}</Link> : null}
-          </p> : null}
-          <div className="chat-composer-tools">
-            <p id="chat-keyboard" className="text-xs leading-relaxed text-[var(--kundali-muted)]">{t.keyboard}</p>
-            <div className="chat-send-tools">
-              <span className="chat-count" aria-hidden="true">{draft.length} / {CHAT_QUESTION_LIMIT}</span>
-              <button type="submit" disabled={!draft.trim() || buttonsBusy} className="chat-primary">
-                {isPending ? t.sending : t.send} <span aria-hidden="true">↑</span>
-              </button>
-            </div>
-          </div>
-          </>}
-          <p role="status" className="sr-only">{isPending ? t.sending : ""}</p>
-          {turns.length > 0 && <a className="chat-latest" href={`#chat-turn-${turns.at(-1)?.id ?? turns.length - 1}`}>{t.latestReply} <span aria-hidden="true">↓</span></a>}
-          <p className="mt-3 text-xs leading-relaxed text-[var(--kundali-muted)]">{t.disclaimer}</p>
-        </form>
-        <div className="chat-thread-heading">
-          <div><h2>{t.conversation}</h2>{!saved && <p>{t.independent}</p>}</div>
-          {!saved && <button className={action} type="button" onClick={clearConversation}
-            disabled={!turns.length && !isPending && !draft}>{t.clear}</button>}
-          {saved && historyBefore !== null && <button className={action} type="button" disabled={buttonsBusy}
-            onClick={() => refreshHistory(saved.id, historyBefore)}>{savedMsg.older}</button>}
-        </div>
-        {(!showEmpty) && (
-          <ol aria-label={t.conversation} aria-live="polite" aria-relevant="additions" className="chat-thread">
-            {turns.map(({ id, question, response: turnResponse, context, transient, followUp, invitation, decision }, index) => {
-              const key = id ?? index;
-              const responses = turnResponse ? replyParts(turnResponse) : [];
-              const multipart = turnResponse && "format" in turnResponse;
-              const overview = multipart ? turnResponse.overview : undefined;
-              const grouped = !!(multipart && (overview || responses.length > 1 || turnResponse.outcome === "partial" || turnResponse.outcome === "unavailable"));
-              const renderPart = (response: ChatResponse, partKey: string, partId: string) => {
-                const claim = response.reviewable_claim;
-                const ticket = invitation?.partId === partId ? invitation.ticket : undefined;
-                const openReview = (sampleTicket?: string) => setReviewDraft({
-                  partKey, sampleTicket, reason: "user_requested", consentGranted: false, submitting: false, error: null,
-                });
-                const ReviewHeading = grouped ? "h5" : "h3";
-                const canReview = claim && (claim.kind === "general_explanation" ||
-                  (activeId !== null && response.snapshot?.snapshot_id === activeId));
-                return <>
-                  <ReplyContent response={response} t={t} locale={locale} nested={grouped} />
-                  {claim && response.outcome === "answered" ? <ReportAction
-                    selection={saved && id && !transient && (partId === "part-1" || partId === "part-2" || partId === "part-3")
-                      ? { kind: "saved", conversation_id: saved.id, turn_id: id, part_id: partId }
-                      : { kind: "unsaved", language: response.language, snapshot_id: response.snapshot?.snapshot_id ?? null, claim }}
-                    canCite={response.citations.length > 0} locale={locale} owner={owner} onSubmitted={onReportSubmitted} /> : null}
-                  {saved && id && claim?.kind === "general_explanation" && <button type="button" className={action}
-                    disabled={buttonsBusy} onClick={() => void sendQuestion(savedMsg.followUpQuestion, { turn_id: id, part_id: partId })}>
-                    {savedMsg.followUp}
-                  </button>}
-                  {canReview ? (
-                    <div className="mt-3 border-t border-[var(--kundali-border-subtle)] pt-3">
-                      {submittedReviews[partKey] ? (
-                        <div role="status" id={`chat-review-receipt-${partKey}`} tabIndex={-1} className="chat-receipt">
-                          <span className="font-semibold">
-                            {rt.submittedSuccess} ({rc.statuses[submittedReviews[partKey].status]})
-                          </span>
-                          <Link href={locale === "ne" ? "/user/reviews?lang=ne" : "/user/reviews"} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
-                            {rt.viewInMyReviews}
-                          </Link>
-                        </div>
-                      ) : reviewDraft?.partKey === partKey ? (
-                        <MotionDiv {...enter} className="chat-review-form" role="group" aria-labelledby={`chat-review-heading-${partKey}`}><>
-                          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--kundali-border-subtle)] pb-2">
-                            <ReviewHeading id={`chat-review-heading-${partKey}`} tabIndex={-1}>{rt.submitTitle}</ReviewHeading>
-                            <button type="button" disabled={reviewDraft.submitting} onClick={() => {
-                              focusAfterReview.current = { partKey, target: "trigger" };
-                              setReviewDraft(null);
-                            }} className={action}>
-                              {rt.closeForm}
-                            </button>
-                          </div>
-                          <div className="rounded border border-[var(--kundali-border-subtle)] bg-white px-3 py-2 text-xs leading-relaxed text-[var(--kundali-ink)]">
-                            <p className="font-semibold text-[var(--kundali-navy)]">{rt.sharedNoticeTitle}</p>
-                            <p className="mt-0.5">{rt.sharedItems}</p>
-                            <p className="mt-0.5 text-[var(--kundali-muted)]">{rt.excludedItems}</p>
-                          </div>
-                          <div className="grid gap-2.5 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] sm:items-start">
-                            <div>
-                              <label htmlFor={`review-reason-${partKey}`} className="block text-xs font-semibold text-[var(--kundali-navy)]">
-                                {rt.reasonLabel}
-                              </label>
-                              <select id={`review-reason-${partKey}`} value={reviewDraft.reason} disabled={reviewDraft.submitting}
-                                onChange={(event) => setReviewDraft({ ...reviewDraft, reason: event.target.value as ReviewSubmissionReason })}
-                                className="mt-1 min-h-11 w-full rounded border border-[var(--kundali-border)] bg-white px-2 text-sm"
-                              >
-                                {REVIEW_SUBMISSION_REASONS.map((reason) => (
-                                  <option key={reason} value={reason}>{rc.submissionReasons[reason]}</option>
-                                ))}
-                              </select>
-                            </div>
-                            <div className="space-y-1 sm:pt-1">
-                              <label className="flex items-start gap-2.5 text-xs leading-relaxed text-[var(--kundali-ink)]">
-                                <input type="checkbox" checked={reviewDraft.consentGranted} disabled={reviewDraft.submitting}
-                                  onChange={(event) => setReviewDraft({ ...reviewDraft, consentGranted: event.target.checked, error: null })}
-                                  className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--kundali-navy)]"
-                                />
-                                <span>{rt.consentLabel}</span>
-                              </label>
-                              <p className="ps-7 text-xs text-[var(--kundali-muted)]">{rt.consentHint}</p>
-                            </div>
-                          </div>
-                          {reviewDraft.error && <p role="alert" className="text-xs font-medium text-[var(--kundali-crimson)]">
-                            {rc.errors[reviewDraft.error]}
-                          </p>}
-                          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--kundali-border-subtle)] pt-2">
-                            <p className="max-w-[54ch] text-xs leading-relaxed text-[var(--kundali-muted)]">{rc.honestFraming}</p>
-                            <button type="button" disabled={!reviewDraft.consentGranted || reviewDraft.submitting}
-                              onClick={() => void submitTurnReview(partKey, response)}
-                              className="min-h-11 shrink-0 rounded bg-[var(--kundali-navy)] px-4 text-sm font-semibold text-white hover:bg-[var(--kundali-navy-hover)] disabled:opacity-60"
-                            >
-                              {reviewDraft.submitting ? rt.submittingButton : rt.submitButton}
-                            </button>
-                          </div>
-                        </></MotionDiv>
-                      ) : (
-                        <div className="flex flex-wrap gap-2">
-                          {ticket ? <button type="button" disabled={reviewDraft?.submitting} className={action}
-                            onClick={() => openReview(ticket)}>
-                            {locale === "ne" ? "चयनित उत्तरको वैकल्पिक समीक्षा" : "Optional review of this sampled answer"}
-                          </button> : null}
-                          <button id={`chat-review-trigger-${partKey}`} type="button" disabled={reviewDraft?.submitting}
-                            aria-describedby={grouped ? `chat-part-claim-${partKey}` : undefined}
-                            onClick={() => openReview()} className={action}>{rt.requestReview}</button>
-                        </div>
-                      )}
-                    </div>
-                  ) : null}
-                </>;
-              };
-              const first = responses[0]?.response;
-              return (
-              <MotionItem {...enter} key={key} id={`chat-turn-${key}`} tabIndex={-1} className="chat-turn"><>
-                <div className="chat-question">
-                  <div className="chat-question-meta"><strong>{t.you}</strong>
-                    <span>{context ? `${context.label} · ${t.certainty[context.certainty]}` : t.general}</span>
-                  </div>
-                  <p className="whitespace-pre-wrap wrap-anywhere">{followUp && !transient
-                    ? generalSubject(first?.claims[0], locale, t) ?? savedMsg.followUpQuestion : question}</p>
-                  {decision && <small>{decision}</small>}
-                  {transient && <small>{savedMsg.transient}</small>}
-                  {followUp && !transient && first?.claims[0] && <small>{savedMsg.followUpQuestion}</small>}
-                </div>
-                <div lang={turnResponse?.language ?? locale} className="chat-reply" data-outcome={grouped ? turnResponse?.outcome : first?.outcome} data-claim={grouped ? undefined : first?.claims[0]?.kind}>
-                  {!turnResponse || (!first && !overview) ? <>
-                    <p lang={locale}>{savedMsg.unavailableAnswer}</p>
-                    {saved && id && !transient ? <ReportAction
-                      selection={null} reasonOnly canCite={false} locale={locale} owner={owner}
-                      onSubmitted={onReportSubmitted} /> : null}
-                  </> : grouped ? <>
-                    <div className="chat-reply-header" lang={locale}>
-                      <span>{t.assistant}</span>
-                      <h3>{overview ? <span lang={turnResponse.language}>{overview.title}</span>
-                        : turnResponse.outcome === "partial" ? t.partialAnswer : turnResponse.outcome === "unavailable" ? t.unavailableAnswer : t.answerParts}</h3>
-                    </div>
-                    {overview && <section className="grid min-w-0 gap-2 wrap-anywhere">
-                      <h4 lang={locale}>{t.calculatedFact}</h4>
-                      {overview.snapshot.time_certainty === "approximate" &&
-                        <p className="chat-conditional" lang={locale}>{t.conditional}</p>}
-                      <ul role="list" className="grid gap-1">
-                        {overview.lines.map((line, i) => <li key={i}>{line}</li>)}
-                      </ul>
-                      {overview.evaluated_at && <p className="chat-answer-note" lang={locale}>{t.evaluatedAt} ·{" "}
-                        <time dateTime={overview.evaluated_at}>{overview.evaluated_at}</time></p>}
-                      <small>{overview.method}</small>
-                      <p className="chat-answer-note">{overview.limitation}</p>
-                      {turnResponse.outcome === "partial" && <strong lang={locale}>{t.partialAnswer}</strong>}
-                    </section>}
-                    {!!responses.length && <ol className="chat-answer-parts" role="list" aria-label={t.answerParts}>
-                      {responses.map(({ id, response }) => <li key={id} className="chat-answer-part"
-                        data-disposition={response.outcome === "answered" ? "supported" : "unavailable"}>
-                        <div id={`chat-part-claim-${key}-${id}`} className="sr-only">
-                          {response.claims[0] && <>
-                            {t.claimKinds[response.claims[0].kind]} · {generalSubject(response.claims[0], locale, t) ?? response.claims[0].text}
-                          </>}
-                        </div>
-                        {renderPart(response, `${key}-${id}`, id)}
-                      </li>)}
-                    </ol>}
-                  </> : renderPart(first, String(key), responses[0].id)}
-                  {multipart && turnResponse.disclaimer && <p className="chat-answer-note">{turnResponse.disclaimer}</p>}
-                </div>
-              </></MotionItem>
-              );
-            })}
-            {isPending ? <li className="chat-question chat-pending">
-              <p className="text-sm font-semibold text-[var(--kundali-navy)]">{t.you}</p>
-              <p className="mt-1 whitespace-pre-wrap wrap-anywhere leading-relaxed">{pending.question}</p>
-              <p className="chat-pending-status">{t.sending}</p>
-            </li> : null}
-          </ol>
-        )}
+        {conversational ? <>
+          {heading}
+          <Transcript pending={isPending} label={t.conversation} jump={t.latestReply} identity={saved?.id ?? activeId ?? "general"}>
+            {welcome}{thread}
+          </Transcript>
+          {composer}
+        </> : <>{welcome}{composer}{heading}{thread}</>}
 
       </section>
     </div>
   );
 }
 
-function ReplyContent({ response, t, locale, nested }: {
+function Disclosure({ children, label, styleName }: {
+  children: ReactNode; label: string; styleName: string;
+}) {
+  if (!conversational) return children;
+  return <details className={styleName}><summary>{label}</summary>{children}</details>;
+}
+
+function ReplyContent({ response, t, locale, nested, overviewGap }: {
+  overviewGap: boolean;
   response: ChatResponse;
   t: ChatMessages;
   locale: Locale;
@@ -1001,24 +1060,24 @@ function ReplyContent({ response, t, locale, nested }: {
   return <>
     <div className="chat-reply-header" lang={locale}>
       {!nested && <span>{t.assistant}</span>}
-      <Heading>{heading}</Heading>
+      <Heading>{overviewGap ? t.partialAnswer : heading}</Heading>
     </div>
     {response.generation === "fallback" && <p className="chat-answer-note">{t.generationFallback}</p>}
     {response.explanation && response.snapshot && <strong>{t.calculatedFact}</strong>}
-    <p className="chat-answer">{subject ?? (response.approved_passage ? claim.text : response.answer)}</p>
-    {nextStep && <p className="chat-answer-note" lang={locale}>{nextStep}</p>}
+    <p className="chat-answer"><AnswerText>{overviewGap ? t.dialogue.gap : subject ?? (response.approved_passage ? claim.text : response.answer)}</AnswerText></p>
+    {nextStep && (!conversational || response.outcome !== "insufficient_knowledge") && <p className="chat-answer-note" lang={locale}>{nextStep}</p>}
     {(claim?.conditional || (response.calculation && response.snapshot?.time_certainty === "approximate")) &&
       <p className="chat-conditional" lang={locale}>{t.conditional}</p>}
     {response.snapshot && !response.snapshot.is_current_profile_revision && (
       <p className="chat-answer-note" lang={locale}>{t.historical}</p>
     )}
-    {(response.evaluated_at || (basis && "fact_id" in basis)) && <dl className="chat-fact-meta" lang={locale}>
+    {(response.evaluated_at || (basis && "fact_id" in basis)) && <Disclosure styleName="chat-basis" label={t.dialogue.facts}><dl className="chat-fact-meta" lang={locale}>
       {basis && "fact_id" in basis && <div><dt>{t.factReference}</dt><dd><code>{basis.fact_id}</code></dd></div>}
       {basis && "period_id" in basis && <div><dt>{t.periodReference}</dt><dd><code>{basis.period_id}</code></dd></div>}
       {response.evaluated_at && <div><dt>{t.evaluatedAt}</dt><dd>
         <time dateTime={response.evaluated_at}>{formatReviewTimestamp(response.evaluated_at, locale, "—", false, "UTC")} UTC</time>
       </dd></div>}
-    </dl>}
+    </dl></Disclosure>}
     {response.generation === "generated" && <div lang={locale}>
       <strong>{t.generatedExplanation}</strong>
       <p className="chat-answer">{response.explanation}</p>
@@ -1026,7 +1085,7 @@ function ReplyContent({ response, t, locale, nested }: {
     </div>}
     {response.approved_passage && response.citations[0] && <div className="chat-passage">
       <p lang={locale}>{t.approvedText}</p>
-      <p lang={response.citations[0].language}>{response.approved_passage}</p>
+      <p lang={response.citations[0].language}><AnswerText>{response.approved_passage}</AnswerText></p>
     </div>}
     {response.citations.length > 0 && <details className="chat-evidence">
       <summary lang={locale}>{t.sources}</summary>

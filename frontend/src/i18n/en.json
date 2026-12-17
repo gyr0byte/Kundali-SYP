@@ -1,5 +1,27 @@
 {
   "groundedChat": {
+    "dialogue": {
+      "ready": "Your answer is ready in the conversation.",
+      "show": "Show full answer",
+      "stop": "Stop",
+      "facts": "Chart facts",
+      "method": "More chart facts and method",
+      "actions": "Review or report",
+      "welcome": "What would you like to explore?",
+      "placeholder": "Ask about your chart…",
+      "gap": "I can show the calculated placements, but I don’t have an approved interpretation for them.",
+      "career": "For career questions, the chart reading starts with your tenth house and its ruler.",
+      "education": "For education, the chart reading starts with your fourth house and its ruler.",
+      "relationships": "For relationships, the chart reading starts with your seventh house and its ruler.",
+      "wait": "Checking your chart and sources…",
+      "stopped": "Stopped waiting. Check saved history before retrying a saved question."
+    },
+    "starters": [
+      "How is my career path?",
+      "Explain my Moon sign and nakshatra",
+      "What does my chart say about my studies?",
+      "Which Mahadasha am I in?"
+    ],
     "prototype": {
       "label": "Academic prototype · Synthetic charts only",
       "sign": "Sign",

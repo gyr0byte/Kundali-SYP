@@ -415,6 +415,8 @@ def submit_turn(
     owner_id: UUID,
     settings: Settings,
     clock: Clock,
+    *,
+    prototype: bool = False,
 ) -> TurnReceipt:
     submission = TurnInput(
         language=request.language, question=request.question, follow_up=request.follow_up
@@ -456,6 +458,7 @@ def submit_turn(
             clock=clock,
             approval_ids=approval_ids,
             turn=context,
+            prototype=prototype,
         )
     # The stateless release can hold L3 without L2. Restart in the canonical order,
     # revalidate the exact released claims, then write under the final locks.

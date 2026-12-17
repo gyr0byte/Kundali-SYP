@@ -5,7 +5,7 @@ from time import monotonic
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from sqlalchemy.orm import Session
 
 from app.api.schemas.conversation import (
@@ -17,7 +17,7 @@ from app.api.schemas.conversation import (
     TurnPage,
     TurnReceipt,
 )
-from app.api.v1.chat import BoundedChatRoute
+from app.api.v1.chat import BoundedChatRoute, _prototype_enabled
 from app.core.clock import Clock
 from app.core.config import Settings
 from app.core.dependencies import get_clock, get_db, get_rate_limiter, get_settings
@@ -103,6 +103,7 @@ def history(
 def send(
     item_id: UUID,
     request: SubmitTurn,
+    http: Request,
     user: Owner,
     db: Database,
     settings: Config,
@@ -120,7 +121,15 @@ def send(
     try:
         started = monotonic()
         with observe() as observation:
-            receipt = service.submit_turn(db, item_id, request, owner_id, settings, clock)
+            receipt = service.submit_turn(
+                db,
+                item_id,
+                request,
+                owner_id,
+                settings,
+                clock,
+                prototype=_prototype_enabled(http, settings, db),
+            )
         payload = receipt.model_dump_json()
         result = receipt.turn.response if receipt.turn is not None else receipt.transient_response
         headers = {}

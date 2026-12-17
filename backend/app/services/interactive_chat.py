@@ -157,6 +157,10 @@ def recognize(req: ChatRequest, turn: TurnContext) -> Choice | Scope | None:
     ne = req.language == "ne"
     if q in {
         "my dasha",
+        "what is my current dasha",
+        "what dasha am i in",
+        "ahile mero kun dasha chalirako cha",
+        "अहिले मेरो कुन दशा चलिरहेको छ",
         "my current dasha",
         "which dasha am i in",
         "which dasha am i currently in",

@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.ai.chart_tools import Context, Result, ToolSelectionModel, run_tools
 from app.ai.conversation_context import Focus, Reference, Temporary, follow_up, references
+from app.ai.natural_reading import natural_reading
 from app.ai.overview import build_overview
 from app.ai.overview_scope import Topic, needs_period_level, topic_for
 from app.ai.personalized import Proof
@@ -129,6 +130,7 @@ def respond_with_tools(
     offline_model: ToolSelectionModel | None = None,
     proofs: dict[str, Proof] | None = None,
     qualification: Qualification | None = None,
+    prototype: bool = False,
     verified_scope: Scope | None = None,
     expected_stamp: SnapshotEvidenceStamp | None = None,
     evidence_trace: list[Result] | None = None,
@@ -138,6 +140,12 @@ def respond_with_tools(
     safe = not isinstance(screen_question(request.question), FallbackCode)
     scope = (verified_scope or request_scope(request.question)) if safe else None
     topic = topic_for(request.question) if safe and not scope else None
+    if prototype and safe and not scope and not topic:
+        reading_request = natural_reading(request.question)
+        if isinstance(reading_request, Scope):
+            scope = reading_request
+        else:
+            topic = reading_request
     if safe and scope is None and (topic is None or needs_period_level(request.question, topic)):
         resolved = "" if topic else follow_up(request.question, turn.previous)
         if resolved == "":

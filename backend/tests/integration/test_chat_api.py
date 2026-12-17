@@ -1408,3 +1408,34 @@ def test_prototype_snapshot_changed(client, headers, monkeypatch):
         path, json={**body, "reply": {"nonce": nonce, "action": "AD"}}, headers=headers
     )
     assert answer.json()["outcome"] == "fallback"
+
+
+@pytest.mark.parametrize(
+    "q,kind",
+    [
+        ("How is my career path?", "career"),
+        ("What does my chart say about my career?", "career"),
+        ("How is my professional life?", "career"),
+        ("Mero career kasto cha?", "career"),
+        ("मेरो करियर कस्तो छ?", "career"),
+        ("What does my Kundali say about relationships?", "relationships"),
+        ("Tell me about my education.", "education"),
+        ("मेरो पढाइ कस्तो छ?", "education"),
+        ("Mero studies kasto cha?", "education"),
+        ("मेरो relationship कस्तो छ?", "relationships"),
+        ("Give me a general birth chart overview.", "birth"),
+        ("mero kundali kasto cha", "birth"),
+    ],
+)
+def test_natural_overview(client, headers, monkeypatch, q, kind):
+    monkeypatch.setattr("app.api.v1.chat._prototype_enabled", lambda *args: True)
+    _, location, _ = _chart(client, headers, "approximate")
+    data = client.post(
+        PATH + "?format=prototype",
+        json={"snapshot_id": location.split("/")[-1], "question": q},
+        headers=headers,
+    ).json()
+    assert data["overview"]["topic"]["kind"] == kind
+    assert data["overview"]["snapshot"]["time_certainty"] == "approximate"
+    assert data["overview"]["lines"] and data["outcome"] == "partial"
+    assert all(p["reason"] == "insufficient_knowledge" for p in data["parts"])

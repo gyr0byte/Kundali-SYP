@@ -96,3 +96,43 @@ def test_choices(change):
 
     with ThreadPoolExecutor(2) as pool:
         assert sum(pool.map(accept, range(2))) == 1
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "How is my career path next year?",
+        "Will my career improve?",
+        "How is my career now?",
+        "What does my chart say about my career and marriage?",
+        "Guarantee my job",
+        "मेरो करियर कहिले राम्रो हुन्छ?",
+        "mero career bholi kasto cha",
+        "How are my current transits?",
+        "What does my friend's chart say about my career?",
+        "Tell me about my studies abroad next year",
+    ],
+)
+def test_no_qualifier_dropped(question):
+    from app.ai.natural_reading import natural_reading
+
+    assert natural_reading(question) is None
+
+
+@pytest.mark.parametrize(
+    "q,tool",
+    [
+        ("What does my Moon sign mean?", "retrieve_approved_knowledge"),
+        ("मेरो चन्द्रमाको राशिको अर्थ के हो?", "retrieve_approved_knowledge"),
+        ("Mero Shukra ko rashi ke ho?", "get_planet_placement"),
+        ("मेरो Mars कुन house मा छ?", "get_planet_placement"),
+        ("Which Antardasha am I in?", "get_active_dasha"),
+        ("मेरो महादशा कहिले सकिन्छ?", "get_dasha_timeline"),
+        ("mero mahadasha kahile sakincha", "get_dasha_timeline"),
+    ],
+)
+def test_natural_tools(q, tool):
+    from app.ai.natural_reading import natural_reading
+
+    result = natural_reading(q)
+    assert isinstance(result, Scope) and result.baseline[0].name == tool

@@ -173,6 +173,7 @@ def chat(
                     settings=settings,
                     clock=clock,
                     turn=turn,
+                    prototype=True,
                     verified_scope=scope,
                     expected_stamp=stamp,
                 )

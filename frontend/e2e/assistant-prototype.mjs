@@ -4,19 +4,20 @@ import { chromium } from "playwright";
 
 const web = "http://127.0.0.1:3201";
 const api = "http://127.0.0.1:8426";
-const out = "D:/DevCache/Kundali/v21u-browser";
+const dialogue = process.argv.includes("--dialogue");
+const out = "D:/DevCache/Kundali/v21u1";
 mkdirSync(out, {recursive:true});
 const password = readFileSync(0, "utf8").trim();
 assert.ok(password);
 const browser = await chromium.launch({args:["--no-proxy-server"]});
 try {
- const languages = process.argv.slice(2);
+ const languages = process.argv.slice(2).filter(arg => arg !== "--dialogue");
  assert.ok(languages.length);
  for (const [index,lang] of languages.entries()) {
   if (index) await new Promise(resolve=>setTimeout(resolve,61000));
   const ne = lang === "ne";
   const {groundedChat: chat, userWorkspace: w} = JSON.parse(readFileSync("src/i18n/"+lang+".json"));
-  const ctx = await browser.newContext({viewport:{width:ne?390:1440,height:960},reducedMotion:"reduce"});
+  const ctx = await browser.newContext({viewport:{width:ne?390:1440,height:960},reducedMotion:dialogue && !ne ? "no-preference" : "reduce"});
   await ctx.route("**/*", r => [api, web].includes(new URL(r.request().url()).origin) ? r.continue() : r.abort());
   const p = await ctx.newPage();
   p.setDefaultTimeout(120000);
@@ -46,6 +47,7 @@ try {
     assert.equal(r.status(),200);
     assert.ok(r.url().endsWith("format=prototype"));
     const data=await r.json();
+    if (!action) assert.equal(r.request().postDataJSON().question,q);
     console.log(lang,action||q,data.kind??data.outcome??data.cancelled,data.parts?.map(x=>x.reason||x.claim?.target?.topic));
     assert.equal(data.generation,undefined);
     if(data.kind) {
@@ -65,7 +67,69 @@ try {
     }
     return data;
   }
-  if (!ne) {
+  if (dialogue) {
+    const shot = name => p.locator(".grounded-chat").screenshot({
+      path:out+"/"+name+"-"+lang+".png",style:"nextjs-portal { visibility:hidden }",
+    });
+    const view = p.locator(".chat-scroll");
+    const skip = p.locator(".chat-skip");
+    await shot("welcome");
+    const career = ne ? "मेरो करियर कस्तो छ?" : "How is my career path?";
+    const result = await send(career);
+    assert.equal(result.overview.topic.kind,"career");
+    assert.equal(result.outcome,"partial");
+    assert.ok(result.parts.some(part=>part.reason==="insufficient_knowledge"));
+    if (ne) assert.equal(await skip.count(),0);
+    else {
+      await skip.waitFor({timeout:4000});
+      assert.ok(await p.locator("[data-phrase][hidden]").count());
+      const initial = await p.locator("[data-phrase]:visible").count();
+      await p.waitForFunction(n=>document.querySelectorAll("[data-phrase]:not([hidden])").length>n,initial);
+      await skip.click();
+    }
+    await skip.waitFor({state:"detached"});
+    await p.getByText(result.overview.lines[0],{exact:true}).first().waitFor();
+    await shot("after");
+    await turns.last().locator(".chat-basis summary").first().click();
+    await p.getByText(result.overview.method,{exact:true}).waitFor();
+    await shot("method");
+    assert.equal((await send(ne?"Mero career kasto cha?":"What does my chart say about my career?")).overview.topic.kind,"career");
+    await p.waitForFunction(()=>{const e=document.querySelector(".chat-scroll");return e.scrollTop>0 && e.scrollHeight-e.clientHeight-e.scrollTop<4;});
+    await view.evaluate(el=>{el.scrollTop=0;});
+    await p.locator(".chat-jump").waitFor({timeout:5000});
+    await skip.waitFor({state:"detached"});
+    assert.equal(await view.evaluate(el=>el.scrollTop),0);
+    await p.locator(".chat-jump").click();
+    await p.waitForFunction(()=>{const e=document.querySelector(".chat-scroll");return e.scrollHeight-e.clientHeight-e.scrollTop<4;});
+    const t=chat.saved;
+    const button=name=>p.getByRole("button",{name,exact:true});
+    await button(chat.clear).click();
+    await button(t.history).click();
+    await button(t.new).click();
+    const title="Synthetic dialogue "+Date.now();
+    await p.locator("#chat-saved-title").fill(title);
+    await p.locator("#chat-save-scope").selectOption(id);
+    await p.getByRole("checkbox",{name:t.consent,exact:true}).check();
+    await button(t.create).click();
+    const saved=p.locator(".chat-saved-list button").filter({hasText:title});
+    await saved.waitFor();
+    await input.fill(career);
+    const posted=p.waitForResponse(r=>r.request().method()==="POST"&&r.url().endsWith("/turns"));
+    await input.press("Enter");
+    const receipt=await posted;
+    assert.equal(receipt.status(),200);
+    assert.equal((await receipt.json()).turn.response.overview.topic.kind,"career");
+    await turns.first().waitFor();
+    await p.goto(web+"/user/assistant?lang="+lang);
+    await input.waitFor();
+    await button(t.history).click();
+    await saved.click();
+    await turns.first().waitFor();
+    assert.equal(await skip.count(),0);
+    await p.getByText(career,{exact:true}).first().waitFor();
+    await shot("saved");
+    console.log(lang,"career, evidence gap, scrolling and saved replay passed");
+  } else if (!ne) {
     assert.equal((await send("Which sign is my Moon in?")).parts[0].claim.target.sign,"Aries");
     assert.equal((await send("What about its Nakshatra?")).outcome,"answered");
     assert.equal((await send("Mero kundali ma Chandra kata parcha?")).kind,"placement");
@@ -76,10 +140,34 @@ try {
     assert.equal((await send(q)).kind,"confirm");
     assert.ok((await send(null,"confirm")).parts[0].citation.citation_id);
     await turns.last().locator("details.chat-evidence > summary").first().click();
+    await turns.last().locator("details.chat-evidence code").first().waitFor();
+    await p.locator(".grounded-chat").screenshot({path:out+"/citation.png",style:"nextjs-portal{visibility:hidden}"});
     await capture("/en-conversation.png");
     assert.equal((await send("My Dasha")).kind,"period");
     assert.equal((await send(null,"MD")).outcome,"answered");
   } else {
+    const initialHeight = await input.evaluate(el=>el.clientHeight);
+    await input.fill("मेरो करियर कस्तो छ?\nमेरो पढाइ कस्तो छ?\nमेरो सम्बन्ध कस्तो छ?");
+    assert.ok(await input.evaluate(el=>el.clientHeight)>initialHeight);
+    // Hold the real request at the browser while checking the stop control.
+    let release, started;
+    const intercepted = new Promise(resolve=>{started=resolve;});
+    const held = new Promise(resolve=>{release=resolve;});
+    const url=api+"/api/v1/chat?format=prototype";
+    await p.route(url,async route=>{
+      started();
+      await held;
+      await route.abort();
+    },{times:1});
+    await input.fill("मेरो करियर कस्तो छ?");
+    await input.press("Enter");
+    await p.locator(".chat-pending-status").waitFor();
+    await intercepted;
+    await p.locator(".chat-stop").click();
+    release();
+    await input.waitFor();
+    assert.equal(await p.locator(".chat-stop").count(),0);
+    assert.equal(await turns.count(),0);
     const pair=await send("मेरो चन्द्रमाको राशि र नक्षत्र बुझाउनुहोस्");
     assert.equal(pair.parts.length,2);
     assert.ok(pair.parts.every(x=>x.citation?.citation_id));
