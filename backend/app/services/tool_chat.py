@@ -129,12 +129,14 @@ def respond_with_tools(
     offline_model: ToolSelectionModel | None = None,
     proofs: dict[str, Proof] | None = None,
     qualification: Qualification | None = None,
+    verified_scope: Scope | None = None,
+    expected_stamp: SnapshotEvidenceStamp | None = None,
     evidence_trace: list[Result] | None = None,
 ) -> MultipartChatResponse | CalculationResponse | None:
     language, key = request.language, request.snapshot_id
     turn = turn or TurnContext()
     safe = not isinstance(screen_question(request.question), FallbackCode)
-    scope = request_scope(request.question) if safe else None
+    scope = (verified_scope or request_scope(request.question)) if safe else None
     topic = topic_for(request.question) if safe and not scope else None
     if safe and scope is None and (topic is None or needs_period_level(request.question, topic)):
         resolved = "" if topic else follow_up(request.question, turn.previous)
@@ -173,6 +175,8 @@ def respond_with_tools(
     if loaded is None:
         return None
     snapshot, stamp = loaded
+    if expected_stamp is not None and stamp != expected_stamp:
+        return clarify(request)
     turn.stamps.append(stamp)
     if (
         turn.inherited

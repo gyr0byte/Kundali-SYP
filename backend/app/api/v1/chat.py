@@ -21,7 +21,6 @@ from app.api.schemas.chat import (
     MAX_CHAT_BODY_BYTES,
     MAX_CHAT_RESPONSE_BYTES,
     CalculationResponse,
-    ChatRequest,
     ChatResponse,
     MultipartChatResponse,
 )
@@ -33,12 +32,14 @@ from app.core.permissions import Permission, require_permission
 from app.core.quality_observation import observe
 from app.core.rate_limit import InMemoryRateLimiter
 from app.db.models import User
+from app.knowledge import tier1_scope
 from app.services.chat_service import (
     chat_fallback,
     multipart_fallback,
     respond_to_chat,
     respond_to_multipart_chat,
 )
+from app.services.interactive_chat import InteractiveRequest, Prompt, describe_limit, prepare
 from app.services.quality_capture import INVITATION_HEADER, capture
 from app.services.tool_chat import TurnContext, respond_with_tools
 
@@ -110,11 +111,28 @@ class BoundedChatRoute(APIRoute):
 router = APIRouter(tags=["chat"], route_class=BoundedChatRoute)
 
 
+def _prototype_enabled(http: Request, settings: Settings, db: Session) -> bool:
+    demo = tier1_scope.demo_database.get()
+    return bool(
+        settings.ASSISTANT_PROTOTYPE_ENABLED
+        and settings.ENVIRONMENT == "dev"
+        and not settings.HOSTED_ASSISTANT_DEMO_ENABLED
+        and _local_request(http)
+        and http.headers.get("origin")
+        == settings.KUNDALI_FRONTEND_ORIGIN
+        == "http://127.0.0.1:3201"
+        and demo
+        and demo.name == "kundali_tier1_unified"
+        and db.get_bind().engine.url.port == 56607
+        and tier1_scope.enabled(db)
+    )
+
+
 @router.post("/chat", response_model=CalculationResponse | ChatResponse | MultipartChatResponse)
 def chat(
-    request: ChatRequest,
+    request: InteractiveRequest,
     http: Request,
-    format: Literal["parts-v1"] | None = None,
+    format: Literal["parts-v1", "prototype"] | None = None,
     current_user: User = Depends(require_permission(Permission.CHAT_USE)),
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
@@ -131,9 +149,36 @@ def chat(
         started = monotonic()
         turn = TurnContext()
         session = db.info.get("chat_session")
+        result: ChatResponse | MultipartChatResponse | None
         with observe() as observation:
             qualify = getattr(http.app.state, "qualify_reading", None)
-            if (
+            if request.reply and format != "prototype":
+                raise HTTPException(422, "Unexpected choice")
+            if format == "prototype":
+                if not isinstance(session, UUID) or not _prototype_enabled(http, settings, db):
+                    raise HTTPException(404, "Item not found")
+                turn.restore(request, session, owner_id, settings, clock)
+                selection = prepare(db, request, owner_id, session, settings, clock, turn)
+                if isinstance(selection, Prompt):
+                    return JSONResponse(
+                        selection.model_dump(), headers={"Cache-Control": "no-store"}
+                    )
+                if selection == "cancel":
+                    return JSONResponse({"cancelled": True}, headers={"Cache-Control": "no-store"})
+                scope, stamp = selection
+                result = respond_with_tools(
+                    db,
+                    request,
+                    owner_id=owner_id,
+                    settings=settings,
+                    clock=clock,
+                    turn=turn,
+                    verified_scope=scope,
+                    expected_stamp=stamp,
+                )
+                if isinstance(result, MultipartChatResponse):
+                    result = describe_limit(request, result)
+            elif (
                 format == "parts-v1"
                 and qualify
                 and _local_request(http)
@@ -171,7 +216,7 @@ def chat(
             raise HTTPException(404, "Item not found")
         payload = result.model_dump_json().encode("utf-8")
         if len(payload) > MAX_CHAT_RESPONSE_BYTES:
-            fallback = multipart_fallback if format == "parts-v1" else chat_fallback
+            fallback = multipart_fallback if format in {"parts-v1", "prototype"} else chat_fallback
             result = fallback(request.language, FallbackCode.GROUNDING_FAILED)
             payload = result.model_dump_json().encode("utf-8")
         headers = {"Cache-Control": "no-store"}

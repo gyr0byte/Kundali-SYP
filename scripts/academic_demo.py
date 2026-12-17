@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import secrets
 import socket
 import subprocess
 import sys
@@ -158,7 +159,8 @@ def process_identity(pid):
             "-NonInteractive",
             "-Command",
             (
-                f"$ErrorActionPreference='Stop'; Get-CimInstance Win32_Process -Filter 'ProcessId={pid}' "
+                "$ErrorActionPreference='Stop'; "
+                f"Get-CimInstance Win32_Process -Filter 'ProcessId={pid}' "
                 "| Select-Object ExecutablePath,CommandLine | ConvertTo-Json -Compress"
             ),
         ],
@@ -170,7 +172,8 @@ def process_identity(pid):
     )
     if found.returncode:
         raise RuntimeError(
-            "Windows CIM identity lookup failed. Run the demo in a Windows session with Win32_Process access."
+            "Windows CIM identity lookup failed. "
+            "Run the demo in a Windows session with Win32_Process access."
         )
     return json.loads(found.stdout) if found.stdout.strip() else None
 
@@ -314,6 +317,9 @@ def run(private, port, legacy, unified=False):
         KUNDALI_API_BASE_URL=f"{api_origin}/api/v1",
         NEXT_PUBLIC_API_BASE_URL=f"{api_origin}/api/v1",
     )
+    if unified and WEB_PORT == 3201:
+        api_env.update(ASSISTANT_PROTOTYPE_ENABLED="true", JWT_SECRET=secrets.token_urlsafe(48))
+        frontend_env["NEXT_PUBLIC_ASSISTANT_PROTOTYPE_ENABLED"] = "true"
     if not legacy:
         oid = private["oid"]
         if type(oid) is not int or oid <= 0:
@@ -425,6 +431,8 @@ def run(private, port, legacy, unified=False):
         suffix = " -Legacy" if legacy else ""
         if unified:
             label, suffix = "Unified academic", " -Unified"
+        if WEB_PORT == 3201:
+            label, suffix = "Assistant prototype", " -Prototype"
         print(
             f"{label} demo ready at {web_origin}/login. "
             f"Use Ctrl+C or .\\scripts\\academic-demo.ps1 Stop{suffix}.",
@@ -456,9 +464,15 @@ def main():
     profile = parser.add_mutually_exclusive_group()
     profile.add_argument("--legacy", action="store_true")
     profile.add_argument("--unified", action="store_true")
+    profile.add_argument("--prototype", action="store_true")
     parser.add_argument("--stop", type=int, metavar="DB_PORT")
     args = parser.parse_args()
-    if args.unified:
+    if args.prototype:
+        HOME = HOME.with_name("academic-demo-v21u")
+        DATA = HOME / "cluster"
+        WEB_PORT, API_PORT = 3201, 8426
+        DATABASE = "kundali_tier1_unified"
+    elif args.unified:
         HOME = HOME.with_name("academic-demo-unified")
         DATA = HOME / "cluster"
         WEB_PORT, API_PORT = 3200, 8425
@@ -474,7 +488,7 @@ def main():
         return
     entered = time.time()
     private = json.loads(os.environ.pop("KUNDALI_LOCAL_DEMO_PRIVATE", ""))
-    port = private["port"]
+    port = 56607 if args.prototype else private["port"]
     verify_paths(port)
     with demo_lock(HOME / "running.lock") as acquired:
         if not acquired:
@@ -483,7 +497,7 @@ def main():
         if request.exists() and request.stat().st_mtime < entered:
             request.unlink()
         (HOME / "supervisor.pid").write_text(str(os.getpid()), encoding="ascii")
-        run(private, port, args.legacy, args.unified)
+        run(private, port, args.legacy, args.unified or args.prototype)
 
 
 if __name__ == "__main__":

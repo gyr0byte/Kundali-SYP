@@ -1,5 +1,18 @@
 {
   "groundedChat": {
+    "prototype": {
+      "label": "Academic prototype · Synthetic charts only",
+      "sign": "Sign",
+      "house": "House",
+      "MD": "Mahadasha",
+      "AD": "Antardasha",
+      "PD": "Pratyantardasha",
+      "confirm": "Confirm",
+      "edit": "Edit question",
+      "cancel": "Cancel",
+      "cancelled": "Cancelled. No reading was requested.",
+      "expired": "This choice has expired. Send your question again."
+    },
     "saved": {
       "history": "Saved conversations",
       "new": "New saved conversation",

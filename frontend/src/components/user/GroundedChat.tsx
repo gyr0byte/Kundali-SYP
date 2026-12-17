@@ -6,7 +6,8 @@ import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { div as MotionDiv, li as MotionItem } from "motion/react-m";
 import { useAuthSession } from "@/components/auth/AuthSessionProvider";
 import { HeritageMotionProvider, useHeritageMotion } from "@/components/design/HeritageMotionProvider";
-import { askCompoundChat, replyLanguage, chatIssue, CHAT_QUESTION_LIMIT, readReviewInvitation, type ReviewInvitation,
+import { ApiClientError } from "@/lib/api/client";
+import { type ChoiceAction, type ChoicePrompt, askCompoundChat, replyLanguage, chatIssue, CHAT_QUESTION_LIMIT, readReviewInvitation, type ReviewInvitation,
   type ChatClaimKind, type ChatOutcome, type ChatResponse, type MultipartChatResponse } from "@/lib/api/chat";
 import { createSaved, deleteSaved, listSaved, readSavedTurns, renameSaved, savedError, sendSaved,
   type FollowUp, type SavedConversation, type SavedTurn, type TurnSubmission } from "@/lib/api/conversations";
@@ -31,6 +32,7 @@ import { HostedAssistantDemo } from "./HostedAssistantDemo";
 import "./grounded-chat.css";
 
 export interface ChatMessages {
+  prototype: Record<ChoiceAction | "edit" | "cancelled" | "label" | "expired", string>;
   nextSteps: Record<"snapshot_required" | "unsupported_request" | "insufficient_knowledge", string>;
   title: string;
   intro: string;
@@ -112,6 +114,7 @@ interface ChatChart {
 }
 
 interface Turn {
+  decision?: string;
   id?: string;
   position?: number;
   question: string;
@@ -216,6 +219,8 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
     id: activeId, label: t.saved.chart, certainty: saved.time_certainty,
   } : null) : null;
   const [previousContext, setPreviousContext] = useState(activeId);
+  const prototype = process.env.NEXT_PUBLIC_ASSISTANT_PROTOTYPE_ENABLED === "true" && !saved;
+  const [choice, setChoice] = useState<ChoicePrompt | null>(null);
   const [draft, setDraft] = useState("");
   const [turns, setTurns] = useState<Turn[]>([]);
   const [pending, setPending] = useState<Pending | null>(null);
@@ -233,6 +238,7 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
 
   // The parent can replace the saved chart while this workspace stays mounted.
   if (previousContext !== activeId) {
+    setChoice(null);
     setPreviousContext(activeId);
     setToken(undefined);
     setReplyLocale(locale);
@@ -269,6 +275,7 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
   }, [editMode]);
 
   function invalidate() {
+    setChoice(null);
     setToken(undefined);
     setReplyLocale(locale);
     if (request.current) {
@@ -465,12 +472,13 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
     await sendQuestion(draft.trim());
   }
 
-  async function sendQuestion(question: string, followUp?: FollowUp) {
+  async function sendQuestion(question: string, followUp?: FollowUp, selection?: ChoiceAction | "edit") {
     if ((!followUp && (!question || question.length > CHAT_QUESTION_LIMIT)) || request.current ||
       historyRequest.current || !stillOwner()) return;
     const controller = new AbortController();
     const language = replyLanguage(question, replyLocale);
     const contextToken = token;
+    const reply = choice && selection ? { nonce: choice.nonce, action: selection === "edit" ? "cancel" as const : selection } : undefined;
     setToken(undefined);
     const current: Pending = { question, chartId: activeId, controller, timer: 0 };
     const active = () => request.current === current && stillOwner();
@@ -482,6 +490,7 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
     current.timer = window.setTimeout(() => {
       if (!active()) return;
       controller.abort();
+      setChoice(null);
       finish();
       setIssue("timeout");
     }, 15_000);
@@ -535,18 +544,35 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
       }
       const response = await askCompoundChat(config,
         { question, language, ...(activeId ? { snapshot_id: activeId } : {}),
-          ...(contextToken ? { context_token: contextToken } : {}) }, controller.signal, receiveInvitation);
+          ...(contextToken ? { context_token: contextToken } : {}) }, controller.signal, receiveInvitation, prototype, reply);
       if (active()) {
+        if ("kind" in response) {
+          setToken(contextToken);
+          setChoice(response);
+          return;
+        }
+        setChoice(null);
+        if ("cancelled" in response) {
+          setToken(contextToken);
+          if (selection !== "edit") setDraft("");
+          setNotice(t.prototype.cancelled);
+          requestAnimationFrame(() => textarea.current?.focus());
+          return;
+        }
         if (response.outcome === "answered" || response.outcome === "partial") {
           setToken(nextToken);
           setReplyLocale(language);
         }
-        setTurns((previous) => [...previous, { question, context, response, invitation }]);
+        const decision = choice && reply ? [choice.prompt, t.prototype[reply.action]].join(" · ") : undefined;
+        setTurns((previous) => [...previous, { question, context, response, invitation, decision }]);
         setDraft("");
       }
     } catch (error) {
       if (active() && !controller.signal.aborted) {
-        if (saved) handleSavedFailure(error, saved.id);
+        if (reply) setChoice(null);
+        if (prototype && error instanceof ApiClientError && error.status === 409) {
+          setNotice(t.prototype.expired);
+        } else if (saved) handleSavedFailure(error, saved.id);
         else setIssue(chatIssue(error));
       }
     } finally {
@@ -566,7 +592,9 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
     : target?.topic === "dasha" ? t.nextEnd
     : target?.topic === "planet_in_sign" || target?.topic === "planet_in_house" ? t.nextStar
     : target?.topic === "nakshatra" || target?.topic === "pada" ? t.nextMeaning : null;
-  const showEmpty = !turns.length && !isPending;
+  const showEmpty = !turns.length && !isPending && !choice;
+  const actions: ChoiceAction[] = choice?.kind === "period" ? ["MD", "AD", "PD"]
+    : choice?.kind === "placement" ? ["sign", "house"] : ["confirm"];
   const savedMsg = t.saved;
   const buttonsBusy = historyBusy || isPending;
   function onReportSubmitted() {
@@ -696,7 +724,7 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
         </Link>
       </aside>
       <section className="chat-reading" aria-label={t.conversation}>
-        <p className="sr-only" role="status">{notice}</p>
+        {!prototype && <p className="sr-only" role="status">{notice}</p>}
         {process.env.NEXT_PUBLIC_HOSTED_ASSISTANT_DEMO_ENABLED === "true" &&
           <HostedAssistantDemo key={owner} owner={owner} locale={locale} />}
         {showEmpty && (
@@ -723,7 +751,20 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
             </div>
           </></MotionDiv>
         )}
+        {prototype && <p className="chat-answer-note" role="status">{notice || t.prototype.label}</p>}
         <form onSubmit={send} className="chat-composer">
+          {choice ? <fieldset className="chat-saved-form" disabled={buttonsBusy}>
+            <legend className="font-semibold wrap-anywhere">{draft}</legend>
+            <p role="status">{choice.prompt}</p>
+            <div className="chat-saved-actions">
+              {([...actions, "edit", "cancel"] as const).map(key =>
+                <button type="button" key={key} data-choice={key}
+                  className={key === "confirm" ? "chat-primary" : action}
+                  onClick={() => void sendQuestion(draft.trim(), undefined, key)}>
+                  {t.prototype[key]}
+                </button>)}
+            </div>
+          </fieldset> : <>
           <label htmlFor="chat-question" className="block text-sm font-semibold text-[var(--kundali-navy)]">{t.question}</label>
           <textarea ref={textarea} id="chat-question" name="question" rows={2} maxLength={CHAT_QUESTION_LIMIT}
             value={draft} readOnly={isPending} placeholder={context && context.certainty !== "unknown" ? t.chartPlaceholder : t.placeholder}
@@ -753,6 +794,7 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
               </button>
             </div>
           </div>
+          </>}
           <p role="status" className="sr-only">{isPending ? t.sending : ""}</p>
           {turns.length > 0 && <a className="chat-latest" href={`#chat-turn-${turns.at(-1)?.id ?? turns.length - 1}`}>{t.latestReply} <span aria-hidden="true">↓</span></a>}
           <p className="mt-3 text-xs leading-relaxed text-[var(--kundali-muted)]">{t.disclaimer}</p>
@@ -766,7 +808,7 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
         </div>
         {(!showEmpty) && (
           <ol aria-label={t.conversation} aria-live="polite" aria-relevant="additions" className="chat-thread">
-            {turns.map(({ id, question, response: turnResponse, context, transient, followUp, invitation }, index) => {
+            {turns.map(({ id, question, response: turnResponse, context, transient, followUp, invitation, decision }, index) => {
               const key = id ?? index;
               const responses = turnResponse ? replyParts(turnResponse) : [];
               const multipart = turnResponse && "format" in turnResponse;
@@ -881,6 +923,7 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
                   </div>
                   <p className="whitespace-pre-wrap wrap-anywhere">{followUp && !transient
                     ? generalSubject(first?.claims[0], locale, t) ?? savedMsg.followUpQuestion : question}</p>
+                  {decision && <small>{decision}</small>}
                   {transient && <small>{savedMsg.transient}</small>}
                   {followUp && !transient && first?.claims[0] && <small>{savedMsg.followUpQuestion}</small>}
                 </div>

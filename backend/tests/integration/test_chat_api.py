@@ -1352,3 +1352,59 @@ def test_answered_chat_reviewable_claim_bridges_directly_to_review_submission(
     ).json()
     assert unk["outcome"] == "uncertain_birth_time"
     assert unk["reviewable_claim"] is None
+
+
+def test_prototype_requires_authorization_and_explicit_demo(client, headers):
+    path = PATH + "?format=prototype"
+    body = {"question": "My Dasha"}
+    assert client.post(path, json=body).status_code == 401
+    assert client.post(path, json=body, headers=headers).status_code == 404
+    body["reply"] = {"nonce": "a" * 43, "action": "confirm"}
+    assert client.post(PATH, json=body, headers=headers).status_code == 422
+
+
+def test_prototype_session_snapshot_and_replay(client, headers, monkeypatch, user_factory):
+    # Only substitute deployment identity for this disposable SQLite test.
+    monkeypatch.setattr("app.api.v1.chat._prototype_enabled", lambda *args: True)
+    path = PATH + "?format=prototype"
+    _, location, _ = _chart(client, headers)
+    body = {"question": "Where is my Moon?", "snapshot_id": location.split("/")[-1]}
+    user_factory(email="other-choice@example.com")
+    other = _auth_headers(client, "other-choice@example.com")
+    second = _auth_headers(client, "chat-fixture@example.com")
+    assert client.post(path, json=body, headers=other).status_code == 404
+
+    def prompt():
+        res = client.post(path, json=body, headers=headers)
+        assert res.json()["kind"] == "placement"
+        return {**body, "reply": {"nonce": res.json()["nonce"], "action": "house"}}
+
+    reply = prompt()
+    for wrong in (other, second):
+        assert client.post(path, json=reply, headers=wrong).status_code == 409
+    answer = client.post(path, json=reply, headers=headers)
+    assert answer.json()["parts"][0]["claim"]["target"]["topic"] == "planet_in_house"
+    assert client.post(path, json=reply, headers=headers).status_code == 409
+    reply = prompt()
+    cancel = {**reply, "reply": {**reply["reply"], "action": "cancel"}}
+    assert client.post(path, json=cancel, headers=headers).json() == {"cancelled": True}
+    assert client.post(path, json=reply, headers=headers).status_code == 409
+
+
+def test_prototype_snapshot_changed(client, headers, monkeypatch):
+    monkeypatch.setattr("app.api.v1.chat._prototype_enabled", lambda *args: True)
+    path = PATH + "?format=prototype"
+    _, location, _ = _chart(client, headers)
+    body = {"question": "My Dasha", "snapshot_id": location.split("/")[-1]}
+    nonce = client.post(path, json=body, headers=headers).json()["nonce"]
+    read = chat_service.read_owned_snapshot_evidence
+
+    def changed(*args, **kwargs):
+        chart, stamp = read(*args, **kwargs)
+        return chart, replace(stamp, ciphertext_sha256=b"changed")
+
+    monkeypatch.setattr(chat_service, "read_owned_snapshot_evidence", changed)
+    answer = client.post(
+        path, json={**body, "reply": {"nonce": nonce, "action": "AD"}}, headers=headers
+    )
+    assert answer.json()["outcome"] == "fallback"

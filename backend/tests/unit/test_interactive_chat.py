@@ -1,0 +1,98 @@
+from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime, timedelta
+from uuid import uuid4
+
+import pytest
+from fastapi import HTTPException
+
+from app.ai.tool_scope import Scope, request_scope
+from app.services.chart_service import SnapshotEvidenceStamp
+from app.services.interactive_chat import (
+    Choice,
+    Choices,
+    InteractiveRequest,
+    Pending,
+    Reply,
+    recognize,
+)
+from app.services.tool_chat import TurnContext
+
+
+def question(text):
+    return InteractiveRequest(question=text, snapshot_id=uuid4())
+
+
+@pytest.mark.parametrize(
+    "text,expected",
+    [
+        ("Where is my Moon?", "placement"),
+        ("Mero kundali ma Chandra kata parcha?", "placement"),
+        ("Where does my natal Saturn sit?", "placement"),
+        ("Can you interpret the sign my Moon occupies?", "confirm"),
+        ("मेरो Venus को house बुझाउनुहोस्", "confirm"),
+        ("मेरो दशा", "period"),
+        ("मेरो Mars कुन house मा पर्छ and predict my death?", None),
+        ("Show my Venus sign and dignity", None),
+        ("Explain my Moon sign and nakshatra", None),
+        ("What does Mercury represent?", None),
+        ("Where is my natal Saturn next year?", None),
+    ],
+)
+def test_recognition_preserves_ordinary_path(text, expected):
+    result = recognize(question(text), TurnContext())
+    assert (result.kind if isinstance(result, Choice) else result) == expected
+
+
+def test_birth():
+    result = recognize(question("Mero janma nakshatra ra pada ke ho?"), TurnContext())
+    assert result is None
+    result = request_scope("Mero janma nakshatra ra pada ke ho?")
+    assert isinstance(result, Scope)
+    assert result.baseline[0].clause() == "my Moon pada"
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"question": "My sun"},
+        {"language": "ne"},
+        {"snapshot_id": uuid4()},
+        {"context_token": "other"},
+    ],
+)
+def test_choices(change):
+    store = Choices()
+    now = datetime.now(UTC)
+    key = uuid4(), uuid4()
+    req = question("My Dasha")
+    choice = recognize(req, TurnContext())
+    assert isinstance(choice, Choice)
+    stamp = SnapshotEvidenceStamp(uuid4(), 1, 1, "test", b"test")
+    pending = Pending("a" * 43, req, stamp, now, choice)
+    reply = req.model_copy(update={"reply": Reply(nonce=pending.nonce, action="MD")})
+    store.exchange(key, req, now, pending)
+    for other in [(uuid4(), key[1]), (key[0], uuid4())]:
+        with pytest.raises(HTTPException):
+            store.exchange(other, reply, now)
+    with pytest.raises(HTTPException):
+        store.exchange(key, reply.model_copy(update=change), now)
+    with pytest.raises(HTTPException):
+        store.exchange(key, reply, now)
+    store.exchange(key, req, now, pending)
+    with pytest.raises(HTTPException):
+        store.exchange(key, reply, now + timedelta(minutes=2))
+    store.exchange(key, req, now, pending)
+    store.exchange(key, question("New request"), now)
+    with pytest.raises(HTTPException):
+        store.exchange(key, reply, now)
+    store.exchange(key, req, now, pending)
+
+    def accept(_):
+        try:
+            return store.exchange(key, reply, now) is pending
+        except HTTPException as err:
+            assert err.status_code == 409
+            return False
+
+    with ThreadPoolExecutor(2) as pool:
+        assert sum(pool.map(accept, range(2))) == 1

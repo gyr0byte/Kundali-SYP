@@ -1,0 +1,325 @@
+"""Single-worker temporary choices for the isolated synthetic assistant."""
+
+import re
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+from secrets import token_urlsafe
+from threading import Lock
+from typing import Literal
+from unicodedata import normalize
+from uuid import UUID
+
+from fastapi import HTTPException
+from pydantic import Field
+from sqlalchemy.orm import Session
+
+from app.ai import capability_constraints as cc
+from app.ai.intent import _PLANETS
+from app.ai.rendering import FallbackCode
+from app.ai.response_planning import screen_question
+from app.ai.tool_scope import LEVELS, Operation, Placement, Scope, natal, operation, request_scope
+from app.api.schemas.chat import ChatRequest, MultipartChatResponse, UnavailableChatPart
+from app.core.clock import Clock
+from app.core.config import Settings
+from app.knowledge.provenance import Record
+from app.services import chat_service as chat
+from app.services.chart_service import SnapshotEvidenceStamp
+from app.services.tool_chat import TurnContext
+
+# Positive vocabulary for the entire unfamiliar clause. No arbitrary trailing modifiers.
+_OWNER = {"my", "mero", "मेरो"}
+_FILLER = (
+    set(
+        """
+a the in of on at is does can could you please tell me find show locate give which what
+chart birth natal wheel number sits sit fall falls land lands occupy occupies placed
+located would be i see for under to belong belongs
+कुन कति नम्बर मा मेरो जन्म कुण्डली कुण्डलीमा छ पर्छ परेको बसेको रहेको देखिन्छ पर्दछ
+भन्नुहोस् देखाउनुहोस् बताउनुहोस् बताइदिनुहोस् को चाहिँ हो
+kun kati number ma janma kundali cha chha parcha parchha pareko baseko raheko dekhincha
+bhannus dekhaunu bataunu bhandinus ko chai ho
+""".split()
+    )
+    - _OWNER
+)
+_FIELDS = {
+    **dict.fromkeys("house भाव भावमा घर घरमा bhav bhaw ghar".split(), "house"),
+    **dict.fromkeys("sign राशि राशिमा rashi rasi zodiac".split(), "sign"),
+}
+_OPEN = set("where placement position location sector कता कहाँ स्थान स्थानमा kata kaha sthan".split())
+_INTERPRET = {"interpret", "explain", "बुझाउनुहोस्", "bujhaunu"}
+_NAMES = dict(
+    zip(
+        "Sun Moon Mars Mercury Jupiter Venus Saturn Rahu Ketu".split(),
+        "सूर्य चन्द्रमा मंगल बुध बृहस्पति शुक्र शनि राहु केतु".split(),
+        strict=True,
+    )
+)
+
+
+def _compatible(clause: str, item: cc.Read) -> bool:
+    if item.field not in ("sign", "house") or item.planet not in _NAMES:
+        return False
+    words = clause.split()
+    subjects = [_PLANETS[w,] for w in words if (w,) in _PLANETS]
+    fields = {_FIELDS[w] for w in words if w in _FIELDS}
+    return (
+        sum(w in _OWNER for w in words) == 1
+        and subjects == [item.planet]
+        and (fields == {item.field} if fields else bool(_OPEN.intersection(words)))
+        and item.interpret == bool(_INTERPRET.intersection(words))
+        and all(
+            w in _OWNER
+            or w in _FILLER
+            or w in _FIELDS
+            or w in _OPEN
+            or w in _INTERPRET
+            or (w,) in _PLANETS
+            for w in words
+        )
+    )
+
+
+def _preview(items: tuple[cc.Read, ...]) -> str:
+    en, ne = [], []
+    for item in items:
+        en.append(("interpret" if item.interpret else "show") + f" {item.planet}’s {item.field}")
+        field = "भाव" if item.field == "house" else "राशि"
+        action = "व्याख्या गरूँ" if item.interpret else "देखाऊँ"
+        ne.append(f"{_NAMES[item.planet]}को {field} {action}")
+    return (
+        "In your birth chart, shall I "
+        + " and ".join(en)
+        + "?\nतपाईंको जन्मकुण्डलीमा "
+        + " र ".join(ne)
+        + "?"
+    )
+
+
+def describe_limit(req: ChatRequest, result: MultipartChatResponse) -> MultipartChatResponse:
+    """Explain known gaps only after ordinary screening and evidence handling."""
+    if result.outcome != "unavailable" or len(result.parts) != 1:
+        return result
+    part = result.parts[0]
+    if not isinstance(part, UnavailableChatPart) or part.reason != "unsupported_request":
+        return result
+    q = " ".join(req.question.casefold().split()).rstrip("?.।")
+    ne = req.language == "ne"
+    if q in {"d60", "d-60", "d60 chart", "my d60"}:
+        message = (
+            "यो सहायकमा D60 कुण्डली उपलब्ध छैन। जन्मकुण्डलीको राशि वा भाव सोध्नुहोस्।"
+            if ne
+            else "D60 charts are unavailable here. You can ask for a natal sign or house."
+        )
+    elif q in {
+        "do i have gajakesari yoga",
+        "check my gajakesari yoga",
+        "gajakesari yoga",
+        "गजकेसरी योग",
+    }:
+        message = (
+            "यो सहायकले गजकेसरी योग जाँच गर्न सक्दैन।"
+            if ne
+            else "This assistant cannot check for Gajakesari Yoga."
+        )
+    else:
+        return result
+    return result.model_copy(update={"parts": (part.model_copy(update={"message": message}),)})
+
+
+class Reply(Record):
+    nonce: str = Field(pattern=r"^[A-Za-z0-9_-]{43}$")
+    action: Literal["sign", "house", "MD", "AD", "PD", "confirm", "cancel"]
+
+
+class InteractiveRequest(ChatRequest):
+    reply: Reply | None = None
+
+
+class Prompt(Record):
+    nonce: str
+    kind: Literal["placement", "period", "confirm"]
+    prompt: str
+
+
+@dataclass(frozen=True)
+class Choice:
+    kind: Literal["placement", "period", "confirm"]
+    prompt: str
+    options: dict[str, Scope]
+
+
+def recognize(req: ChatRequest, turn: TurnContext) -> Choice | Scope | None:
+    """None delegates to the full ordinary Assistant, including its safety screen."""
+    if not req.snapshot_id or isinstance(screen_question(req.question), FallbackCode):
+        return None
+    q = " ".join(normalize("NFKC", req.question).casefold().replace("’", "'").split()).rstrip("?.।")
+    ne = req.language == "ne"
+    if q in {
+        "my dasha",
+        "my current dasha",
+        "which dasha am i in",
+        "which dasha am i currently in",
+        "मेरो दशा",
+        "mero dasha",
+        "मेरो हालको दशा",
+    }:
+        return Choice(
+            "period",
+            "अहिले चलिरहेको दशाको कुन तह हेर्न चाहनुहुन्छ?"
+            if ne
+            else "Which current Dasha level would you like to see?",
+            {k: Scope((operation("get_active_dasha", level=k),)) for k in LEVELS},
+        )
+    ordinary = request_scope(req.question)
+    if ordinary and len(ordinary.optional) == 1 and len(ordinary.baseline) == 1:
+        first = ordinary.baseline[0].args
+        if isinstance(first, Placement) and ordinary.optional == (natal(first.planet, "house"),):
+            q = f"where is my {first.planet.lower()}"
+    elif ordinary:
+        return None
+    try:
+        items, inherited = cc._constraints(q, turn.previous)
+        if items and len(items) <= 3 and all(isinstance(i, (cc.Read, cc.Current)) for i in items):
+            decision = cc.validate_request(
+                req.question, cc.Proposal(requests=items).model_dump_json(), turn.previous
+            )
+            if decision.status == "verified":
+                turn.inherited = inherited
+                return Scope(tuple(s for s in decision.steps if isinstance(s, Operation)))
+        clauses = re.split(r" (?:and|र|ra) ", q)
+        if len(clauses) > 3:
+            return None
+        reads: list[cc.Read] = []
+        for clause in clauses:
+            words = clause.split()
+            bodies = [_PLANETS[w,] for w in words if (w,) in _PLANETS]
+            if len(bodies) != 1:
+                return None
+            body = bodies[0]
+            fields = {_FIELDS[w] for w in words if w in _FIELDS}
+            explain = bool(_INTERPRET.intersection(words))
+            item = cc.Read.model_validate(
+                dict(planet=body, field=next(iter(fields), "house"), interpret=explain)
+            )
+            if not _compatible(clause, item) or item in reads:
+                return None
+            if not fields:
+                if len(clauses) != 1:
+                    return None
+                verb = "interpret" if explain else "show"
+                action = "व्याख्या गरूँ" if explain else "देखाऊँ"
+                return Choice(
+                    "placement",
+                    f"{_NAMES[body]}को राशि वा भाव कुन {action}?"
+                    if ne
+                    else f"Shall I {verb} the sign or house of your natal {body}?",
+                    {f: Scope((natal(body, f, explain),)) for f in ("sign", "house")},
+                )
+            reads.append(item)
+        if len(reads) > 2 and any(r.interpret for r in reads):
+            return None
+        if len({(r.planet, r.field) for r in reads}) != len(reads):
+            return None
+        return Choice(
+            "confirm",
+            _preview(tuple(reads)).splitlines()[int(ne)],
+            {"confirm": Scope(tuple(natal(r.planet, r.field, r.interpret) for r in reads))},
+        )
+    except ValueError:
+        return None
+
+
+@dataclass(frozen=True, repr=False)
+class Pending:
+    nonce: str
+    request: ChatRequest
+    stamp: SnapshotEvidenceStamp
+    issued: datetime
+    choice: Choice
+
+
+class Choices:
+    """One outstanding choice per authenticated family. Never accept client operations."""
+
+    def __init__(self) -> None:
+        self.lock = Lock()
+        self.entries: dict[tuple[UUID, UUID], Pending] = {}
+
+    def exchange(
+        self,
+        key: tuple[UUID, UUID],
+        req: InteractiveRequest,
+        now: datetime,
+        pending: Pending | None = None,
+    ) -> Pending | None:
+        with self.lock:
+            self.entries = {
+                k: v
+                for k, v in self.entries.items()
+                if timedelta() <= now - v.issued < timedelta(minutes=2)
+            }
+            old = self.entries.get(key)
+            if req.reply:
+                if not old or old.nonce != req.reply.nonce:
+                    raise HTTPException(409, "Choice expired")
+                del self.entries[key]
+                if (
+                    old.request.question,
+                    old.request.language,
+                    old.request.snapshot_id,
+                    old.request.context_token,
+                ) != (req.question, req.language, req.snapshot_id, req.context_token):
+                    raise HTTPException(409, "Choice changed")
+                return old
+            self.entries.pop(key, None)
+            if pending:
+                if len(self.entries) >= 128:
+                    raise HTTPException(429, "Too many choices")
+                self.entries[key] = pending
+            return None
+
+
+choices = Choices()
+
+
+def prepare(
+    db: Session,
+    req: InteractiveRequest,
+    owner: UUID,
+    family: UUID,
+    settings: Settings,
+    clock: Clock,
+    turn: TurnContext,
+) -> Prompt | Literal["cancel"] | tuple[Scope | None, SnapshotEvidenceStamp | None]:
+    key = owner, family
+    chat.recheck_chat_account(db, owner)
+    if req.reply:
+        old = choices.exchange(key, req, clock.now())
+        if not old or (req.context_token and not turn.token):
+            raise HTTPException(409, "Choice expired")
+        if req.reply.action == "cancel":
+            return "cancel"
+        scope = old.choice.options.get(req.reply.action)
+        if not scope:
+            raise HTTPException(409, "Invalid choice")
+        return scope, old.stamp
+    result = recognize(req, turn)
+    choices.exchange(key, req, clock.now())
+    if isinstance(result, Choice) and req.snapshot_id:
+        loaded = chat.read_owned_snapshot_evidence(
+            db, req.snapshot_id, owner_id=owner, app_settings=settings
+        )
+        if not loaded:
+            raise HTTPException(404, "Item not found")
+        stamp = loaded[1]
+        if req.context_token and (
+            not turn.token
+            or (turn.token.revision, turn.token.digest)
+            != (stamp.profile_revision, stamp.ciphertext_sha256.hex())
+        ):
+            raise HTTPException(409, "Context expired")
+        pending = Pending(token_urlsafe(), req, stamp, clock.now(), result)
+        choices.exchange(key, req, pending.issued, pending)
+        return Prompt(nonce=pending.nonce, kind=result.kind, prompt=result.prompt)
+    return (result if isinstance(result, Scope) else None), None
