@@ -188,7 +188,14 @@ class Rehearsal:
         finally:
             self.db.rollback()
 
-    def _execute(self, req: ChatRequest, decision: Decision, prior: Temporary | None) -> Outcome:
+    def _execute(
+        self,
+        req: ChatRequest,
+        decision: Decision,
+        prior: Temporary | None,
+        *,
+        confirmed_stamp: SnapshotEvidenceStamp | None = None,
+    ) -> Outcome:
         db = self.db
         expires = _session(db, self.owner, self.family)
         at = self.clock.now()
@@ -210,6 +217,8 @@ class Rehearsal:
             if not loaded:
                 return _failure(req, "denied")
             snapshot, stamp = loaded
+            if confirmed_stamp is not None and stamp != confirmed_stamp:
+                return _failure(req, "denied")
             if not isinstance(snapshot, ChartSnapshotResponse):
                 return _failure(req, "insufficient", FallbackCode.UNCERTAIN_BIRTH_TIME)
             if (
