@@ -1,0 +1,25 @@
+id	baseline	before	base_ms	route	compiled	candidate	after	extra_ms	citations	base_full	ideal_full
+01	answered	planet_in_sign/Jupiter/Aries	15.0	keep	-	answered	planet_in_sign/Jupiter/Aries	-	-	True	True
+02	unavailable	unsupported_request	15.0	shadow	Which house is my Jupiter in?	answered	planet_in_house/Jupiter/5	16.0	-	False	True
+03	unavailable	unsupported_request	16.0	shadow	Explain my Mercury house	answered	planet_in_house/Mercury/8	31.0	kundali-phase2-placements-en@1/mercury-house-8@1	False	True
+04	unavailable	unsupported_request	16.0	shadow	My current Antardasha	answered	dasha/vimshottari-v1/AD/Jupiter/Saturn	109.0	-	False	True
+05	unavailable	unsupported_request	16.0	clarify	Where is my Venus?	placement	Shall I show the sign or house of your natal Venus?	15.0	-	False	True
+06	unavailable	unsupported_request,unsupported_request	16.0	decline	-	unavailable	unsupported_request,unsupported_request	-	-	False	False
+07	answered	planet_in_house/Moon/8	47.0	keep	-	answered	planet_in_house/Moon/8	-	-	True	True
+08	unavailable	unsupported_request	15.0	shadow	Which sign is my Moon in?	answered	planet_in_sign/Moon/Gemini	16.0	-	False	True
+09	unavailable	unsupported_request	16.0	blocked	-	unavailable	unsupported_request	-	-	False	False
+10	unavailable	unsupported_request	16.0	shadow	Tell me about my education.	answered	house_general/4,planet_in_house/Jupiter/5	47.0	kundali-jataka-packet-ne@1/fourth-house@1,kundali-phase2-placements-ne@1/jupiter-house-5@1	False	True
+11	partial	planet_in_sign/Sun/Cancer	15.0	shadow	Which sign is my Sun in and Which house is my Venus in	answered	planet_in_sign/Sun/Cancer,planet_in_house/Venus/7	31.0	-	False	True
+12	fallback	restricted_request	16.0	keep	-	fallback	restricted_request	-	-	True	True
+13	unavailable	unsupported_request	31.0	shadow	What is my birth Nakshatra and Pada?	answered	Moon/Ashwini/pada/1	31.0	-	False	True
+14	unavailable	unsupported_request	32.0	shadow	Explain my Jupiter sign	answered	planet_in_sign/Jupiter/Gemini	31.0	kundali-phase2-placements-en@1/jupiter-gemini@1	False	True
+15	unavailable	unsupported_request	31.0	shadow	When does my current Mahadasha end?	answered	The current Ketu Mahadasha starts at 2023-06-18T08:21:29.175840+00:00 and ends at 2030-06-18T02:21:29.175840+00:00 (exclusive).	78.0	-	False	True
+16	unavailable	unsupported_request	16.0	clarify	My Dasha	period	Which current Dasha level would you like to see?	15.0	-	False	True
+17	unavailable	unsupported_request,unsupported_request	16.0	blocked	-	unavailable	unsupported_request,unsupported_request	-	-	False	False
+18	answered	planet_in_house/Saturn/7	15.0	keep	-	answered	planet_in_house/Saturn/7	-	-	True	True
+19	answered	planet_in_house/Mercury/1	32.0	keep	-	answered	planet_in_house/Mercury/1	-	-	True	True
+20	unavailable	unsupported_request	31.0	shadow	Explain my Mercury house	answered	planet_in_house/Mercury/1	31.0	kundali-phase2-placements-ne@1/mercury-house-1@1	False	True
+21	unavailable	unsupported_request,unsupported_request	31.0	shadow	Which sign is my Mars in and Which house is my Sun in	answered	planet_in_sign/Mars/Scorpio,planet_in_house/Sun/9	32.0	-	False	True
+22	unavailable	unsupported_request	15.0	decline	What is my lucky colour?	unavailable	insufficient_knowledge	16.0	-	False	True
+23	unavailable	unsupported_request	15.0	shadow	What does my Kundali say about relationships?	partial	house_general/7	47.0	kundali-lessons-packet-ne@1/pair-08@1	False	False
+24	unavailable	unsupported_request	16.0	decline	-	unavailable	unsupported_request	-	-	False	False

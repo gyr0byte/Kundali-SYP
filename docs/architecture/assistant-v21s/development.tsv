@@ -1,0 +1,25 @@
+id	ideal	route	compiled	status	ms	scope	citations	complete
+2	fact:Sun:house	shadow	Which house is my Sun in?	answered	64.96	planet_in_house/Sun/9	-	True
+3	meaning:Mercury:house	shadow	Explain my Mercury house	answered	43.63	planet_in_house/Mercury/1	kundali-phase2-placements-en@1/mercury-house-1@1	True
+6	fact:Mars:sign	shadow	Which sign is my Mars in?	answered	20.13	planet_in_sign/Mars/Scorpio	-	True
+7	fact:Rahu:house	confirm	-	-	-	-	-	False
+15	overview:none:education	shadow	Tell me about my education.	answered	46.35	house_general/4,planet_in_house/Jupiter/5	kundali-jataka-packet-en@1/fourth-house@1,kundali-phase2-placements-en@1/jupiter-house-5@1	True
+18	overview:none:education	shadow	Tell me about my education.	answered	41.65	house_general/4,planet_in_house/Jupiter/5	kundali-jataka-packet-ne@1/fourth-house@1,kundali-phase2-placements-ne@1/jupiter-house-5@1	True
+20	overview:none:career	blocked	-	-	-	-	-	False
+21	fact:Moon:nakshatra	shadow	What is my Moon nakshatra?	answered	20.28	Moon/Ashwini/nakshatra	-	True
+22	fact:Moon:pada	shadow	What is my birth Nakshatra and Pada?	answered	20.28	Moon/Punarvasu/pada/3	-	True
+25	meaning:Moon:nakshatra	shadow	Explain my Moon nakshatra	answered	33.04	Moon/Punarvasu/nakshatra	kundali-phase2-samhita-en@1/moon-punarvasu@1	True
+26	meaning:Moon:pada	shadow	Explain my Moon pada	answered	30.99	Moon/Ashwini/pada/1	kundali-lessons-packet-ne@1/pair-16@1	True
+27	fact:Moon:pada	shadow	What is my birth Nakshatra and Pada?	answered	34.81	Moon/Punarvasu/pada/3	-	True
+28	end:none:MD	shadow	When does my current Mahadasha end?	answered	67.06	हालको Ketu महादशा 2023-06-18T08:21:29.175840+00:00 मा सुरु भएर 2030-06-18T02:21:29.175840+00:00 मा सकिन्छ।	-	True
+29	active:none:PD	shadow	My current Pratyantardasha	answered	408.63	dasha/vimshottari-v1/PD/Mercury/Rahu	-	True
+32	fact:Moon:sign	shadow	Which sign is my Moon in?	answered	24.17	planet_in_sign/Moon/Gemini	-	True
+33	fact:Sun:house	confirm	-	-	-	-	-	False
+34	general:Mercury:none	shadow	What does Mercury represent?	answered	37.15	planet_general/Mercury	kundali-jataka-symbolism-ne@1/mercury-symbolism@1	True
+36	overview:none:birth	shadow	Give me a birth chart overview	answered	177.77	planet_in_sign/Moon/Aries,Moon/Ashwini/nakshatra	kundali-phase2-placements-ne@1/moon-aries@1,kundali-samhita-packet-ne@1/ashwini-natal-motifs@1	True
+39	fact:Moon:sign	shadow	Which sign is my Moon in?	answered	27.12	planet_in_sign/Moon/Aries	-	True
+42	fact:prior:sign	shadow	Which sign is my Moon in?	answered	21.79	planet_in_sign/Moon/Aries	-	True
+45	fact:Moon:nakshatra	shadow	What is my Moon nakshatra?	answered	29.73	Moon/Ashwini/nakshatra	-	True
+50	active:none:MD+fact:Moon:nakshatra	shadow	My current Mahadasha and my Moon nakshatra	answered	152.27	dasha/vimshottari-v1/MD/Saturn/None,Moon/Punarvasu/nakshatra	-	True
+52	clarify:none:level	clarify	My Dasha	period	23.51	अहिले चलिरहेको दशाको कुन तह हेर्न चाहनुहुन्छ?	-	True
+55	decline:none:luck	decline	What is my lucky colour?	unavailable	16.3	insufficient_knowledge	-	True
