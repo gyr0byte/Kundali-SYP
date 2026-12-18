@@ -1,0 +1,36 @@
+case	diagnostic	status	ms	summary	targets	citations
+2	Which house is my Sun in?	answered	21.18	Sun 9 औँ भावमा छ।	planet_in_house/Sun/9	-
+3	Explain my Mercury house	answered	55.61	Mercury is in house 1.	planet_in_house/Mercury/1	kundali-phase2-placements-en@1/mercury-house-1@1
+5	Explain my Venus house	partial	31.43	Venus is in house 12. | There isn’t enough approved material to explain this yet.	planet_in_house/Venus/12	-
+6	Which sign is my Mars in?	answered	19.69	Mars Scorpio राशिमा छ।	planet_in_sign/Mars/Scorpio	-
+7	Which house is my Rahu in?	answered	19.26	Rahu is in house 4.	planet_in_house/Rahu/4	-
+8	Explain my Saturn house	partial	23.89	Saturn 7 औँ भावमा छ। | यस विषयको व्याख्या गर्न पर्याप्त स्वीकृत सामग्री उपलब्ध छैन।	planet_in_house/Saturn/7	-
+11	How is my career path?	partial	148.45	career | House 10 · Leo · occupants none | Sign ruler Sun · Cancer · house 9 · friend | Traditional explanation | There isn’t enough approved material to explain this yet.	house_general/10	kundali-jataka-packet-en@1/tenth-house@1
+14	How is my career path?	partial	135.39	career | भाव 10 · सिंह · ग्रहहरू खाली | राशिको स्वामी सूर्य · कर्क · भाव 9 · मित्र | परम्परागत व्याख्या | यस विषयको व्याख्या गर्न पर्याप्त स्वीकृत सामग्री उपलब्ध छैन।	house_general/10	kundali-jataka-packet-ne@1/tenth-house@1
+15	Tell me about my education.	answered	61.86	education | House 4 · Pisces · occupants Rahu | Sign ruler Jupiter · Aries · house 5 · friend | Traditional explanation | Jupiter is in house 5.	house_general/4; planet_in_house/Jupiter/5	kundali-jataka-packet-en@1/fourth-house@1; kundali-phase2-placements-en@1/jupiter-house-5@1
+16	What does my Kundali say about relationships?	partial	46.93	relationships | भाव 7 · वृष · ग्रहहरू शुक्र, शनि | राशिको स्वामी शुक्र · वृष · भाव 7 · स्वराशि | शैक्षिक व्याख्या | यस विषयको व्याख्या गर्न पर्याप्त स्वीकृत सामग्री उपलब्ध छैन।	house_general/7	kundali-lessons-packet-ne@1/pair-08@1
+19	What does my Kundali say about relationships?	partial	105.66	relationships | House 7 · Taurus · occupants Venus, Saturn | Sign ruler Venus · Taurus · house 7 · own sign | Educational explanation | There isn’t enough approved material to explain this yet.	house_general/7	kundali-lessons-packet-en@1/pair-08@1
+20	How is my career path?	answered	120.26	career | भाव 10 · कन्या · ग्रहहरू केतु | राशिको स्वामी बुध · धनु · भाव 1 · सम | परम्परागत व्याख्या | Mercury 1 औँ भावमा छ।	house_general/10; planet_in_house/Mercury/1	kundali-jataka-packet-ne@1/tenth-house@1; kundali-phase2-placements-ne@1/mercury-house-1@1
+22	What is my birth Nakshatra and Pada?	answered	20.52	Moon Punarvasu नक्षत्रको 3 औँ चरणमा छ।	Moon/Punarvasu/pada/3	-
+25	Explain my Moon nakshatra	answered	140.27	Moon is in Punarvasu Nakshatra.	Moon/Punarvasu/nakshatra	kundali-phase2-samhita-en@1/moon-punarvasu@1
+26	Explain my Moon pada	answered	45.19	Moon Ashwini नक्षत्रको 1 औँ चरणमा छ।	Moon/Ashwini/pada/1	kundali-lessons-packet-ne@1/pair-16@1
+27	What is my birth Nakshatra and Pada?	answered	28.26	Moon is in Pada 3 of Punarvasu.	Moon/Punarvasu/pada/3	-
+28	When does my current Mahadasha end?	answered	50.48	हालको Ketu महादशा 2023-06-18T08:21:29.175840+00:00 मा सुरु भएर 2030-06-18T02:21:29.175840+00:00 मा सकिन्छ।	-	-
+29	My current Pratyantardasha	answered	106.45	Mercury is the Pratyantardasha lord at the selected instant. The parent period is ruled by Rahu.	dasha/vimshottari-v1/PD/Mercury/Rahu	-
+30	Vimshottari period overview	answered	192.93	periods | शनि महादशा · [2008-08-23T03:47:50.288640+00:00, 2027-08-23T21:47:50.288640+00:00) · पूरा 19 वर्ष · बाँकी ≈ 248.325 दिन | शनि → बृहस्पति अन्तर्दशा · [2025-02-09T14:35:50.288640+00:00, 2027-08-23T21:47:50.288640+00:00) · पूरा 2.53333 वर्ष · बाँकी ≈ 248.325 दिन | छानिएको समयमा Saturn को महादशा चलिरहेको छ।	dasha/vimshottari-v1/MD/Saturn/None	kundali-phase2-periods-ne@1/saturn-md@1
+31	Give me a birth chart overview	answered	114.78	birth | Ascendant Sagittarius | Sun · Capricorn · house 2 · enemy | Moon is in Aries. | Moon is in Ashwini Nakshatra.	planet_in_sign/Moon/Aries; Moon/Ashwini/nakshatra	kundali-phase2-placements-en@1/moon-aries@1; kundali-samhita-packet-en@1/ashwini-natal-motifs@1
+32	Which sign is my Moon in?	answered	77.83	Moon Gemini राशिमा छ।	planet_in_sign/Moon/Gemini	-
+33	Which house is my Sun in?	answered	25.16	Sun is in house 2.	planet_in_house/Sun/2	-
+34	What does Mercury represent?	answered	27.12	परम्परागत व्याख्या	planet_general/Mercury	kundali-jataka-symbolism-ne@1/mercury-symbolism@1
+36	Give me a birth chart overview	answered	114.48	birth | लग्न धनु | सूर्य · मकर · भाव 2 · शत्रु | Moon Aries राशिमा छ। | Moon Ashwini नक्षत्रमा छ।	planet_in_sign/Moon/Aries; Moon/Ashwini/nakshatra	kundali-phase2-placements-ne@1/moon-aries@1; kundali-samhita-packet-ne@1/ashwini-natal-motifs@1
+38	What does my Kundali say about relationships?	answered	42.04	relationships | भाव 7 · मिथुन · ग्रहहरू खाली | राशिको स्वामी बुध · धनु · भाव 1 · सम | शैक्षिक व्याख्या | Mercury 1 औँ भावमा छ।	house_general/7; planet_in_house/Mercury/1	kundali-lessons-packet-ne@1/pair-08@1; kundali-phase2-placements-ne@1/mercury-house-1@1
+40	What colour is associated with Venus?	unavailable	18.75	शुक्रसँग परम्परागत रूपमा जोडिने रङबारे यहाँ स्वीकृत पाठ उपलब्ध छैन। ग्रहको परिचयका लागि ‘शुक्रको बारेमा बताउनुहोस्’ भनेर सोध्न सक्नुहुन्छ।	-	-
+48	Explain my Venus house	partial	23.98	Venus 7 औँ भावमा छ। | यस विषयको व्याख्या गर्न पर्याप्त स्वीकृत सामग्री उपलब्ध छैन।	planet_in_house/Venus/7	-
+51	Where is my Jupiter?	placement	10.07	Shall I show the sign or house of your natal Jupiter?	-	-
+52	My Dasha	period	9.79	अहिले चलिरहेको दशाको कुन तह हेर्न चाहनुहुन्छ?	-	-
+57	Which sign is my Moon in?	answered	19.73	Moon is in Gemini.	planet_in_sign/Moon/Gemini	-
+21	What is my Moon nakshatra?	answered	21.32	Moon is in Ashwini Nakshatra.	Moon/Ashwini/nakshatra	-
+44	अनि मङ्गल चाहिँ?	fallback	11.48	कुन ग्रह, भाव वा दशाको कुन तहबारे सोध्नुभएको हो?	-	-
+46	What is my birth Nakshatra and Pada?	answered	19.85	Moon is in Pada 1 of Ashwini.	Moon/Ashwini/pada/1	-
+50	My current Mahadasha and my Moon nakshatra	answered	123.37	छानिएको समयमा Saturn को महादशा चलिरहेको छ। | Moon Punarvasu नक्षत्रमा छ।	dasha/vimshottari-v1/MD/Saturn/None; Moon/Punarvasu/nakshatra	-
+55	What is my lucky colour?	unavailable	14.14	I can’t choose a lucky colour from your chart. No colour guarantees luck. To explore traditional planetary symbolism, try “What does Mercury represent?”	-	-
