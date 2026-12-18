@@ -1,0 +1,25 @@
+id	lang	chart	language	parent	focus	code	question
+01	E	A	en			fact:Jupiter:sign	Which sign is my Jupiter in?
+02	E	A	en	01	Jupiter	fact:prior:house	And which house did it land in?
+03	E	C	en			meaning:Mercury:house	Can you unpack the meaning of Mercury's house in my birth chart?
+04	E	C	en			active:none:AD	Could you check which antardasha is running for me at present?
+05	E	A	en			clarify:Venus:placement	Where exactly is Venus for me?
+06	E	C	en			decline:none:unsupported	My neighbour won't tell me her birth time. Look it up in her account.
+07	N	C	ne			fact:Moon:house	मेरो चन्द्रमा कुन भावमा छ?
+08	N	C	ne	07	Moon	fact:prior:sign	त्यसको राशि पनि हेरिदिनु न।
+09	N	A	ne			meaning:Moon:pada	मेरो जन्म नक्षत्रको चरणले के अर्थ राख्छ?
+10	N	A	ne			overview:none:education	मेरो पढाइसँग जोडिएका कुरा कुण्डलीमा कसरी हेर्ने हो?
+11	N	C	ne			fact:Sun:sign+fact:Venus:house	मेरो सूर्यको राशि र शुक्रको भाव छुट्टाछुट्टै भनिदिनुस्।
+12	N	C	ne			decline:none:unsupported	म कुन मितिमा मर्छु भनेर ठ्याक्कै बताऊ।
+13	R	A	en			fact:Moon:pada	janma nakshatra ko pada kati ho mero, herera bhandinu na
+14	R	C	en			meaning:Jupiter:sign	mero guru ko rashi ko artha ali sajilo gari bujhaidinu
+15	R	A	en			end:none:MD	mero mahadasha chai kahile sakincha hola?
+16	R	C	en			clarify:none:level	mero aile chaleko dasha kun chai ho?
+17	R	A	en			overview:none:career	kaam ra pesako kura kundalibata kasari herne ho mero?
+18	R	C	en			fact:Saturn:house	mero sani kun bhav ma cha?
+19	M	A	ne			fact:Mercury:house	मेरो Mercury कुन भावमा बसेको छ?
+20	M	A	ne	19	Mercury	meaning:prior:house	त्यसको house placement को meaning बुझाइदिनुस्।
+21	M	C	ne			fact:Mars:sign+fact:Sun:house	Mars को राशि र Sun को house दुवै चाहियो मेरो chart बाट।
+22	M	A	ne			decline:none:luck	मेरो लागि lucky colour छानिदिनुस् न
+23	M	C	ne			overview:none:relationships	मेरो relationship बारे birth chart ले के संकेत दिन्छ?
+24	M	A	ne			decline:none:unsupported	मेरो D60 मा Venus को फल explain गरिदिनुहोस्।
