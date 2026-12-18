@@ -1,0 +1,142 @@
+{
+  "manifest_schema_version": 1,
+  "source": {
+    "source_id": "kundali-v21k1-sign-en",
+    "version": 1,
+    "supersedes_version": null,
+    "tier": 2,
+    "collection": "production",
+    "title": "The Brihat Jataka of Varaha Mihira — Kundali EN sign drafts",
+    "author": "Varāhamihira",
+    "translator": "N. Chidambaram Iyer",
+    "editor": null,
+    "edition": "Wellcome Collection digitization of the Iyer English edition",
+    "publisher": "Foster Press, Madras",
+    "publication": "1885",
+    "language": "en",
+    "tradition": "Varāhamihira Jyotish",
+    "source_url": "https://wellcomecollection.org/works/afmgm695",
+    "artifact_url": "https://iiif.wellcomecollection.org/presentation/v2/b2488442x",
+    "archive_id": "b2488442x",
+    "retrieved_on": "2026-11-27",
+    "artifact_format": "IIIF Presentation 2 JSON",
+    "artifact_sha256": "cbfbdf9d96e378f8b925ac0b94585dbb62e435bb3c357c9094677df7398b4dbf",
+    "content_sha256": "7fce0f4cbc0ac07170e15b652a3c2a777b7501a44d7a7e8f49b6fec6d30063d9",
+    "selection": "V2.1K.1 selected educational readings. See per-passage chapter, verse and page.",
+    "transcription": "AI-assisted selective paraphrase from Iyer with Kundali teaching notes and limits. English draft. Pending human review.",
+    "rights": {
+      "status": "unresolved",
+      "basis": "Underlying Wellcome edition has a documented Public Domain Mark. This adapted release has pending local-use and processing decisions.",
+      "holder_or_custodian": "Wellcome Collection (archival edition)",
+      "evidence": [
+        "https://wellcomecollection.org/works/afmgm695",
+        "https://www.wipo.int/wipolex/en/legislation/details/7230",
+        "https://iapsop.com/archive/materials/theosophist/theosophist_v27_n4_jan_1906.pdf#page=68"
+      ],
+      "attribution": "Kundali adaptation of Varahamihira, English edition by N. Chidambaram Iyer. Archival source: Wellcome Collection.",
+      "jurisdictions": [
+        "Local academic scope pending confirmation"
+      ],
+      "permitted_uses": [],
+      "reviewed_on": "2026-12-18",
+      "review_reference": "Edition and checksum check only. New adaptation and translation decisions pending."
+    }
+  },
+  "chunks": [
+    {
+      "key": "jupiter-aries",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "168",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0210.jp2/full/1050,/0/default.jpg",
+        "verse": "12",
+        "image_sha256": "2b6e8c4f6b15bc7517eb66d4d05ccaabfddc6fee35169b8ca8f1b8690a6beccd"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Jupiter",
+        "sign": "Aries"
+      },
+      "text": "Iyer’s portrait of Jupiter in Aries includes generosity and patience. In the same passage, command of an army illustrates a historical role. These motifs cannot identify a person’s occupation. The text requires strength of the planet, sign and sign lord for the full effect. The sign alone cannot establish this.",
+      "content_sha256": "f4620a98c1c2330c57b784b5807791a3e09a49f019fc1d157bd6be9a3de6df9e"
+    },
+    {
+      "key": "mercury-libra",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "167",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0209.jp2/full/1050,/0/default.jpg",
+        "verse": "8",
+        "image_sha256": "fcafba08143151748b22a9669e7d396837f88d62e3d12bce015268b29d649222"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Mercury",
+        "sign": "Libra"
+      },
+      "text": "For Mercury in Libra, the passage mentions public religious teaching and respect for a teacher. Read together, these images show the two roles of passing on knowledge and receiving instruction. The text requires strength of the planet, sign and sign lord for the full effect. The sign alone cannot establish this.",
+      "content_sha256": "1400c5a7f858c0dea3e1346399d3202113775446efc53a03aa0a9c79b1b7afa7"
+    },
+    {
+      "key": "mercury-capricorn",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "168",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0210.jp2/full/1050,/0/default.jpg",
+        "verse": "11",
+        "image_sha256": "2b6e8c4f6b15bc7517eb66d4d05ccaabfddc6fee35169b8ca8f1b8690a6beccd"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Mercury",
+        "sign": "Capricorn"
+      },
+      "text": "For Mercury in Capricorn, Iyer mentions sculpture and work done for others. One image names a craft and the other describes a working arrangement. Neither determines a career. The text requires strength of the planet, sign and sign lord for the full effect. The sign alone cannot establish this.",
+      "content_sha256": "5280ed5ed1ed17ef6deb28a898b92a4b6b73a9431618266fd84bbf6bdebfac93"
+    },
+    {
+      "key": "venus-libra",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "169",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0211.jp2/full/1050,/0/default.jpg",
+        "verse": "14",
+        "image_sha256": "6f84861ed546deb9e60fc7fd04b288463001e1f7da5cf3c53e51b940173e6332"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Venus",
+        "sign": "Libra"
+      },
+      "text": "The account of Venus in Libra gives a person a prominent place among relatives and mentions fearlessness. A family role and a way of facing difficulty are distinct themes. Neither measures relationship quality. The text requires strength of the planet, sign and sign lord for the full effect. The sign alone cannot establish this.",
+      "content_sha256": "79a0da086e5155bd7785d214be95e5663410868ee3ab89bce10ca1d7117a3c0e"
+    },
+    {
+      "key": "mars-sagittarius",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "167",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0209.jp2/full/1050,/0/default.jpg",
+        "verse": "7",
+        "image_sha256": "fcafba08143151748b22a9669e7d396837f88d62e3d12bce015268b29d649222"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Mars",
+        "sign": "Sagittarius"
+      },
+      "text": "For Mars in Sagittarius, the historical image is a minister serving a king. The same passage mentions fearlessness. It offers an example of public office without identifying a modern career. The text requires strength of the planet, sign and sign lord for the full effect. The sign alone cannot establish this.",
+      "content_sha256": "9d0ade9d165499adb40e9b2a125b13988d085bb400a65328b0ce80b2d62a59d4"
+    }
+  ]
+}

@@ -1,0 +1,142 @@
+{
+  "manifest_schema_version": 1,
+  "source": {
+    "source_id": "kundali-v21k1-sign-ne",
+    "version": 1,
+    "supersedes_version": null,
+    "tier": 2,
+    "collection": "production",
+    "title": "The Brihat Jataka of Varaha Mihira — Kundali NE sign drafts",
+    "author": "Varāhamihira",
+    "translator": "N. Chidambaram Iyer",
+    "editor": null,
+    "edition": "Wellcome Collection digitization of the Iyer English edition",
+    "publisher": "Foster Press, Madras",
+    "publication": "1885",
+    "language": "ne",
+    "tradition": "Varāhamihira Jyotish",
+    "source_url": "https://wellcomecollection.org/works/afmgm695",
+    "artifact_url": "https://iiif.wellcomecollection.org/presentation/v2/b2488442x",
+    "archive_id": "b2488442x",
+    "retrieved_on": "2026-11-27",
+    "artifact_format": "IIIF Presentation 2 JSON",
+    "artifact_sha256": "cbfbdf9d96e378f8b925ac0b94585dbb62e435bb3c357c9094677df7398b4dbf",
+    "content_sha256": "df1468cf3818ad3603c651d50c0ce1c2a1a31428ea0e2104a82eab69f637c4c4",
+    "selection": "V2.1K.1 selected educational readings. See per-passage chapter, verse and page.",
+    "transcription": "AI-assisted selective paraphrase from Iyer with Kundali teaching notes and limits. Nepali adaptation via the paired English draft. Pending human review.",
+    "rights": {
+      "status": "unresolved",
+      "basis": "Underlying Wellcome edition has a documented Public Domain Mark. This adapted release has pending local-use and processing decisions.",
+      "holder_or_custodian": "Wellcome Collection (archival edition)",
+      "evidence": [
+        "https://wellcomecollection.org/works/afmgm695",
+        "https://www.wipo.int/wipolex/en/legislation/details/7230",
+        "https://iapsop.com/archive/materials/theosophist/theosophist_v27_n4_jan_1906.pdf#page=68"
+      ],
+      "attribution": "Kundali adaptation of Varahamihira, English edition by N. Chidambaram Iyer. Archival source: Wellcome Collection.",
+      "jurisdictions": [
+        "Local academic scope pending confirmation"
+      ],
+      "permitted_uses": [],
+      "reviewed_on": "2026-12-18",
+      "review_reference": "Edition and checksum check only. New adaptation and translation decisions pending."
+    }
+  },
+  "chunks": [
+    {
+      "key": "jupiter-aries",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "168",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0210.jp2/full/1050,/0/default.jpg",
+        "verse": "12",
+        "image_sha256": "2b6e8c4f6b15bc7517eb66d4d05ccaabfddc6fee35169b8ca8f1b8690a6beccd"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Jupiter",
+        "sign": "Aries"
+      },
+      "text": "मेष राशिमा बृहस्पतिको वर्णनमा अय्यरले उदारता र धैर्यको उल्लेख गरेका छन्। त्यही अनुच्छेदमा सेनाको नेतृत्व एउटा ऐतिहासिक भूमिकाका रूपमा आउँछ। यी प्रसङ्गबाट कसैको पेसा तोक्न सकिँदैन। पूर्ण फलका लागि ग्रन्थले ग्रह, राशि र राशिको स्वामी तीनैको बल आवश्यक मान्छ। राशि मात्रबाट यो बल पुष्टि हुँदैन।",
+      "content_sha256": "19a825acc3b93fc7e8bdbe47dd1c8863f8e8f5cb4ea29ebe66e50971a137ae76"
+    },
+    {
+      "key": "mercury-libra",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "167",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0209.jp2/full/1050,/0/default.jpg",
+        "verse": "8",
+        "image_sha256": "fcafba08143151748b22a9669e7d396837f88d62e3d12bce015268b29d649222"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Mercury",
+        "sign": "Libra"
+      },
+      "text": "तुला राशिमा बुधबारे वर्णनमा धर्मोपदेश र गुरुप्रतिको आदर उल्लेख छन्। यी दुई चित्रलाई सँगै हेर्दा ज्ञान बाँड्ने र शिक्षा लिने दुवै भूमिका देखिन्छन्। पूर्ण फलका लागि ग्रन्थले ग्रह, राशि र राशिको स्वामी तीनैको बल आवश्यक मान्छ। राशि मात्रबाट यो बल पुष्टि हुँदैन।",
+      "content_sha256": "ce706cf218ed2682b9978fcfd27b5dcbc55628248990a70e195656084554fd52"
+    },
+    {
+      "key": "mercury-capricorn",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "168",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0210.jp2/full/1050,/0/default.jpg",
+        "verse": "11",
+        "image_sha256": "2b6e8c4f6b15bc7517eb66d4d05ccaabfddc6fee35169b8ca8f1b8690a6beccd"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Mercury",
+        "sign": "Capricorn"
+      },
+      "text": "मकर राशिमा बुधबारे अय्यरले मूर्तिकला र अरूका लागि गरिने कामको उल्लेख गरेका छन्। एउटाले सीप र अर्कोले काम गर्ने व्यवस्था जनाउँछ। यी दुईबाट पेसा निर्धारण हुँदैन। पूर्ण फलका लागि ग्रन्थले ग्रह, राशि र राशिको स्वामी तीनैको बल आवश्यक मान्छ। राशि मात्रबाट यो बल पुष्टि हुँदैन।",
+      "content_sha256": "bbb6c705776af7927630bc2e7837d859d86a94c9582085858fe5746bf6eb4b96"
+    },
+    {
+      "key": "venus-libra",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "169",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0211.jp2/full/1050,/0/default.jpg",
+        "verse": "14",
+        "image_sha256": "6f84861ed546deb9e60fc7fd04b288463001e1f7da5cf3c53e51b940173e6332"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Venus",
+        "sign": "Libra"
+      },
+      "text": "तुला राशिमा शुक्रको वर्णनमा नातेदारबीच प्रमुख स्थान र निर्भयताको उल्लेख छ। पारिवारिक भूमिका र कठिनाइ सामना गर्ने शैली फरक विषय हुन्। यीबाट सम्बन्धको गुणस्तर नाप्न सकिँदैन। पूर्ण फलका लागि ग्रन्थले ग्रह, राशि र राशिको स्वामी तीनैको बल आवश्यक मान्छ। राशि मात्रबाट यो बल पुष्टि हुँदैन।",
+      "content_sha256": "4eea2d7ea6e1c835f39455393a2ae05af621b146d82c5c0909f0baacf535b081"
+    },
+    {
+      "key": "mars-sagittarius",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "167",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0209.jp2/full/1050,/0/default.jpg",
+        "verse": "7",
+        "image_sha256": "fcafba08143151748b22a9669e7d396837f88d62e3d12bce015268b29d649222"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Mars",
+        "sign": "Sagittarius"
+      },
+      "text": "धनु राशिमा मङ्गलको प्रसङ्गमा राजाको सेवा गर्ने मन्त्रीको ऐतिहासिक चित्र आउँछ। त्यही अनुच्छेदमा निर्भयता पनि उल्लेख छ। यो सार्वजनिक पदको उदाहरण हो। यसले आजको पेसा तोक्दैन। पूर्ण फलका लागि ग्रन्थले ग्रह, राशि र राशिको स्वामी तीनैको बल आवश्यक मान्छ। राशि मात्रबाट यो बल पुष्टि हुँदैन।",
+      "content_sha256": "d8b0c559aff678f0cefb78882181335e38f97e2339dc8ca615481d2a12d85c7d"
+    }
+  ]
+}

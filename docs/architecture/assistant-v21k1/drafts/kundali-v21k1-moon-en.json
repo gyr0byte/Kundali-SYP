@@ -1,0 +1,85 @@
+{
+  "manifest_schema_version": 1,
+  "source": {
+    "source_id": "kundali-v21k1-moon-en",
+    "version": 1,
+    "supersedes_version": null,
+    "tier": 2,
+    "collection": "production",
+    "title": "The Brihat Samhita of Varaha Mihira — Kundali EN moon drafts",
+    "author": "Varāhamihira",
+    "translator": "N. Chidambaram Iyer",
+    "editor": null,
+    "edition": "Wellcome Collection digitization of the Iyer English edition",
+    "publisher": "South Indian Press, Madura (part I); Foster Press, Madras (part II)",
+    "publication": "1884–1885",
+    "language": "en",
+    "tradition": "Varāhamihira Jyotish",
+    "source_url": "https://wellcomecollection.org/works/hzaaf9ak",
+    "artifact_url": "https://iiif.wellcomecollection.org/presentation/v2/b29353130",
+    "archive_id": "b29353130",
+    "retrieved_on": "2026-11-27",
+    "artifact_format": "IIIF Presentation 2 JSON",
+    "artifact_sha256": "0b57b7bc033e567cee0029b9f8abbdbbaad44d06503bf3c5e87be51c1a3a9b3d",
+    "content_sha256": "a604c4f91a257dbc62e270a4fb3436b68aa6ac8eeaecdfa940dda7108dbebde3",
+    "selection": "V2.1K.1 selected educational readings. See per-passage chapter, verse and page.",
+    "transcription": "AI-assisted selective paraphrase from Iyer with Kundali teaching notes and limits. English draft. Pending human review.",
+    "rights": {
+      "status": "unresolved",
+      "basis": "Underlying Wellcome edition has a documented Public Domain Mark. This adapted release has pending local-use and processing decisions.",
+      "holder_or_custodian": "Wellcome Collection (archival edition)",
+      "evidence": [
+        "https://wellcomecollection.org/works/hzaaf9ak",
+        "https://www.wipo.int/wipolex/en/legislation/details/7230",
+        "https://iapsop.com/archive/materials/theosophist/theosophist_v27_n4_jan_1906.pdf#page=68"
+      ],
+      "attribution": "Kundali adaptation of Varahamihira, English edition by N. Chidambaram Iyer. Archival source: Wellcome Collection.",
+      "jurisdictions": [
+        "Local academic scope pending confirmation"
+      ],
+      "permitted_uses": [],
+      "reviewed_on": "2026-12-18",
+      "review_reference": "Edition and checksum check only. New adaptation and translation decisions pending."
+    }
+  },
+  "chunks": [
+    {
+      "key": "moon-ardra",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "II, LV (102)",
+        "page": "238",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0472.jp2/full/1050,/0/default.jpg",
+        "verse": "2",
+        "image_sha256": "cc2add7e45f3f0fc13dbb534324fa2c436b11dbd0debfe1a04b9b14f87b179c8"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Ardra",
+        "topic": "nakshatra"
+      },
+      "text": "Iyer places all four quarters of Ardra in Gemini, between parts of Mrigashira and Punarvasu. For the birth Moon, Ardra identifies a narrower part of the zodiac than Gemini does. It gives no basis for judging character.",
+      "content_sha256": "dbb993fb753e31e4612728b3829d1fac3aa1b0f8cc2ed66611f4148c56df0e8e"
+    },
+    {
+      "key": "moon-ashlesha",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "II, LV (102)",
+        "page": "238",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0472.jp2/full/1050,/0/default.jpg",
+        "verse": "2",
+        "image_sha256": "cc2add7e45f3f0fc13dbb534324fa2c436b11dbd0debfe1a04b9b14f87b179c8"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Ashlesha",
+        "topic": "nakshatra"
+      },
+      "text": "Iyer places Ashlesha after Pushya at the end of the sign of Cancer. All four quarters belong to that sign. The birth Moon’s sign covers a wider span than this Nakshatra, so the sign alone cannot identify Ashlesha or establish a personality trait.",
+      "content_sha256": "e80fd5ea07e38d598001f9e5d3c3271efda0935df777600df5a4b7c6a3dfb134"
+    }
+  ]
+}

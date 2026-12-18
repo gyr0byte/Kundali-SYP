@@ -1,0 +1,180 @@
+{
+  "manifest_schema_version": 1,
+  "source": {
+    "source_id": "kundali-v21k1-placement-en",
+    "version": 1,
+    "supersedes_version": null,
+    "tier": 2,
+    "collection": "production",
+    "title": "The Brihat Jataka of Varaha Mihira — Kundali EN placement drafts",
+    "author": "Varāhamihira",
+    "translator": "N. Chidambaram Iyer",
+    "editor": null,
+    "edition": "Wellcome Collection digitization of the Iyer English edition",
+    "publisher": "Foster Press, Madras",
+    "publication": "1885",
+    "language": "en",
+    "tradition": "Varāhamihira Jyotish",
+    "source_url": "https://wellcomecollection.org/works/afmgm695",
+    "artifact_url": "https://iiif.wellcomecollection.org/presentation/v2/b2488442x",
+    "archive_id": "b2488442x",
+    "retrieved_on": "2026-11-27",
+    "artifact_format": "IIIF Presentation 2 JSON",
+    "artifact_sha256": "cbfbdf9d96e378f8b925ac0b94585dbb62e435bb3c357c9094677df7398b4dbf",
+    "content_sha256": "2a30a7aa6689451e7ddb6268cbfb2969e57a69b4eec40d1a06f11bf1ff9b5553",
+    "selection": "V2.1K.1 selected educational readings. See per-passage chapter, verse and page.",
+    "transcription": "AI-assisted selective paraphrase from Iyer with Kundali teaching notes and limits. English draft. Pending human review.",
+    "rights": {
+      "status": "unresolved",
+      "basis": "Underlying Wellcome edition has a documented Public Domain Mark. This adapted release has pending local-use and processing decisions.",
+      "holder_or_custodian": "Wellcome Collection (archival edition)",
+      "evidence": [
+        "https://wellcomecollection.org/works/afmgm695",
+        "https://www.wipo.int/wipolex/en/legislation/details/7230",
+        "https://iapsop.com/archive/materials/theosophist/theosophist_v27_n4_jan_1906.pdf#page=68"
+      ],
+      "attribution": "Kundali adaptation of Varahamihira, English edition by N. Chidambaram Iyer. Archival source: Wellcome Collection.",
+      "jurisdictions": [
+        "Local academic scope pending confirmation"
+      ],
+      "permitted_uses": [],
+      "reviewed_on": "2026-12-18",
+      "review_reference": "Edition and checksum check only. New adaptation and translation decisions pending."
+    }
+  },
+  "chunks": [
+    {
+      "key": "mercury-house-10",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XX",
+        "page": "183",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0225.jp2/full/1050,/0/default.jpg",
+        "verse": "6, Mercury paragraph. See XX.3 p. 182",
+        "image_sha256": "88aff61825dce4109038989f61974748a7b08cd1ca287e78566b1f3098948ee4"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Mercury",
+        "house": 10
+      },
+      "text": "For Mercury in the tenth house, Iyer refers back to the Sun’s entry. Its themes are comfort and power. In a discussion of work, authority and ease are separate questions. The account also weighs house and ruler strength, dignity and combustion. This placement alone gives no personal result.",
+      "content_sha256": "54ff8e27581e4c96c9078cec4b57db97858951c8f1ee8f44cf80c1d397a41cca"
+    },
+    {
+      "key": "mercury-house-11",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XX",
+        "page": "183",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0225.jp2/full/1050,/0/default.jpg",
+        "verse": "6, Mercury paragraph. See XX.3 p. 182",
+        "image_sha256": "88aff61825dce4109038989f61974748a7b08cd1ca287e78566b1f3098948ee4"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Mercury",
+        "house": 11
+      },
+      "text": "For Mercury in the eleventh house the text points to the Sun’s entry, which uses an image of abundant wealth. This describes the traditional theme of gain without giving an amount or a date. The account also weighs house and ruler strength, dignity and combustion. This placement alone gives no personal result.",
+      "content_sha256": "dc927d04f97ef499f85290c3ea9fde8eb50820ea8d7997782983731318042244"
+    },
+    {
+      "key": "venus-house-2",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XX",
+        "page": "184",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0226.jp2/full/1050,/0/default.jpg",
+        "verse": "8 note (a), via XX.7 p. 183",
+        "image_sha256": "82e0c3e8b8b7fe12a9224a5dd101a92b977587d7977048ed18af432f00b3927d"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Venus",
+        "house": 2
+      },
+      "text": "For Venus in the second house the text borrows Jupiter’s second entry, which praises speech. This is a theme of verbal expression. A chart cannot assess how well someone communicates. The account also weighs house and ruler strength, dignity and combustion. This placement alone gives no personal result.",
+      "content_sha256": "a18175b81e6af3dcee2bbbbb215fc4c55d494d49ed3488e0602945ea9efe7b46"
+    },
+    {
+      "key": "venus-house-4",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XX",
+        "page": "184",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0226.jp2/full/1050,/0/default.jpg",
+        "verse": "8 note (a), via XX.7 p. 183",
+        "image_sha256": "82e0c3e8b8b7fe12a9224a5dd101a92b977587d7977048ed18af432f00b3927d"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Venus",
+        "house": 4
+      },
+      "text": "For Venus in the fourth house the verse follows Jupiter’s fourth entry and describes living in comfort. A useful distinction for students is between a comfortable setting and what someone learns there. The account also weighs house and ruler strength, dignity and combustion. This placement alone gives no personal result.",
+      "content_sha256": "224ce0e5f9c596e1a5f3a2188b9ea840061e41d6152fb647cf2dad492e6d172c"
+    },
+    {
+      "key": "venus-house-7",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XX",
+        "page": "184",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0226.jp2/full/1050,/0/default.jpg",
+        "verse": "8",
+        "image_sha256": "82e0c3e8b8b7fe12a9224a5dd101a92b977587d7977048ed18af432f00b3927d"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Venus",
+        "house": 7
+      },
+      "text": "Iyer’s account of Venus in the seventh house places disagreement alongside physical intimacy. In a relationship, handling differences and expressing closeness are separate topics for discussion. It cannot establish anyone’s conduct. The account also weighs house and ruler strength, dignity and combustion. This placement alone gives no personal result.",
+      "content_sha256": "b135482fd21853fade5906a2a35946e22c19470dbfeff09fb08f7079cb9e8b33"
+    },
+    {
+      "key": "venus-house-10",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XX",
+        "page": "184",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0226.jp2/full/1050,/0/default.jpg",
+        "verse": "8 note (a), via XX.7 pp. 183–184",
+        "image_sha256": "82e0c3e8b8b7fe12a9224a5dd101a92b977587d7977048ed18af432f00b3927d"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Venus",
+        "house": 10
+      },
+      "text": "For Venus in the tenth house the verse refers to Jupiter’s list. The tenth entry speaks of wealth. It names a resource and gives no particular profession. The account also weighs house and ruler strength, dignity and combustion. This placement alone gives no personal result.",
+      "content_sha256": "a096fd6d20da339d4a67cf8a114bf917a43e8ce32ae35f39a14d7fe6747bd654"
+    },
+    {
+      "key": "venus-house-12",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XX",
+        "page": "184",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0226.jp2/full/1050,/0/default.jpg",
+        "verse": "8 note (a), via XX.7 pp. 183–184",
+        "image_sha256": "82e0c3e8b8b7fe12a9224a5dd101a92b977587d7977048ed18af432f00b3927d"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Venus",
+        "house": 12
+      },
+      "text": "For Venus in the twelfth house Iyer directs readers to the final entry for Jupiter. That entry uses language of fear to judge actions. It gives no specific event, and it cannot tell us whether a person is trustworthy. The account also weighs house and ruler strength, dignity and combustion. This placement alone gives no personal result.",
+      "content_sha256": "d34a573773cfece2b35d758aa3b442ac42e685af32299cd73df559fa202da7a9"
+    }
+  ]
+}

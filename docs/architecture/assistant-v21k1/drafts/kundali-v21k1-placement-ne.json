@@ -1,0 +1,180 @@
+{
+  "manifest_schema_version": 1,
+  "source": {
+    "source_id": "kundali-v21k1-placement-ne",
+    "version": 1,
+    "supersedes_version": null,
+    "tier": 2,
+    "collection": "production",
+    "title": "The Brihat Jataka of Varaha Mihira — Kundali NE placement drafts",
+    "author": "Varāhamihira",
+    "translator": "N. Chidambaram Iyer",
+    "editor": null,
+    "edition": "Wellcome Collection digitization of the Iyer English edition",
+    "publisher": "Foster Press, Madras",
+    "publication": "1885",
+    "language": "ne",
+    "tradition": "Varāhamihira Jyotish",
+    "source_url": "https://wellcomecollection.org/works/afmgm695",
+    "artifact_url": "https://iiif.wellcomecollection.org/presentation/v2/b2488442x",
+    "archive_id": "b2488442x",
+    "retrieved_on": "2026-11-27",
+    "artifact_format": "IIIF Presentation 2 JSON",
+    "artifact_sha256": "cbfbdf9d96e378f8b925ac0b94585dbb62e435bb3c357c9094677df7398b4dbf",
+    "content_sha256": "a03bef766ab5e4ef8afc200e93c7998a26653acd79a6a4eb4ffa7cc6fb9cf74f",
+    "selection": "V2.1K.1 selected educational readings. See per-passage chapter, verse and page.",
+    "transcription": "AI-assisted selective paraphrase from Iyer with Kundali teaching notes and limits. Nepali adaptation via the paired English draft. Pending human review.",
+    "rights": {
+      "status": "unresolved",
+      "basis": "Underlying Wellcome edition has a documented Public Domain Mark. This adapted release has pending local-use and processing decisions.",
+      "holder_or_custodian": "Wellcome Collection (archival edition)",
+      "evidence": [
+        "https://wellcomecollection.org/works/afmgm695",
+        "https://www.wipo.int/wipolex/en/legislation/details/7230",
+        "https://iapsop.com/archive/materials/theosophist/theosophist_v27_n4_jan_1906.pdf#page=68"
+      ],
+      "attribution": "Kundali adaptation of Varahamihira, English edition by N. Chidambaram Iyer. Archival source: Wellcome Collection.",
+      "jurisdictions": [
+        "Local academic scope pending confirmation"
+      ],
+      "permitted_uses": [],
+      "reviewed_on": "2026-12-18",
+      "review_reference": "Edition and checksum check only. New adaptation and translation decisions pending."
+    }
+  },
+  "chunks": [
+    {
+      "key": "mercury-house-10",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XX",
+        "page": "183",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0225.jp2/full/1050,/0/default.jpg",
+        "verse": "6, Mercury paragraph. See XX.3 p. 182",
+        "image_sha256": "88aff61825dce4109038989f61974748a7b08cd1ca287e78566b1f3098948ee4"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Mercury",
+        "house": 10
+      },
+      "text": "दशौँ भावमा बुध हुँदा अय्यरले सूर्यको विवरण हेर्न भनेका छन्। त्यहाँ सुख र शक्तिको चर्चा छ। कामको सन्दर्भमा अधिकार र सहजतालाई छुट्टाछुट्टै हेर्न सकिन्छ। ग्रन्थमा भाव र स्वामीको बल, ग्रहको राशि अनुसारको अवस्था र अस्त स्थिति पनि विचार गरिन्छ। यो स्थान मात्रबाट व्यक्तिगत फल भन्न सकिँदैन।",
+      "content_sha256": "4cb9ddcb0d7f21a84e4fb8b934b069d3a757f75690a9e40a42a80aab6c4fa1bb"
+    },
+    {
+      "key": "mercury-house-11",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XX",
+        "page": "183",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0225.jp2/full/1050,/0/default.jpg",
+        "verse": "6, Mercury paragraph. See XX.3 p. 182",
+        "image_sha256": "88aff61825dce4109038989f61974748a7b08cd1ca287e78566b1f3098948ee4"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Mercury",
+        "house": 11
+      },
+      "text": "एघारौँ भावमा बुधको प्रसङ्गमा ग्रन्थले सूर्यको विवरणतर्फ सङ्केत गर्छ। त्यहाँ प्रशस्त धनको चित्रण छ। यसले लाभको परम्परागत विषय देखाउँछ तर रकम वा समय तोक्दैन। ग्रन्थमा भाव र स्वामीको बल, ग्रहको राशि अनुसारको अवस्था र अस्त स्थिति पनि विचार गरिन्छ। यो स्थान मात्रबाट व्यक्तिगत फल भन्न सकिँदैन।",
+      "content_sha256": "cc6dba0eca1a7207732e25966c300948e8c6d7f28b4b973b273c8364803e0b76"
+    },
+    {
+      "key": "venus-house-2",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XX",
+        "page": "184",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0226.jp2/full/1050,/0/default.jpg",
+        "verse": "8 note (a), via XX.7 p. 183",
+        "image_sha256": "82e0c3e8b8b7fe12a9224a5dd101a92b977587d7977048ed18af432f00b3927d"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Venus",
+        "house": 2
+      },
+      "text": "दोस्रो भावमा शुक्रको वर्णनका लागि ग्रन्थले बृहस्पतिको दोस्रो विवरण लिन्छ। त्यहाँ राम्रो बोलीको प्रशंसा छ। यो मौखिक अभिव्यक्तिको प्रसङ्ग हो। कुण्डलीबाट कसैको सञ्चार क्षमता नाप्न सकिँदैन। ग्रन्थमा भाव र स्वामीको बल, ग्रहको राशि अनुसारको अवस्था र अस्त स्थिति पनि विचार गरिन्छ। यो स्थान मात्रबाट व्यक्तिगत फल भन्न सकिँदैन।",
+      "content_sha256": "08286723f05c9d3a32bf696649fc6aa8aec71358fe26d05b7821ac7453329808"
+    },
+    {
+      "key": "venus-house-4",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XX",
+        "page": "184",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0226.jp2/full/1050,/0/default.jpg",
+        "verse": "8 note (a), via XX.7 p. 183",
+        "image_sha256": "82e0c3e8b8b7fe12a9224a5dd101a92b977587d7977048ed18af432f00b3927d"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Venus",
+        "house": 4
+      },
+      "text": "चौथो भावमा शुक्रबारे श्लोकले बृहस्पतिको चौथो विवरण पछ्याउँदै सुखपूर्वक बस्ने कुरा गर्छ। पढाइको सन्दर्भमा बस्ने ठाउँको सुविधा र त्यहाँ सिकिने कुरा छुट्याएर हेर्न सकिन्छ। ग्रन्थमा भाव र स्वामीको बल, ग्रहको राशि अनुसारको अवस्था र अस्त स्थिति पनि विचार गरिन्छ। यो स्थान मात्रबाट व्यक्तिगत फल भन्न सकिँदैन।",
+      "content_sha256": "28f19f1f93b7ac05b59e382b7f4245074be841d30e178a794730b3e4f46f63ab"
+    },
+    {
+      "key": "venus-house-7",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XX",
+        "page": "184",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0226.jp2/full/1050,/0/default.jpg",
+        "verse": "8",
+        "image_sha256": "82e0c3e8b8b7fe12a9224a5dd101a92b977587d7977048ed18af432f00b3927d"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Venus",
+        "house": 7
+      },
+      "text": "सातौँ भावमा शुक्रबारे अय्यरले झगडा र शारीरिक निकटता सँगै उल्लेख गरेका छन्। सम्बन्धबारे सोच्दा मतभेद कसरी सम्हालिन्छ र आत्मीयता कसरी व्यक्त गरिन्छ भन्ने दुई फरक प्रश्न उठ्छन्। यसबाट कसैको आचरण ठहर गर्न सकिँदैन। ग्रन्थमा भाव र स्वामीको बल, ग्रहको राशि अनुसारको अवस्था र अस्त स्थिति पनि विचार गरिन्छ। यो स्थान मात्रबाट व्यक्तिगत फल भन्न सकिँदैन।",
+      "content_sha256": "e4c1d76c55ed22c2c2387ce518794a2eadd79ce8f1f8b20894a5f981960ed73c"
+    },
+    {
+      "key": "venus-house-10",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XX",
+        "page": "184",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0226.jp2/full/1050,/0/default.jpg",
+        "verse": "8 note (a), via XX.7 pp. 183–184",
+        "image_sha256": "82e0c3e8b8b7fe12a9224a5dd101a92b977587d7977048ed18af432f00b3927d"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Venus",
+        "house": 10
+      },
+      "text": "दशौँ भावमा शुक्रका लागि श्लोकले बृहस्पतिको सूची हेर्न भन्छ। दशौँ बुँदामा धनको चर्चा छ। त्यहाँ साधनको उल्लेख छ तर कुनै खास पेसा तोकिएको छैन। ग्रन्थमा भाव र स्वामीको बल, ग्रहको राशि अनुसारको अवस्था र अस्त स्थिति पनि विचार गरिन्छ। यो स्थान मात्रबाट व्यक्तिगत फल भन्न सकिँदैन।",
+      "content_sha256": "09127815003b01ee934ce5f77238aefaeef8271ced400b9c1e728d234f3c35ea"
+    },
+    {
+      "key": "venus-house-12",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XX",
+        "page": "184",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0226.jp2/full/1050,/0/default.jpg",
+        "verse": "8 note (a), via XX.7 pp. 183–184",
+        "image_sha256": "82e0c3e8b8b7fe12a9224a5dd101a92b977587d7977048ed18af432f00b3927d"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Venus",
+        "house": 12
+      },
+      "text": "बाह्रौँ भावमा शुक्रका लागि अय्यरले बृहस्पतिको अन्तिम विवरण हेर्न भनेका छन्। त्यहाँ कर्मको मूल्याङ्कन गर्दा भय जनाउने भाषा प्रयोग गरिएको छ। कुनै खास घटना तोकिएको छैन र यसबाट कसैको विश्वसनीयता ठहर गर्न सकिँदैन। ग्रन्थमा भाव र स्वामीको बल, ग्रहको राशि अनुसारको अवस्था र अस्त स्थिति पनि विचार गरिन्छ। यो स्थान मात्रबाट व्यक्तिगत फल भन्न सकिँदैन।",
+      "content_sha256": "43bab7deb412b95ea00947ec9f77100745990d4e26094d2fed01d4f21ea23c47"
+    }
+  ]
+}

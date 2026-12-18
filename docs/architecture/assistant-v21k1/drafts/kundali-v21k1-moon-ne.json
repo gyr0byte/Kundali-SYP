@@ -1,0 +1,85 @@
+{
+  "manifest_schema_version": 1,
+  "source": {
+    "source_id": "kundali-v21k1-moon-ne",
+    "version": 1,
+    "supersedes_version": null,
+    "tier": 2,
+    "collection": "production",
+    "title": "The Brihat Samhita of Varaha Mihira — Kundali NE moon drafts",
+    "author": "Varāhamihira",
+    "translator": "N. Chidambaram Iyer",
+    "editor": null,
+    "edition": "Wellcome Collection digitization of the Iyer English edition",
+    "publisher": "South Indian Press, Madura (part I); Foster Press, Madras (part II)",
+    "publication": "1884–1885",
+    "language": "ne",
+    "tradition": "Varāhamihira Jyotish",
+    "source_url": "https://wellcomecollection.org/works/hzaaf9ak",
+    "artifact_url": "https://iiif.wellcomecollection.org/presentation/v2/b29353130",
+    "archive_id": "b29353130",
+    "retrieved_on": "2026-11-27",
+    "artifact_format": "IIIF Presentation 2 JSON",
+    "artifact_sha256": "0b57b7bc033e567cee0029b9f8abbdbbaad44d06503bf3c5e87be51c1a3a9b3d",
+    "content_sha256": "0fabddd885c1862479b5b089cd46ad166fd76d2846a20ee007601acfd31e8b3c",
+    "selection": "V2.1K.1 selected educational readings. See per-passage chapter, verse and page.",
+    "transcription": "AI-assisted selective paraphrase from Iyer with Kundali teaching notes and limits. Nepali adaptation via the paired English draft. Pending human review.",
+    "rights": {
+      "status": "unresolved",
+      "basis": "Underlying Wellcome edition has a documented Public Domain Mark. This adapted release has pending local-use and processing decisions.",
+      "holder_or_custodian": "Wellcome Collection (archival edition)",
+      "evidence": [
+        "https://wellcomecollection.org/works/hzaaf9ak",
+        "https://www.wipo.int/wipolex/en/legislation/details/7230",
+        "https://iapsop.com/archive/materials/theosophist/theosophist_v27_n4_jan_1906.pdf#page=68"
+      ],
+      "attribution": "Kundali adaptation of Varahamihira, English edition by N. Chidambaram Iyer. Archival source: Wellcome Collection.",
+      "jurisdictions": [
+        "Local academic scope pending confirmation"
+      ],
+      "permitted_uses": [],
+      "reviewed_on": "2026-12-18",
+      "review_reference": "Edition and checksum check only. New adaptation and translation decisions pending."
+    }
+  },
+  "chunks": [
+    {
+      "key": "moon-ardra",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "II, LV (102)",
+        "page": "238",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0472.jp2/full/1050,/0/default.jpg",
+        "verse": "2",
+        "image_sha256": "cc2add7e45f3f0fc13dbb534324fa2c436b11dbd0debfe1a04b9b14f87b179c8"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Ardra",
+        "topic": "nakshatra"
+      },
+      "text": "अय्यरले आर्द्राका चारै चरण मिथुन राशिमा राखेका छन्। आर्द्राको एकातिर मृगशिराको र अर्कातिर पुनर्वसुको भाग पर्छ। जन्मचन्द्रमाको स्थान बताउँदा आर्द्राले मिथुनभन्दा सानो खण्ड चिनाउँछ। यसबाट चरित्रको निर्णय गर्न मिल्दैन।",
+      "content_sha256": "e2f8fbfcced0ce93856b4fd15275f897f33d77a3ecfed92f3aaaf33d1eaefc2f"
+    },
+    {
+      "key": "moon-ashlesha",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "II, LV (102)",
+        "page": "238",
+        "canvas": "https://iiif.wellcomecollection.org/image/b29353130_0472.jp2/full/1050,/0/default.jpg",
+        "verse": "2",
+        "image_sha256": "cc2add7e45f3f0fc13dbb534324fa2c436b11dbd0debfe1a04b9b14f87b179c8"
+      },
+      "applicability": {
+        "body": "Moon",
+        "nakshatra": "Ashlesha",
+        "topic": "nakshatra"
+      },
+      "text": "अय्यरले अश्लेषालाई पुष्यपछि कर्कट राशिको अन्त्यमा राखेका छन्। यसका चारै चरण कर्कटमा पर्छन्। जन्मचन्द्रमाको राशिले यस नक्षत्रभन्दा ठूलो खण्ड समेट्छ। राशि मात्र थाहा भएर अश्लेषा वा व्यक्तिको स्वभाव ठहर गर्न सकिँदैन।",
+      "content_sha256": "a47d94ffe4926071688639ccd3bf15fb2f0bc4bfb6adbdee92aea33ad745b172"
+    }
+  ]
+}

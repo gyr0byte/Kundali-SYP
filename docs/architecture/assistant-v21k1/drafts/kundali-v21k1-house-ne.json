@@ -1,0 +1,101 @@
+{
+  "manifest_schema_version": 1,
+  "source": {
+    "source_id": "kundali-v21k1-house-ne",
+    "version": 1,
+    "supersedes_version": null,
+    "tier": 2,
+    "collection": "production",
+    "title": "The Brihat Jataka of Varaha Mihira — Kundali NE house drafts",
+    "author": "Varāhamihira",
+    "translator": "N. Chidambaram Iyer",
+    "editor": null,
+    "edition": "Wellcome Collection digitization of the Iyer English edition",
+    "publisher": "Foster Press, Madras",
+    "publication": "1885",
+    "language": "ne",
+    "tradition": "Varāhamihira Jyotish",
+    "source_url": "https://wellcomecollection.org/works/afmgm695",
+    "artifact_url": "https://iiif.wellcomecollection.org/presentation/v2/b2488442x",
+    "archive_id": "b2488442x",
+    "retrieved_on": "2026-11-27",
+    "artifact_format": "IIIF Presentation 2 JSON",
+    "artifact_sha256": "cbfbdf9d96e378f8b925ac0b94585dbb62e435bb3c357c9094677df7398b4dbf",
+    "content_sha256": "224c4dda81ff358561ffb63d9bca55535f7aa2c86d2c64ca7cce7396218ac544",
+    "selection": "V2.1K.1 selected educational readings. See per-passage chapter, verse and page.",
+    "transcription": "AI-assisted selective paraphrase from Iyer with Kundali teaching notes and limits. Nepali adaptation via the paired English draft. Pending human review.",
+    "rights": {
+      "status": "unresolved",
+      "basis": "Underlying Wellcome edition has a documented Public Domain Mark. This adapted release has pending local-use and processing decisions.",
+      "holder_or_custodian": "Wellcome Collection (archival edition)",
+      "evidence": [
+        "https://wellcomecollection.org/works/afmgm695",
+        "https://www.wipo.int/wipolex/en/legislation/details/7230",
+        "https://iapsop.com/archive/materials/theosophist/theosophist_v27_n4_jan_1906.pdf#page=68"
+      ],
+      "attribution": "Kundali adaptation of Varahamihira, English edition by N. Chidambaram Iyer. Archival source: Wellcome Collection.",
+      "jurisdictions": [
+        "Local academic scope pending confirmation"
+      ],
+      "permitted_uses": [],
+      "reviewed_on": "2026-12-18",
+      "review_reference": "Edition and checksum check only. New adaptation and translation decisions pending."
+    }
+  },
+  "chunks": [
+    {
+      "key": "house-10-study",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "I",
+        "page": "12",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0052.jp2/full/1050,/0/default.jpg",
+        "verse": "15 note (a), 16",
+        "image_sha256": "884c567cd3d5f88bcab08ccfd67711894f352285186e25e7e4421e5c774b3b71"
+      },
+      "applicability": {
+        "topic": "house_general",
+        "house": 10
+      },
+      "text": "अय्यरले दशौँ भावअन्तर्गत पेसा र ज्ञान राखेका छन्। अर्को श्लोकमा यस भावको एउटा नामलाई प्रतिष्ठासँग जोडिएको छ। पेसाबारे सोच्दा काम के हो, त्यसमा कस्तो ज्ञान लाग्छ र त्यसले कस्तो मान्यता पाउँछ भन्ने कुरा छुट्टाछुट्टै हेर्न सकिन्छ। यसबाट कुनै खास जागिर वा बढुवाको निष्कर्ष निकाल्न मिल्दैन।",
+      "content_sha256": "363495a9037c3dbc63d70e72d805ef0494a0e4932e34686cfa508f6a9e8eafe1"
+    },
+    {
+      "key": "house-4-study",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "I",
+        "page": "12",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0052.jp2/full/1050,/0/default.jpg",
+        "verse": "15 note (a), 16",
+        "image_sha256": "884c567cd3d5f88bcab08ccfd67711894f352285186e25e7e4421e5c774b3b71"
+      },
+      "applicability": {
+        "topic": "house_general",
+        "house": 4
+      },
+      "text": "अय्यरको सूचीमा चौथो भावले शिक्षा, घर र सुखलाई समेट्छ। अर्को श्लोकमा यही भावलाई बसोबाससँग जोडिएको छ। पढ्ने ठाउँ कस्तो छ र त्यहाँ पढ्न के कुराले सघाउँछ भनेर छुट्टाछुट्टै सोच्न सकिन्छ। यसले क्षमता नाप्दैन वा परीक्षाको नतिजा बताउँदैन।",
+      "content_sha256": "3a25c112009d577bd3aeeba7f1a6c0b2d5ed603c9a891052818b41c3372816ef"
+    },
+    {
+      "key": "house-7-study",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "I",
+        "page": "12",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0052.jp2/full/1050,/0/default.jpg",
+        "verse": "15 note (a), 16",
+        "image_sha256": "884c567cd3d5f88bcab08ccfd67711894f352285186e25e7e4421e5c774b3b71"
+      },
+      "applicability": {
+        "topic": "house_general",
+        "house": 7
+      },
+      "text": "अय्यरले सातौँ भावमा पत्नी, उदारता र आदरको उल्लेख गरेका छन्। अर्को श्लोकमा इच्छाको प्रसङ्ग पनि आउँछ। आजको सन्दर्भमा दुवै साथीले कसरी ख्याल राख्छन् र केलाई आदर मान्छन् भन्नेबारे सोच्न सकिन्छ। यो भाव मात्र हेरेर आपसी मेलको मूल्याङ्कन गर्न सकिँदैन।",
+      "content_sha256": "b374683cff735a05ec09f6072c47b252d6745ca5c9f43a107085bd8f7447bf08"
+    }
+  ]
+}
