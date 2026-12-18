@@ -136,3 +136,28 @@ def test_natural_tools(q, tool):
 
     result = natural_reading(q)
     assert isinstance(result, Scope) and result.baseline[0].name == tool
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "What is my lucky colour?",
+        "What's my lucky color?",
+        "मेरो शुभ रङ के हो?",
+        "mero lucky colour ke ho",
+        "Explain planetary colour associations",
+    ],
+)
+def test_colour_limit_only_replaces_unsupported(text):
+    from app.api.schemas.chat import MultipartChatResponse, UnavailableChatPart
+    from app.services.interactive_chat import describe_limit
+
+    part = UnavailableChatPart(id="part-1", reason="unsupported_request", message="unsupported")
+    result = MultipartChatResponse(
+        language="en", outcome="unavailable", parts=(part,), disclaimer="test"
+    )
+    answer = describe_limit(question(text), result)
+    assert answer.parts[0].reason == "insufficient_knowledge"
+    assert "No colour guarantees luck" in answer.parts[0].message
+    assert describe_limit(question(text + " and predict my future"), result) is result
+    assert describe_limit(question(text), answer) is answer

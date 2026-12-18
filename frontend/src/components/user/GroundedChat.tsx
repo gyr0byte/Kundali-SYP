@@ -35,7 +35,7 @@ import "./grounded-chat.css";
 const conversational = process.env.NEXT_PUBLIC_ASSISTANT_PROTOTYPE_ENABLED === "true";
 
 export interface ChatMessages {
-  dialogue: Record<"ready" | "show" | "stop" | "facts" | "method" | "actions" | "welcome" | "placeholder" | "gap" | "career" | "education" | "relationships" | "wait" | "stopped", string>;
+  dialogue: Record<"ready" | "show" | "stop" | "facts" | "method" | "actions" | "welcome" | "placeholder" | "gap" | "career" | "education" | "relationships" | "rulerPlacement" | "wait" | "stopped", string>;
   starters: string[];
   prototype: Record<ChoiceAction | "edit" | "cancelled" | "label" | "expired", string>;
   nextSteps: Record<"snapshot_required" | "unsupported_request" | "insufficient_knowledge", string>;
@@ -733,7 +733,7 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
                 const canReview = claim && (claim.kind === "general_explanation" ||
                   (activeId !== null && response.snapshot?.snapshot_id === activeId));
                 return <>
-                  <ReplyContent overviewGap={conversational && !!overview && responses.length === 1 && response.outcome === "insufficient_knowledge"} response={response} t={t} locale={locale} nested={grouped} />
+                  <ReplyContent inOverview={!!overview} overviewGap={conversational && !!overview && responses.length === 1 && response.outcome === "insufficient_knowledge"} response={response} t={t} locale={locale} nested={grouped} />
                   {(claim || canReview) && <Disclosure styleName="chat-tools" label={t.dialogue.actions}>
                   {claim && response.outcome === "answered" ? <ReportAction
                     selection={saved && id && !transient && (partId === "part-1" || partId === "part-2" || partId === "part-3")
@@ -856,6 +856,13 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
                         <p className="chat-conditional" lang={locale}>{t.conditional}</p>}
                       {conversational && (overview.topic.kind === "career" || overview.topic.kind === "education" || overview.topic.kind === "relationships") &&
                         <p className="chat-answer" lang={locale}><AnswerText>{t.dialogue[overview.topic.kind]}</AnswerText></p>}
+                      {conversational && responses.map(({ id, response }, i) =>
+                        <Passage key={id} response={response} locale={locale}
+                          label={t.approvedText + " [" + (i + 1) + "]" +
+                            (i === 1 && first?.claims[0]?.target.topic === "house_general" &&
+                              response.claims[0]?.target.topic === "planet_in_house"
+                              ? " · " + t.dialogue.rulerPlacement.replace("{planet}",
+                                PLANET_LABELS[response.claims[0].target.planet][locale]) : "")} />)}
                       <ul className="chat-lines" role="list">
                         {overview.lines.slice(0, conversational ? 2 : undefined).map((line, i) => <li key={i}><AnswerText>{line}</AnswerText></li>)}
                       </ul>
@@ -869,13 +876,14 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
                       {turnResponse.outcome === "partial" && (!conversational || responses.length !== 1 || first?.outcome !== "insufficient_knowledge") && <strong lang={locale}>{t.partialAnswer}</strong>}
                     </section>}
                     {!!responses.length && <ol className="chat-answer-parts" role="list" aria-label={t.answerParts}>
-                      {responses.map(({ id, response }) => <li key={id} className="chat-answer-part"
+                      {responses.map(({ id, response }, i) => <li key={id} className="chat-answer-part"
                         data-disposition={response.outcome === "answered" ? "supported" : "unavailable"}>
                         <div id={`chat-part-claim-${key}-${id}`} className="sr-only">
                           {response.claims[0] && <>
                             {t.claimKinds[response.claims[0].kind]} · {generalSubject(response.claims[0], locale, t) ?? response.claims[0].text}
                           </>}
                         </div>
+                        {conversational && overview && response.approved_passage && <strong>[{i + 1}]</strong>}
                         {renderPart(response, `${key}-${id}`, id)}
                       </li>)}
                     </ol>}
@@ -1040,7 +1048,16 @@ function Disclosure({ children, label, styleName }: {
   return <details className={styleName}><summary>{label}</summary>{children}</details>;
 }
 
-function ReplyContent({ response, t, locale, nested, overviewGap }: {
+function Passage({ response, label, locale }: { response: ChatResponse; label: string; locale: Locale }) {
+  if (!response.approved_passage || !response.citations[0]) return null;
+  return <div className="chat-passage">
+    <p lang={locale}>{label}</p>
+    <p lang={response.citations[0].language}><AnswerText>{response.approved_passage}</AnswerText></p>
+  </div>;
+}
+
+function ReplyContent({ response, t, locale, nested, overviewGap, inOverview }: {
+  inOverview: boolean;
   overviewGap: boolean;
   response: ChatResponse;
   t: ChatMessages;
@@ -1063,6 +1080,7 @@ function ReplyContent({ response, t, locale, nested, overviewGap }: {
       <Heading>{overviewGap ? t.partialAnswer : heading}</Heading>
     </div>
     {response.generation === "fallback" && <p className="chat-answer-note">{t.generationFallback}</p>}
+    {conversational && !inOverview && <Passage response={response} label={t.approvedText} locale={locale} />}
     {response.explanation && response.snapshot && <strong>{t.calculatedFact}</strong>}
     <p className="chat-answer"><AnswerText>{overviewGap ? t.dialogue.gap : subject ?? (response.approved_passage ? claim.text : response.answer)}</AnswerText></p>
     {nextStep && (!conversational || response.outcome !== "insufficient_knowledge") && <p className="chat-answer-note" lang={locale}>{nextStep}</p>}
@@ -1083,10 +1101,7 @@ function ReplyContent({ response, t, locale, nested, overviewGap }: {
       <p className="chat-answer">{response.explanation}</p>
       {response.caveat && <p className="chat-conditional">{response.caveat}</p>}
     </div>}
-    {response.approved_passage && response.citations[0] && <div className="chat-passage">
-      <p lang={locale}>{t.approvedText}</p>
-      <p lang={response.citations[0].language}><AnswerText>{response.approved_passage}</AnswerText></p>
-    </div>}
+    {!conversational && <Passage response={response} label={t.approvedText} locale={locale} />}
     {response.citations.length > 0 && <details className="chat-evidence">
       <summary lang={locale}>{t.sources}</summary>
       <ul>

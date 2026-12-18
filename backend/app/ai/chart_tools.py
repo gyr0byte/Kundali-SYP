@@ -100,6 +100,7 @@ class Context:
     retrieve: Callable[[Search], tuple[Match, ...]]
     limit: int
     explain_period: bool = False
+    explain_house: int | None = None
 
     def result(self, op: Operation, status: Status, **values: Any) -> Result:
         chart = self.snapshot.chart
@@ -123,7 +124,10 @@ class Context:
             if self.snapshot.time_certainty == TimeCertainty.APPROXIMATE
             else "verified"
         )
-        if question := op.clause():
+        question = op.clause()
+        if isinstance(op.args, House) and op.args.house == self.explain_house:
+            question = f"What is house {op.args.house}?"
+        if question:
             if self.explain_period and op.name == "get_active_dasha" and op.level == "MD":
                 question = "What does my current Mahadasha mean?"
             (item,) = resolve_clauses(

@@ -10,6 +10,7 @@
       "welcome": "What would you like to explore?",
       "placeholder": "Ask about your chart…",
       "gap": "I can show the calculated placements, but I don’t have an approved interpretation for them.",
+      "rulerPlacement": "Placement of the house ruler, {planet}",
       "career": "For career questions, the chart reading starts with your tenth house and its ruler.",
       "education": "For education, the chart reading starts with your fourth house and its ruler.",
       "relationships": "For relationships, the chart reading starts with your seventh house and its ruler.",

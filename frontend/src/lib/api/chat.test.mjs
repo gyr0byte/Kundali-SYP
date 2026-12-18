@@ -190,6 +190,19 @@ test("negotiates parts-v1 and rejects contradictory claims, changed text and nei
         author: null, edition: null, chapter: null, page: null, verse: null },
     };
   };
+  const house = makePart("Moon", 1);
+  house.claim.target = house.reviewable_claim.target = house.citation.applicability =
+    { topic: "house_general", house: 10 };
+  const career = { format: "parts-v1", language: "en", outcome: "answered", parts: [house],
+    disclaimer: "Fixture", message: null, fallback_code: null,
+    overview: { snapshot: body.snapshot, title: "Career", method: "Whole Sign", lines: ["House 10"],
+      limitation: "Study only", evaluated_at: "2026-12-13T01:00:00Z",
+      topic: { kind: "career", planet: null, house: null } } };
+  const parse = value => parseSavedAnswer(value, input, new AbortController().signal);
+  assert.deepEqual(await parse(career), career);
+  await assert.rejects(parse({ ...career, parts: [makePart("Moon", 1)] }));
+  await assert.rejects(parse({ ...career, overview: { ...career.overview,
+    topic: { ...career.overview.topic, kind: "education" }, evaluated_at: null } }));
   const first = makePart("Moon", 1);
   const second = makePart("Venus", 2);
   const unavailable = { id: "part-3", disposition: "unavailable", reason: "insufficient_knowledge", message: "Unavailable" };

@@ -5,13 +5,14 @@ import { chromium } from "playwright";
 const web = "http://127.0.0.1:3201";
 const api = "http://127.0.0.1:8426";
 const dialogue = process.argv.includes("--dialogue");
-const out = "D:/DevCache/Kundali/v21u1";
+const coverage = process.argv.includes("--coverage");
+const out = "D:/DevCache/Kundali/v21k";
 mkdirSync(out, {recursive:true});
 const password = readFileSync(0, "utf8").trim();
 assert.ok(password);
 const browser = await chromium.launch({args:["--no-proxy-server"]});
 try {
- const languages = process.argv.slice(2).filter(arg => arg !== "--dialogue");
+ const languages = process.argv.slice(2).filter(arg => !arg.startsWith("--"));
  assert.ok(languages.length);
  for (const [index,lang] of languages.entries()) {
   if (index) await new Promise(resolve=>setTimeout(resolve,61000));
@@ -67,6 +68,54 @@ try {
     }
     return data;
   }
+  if (coverage) {
+    for(const q of ["How is my career path?", "Tell me about my education.",
+      "What does my Kundali say about relationships?", "What does my Moon sign mean?",
+      "Explain my Moon nakshatra", "My Dasha overview", "What is my lucky colour?",
+      "Give me a general birth chart overview.", "How is Virgo understood as a sign?",
+      "Explain my Venus house"]) {
+      const answer=await send(q);
+      const visible=await turns.last().innerText();
+      if (q.includes("colour")) {
+        assert.equal(answer.outcome,"unavailable");
+        assert.equal(answer.parts[0].reason,"insufficient_knowledge");
+        assert.match(visible,ne?/शुभ रङ/:/No colour guarantees luck/);
+        continue;
+      }
+      if (q.includes("Venus")) {
+        assert.equal(answer.outcome,"partial");
+        assert.equal(answer.parts[0].claim.target.house,12);
+        assert.equal(answer.parts[1].reason,"insufficient_knowledge");
+        continue;
+      }
+      assert.equal(answer.outcome,"answered");
+      assert.ok(answer.parts.length);
+      for (const part of answer.parts) {
+        assert.equal(part.citation.language,lang);
+        assert.ok(visible.includes(part.approved_passage));
+        console.log(part.citation.citation_id,part.citation.content_sha256);
+      }
+      if (answer.overview) assert.ok(visible.indexOf(answer.parts[0].approved_passage) <
+        visible.indexOf(answer.overview.lines[0]));
+    }
+    for(const width of [1440,1280,820,768,390,320]) {
+      await p.setViewportSize({width,height:800});
+      await p.locator(".chat-scroll").evaluate(el=>{el.scrollTop=0;});
+      await p.locator(".chat-jump").waitFor({timeout:5000});
+      const overlap=await p.evaluate(()=>{
+        const rect=s=>document.querySelector(s).getBoundingClientRect();
+        const jump=rect(".chat-jump"), view=rect(".chat-scroll");
+        return [jump.top<view.bottom,rect(".chat-composer").top<view.bottom];
+      });
+      console.log(width,overlap);
+      assert.deepEqual(overlap,[false,false]);
+      await p.locator(".chat-jump").click();
+      await p.waitForFunction(()=>!document.querySelector(".chat-jump"));
+    }
+    assert.deepEqual(errors,[]);
+    await ctx.close();
+    continue;
+  }
   if (dialogue) {
     const shot = name => p.locator(".grounded-chat").screenshot({
       path:out+"/"+name+"-"+lang+".png",style:"nextjs-portal { visibility:hidden }",
@@ -77,8 +126,9 @@ try {
     const career = ne ? "मेरो करियर कस्तो छ?" : "How is my career path?";
     const result = await send(career);
     assert.equal(result.overview.topic.kind,"career");
-    assert.equal(result.outcome,"partial");
-    assert.ok(result.parts.some(part=>part.reason==="insufficient_knowledge"));
+    assert.equal(result.outcome,"answered");
+    assert.equal(result.parts[0].claim.target.house,10);
+    assert.equal(result.parts[1].claim.target.planet,"Mercury");
     if (ne) assert.equal(await skip.count(),0);
     else {
       await skip.waitFor({timeout:4000});
@@ -110,7 +160,12 @@ try {
     await p.locator("#chat-saved-title").fill(title);
     await p.locator("#chat-save-scope").selectOption(id);
     await p.getByRole("checkbox",{name:t.consent,exact:true}).check();
+    const creation=p.waitForResponse(r=>r.request().method()==="POST"&&r.url().endsWith("/conversations"));
     await button(t.create).click();
+    const created=await creation;
+    assert.ok(created.ok(), "Could not create synthetic dialogue: HTTP "+created.status());
+    const record=await created.json();
+    assert.equal(record.title,title);
     const saved=p.locator(".chat-saved-list button").filter({hasText:title});
     await saved.waitFor();
     await input.fill(career);
@@ -128,7 +183,13 @@ try {
     assert.equal(await skip.count(),0);
     await p.getByText(career,{exact:true}).first().waitFor();
     await shot("saved");
-    console.log(lang,"career, evidence gap, scrolling and saved replay passed");
+    // Release only this test's slot in the bounded saved history.
+    assert.equal(await p.locator(".chat-saved-current strong").innerText(),title);
+    await p.locator(".chat-saved-current").getByRole("button",{name:t.remove,exact:true}).click();
+    const removed=p.waitForResponse(r=>r.request().method()==="DELETE"&&r.url().endsWith("/conversations/"+record.id));
+    await p.locator(".chat-saved-form").getByRole("button",{name:t.remove,exact:true}).click();
+    assert.equal((await removed).status(),204);
+    console.log(lang,"career, approved explanations, scrolling and saved replay passed");
   } else if (!ne) {
     assert.equal((await send("Which sign is my Moon in?")).parts[0].claim.target.sign,"Aries");
     assert.equal((await send("What about its Nakshatra?")).outcome,"answered");

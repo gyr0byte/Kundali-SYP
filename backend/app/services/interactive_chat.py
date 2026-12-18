@@ -105,6 +105,29 @@ def describe_limit(req: ChatRequest, result: MultipartChatResponse) -> Multipart
         return result
     q = " ".join(req.question.casefold().split()).rstrip("?.।")
     ne = req.language == "ne"
+    if re.fullmatch(
+        r"(?:(?:what(?: is|'s|’s)|tell me|show me) )?(?:my )?lucky colou?rs?"
+        r"|which colou?r is lucky for me|(?:my )?lucky (?:रङ|रंग)"
+        r"|(?:मेरो|mero) (?:शुभ|भाग्यशाली|lucky|shubh) (?:रङ|रंग|rang|colou?r)(?: के हो| ke ho)?"
+        r"|(?:what are |explain )?(?:traditional |planetary |zodiac )colou?r associations",
+        q,
+    ):
+        message = (
+            "यहाँ ग्रह वा राशिसँग रङ जोड्ने स्वीकृत स्रोत छैन। कुण्डलीबाट तपाईंको शुभ रङ "
+            "छान्ने प्रमाणित विधि पनि छैन। कुनै रङले भाग्यको ग्यारेन्टी गर्दैन।"
+            if ne
+            else "I don’t have an approved source linking colours to planets or signs, "
+            "or a verified way to choose a lucky colour from your chart. No colour guarantees luck."
+        )
+        return result.model_copy(
+            update={
+                "parts": (
+                    part.model_copy(
+                        update={"reason": "insufficient_knowledge", "message": message}
+                    ),
+                )
+            }
+        )
     if q in {"d60", "d-60", "d60 chart", "my d60"}:
         message = (
             "यो सहायकमा D60 कुण्डली उपलब्ध छैन। जन्मकुण्डलीको राशि वा भाव सोध्नुहोस्।"

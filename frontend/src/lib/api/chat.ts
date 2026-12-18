@@ -439,9 +439,17 @@ function isMultipart(value: unknown, request: ChatRequest): value is MultipartCh
   for (const [index, part] of (value.parts as unknown[]).entries()) {
     if (!validPart(part, `part-${index + 1}`, request)) return false;
     if (part.disposition === "unavailable") continue;
-    if (validOverview(overview, request) && (!part.snapshot?.is_current_profile_revision ||
-      part.snapshot.time_certainty !== overview.snapshot.time_certainty ||
-      (part.evaluated_at && part.evaluated_at !== overview.evaluated_at))) return false;
+    if (validOverview(overview, request)) {
+      const { kind, house } = overview.topic;
+      const expected = kind === "career" ? 10 : kind === "education" ? 4 :
+        kind === "relationships" ? 7 : kind === "house" ? house : null;
+      if (part.claim.kind === "general_explanation") {
+        if (index !== 0 || part.claim.target.topic !== "house_general" ||
+          part.claim.target.house !== expected) return false;
+      } else if (!part.snapshot?.is_current_profile_revision ||
+        part.snapshot.time_certainty !== overview.snapshot.time_certainty ||
+        (part.evaluated_at && part.evaluated_at !== overview.evaluated_at)) return false;
+    }
     supported++;
     const { target } = part.claim;
     const subject = "planet" in target ? target.planet : "body" in target ? target.body : "";

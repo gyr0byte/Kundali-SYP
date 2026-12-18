@@ -20,7 +20,7 @@ from app.ai.schemas import (
 )
 from app.ai.validator import claim_identity
 from app.db.models.profile import TimeCertainty
-from app.knowledge.chunking import Applicability, DashaRule, NakshatraRule, PadaRule
+from app.knowledge.chunking import Applicability, DashaRule, HouseGeneral, NakshatraRule, PadaRule
 from app.knowledge.provenance import Digest, Label, Language, Record, Version, sha256
 from app.knowledge.retrieval import matches_target
 
@@ -208,7 +208,17 @@ class MultipartChatResponse(Record):
         )
         if self.overview:
             if len(self.parts) > 2 or any(
-                p.snapshot != self.overview.snapshot
+                (
+                    p.snapshot != self.overview.snapshot
+                    and not (
+                        p.id == "part-1"
+                        and self.overview.topic.kind
+                        in {"career", "education", "relationships", "house"}
+                        and isinstance(p.claim.target, HouseGeneral)
+                        and p.claim.target.house == self.overview.topic.house_number
+                        and isinstance(p.reviewable_claim, GeneralExplanation)
+                    )
+                )
                 or (p.evaluated_at and p.evaluated_at != self.overview.evaluated_at)
                 for p in supported
             ):

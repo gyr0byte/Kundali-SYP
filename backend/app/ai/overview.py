@@ -201,6 +201,9 @@ def build_overview(ctx: Context, topic: Topic, language: Locale) -> ReadingPlan:
             lines.extend(placement(p) for p in ("Saturn", "Sun") if p != ruler)
         if kind == "ruler_dignity":
             targets = [natal(ruler, "dignity", True)]
+        elif ctx.explain_house == number:
+            # Teach the house separately from the sign ruler's verified placement.
+            targets = [operation("get_house_details", house=number), natal(ruler, "house", True)]
         elif kind != "ruler":
             candidates = [ruler, *occupants]
             if kind == "career":

@@ -225,6 +225,11 @@ def respond_with_tools(
             ),
             chat._MAX_RETRIEVED,
             explain_period=bool(topic and topic.kind == "periods"),
+            explain_house=topic.house_number
+            if prototype
+            and topic
+            and topic.kind in {"career", "education", "relationships", "house"}
+            else None,
         )
         reading = build_overview(context, topic, language) if topic else None
         if reading:
