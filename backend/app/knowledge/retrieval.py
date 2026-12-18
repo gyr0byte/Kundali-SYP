@@ -24,6 +24,7 @@ from app.knowledge.chunking import (
     Pada,
     PadaRule,
     Planet,
+    PlanetGeneral,
     PlanetInHouse,
     PlanetInSign,
     Sign,
@@ -565,6 +566,9 @@ def approved_current_matches(
                 else KnowledgeChunk.applicability[key].as_string() == value
                 for key, value in fields.items()
             ]
+            if isinstance(target, PlanetGeneral) and target.association is None:
+                # Exclude specialised lessons before applying the bounded scan.
+                checks.append(KnowledgeChunk.applicability["association"].as_string().is_(None))
             if isinstance(target, DashaRule):
                 parent = KnowledgeChunk.applicability["parent_lord"].as_string()
                 checks.append(or_(parent.is_(None), parent == target.parent_lord))

@@ -19,7 +19,7 @@ export type ChatOutcome = (typeof outcomes)[number];
 export type ChatClaimKind = (typeof kinds)[number];
 export type ChatCertainty = "exact" | "approximate";
 export type GeneralChatTarget =
-  | { topic: "planet_general"; planet: Planet }
+  | { topic: "planet_general"; planet: Planet; association?: "colour" }
   | { topic: "sign_general"; sign: Sign }
   | { topic: "house_general"; house: number };
 export type PlacementChatTarget =
@@ -182,7 +182,8 @@ const isoInstant = (value: unknown): value is string =>
 export function isGeneralChatTarget(value: unknown): value is GeneralChatTarget {
   if (!isRecord(value)) return false;
   switch (value.topic) {
-    case "planet_general": return member(value.planet, planets);
+    case "planet_general": return member(value.planet, planets) &&
+      (!Object.hasOwn(value, "association") || value.association === "colour");
     case "sign_general": return member(value.sign, signs);
     case "house_general": return integer(value.house, 12);
     default: return false;
@@ -315,7 +316,8 @@ function applicableCitation(rule: ChatTarget, target: ChatTarget) {
 function isKnownTarget(value: unknown): value is ChatTarget {
   if (!isChatTarget(value)) return false;
   switch (value.topic) {
-    case "planet_general": return hasFields(value, ["topic", "planet"]);
+    case "planet_general": return hasFields(value, value.association === "colour"
+      ? ["topic", "planet", "association"] : ["topic", "planet"]);
     case "sign_general": return hasFields(value, ["topic", "sign"]);
     case "house_general": return hasFields(value, ["topic", "house"]);
     case "planet_in_house": return hasFields(value, ["topic", "planet", "house"]);
@@ -455,7 +457,8 @@ function isMultipart(value: unknown, request: ChatRequest): value is MultipartCh
     const subject = "planet" in target ? target.planet : "body" in target ? target.body : "";
     const concept = subject || ("house" in target ? target.house : "sign" in target ? target.sign :
       target.topic === "dasha" ? target.level : "");
-    const scope = "dignity" in target ? "dignity" : target.topic;
+    const scope = target.topic === "planet_general" && target.association ? target.association :
+      "dignity" in target ? "dignity" : target.topic;
     const slot = `${part.citation ? "cited" : "fact"}/${scope}/${concept}`;
     if (slots.has(slot)) return false;
     slots.add(slot);

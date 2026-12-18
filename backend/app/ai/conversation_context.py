@@ -208,7 +208,11 @@ def _resolve(q: str, focus: Focus) -> Scope | Topic | str | None:
             return Topic.model_validate(dict(kind="planet", planet=planet))
         if isinstance(prior, Concept) and isinstance(prior.target, PlanetGeneral):
             return general_question(
-                PlanetGeneral.model_validate(dict(topic="planet_general", planet=planet))
+                PlanetGeneral.model_validate(
+                    dict(
+                        topic="planet_general", planet=planet, association=prior.target.association
+                    )
+                )
             )
         if not ops or len(ops) != len(focus):
             return ""

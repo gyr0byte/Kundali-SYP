@@ -458,6 +458,8 @@ def concept_label_aliases(rule: Applicability) -> frozenset[tuple[str, ...]]:
     }
     for kind in _LABEL_TOPICS.get(rule.topic, ()):
         names.update((word,) for word in _WORDS[kind].split())
+    if isinstance(rule, PlanetGeneral) and rule.association == "colour":
+        names.update((term,) for term in ("colour", "color", "रङ", "रंग", "rang"))
     return frozenset(names)
 
 
@@ -609,10 +611,43 @@ def question_options(question: str) -> QuestionOptions:
     )
 
 
+_COLOUR = r"(?:colou?r|रङ|रंग|rang|ranga)"
+_COLOUR_BODY = r"(?P<body>[^\s'’]+?)"
+_COLOUR_FORMS = (
+    rf"(?:what|which) {_COLOUR} is (?:traditionally )?(?:associated|linked) with "
+    rf"(?:the )?{_COLOUR_BODY}",
+    rf"(?:what|which) {_COLOUR} is (?:the )?{_COLOUR_BODY}",
+    rf"(?:what|which) {_COLOUR} (?:represents|symboli[sz]es) (?:the )?{_COLOUR_BODY}",
+    rf"(?:what is |explain |tell me )?(?:the )?(?:traditional )?{_COLOUR} "
+    rf"(?:of|for|associated with) (?:the )?{_COLOUR_BODY}",
+    rf"(?:what is |explain |tell me )?(?:the )?{_COLOUR_BODY}(?:'s|को| ko| को)? "
+    rf"(?:traditional |परम्परागत |paramparagat )?{_COLOUR}(?: association)?"
+    r"(?: के हो| कुन हो| ke ho| kun ho)?",
+    rf"{_COLOUR_BODY}(?:सँग|संग| सँग| संग| sanga) (?:कुन|kun) {_COLOUR} "
+    r"(?:जोडिएको छ|सम्बन्धित छ|jodiyeko cha|jodiyeko chha)",
+)
+
+
+def colour_planet(question: str) -> Planet | None:
+    """A single explicit subject. Do not strip personal, remedy or outcome qualifiers."""
+    if not 0 < len(question) <= 300:
+        return None
+    q = " ".join(normalize("NFKC", question).casefold().replace("’", "'").split()).rstrip("?.।")
+    q = q.removeprefix("please ").replace("what's ", "what is ", 1)
+    for pattern in _COLOUR_FORMS:
+        if match := re.fullmatch(pattern, q):
+            body = _PLANETS.get((match["body"],))
+            if body:
+                return _PLANET.validate_python(body)
+    return None
+
+
 def resolve_intent(
     question: str,
     evidence: AuthorizedEvidence = AuthorizedEvidence(),
 ) -> IntentResolution:
+    if colour := colour_planet(question):
+        return _resolved("general", topic="planet_general", planet=colour, association="colour")
     parsed = _parse(question)
     if not parsed:
         return IntentResolution("unsupported", "outside_supported_vocabulary")
@@ -723,6 +758,8 @@ def resolve_intent(
 def general_question(target: PlanetGeneral | SignGeneral | HouseGeneral) -> str:
     """Form an unambiguous prompt for an already typed public general concept."""
     if isinstance(target, PlanetGeneral):
+        if target.association == "colour":
+            return f"What colour is associated with {target.planet}?"
         return f"What is {target.planet}?"
     if isinstance(target, SignGeneral):
         return f"What is the {target.sign} sign?"
@@ -744,7 +781,11 @@ def general_continuation(previous: str, fragment: str) -> str | None:
     name = next(iter(names))
     if isinstance(target, PlanetGeneral) and kind == "planet_name":
         return general_question(
-            PlanetGeneral(topic="planet_general", planet=_PLANET.validate_python(name))
+            PlanetGeneral(
+                topic="planet_general",
+                planet=_PLANET.validate_python(name),
+                association=target.association,
+            )
         )
     if isinstance(target, SignGeneral) and kind == "sign_name":
         return general_question(SignGeneral(topic="sign_general", sign=_SIGN.validate_python(name)))

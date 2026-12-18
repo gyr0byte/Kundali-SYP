@@ -217,6 +217,14 @@ test("negotiates parts-v1 and rejects contradictory claims, changed text and nei
     },
   }, input, new AbortController().signal);
   assert.deepEqual(await get(response), response);
+  const colour = makePart("Moon", 1);
+  colour.claim.target.association = "colour";
+  const lesson = { ...response, outcome: "answered", parts: [colour] };
+  assert.deepEqual(await get(lesson), lesson);
+  await assert.rejects(get({ ...lesson, parts: [{ ...colour, citation: first.citation }] }));
+  await assert.rejects(get({ ...lesson, parts: [{ ...first, citation: colour.citation }] }));
+  colour.claim.target.association = "luck";
+  await assert.rejects(get(lesson));
   assert.deepEqual(await get(body), body);
   const generated = { ...response, parts: [first], outcome: "answered", generation: "generated",
     explanation: "A synthetic explanation.", caveat: null };

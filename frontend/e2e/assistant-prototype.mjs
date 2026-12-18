@@ -6,7 +6,8 @@ const web = "http://127.0.0.1:3201";
 const api = "http://127.0.0.1:8426";
 const dialogue = process.argv.includes("--dialogue");
 const coverage = process.argv.includes("--coverage");
-const out = "D:/DevCache/Kundali/v21k";
+const colours = process.argv.includes("--colours");
+const out = "D:/DevCache/Kundali/v21k2";
 mkdirSync(out, {recursive:true});
 const password = readFileSync(0, "utf8").trim();
 assert.ok(password);
@@ -67,6 +68,34 @@ try {
       await turns.nth(count).locator(".chat-reply").first().waitFor({timeout:5000});
     }
     return data;
+  }
+  if (colours) {
+    const ordinary = ne ? "बुधको बारेमा बताउनुहोस्।" : "What does Mercury represent?";
+    const original = await send(ordinary);
+    assert.equal(original.outcome,"answered");
+    assert.deepEqual(original.parts[0].claim.target,{topic:"planet_general",planet:"Mercury"});
+    for (const q of ["What colour is associated with Mercury?", "बुधको परम्परागत रङ के हो?",
+      "Budh ko rang ke ho?", "Mercury को रङ के हो?", "What is my lucky color?",
+      "मेरो शुभ रङ के हो?", "mero lucky rang ke ho?", "मेरो lucky colour के हो?"]) {
+      const answer = await send(q);
+      assert.equal(answer.outcome,"unavailable");
+      assert.equal(answer.parts.length,1);
+      const [part] = answer.parts;
+      assert.equal(part.reason,"insufficient_knowledge");
+      assert.ok(!part.citation && !part.claim && !part.approved_passage);
+      const personal = /lucky|शुभ/.test(q);
+      assert.match(part.message,personal ?
+        (ne ? /शुभ रङ छान्ने/ : /No colour guarantees luck/) :
+        (ne ? /बुधसँग.*स्वीकृत पाठ/ : /approved passage.*Mercury/));
+      assert.ok((await turns.last().innerText()).includes(part.message));
+    }
+    const repeated = await send(ordinary);
+    assert.deepEqual(repeated.parts[0].citation,original.parts[0].citation);
+    assert.equal(repeated.parts[0].approved_passage,original.parts[0].approved_passage);
+    console.log(lang,original.parts[0].citation.citation_id,"general lesson unchanged");
+    assert.deepEqual(errors,[]);
+    await ctx.close();
+    continue;
   }
   if (coverage) {
     for(const q of ["How is my career path?", "Tell me about my education.",

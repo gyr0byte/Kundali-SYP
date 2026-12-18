@@ -32,6 +32,8 @@ Pada = Annotated[int, Field(strict=True, ge=1, le=4)]
 class PlanetGeneral(Record):
     topic: Literal["planet_general"]
     planet: Planet
+    # Omit the qualifier on ordinary lessons to preserve their approval fingerprints.
+    association: Literal["colour"] | None = Field(default=None, exclude_if=lambda v: v is None)
 
 
 class SignGeneral(Record):

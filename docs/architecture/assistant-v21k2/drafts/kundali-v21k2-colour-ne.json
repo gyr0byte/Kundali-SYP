@@ -1,0 +1,180 @@
+{
+  "manifest_schema_version": 1,
+  "source": {
+    "source_id": "kundali-v21k2-colour-ne",
+    "version": 1,
+    "supersedes_version": null,
+    "tier": 2,
+    "collection": "production",
+    "title": "The Brihat Jataka of Varaha Mihira — Kundali NE colour drafts",
+    "author": "Varāhamihira",
+    "translator": "N. Chidambaram Iyer",
+    "editor": null,
+    "edition": "Wellcome Collection digitization of the Iyer English edition",
+    "publisher": "Foster Press, Madras",
+    "publication": "1885",
+    "language": "ne",
+    "tradition": "Varāhamihira Jyotish",
+    "source_url": "https://wellcomecollection.org/works/afmgm695",
+    "artifact_url": "https://iiif.wellcomecollection.org/presentation/v2/b2488442x",
+    "archive_id": "b2488442x",
+    "retrieved_on": "2026-11-27",
+    "artifact_format": "IIIF Presentation 2 JSON",
+    "artifact_sha256": "cbfbdf9d96e378f8b925ac0b94585dbb62e435bb3c357c9094677df7398b4dbf",
+    "content_sha256": "9a6712a6ae5405dfce379fac20bd8177c3a08b6ba27a0cb294a00c4f67c7c1fa",
+    "selection": "V2.1K.2 review candidates only. Refer to the individual chapter, verse and printed page.",
+    "transcription": "AI-assisted selective paraphrase from Iyer with Kundali teaching notes and limits. Nepali adaptation via the paired English draft. Pending human review.",
+    "rights": {
+      "status": "unresolved",
+      "basis": "Underlying Wellcome edition has a documented Public Domain Mark. This adapted release has pending local-use and processing decisions.",
+      "holder_or_custodian": "Wellcome Collection (archival edition)",
+      "evidence": [
+        "https://wellcomecollection.org/works/afmgm695",
+        "https://www.wipo.int/wipolex/en/legislation/details/7230",
+        "https://iapsop.com/archive/materials/theosophist/theosophist_v27_n4_jan_1906.pdf#page=68"
+      ],
+      "attribution": "Kundali adaptation of Varahamihira, English edition by N. Chidambaram Iyer. Archival source: Wellcome Collection.",
+      "jurisdictions": [
+        "Local academic scope pending confirmation"
+      ],
+      "permitted_uses": [],
+      "reviewed_on": "2026-12-18",
+      "review_reference": "Edition and checksum check only. New adaptation and translation decisions pending."
+    }
+  },
+  "chunks": [
+    {
+      "key": "sun-colour",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "II",
+        "page": "15",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0055.jp2/full/1050,/0/default.jpg",
+        "verse": "5, first paragraph",
+        "image_sha256": "9a5d6858131a4b488882ae464baa1e5840bb812c4d44f2dc442b77638d9cf950"
+      },
+      "applicability": {
+        "topic": "planet_general",
+        "planet": "Sun",
+        "association": "colour"
+      },
+      "text": "अय्यरको ग्रह र रङको सूचीमा सूर्यसँग तामाको जस्तो रङ जोडिएको छ। यो प्रतीकात्मक सम्बन्धबाट कसैको शुभ रङ छान्न वा कुनै फल ठहर गर्न सकिँदैन।",
+      "content_sha256": "53fbaa037d9578a44350e75be5e3e61a1e3903649548106db07878ffcc22d465"
+    },
+    {
+      "key": "moon-colour",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "II",
+        "page": "15",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0055.jp2/full/1050,/0/default.jpg",
+        "verse": "5, first paragraph",
+        "image_sha256": "9a5d6858131a4b488882ae464baa1e5840bb812c4d44f2dc442b77638d9cf950"
+      },
+      "applicability": {
+        "topic": "planet_general",
+        "planet": "Moon",
+        "association": "colour"
+      },
+      "text": "अय्यरको ग्रह र रङको सूचीमा चन्द्रमासँग सेतो रङ जोडिएको छ। यो प्रतीकात्मक सम्बन्धबाट कसैको शुभ रङ छान्न वा कुनै फल ठहर गर्न सकिँदैन।",
+      "content_sha256": "29ea7d0c683032b63e0f404f9f749d0b9e3e7a954edf542bcca342b5270e7088"
+    },
+    {
+      "key": "mars-colour",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "II",
+        "page": "15",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0055.jp2/full/1050,/0/default.jpg",
+        "verse": "5, first paragraph",
+        "image_sha256": "9a5d6858131a4b488882ae464baa1e5840bb812c4d44f2dc442b77638d9cf950"
+      },
+      "applicability": {
+        "topic": "planet_general",
+        "planet": "Mars",
+        "association": "colour"
+      },
+      "text": "अय्यरको ग्रह र रङको सूचीमा मङ्गलसँग रातो रङ जोडिएको छ। यो प्रतीकात्मक सम्बन्धबाट कसैको शुभ रङ छान्न वा कुनै फल ठहर गर्न सकिँदैन।",
+      "content_sha256": "7ab64b52a0439b010dc9eb9c03a0ef6dbe46116e8237a9a7b1453f7bbc2327d7"
+    },
+    {
+      "key": "mercury-colour",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "II",
+        "page": "15",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0055.jp2/full/1050,/0/default.jpg",
+        "verse": "5, first paragraph",
+        "image_sha256": "9a5d6858131a4b488882ae464baa1e5840bb812c4d44f2dc442b77638d9cf950"
+      },
+      "applicability": {
+        "topic": "planet_general",
+        "planet": "Mercury",
+        "association": "colour"
+      },
+      "text": "अय्यरको ग्रह र रङको सूचीमा बुधसँग हरियो रङ जोडिएको छ। यो प्रतीकात्मक सम्बन्धबाट कसैको शुभ रङ छान्न वा कुनै फल ठहर गर्न सकिँदैन।",
+      "content_sha256": "b0d517f34bf49ed584e83a9a199731e679e63415dfb1b3c35975949a54c09d20"
+    },
+    {
+      "key": "jupiter-colour",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "II",
+        "page": "15",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0055.jp2/full/1050,/0/default.jpg",
+        "verse": "5, first paragraph",
+        "image_sha256": "9a5d6858131a4b488882ae464baa1e5840bb812c4d44f2dc442b77638d9cf950"
+      },
+      "applicability": {
+        "topic": "planet_general",
+        "planet": "Jupiter",
+        "association": "colour"
+      },
+      "text": "अय्यरको ग्रह र रङको सूचीमा बृहस्पतिसँग पहेँलो रङ जोडिएको छ। यो प्रतीकात्मक सम्बन्धबाट कसैको शुभ रङ छान्न वा कुनै फल ठहर गर्न सकिँदैन।",
+      "content_sha256": "dff963a2044070f48feacbf05fa63dde4c0ae5440f04406b8b62e3ca14421ac1"
+    },
+    {
+      "key": "venus-colour",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "II",
+        "page": "15",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0055.jp2/full/1050,/0/default.jpg",
+        "verse": "5, first paragraph",
+        "image_sha256": "9a5d6858131a4b488882ae464baa1e5840bb812c4d44f2dc442b77638d9cf950"
+      },
+      "applicability": {
+        "topic": "planet_general",
+        "planet": "Venus",
+        "association": "colour"
+      },
+      "text": "अय्यरको ग्रह र रङको सूचीमा शुक्रसँग विभिन्न रङको मिश्रण जोडिएको छ। यो प्रतीकात्मक सम्बन्धबाट कसैको शुभ रङ छान्न वा कुनै फल ठहर गर्न सकिँदैन।",
+      "content_sha256": "c81e1b111272e8dd5beb006a0cee39fa454dba193e2a962779c8c4f3d55a4dc8"
+    },
+    {
+      "key": "saturn-colour",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "II",
+        "page": "15",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0055.jp2/full/1050,/0/default.jpg",
+        "verse": "5, first paragraph",
+        "image_sha256": "9a5d6858131a4b488882ae464baa1e5840bb812c4d44f2dc442b77638d9cf950"
+      },
+      "applicability": {
+        "topic": "planet_general",
+        "planet": "Saturn",
+        "association": "colour"
+      },
+      "text": "अय्यरको ग्रह र रङको सूचीमा शनिसँग कालो रङ जोडिएको छ। यो प्रतीकात्मक सम्बन्धबाट कसैको शुभ रङ छान्न वा कुनै फल ठहर गर्न सकिँदैन।",
+      "content_sha256": "c3245fcc929f22aabec14bc5fc7a18a8891ef421f32aa8194c405cacf621feb4"
+    }
+  ]
+}

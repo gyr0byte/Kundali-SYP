@@ -158,6 +158,11 @@ def test_colour_limit_only_replaces_unsupported(text):
     )
     answer = describe_limit(question(text), result)
     assert answer.parts[0].reason == "insufficient_knowledge"
-    assert "No colour guarantees luck" in answer.parts[0].message
+    if text == "Explain planetary colour associations":
+        assert "Ask about one planet" in answer.parts[0].message
+        assert "luck" not in answer.parts[0].message
+    else:
+        assert "No colour guarantees luck" in answer.parts[0].message
+        assert "What does Mercury represent?" in answer.parts[0].message
     assert describe_limit(question(text + " and predict my future"), result) is result
     assert describe_limit(question(text), answer) is answer

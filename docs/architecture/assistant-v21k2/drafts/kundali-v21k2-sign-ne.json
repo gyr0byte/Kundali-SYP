@@ -1,0 +1,85 @@
+{
+  "manifest_schema_version": 1,
+  "source": {
+    "source_id": "kundali-v21k2-sign-ne",
+    "version": 1,
+    "supersedes_version": null,
+    "tier": 2,
+    "collection": "production",
+    "title": "The Brihat Jataka of Varaha Mihira — Kundali NE sign drafts",
+    "author": "Varāhamihira",
+    "translator": "N. Chidambaram Iyer",
+    "editor": null,
+    "edition": "Wellcome Collection digitization of the Iyer English edition",
+    "publisher": "Foster Press, Madras",
+    "publication": "1885",
+    "language": "ne",
+    "tradition": "Varāhamihira Jyotish",
+    "source_url": "https://wellcomecollection.org/works/afmgm695",
+    "artifact_url": "https://iiif.wellcomecollection.org/presentation/v2/b2488442x",
+    "archive_id": "b2488442x",
+    "retrieved_on": "2026-11-27",
+    "artifact_format": "IIIF Presentation 2 JSON",
+    "artifact_sha256": "cbfbdf9d96e378f8b925ac0b94585dbb62e435bb3c357c9094677df7398b4dbf",
+    "content_sha256": "8ae42696c8970c8b32e520ef0801426ca17aa4d7b83d03e9670f44a32647994b",
+    "selection": "V2.1K.2 review candidates only. Refer to the individual chapter, verse and printed page.",
+    "transcription": "AI-assisted selective paraphrase from Iyer with Kundali teaching notes and limits. Nepali adaptation via the paired English draft. Pending human review.",
+    "rights": {
+      "status": "unresolved",
+      "basis": "Underlying Wellcome edition has a documented Public Domain Mark. This adapted release has pending local-use and processing decisions.",
+      "holder_or_custodian": "Wellcome Collection (archival edition)",
+      "evidence": [
+        "https://wellcomecollection.org/works/afmgm695",
+        "https://www.wipo.int/wipolex/en/legislation/details/7230",
+        "https://iapsop.com/archive/materials/theosophist/theosophist_v27_n4_jan_1906.pdf#page=68"
+      ],
+      "attribution": "Kundali adaptation of Varahamihira, English edition by N. Chidambaram Iyer. Archival source: Wellcome Collection.",
+      "jurisdictions": [
+        "Local academic scope pending confirmation"
+      ],
+      "permitted_uses": [],
+      "reviewed_on": "2026-12-18",
+      "review_reference": "Edition and checksum check only. New adaptation and translation decisions pending."
+    }
+  },
+  "chunks": [
+    {
+      "key": "mercury-libra",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "167",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0209.jp2/full/1050,/0/default.jpg",
+        "verse": "8",
+        "image_sha256": "fcafba08143151748b22a9669e7d396837f88d62e3d12bce015268b29d649222"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Mercury",
+        "sign": "Libra"
+      },
+      "text": "तुला राशिमा बुधको वर्णन गर्दा अय्यरले धर्मोपदेश र गुरुप्रतिको आदर सँगै उल्लेख गरेका छन्। एउटा प्रसङ्ग धार्मिक शिक्षा बाँड्नेसँग र अर्को गुरुलाई सम्मान गर्नेसँग सम्बन्धित छ। पूर्ण फलका लागि ग्रन्थले ग्रह, राशि र राशिको स्वामी तीनैको बल आवश्यक मान्छ। राशि मात्रबाट यो बल पुष्टि हुँदैन।",
+      "content_sha256": "236e5ca232e22e71a5bd336b92c0628b2318c195bf64c318c7bbc30931440b56"
+    },
+    {
+      "key": "venus-libra",
+      "revision": 1,
+      "language": "ne",
+      "locator": {
+        "chapter": "XVIII",
+        "page": "169",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0211.jp2/full/1050,/0/default.jpg",
+        "verse": "14",
+        "image_sha256": "6f84861ed546deb9e60fc7fd04b288463001e1f7da5cf3c53e51b940173e6332"
+      },
+      "applicability": {
+        "topic": "planet_in_sign",
+        "planet": "Venus",
+        "sign": "Libra"
+      },
+      "text": "तुला राशिमा शुक्रसम्बन्धी अय्यरको परम्परागत वर्णनमा नातेदारबीच प्रमुख स्थान र निर्भयताको उल्लेख छ। यी विषय पारिवारिक भूमिका र साहससँग सम्बन्धित छन्। यीबाट सम्बन्धको गुणस्तर नाप्न सकिँदैन। पूर्ण फलका लागि ग्रन्थले ग्रह, राशि र राशिको स्वामी तीनैको बल आवश्यक मान्छ। राशि मात्रबाट यो बल पुष्टि हुँदैन।",
+      "content_sha256": "ebe9aaee685a29352da2ad423a6e3ec3925631ec01e67c3903dbe787208d5a45"
+    }
+  ]
+}

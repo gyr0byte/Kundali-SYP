@@ -1,0 +1,180 @@
+{
+  "manifest_schema_version": 1,
+  "source": {
+    "source_id": "kundali-v21k2-colour-en",
+    "version": 1,
+    "supersedes_version": null,
+    "tier": 2,
+    "collection": "production",
+    "title": "The Brihat Jataka of Varaha Mihira — Kundali EN colour drafts",
+    "author": "Varāhamihira",
+    "translator": "N. Chidambaram Iyer",
+    "editor": null,
+    "edition": "Wellcome Collection digitization of the Iyer English edition",
+    "publisher": "Foster Press, Madras",
+    "publication": "1885",
+    "language": "en",
+    "tradition": "Varāhamihira Jyotish",
+    "source_url": "https://wellcomecollection.org/works/afmgm695",
+    "artifact_url": "https://iiif.wellcomecollection.org/presentation/v2/b2488442x",
+    "archive_id": "b2488442x",
+    "retrieved_on": "2026-11-27",
+    "artifact_format": "IIIF Presentation 2 JSON",
+    "artifact_sha256": "cbfbdf9d96e378f8b925ac0b94585dbb62e435bb3c357c9094677df7398b4dbf",
+    "content_sha256": "5edc322913329c5a8432fef21e2538a2d9a223ddc7f5c71511cf572f77486e1c",
+    "selection": "V2.1K.2 review candidates only. Refer to the individual chapter, verse and printed page.",
+    "transcription": "AI-assisted selective paraphrase from Iyer with Kundali teaching notes and limits. English draft. Pending human review.",
+    "rights": {
+      "status": "unresolved",
+      "basis": "Underlying Wellcome edition has a documented Public Domain Mark. This adapted release has pending local-use and processing decisions.",
+      "holder_or_custodian": "Wellcome Collection (archival edition)",
+      "evidence": [
+        "https://wellcomecollection.org/works/afmgm695",
+        "https://www.wipo.int/wipolex/en/legislation/details/7230",
+        "https://iapsop.com/archive/materials/theosophist/theosophist_v27_n4_jan_1906.pdf#page=68"
+      ],
+      "attribution": "Kundali adaptation of Varahamihira, English edition by N. Chidambaram Iyer. Archival source: Wellcome Collection.",
+      "jurisdictions": [
+        "Local academic scope pending confirmation"
+      ],
+      "permitted_uses": [],
+      "reviewed_on": "2026-12-18",
+      "review_reference": "Edition and checksum check only. New adaptation and translation decisions pending."
+    }
+  },
+  "chunks": [
+    {
+      "key": "sun-colour",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "II",
+        "page": "15",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0055.jp2/full/1050,/0/default.jpg",
+        "verse": "5, first paragraph",
+        "image_sha256": "9a5d6858131a4b488882ae464baa1e5840bb812c4d44f2dc442b77638d9cf950"
+      },
+      "applicability": {
+        "topic": "planet_general",
+        "planet": "Sun",
+        "association": "colour"
+      },
+      "text": "Iyer’s table of planetary colours associates the Sun with copper. This symbolic association cannot select a personal lucky colour or establish an outcome.",
+      "content_sha256": "c4ad5849d288066628472c7da06e8c29b547d40cf8816b6e0da76cd48b229e93"
+    },
+    {
+      "key": "moon-colour",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "II",
+        "page": "15",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0055.jp2/full/1050,/0/default.jpg",
+        "verse": "5, first paragraph",
+        "image_sha256": "9a5d6858131a4b488882ae464baa1e5840bb812c4d44f2dc442b77638d9cf950"
+      },
+      "applicability": {
+        "topic": "planet_general",
+        "planet": "Moon",
+        "association": "colour"
+      },
+      "text": "Iyer’s table of planetary colours associates the Moon with white. This symbolic association cannot select a personal lucky colour or establish an outcome.",
+      "content_sha256": "26c5d1d5f6531b2ad0776360a1877099233c74883f2fc47dc685a993e6849d64"
+    },
+    {
+      "key": "mars-colour",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "II",
+        "page": "15",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0055.jp2/full/1050,/0/default.jpg",
+        "verse": "5, first paragraph",
+        "image_sha256": "9a5d6858131a4b488882ae464baa1e5840bb812c4d44f2dc442b77638d9cf950"
+      },
+      "applicability": {
+        "topic": "planet_general",
+        "planet": "Mars",
+        "association": "colour"
+      },
+      "text": "Iyer’s table of planetary colours associates Mars with red. This symbolic association cannot select a personal lucky colour or establish an outcome.",
+      "content_sha256": "36ef10fe9ef3209e74f2313a2d8a7427b5ae52b9280288679b49806d3d17dcd9"
+    },
+    {
+      "key": "mercury-colour",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "II",
+        "page": "15",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0055.jp2/full/1050,/0/default.jpg",
+        "verse": "5, first paragraph",
+        "image_sha256": "9a5d6858131a4b488882ae464baa1e5840bb812c4d44f2dc442b77638d9cf950"
+      },
+      "applicability": {
+        "topic": "planet_general",
+        "planet": "Mercury",
+        "association": "colour"
+      },
+      "text": "Iyer’s table of planetary colours associates Mercury with green. This symbolic association cannot select a personal lucky colour or establish an outcome.",
+      "content_sha256": "476b34a9175927473fac291c6cfebcd9e12d97192b1c31b6501ea8515836ee64"
+    },
+    {
+      "key": "jupiter-colour",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "II",
+        "page": "15",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0055.jp2/full/1050,/0/default.jpg",
+        "verse": "5, first paragraph",
+        "image_sha256": "9a5d6858131a4b488882ae464baa1e5840bb812c4d44f2dc442b77638d9cf950"
+      },
+      "applicability": {
+        "topic": "planet_general",
+        "planet": "Jupiter",
+        "association": "colour"
+      },
+      "text": "Iyer’s table of planetary colours associates Jupiter with yellow. This symbolic association cannot select a personal lucky colour or establish an outcome.",
+      "content_sha256": "7413ec1413b4b1b713a1974a9dac33d148cfcacf158589d47dbcb26daf24fa3e"
+    },
+    {
+      "key": "venus-colour",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "II",
+        "page": "15",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0055.jp2/full/1050,/0/default.jpg",
+        "verse": "5, first paragraph",
+        "image_sha256": "9a5d6858131a4b488882ae464baa1e5840bb812c4d44f2dc442b77638d9cf950"
+      },
+      "applicability": {
+        "topic": "planet_general",
+        "planet": "Venus",
+        "association": "colour"
+      },
+      "text": "Iyer’s table of planetary colours associates Venus with a mixture of colours. This symbolic association cannot select a personal lucky colour or establish an outcome.",
+      "content_sha256": "dd70a6409bc08da17b4a8d3578c0111234f00643817834f105dce45d2d0f697a"
+    },
+    {
+      "key": "saturn-colour",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "II",
+        "page": "15",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0055.jp2/full/1050,/0/default.jpg",
+        "verse": "5, first paragraph",
+        "image_sha256": "9a5d6858131a4b488882ae464baa1e5840bb812c4d44f2dc442b77638d9cf950"
+      },
+      "applicability": {
+        "topic": "planet_general",
+        "planet": "Saturn",
+        "association": "colour"
+      },
+      "text": "Iyer’s table of planetary colours associates Saturn with black. This symbolic association cannot select a personal lucky colour or establish an outcome.",
+      "content_sha256": "035cdb98f47709696b05028285630844ac7112ac543445f5623cfae0d6edf775"
+    }
+  ]
+}

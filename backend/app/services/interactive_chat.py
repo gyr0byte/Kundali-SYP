@@ -14,7 +14,7 @@ from pydantic import Field
 from sqlalchemy.orm import Session
 
 from app.ai import capability_constraints as cc
-from app.ai.intent import _PLANETS
+from app.ai.intent import _PLANETS, colour_planet
 from app.ai.rendering import FallbackCode
 from app.ai.response_planning import screen_question
 from app.ai.tool_scope import LEVELS, Operation, Placement, Scope, natal, operation, request_scope
@@ -101,24 +101,51 @@ def describe_limit(req: ChatRequest, result: MultipartChatResponse) -> Multipart
     if result.outcome != "unavailable" or len(result.parts) != 1:
         return result
     part = result.parts[0]
-    if not isinstance(part, UnavailableChatPart) or part.reason != "unsupported_request":
+    if not isinstance(part, UnavailableChatPart):
         return result
-    q = " ".join(req.question.casefold().split()).rstrip("?.।")
+    q = " ".join(normalize("NFKC", req.question).casefold().split()).rstrip("?.।")
     ne = req.language == "ne"
-    if re.fullmatch(
+    if part.reason == "insufficient_knowledge" and (planet := colour_planet(q)):
+        message = (
+            f"{_NAMES[planet]}सँग परम्परागत रूपमा जोडिने रङबारे यहाँ स्वीकृत पाठ उपलब्ध छैन। "
+            f"ग्रहको परिचयका लागि ‘{_NAMES[planet]}को बारेमा बताउनुहोस्’ भनेर सोध्न सक्नुहुन्छ।"
+            if ne
+            else f"I don’t have an approved passage about the traditional colour of {planet}. "
+            f"For its general symbolism, ask “What does {planet} represent?”"
+        )
+        return result.model_copy(update={"parts": (part.model_copy(update={"message": message}),)})
+    if part.reason != "unsupported_request":
+        return result
+    personal = re.fullmatch(
         r"(?:(?:what(?: is|'s|’s)|tell me|show me) )?(?:my )?lucky colou?rs?"
-        r"|which colou?r is lucky for me|(?:my )?lucky (?:रङ|रंग)"
-        r"|(?:मेरो|mero) (?:शुभ|भाग्यशाली|lucky|shubh) (?:रङ|रंग|rang|colou?r)(?: के हो| ke ho)?"
-        r"|(?:what are |explain )?(?:traditional |planetary |zodiac )colou?r associations",
+        r"|(?:what|which) colou?r is lucky for me|(?:my )?lucky (?:रङ|रंग)"
+        r"|(?:मेरो|mero|my) (?:शुभ|भाग्यशाली|lucky|shubh|subha|shubha) "
+        r"(?:रङ|रंग|rang|ranga|colou?r)(?: के हो| कुन हो| ke ho| kun ho)?",
+        q,
+    )
+    if personal:
+        message = (
+            "कुण्डलीबाट तपाईंको शुभ रङ छान्ने प्रमाणित विधि छैन। कुनै रङले भाग्यको ग्यारेन्टी गर्दैन। "
+            "ग्रहको परम्परागत अर्थ बुझ्न ‘बुधको बारेमा बताउनुहोस्’ भनेर सोध्न सक्नुहुन्छ।"
+            if ne
+            else "I can’t choose a lucky colour from your chart. No colour guarantees luck. "
+            "To explore traditional planetary symbolism, try “What does Mercury represent?”"
+        )
+    elif re.fullmatch(
+        r"(?:what are |explain )?(?:traditional |planetary |zodiac )colou?r associations"
+        r"|(?:ग्रहहरूको रङ|graha ko rang|planetary colou?rs)",
         q,
     ):
         message = (
-            "यहाँ ग्रह वा राशिसँग रङ जोड्ने स्वीकृत स्रोत छैन। कुण्डलीबाट तपाईंको शुभ रङ "
-            "छान्ने प्रमाणित विधि पनि छैन। कुनै रङले भाग्यको ग्यारेन्टी गर्दैन।"
+            "एउटा ग्रहको नाम लिएर सोध्नुहोस्, जस्तै ‘बुधको परम्परागत रङ के हो?’ "
+            "स्वीकृत स्रोत उपलब्ध भएमा मात्र रङको सम्बन्ध देखाउन सकिन्छ।"
             if ne
-            else "I don’t have an approved source linking colours to planets or signs, "
-            "or a verified way to choose a lucky colour from your chart. No colour guarantees luck."
+            else "Ask about one planet, for example “What colour is associated with Mercury?” "
+            "I can only explain associations with an approved source."
         )
+    else:
+        message = ""
+    if message:
         return result.model_copy(
             update={
                 "parts": (

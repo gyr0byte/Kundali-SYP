@@ -1,0 +1,66 @@
+{
+  "manifest_schema_version": 1,
+  "source": {
+    "source_id": "kundali-v21k2-placement-en",
+    "version": 1,
+    "supersedes_version": null,
+    "tier": 2,
+    "collection": "production",
+    "title": "The Brihat Jataka of Varaha Mihira — Kundali EN placement drafts",
+    "author": "Varāhamihira",
+    "translator": "N. Chidambaram Iyer",
+    "editor": null,
+    "edition": "Wellcome Collection digitization of the Iyer English edition",
+    "publisher": "Foster Press, Madras",
+    "publication": "1885",
+    "language": "en",
+    "tradition": "Varāhamihira Jyotish",
+    "source_url": "https://wellcomecollection.org/works/afmgm695",
+    "artifact_url": "https://iiif.wellcomecollection.org/presentation/v2/b2488442x",
+    "archive_id": "b2488442x",
+    "retrieved_on": "2026-11-27",
+    "artifact_format": "IIIF Presentation 2 JSON",
+    "artifact_sha256": "cbfbdf9d96e378f8b925ac0b94585dbb62e435bb3c357c9094677df7398b4dbf",
+    "content_sha256": "d23a50e0242c10e24e622413c162f8bff53dc9687db0d577daf5153c9023b7bf",
+    "selection": "V2.1K.2 review candidates only. Refer to the individual chapter, verse and printed page.",
+    "transcription": "AI-assisted selective paraphrase from Iyer with Kundali teaching notes and limits. English draft. Pending human review.",
+    "rights": {
+      "status": "unresolved",
+      "basis": "Underlying Wellcome edition has a documented Public Domain Mark. This adapted release has pending local-use and processing decisions.",
+      "holder_or_custodian": "Wellcome Collection (archival edition)",
+      "evidence": [
+        "https://wellcomecollection.org/works/afmgm695",
+        "https://www.wipo.int/wipolex/en/legislation/details/7230",
+        "https://iapsop.com/archive/materials/theosophist/theosophist_v27_n4_jan_1906.pdf#page=68"
+      ],
+      "attribution": "Kundali adaptation of Varahamihira, English edition by N. Chidambaram Iyer. Archival source: Wellcome Collection.",
+      "jurisdictions": [
+        "Local academic scope pending confirmation"
+      ],
+      "permitted_uses": [],
+      "reviewed_on": "2026-12-18",
+      "review_reference": "Edition and checksum check only. New adaptation and translation decisions pending."
+    }
+  },
+  "chunks": [
+    {
+      "key": "venus-house-7",
+      "revision": 1,
+      "language": "en",
+      "locator": {
+        "chapter": "XX",
+        "page": "184",
+        "canvas": "https://iiif.wellcomecollection.org/image/b2488442x_0226.jp2/full/1050,/0/default.jpg",
+        "verse": "8",
+        "image_sha256": "82e0c3e8b8b7fe12a9224a5dd101a92b977587d7977048ed18af432f00b3927d"
+      },
+      "applicability": {
+        "topic": "planet_in_house",
+        "planet": "Venus",
+        "house": 7
+      },
+      "text": "Iyer’s seventh-house account of Venus places disagreement and physical intimacy side by side. These are separate themes for discussion. This placement cannot tell us how anyone behaves in a relationship or in their sexual life. The account also weighs house and ruler strength, dignity and combustion. This placement alone gives no personal result.",
+      "content_sha256": "2c8cd9e38f3b70b0fde36e08c12fc2ebc479c2f44fdf29f755ea093ca33cd517"
+    }
+  ]
+}
