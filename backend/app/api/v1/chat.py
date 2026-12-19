@@ -1,5 +1,6 @@
 """Authenticated, locally selected and template-rendered chart chat."""
 
+import asyncio
 from collections.abc import Callable, Coroutine
 from time import monotonic
 from typing import Any, Literal
@@ -195,6 +196,10 @@ def chat(
                                 pending.model_dump(), headers={"Cache-Control": "no-store"}
                             )
                     result = describe_limit(request, result)
+                    if settings.ASSISTANT_MOCK_COMPOSITION_ENABLED:
+                        from app.ai.composition import compose
+
+                        result = asyncio.run(compose(result))
             elif (
                 format == "parts-v1"
                 and qualify

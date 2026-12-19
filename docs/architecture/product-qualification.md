@@ -4,6 +4,19 @@
 
 **Ready for a supervised synthetic demonstration in Nepal.** Started from verified origin/main `30d0ba4`. Runtime and evaluator fixes are in `6465f71`. All three panels use the same existing `-Prototype` installation. The [Phase 8.2A report](unified-acceptance.md) describes a different, six-excerpt installation.
 
+## Composition follow-up
+
+The [grounded composition study](grounded-composition.md) adds a default-off
+stateless mock on the academic prototype. Thirteen paired synthetic requests
+preserved chart facts, citation bindings, coverage and safety decisions.
+English desktop and Nepali mobile Chromium checks reached the application
+handler with in-memory fixtures. Separate saved-conversation checks passed
+on the ordinary build with mocked persistence. The original connected
+results below remain historical. The current AI report is stale on code.
+No database was opened for this follow-up. The 332-revision inventory and
+external review checkpoints remain unchanged. Hosted evaluation awaits
+authorization and generation remains disabled.
+
 ## Feature completion
 
 Implemented describes available functionality. Verified end-to-end means the named path ran through the connected application, including API checks where indicated. Partially implemented marks a narrower scope than the plan. Externally blocked identifies decisions requiring outside evidence or authorization. Deferred work stays out of this demonstration.

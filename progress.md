@@ -1,5 +1,20 @@
 # Kundali — Comprehensive Project Progress Report
 
+## 2026-12-19 Grounded response composition
+
+[The offline study](docs/architecture/grounded-composition.md) passed its
+feasibility gate. The opt-in prototype mock preserved 13 chart claims,
+three citation bindings and both uncertainty notices across 13 paired
+requests. All 14 injected failures returned the original answer.
+Chromium checked the prototype against a loopback synthetic route and
+saved conversations against the ordinary build. Independent language
+review remains open. Knowledge coverage and ordinary serving are unchanged.
+
+The AI dashboard report is now stale on code. Its database-dependent
+refresh was not run. The 332 revisions and pending approvals were left
+untouched. Eight synthetic hosted requests are frozen for one authorization
+decision. No provider credentials were accessed or inference dispatched.
+
 ## 2026-12-19 Scheduled in-app transit notifications
 
 [Notification qualification](docs/architecture/transit-notification-qualification.md)

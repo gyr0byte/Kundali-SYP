@@ -250,7 +250,7 @@ def quality_directories(home: Path) -> tuple[Path, Path]:
     )
 
 
-def run(private, port, legacy, unified=False, mock_selector=False):
+def run(private, port, legacy, unified=False, mock_selector=False, mock_composer=False):
     # Starting a second supervisor must never stop an existing service.
     if not process_identity(os.getpid()):
         raise RuntimeError("Windows could not identify the demo supervisor.")
@@ -325,6 +325,7 @@ def run(private, port, legacy, unified=False, mock_selector=False):
             ASSISTANT_PROTOTYPE_ENABLED="true", JWT_SECRET=secrets.token_urlsafe(48)
         )
         frontend_env["NEXT_PUBLIC_ASSISTANT_PROTOTYPE_ENABLED"] = "true"
+    api_env["ASSISTANT_MOCK_COMPOSITION_ENABLED"] = str(mock_composer).lower()
     if mock_selector:
         api_env["ASSISTANT_SEMANTIC_FALLBACK_ENABLED"] = "true"
     if not legacy:
@@ -480,8 +481,11 @@ def main():
     profile.add_argument("--conversation", action="store_true")
     profile.add_argument("--semantic", action="store_true")
     parser.add_argument("--mock-selector", action="store_true")
+    parser.add_argument("--mock-composer", action="store_true")
     parser.add_argument("--stop", type=int, metavar="DB_PORT")
     args = parser.parse_args()
+    if args.mock_composer and (not args.prototype or args.stop is not None):
+        parser.error("Use mock composition only at prototype startup")
     if args.mock_selector and not args.semantic:
         parser.error("Only the semantic demo supports a mock")
     prototype = args.prototype or args.conversation or args.semantic
@@ -516,7 +520,14 @@ def main():
         if request.exists() and request.stat().st_mtime < entered:
             request.unlink()
         (HOME / "supervisor.pid").write_text(str(os.getpid()), encoding="ascii")
-        run(private, port, args.legacy, args.unified or prototype, args.mock_selector)
+        run(
+            private,
+            port,
+            args.legacy,
+            args.unified or prototype,
+            args.mock_selector,
+            args.mock_composer,
+        )
 
 
 if __name__ == "__main__":

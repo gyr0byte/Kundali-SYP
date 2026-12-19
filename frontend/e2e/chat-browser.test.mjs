@@ -103,7 +103,7 @@ async function mockApi(page, savedProfile = profile) {
       return controls.conversations(route, account.id, path);
     }
     assert.equal(path, "/api/v1/chat");
-    assert.equal(new URL(request.url()).searchParams.get("format"), "parts-v1");
+    assert.equal(new URL(request.url()).searchParams.get("format"), controls.prototype ? "prototype" : "parts-v1");
     assert.equal(request.method(), "POST");
     assert.ok(request.headers().authorization);
     const body = request.postDataJSON();
@@ -124,6 +124,56 @@ async function mockApi(page, savedProfile = profile) {
 }
 
 for (const locale of ["en", "ne"]) {
+  test(`connected composition ${locale}`, {
+    skip: process.env.KUNDALI_COMPOSITION_TEST !== "1", timeout: 60_000,
+  }, async () => {
+    const { groundedChat: chat, userWorkspace: workspace } = labels(locale);
+    const ne = locale === "ne";
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage({
+        viewport: { width: ne ? 390 : 1440, height: 960 },
+        reducedMotion: ne ? "reduce" : "no-preference",
+      });
+      const errors = [];
+      page.on("pageerror", error => errors.push(error.name));
+      const controls = await mockApi(page, { ...profile, time_certainty: "exact" });
+      controls.prototype = true;
+      controls.respond = async (route, body) => {
+        const result = await fetch("http://127.0.0.1:8419/api/v1/chat?format=prototype", {
+          method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
+        });
+        assert.equal(result.status, 200);
+        return route.fulfill({ headers, json: await result.json() });
+      };
+      await page.goto(origin + "/user?lang=" + locale);
+      await openAssistantFromChart(page, workspace, chat);
+      await page.evaluate(() => {
+        new MutationObserver(() => {
+          const stable = document.querySelector(".chat-answer .sr-only");
+          if (stable) window.composedCopy = stable.textContent;
+        }).observe(document.body, { childList: true, subtree: true });
+      });
+      const input = page.locator("#chat-question");
+      await input.fill(ne ? "मेरो कन्या राशिमा बुधको अर्थ के हो?" : "What does my Mercury in Virgo mean?");
+      await input.press("Enter");
+      const expected = ne ? "तपाईंको कुण्डलीमा बुध कन्या राशिमा छ।" : "In your chart, Mercury is in Virgo.";
+      await page.locator(".chat-answer").filter({ hasText: expected }).waitFor();
+      await page.locator(".chat-skip").waitFor({ state: "detached" });
+      assert.equal(await page.locator(".chat-answer").innerText(), expected);
+      if (!ne) assert.equal(await page.evaluate(() => window.composedCopy), expected);
+      await page.locator(".chat-passage").filter({
+        hasText: ne ? "परीक्षणका लागि परम्परा 1 को विवरण।" : "Synthetic account from school 1.",
+      }).waitFor();
+      await page.locator(".chat-evidence summary").click();
+      assert.equal(await page.locator(".chat-evidence code").innerText(), "synthetic@1/fixture-1@1");
+      assert.equal(controls.requests.length, 1);
+      assert.deepEqual(errors, []);
+    } finally {
+      await browser.close();
+    }
+  });
+
   test(`personalized Assistant (${locale})`, {
     skip: !process.env.KUNDALI_MOCK_READINGS, timeout: 90_000,
   }, async () => {

@@ -49,6 +49,10 @@ _NE = dict(
 )
 
 
+def nepali_label(value: str) -> str:
+    return _NE[value]
+
+
 @dataclass(frozen=True)
 class ReadingPlan:
     facts: Overview

@@ -6,10 +6,12 @@ param(
     [switch]$Prototype,
     [switch]$Conversation,
     [switch]$Semantic,
-    [switch]$MockSelector
+    [switch]$MockSelector,
+    [switch]$MockComposer
 )
 
 $ErrorActionPreference = 'Stop'
+if ($MockComposer -and (!$Prototype -or $Action -ne 'Start')) { throw 'Use MockComposer only with Start -Prototype.' }
 if ($Action -eq 'Transit' -and (!$Prototype -or $Unified -or $Legacy -or $Semantic -or $Conversation -or $MockSelector)) {
     throw 'Use Transit only with -Prototype.'
 }
@@ -64,6 +66,7 @@ elseif ($Conversation) { $launch.Arguments += ' --conversation' }
 elseif ($Prototype) { $launch.Arguments += ' --prototype' }
 elseif ($Unified) { $launch.Arguments += ' --unified' }
 if ($MockSelector) { $launch.Arguments += ' --mock-selector' }
+if ($MockComposer) { $launch.Arguments += ' --mock-composer' }
 if ($Action -eq 'Transit') {
     $launch.Arguments = '-B "' + (Join-Path $PSScriptRoot 'academic_transit.py') + '"'
     $launch.WorkingDirectory = Join-Path $repo 'backend'
