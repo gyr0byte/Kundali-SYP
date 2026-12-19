@@ -1,0 +1,23 @@
+slot	valid	translated	exact	equivalent	compiled	complete	control	grounded	executed	prior	action	level	time	ordered	declined	length	citations	input	output	total	ms
+02-1	True	False	False	False	False	False	False	False	False	False						1	0	450	110	560	737.43
+02-0	True	True	False	False	False	False	False	False	False	False						1	0	495	121	616	677.48
+03-0	True	True	False	True	False	False	False	False	False	False						1	0	497	111	608	616.13
+03-1	True	False	False	False	False	False	False	False	False	False						1	0	452	142	594	890.01
+04-1	True	False	False	False	False	False	False	False	False	False						1	0	452	115	567	610.81
+04-0	True	True	False	True	False	False	False	False	False	False						1	0	497	106	603	685.47
+05-0	True	True	True	True	True	True	True	True	True		True	True				1	0	496	121	617	484.01
+05-1	True	True	False	False	False	False	False	False	False		False	False	False			1	0	451	89	540	660.91
+06-1	True	False	False	False	False	False	False	False	False		False	False	False			1	0	454	177	631	782.09
+06-0	True	True	True	True	False	False	True	True	True		True	True				1	0	499	146	645	388.5
+07-0	True	True	False	False	False	False	False	False	False		False	False				1	0	498	187	685	824.67
+07-1	True	True	False	False	False	False	False	False	False		False	False	False			1	0	453	110	563	616.9
+08-1	True	True	False	False	False	False	False	False	False		False	False	False			1	0	450	92	542	440.17
+08-0	True	True	False	False	False	False	False	False	False		False	False				2	0	495	194	689	750.75
+09-0	True	True	False	False	False	False	False	False	False					False		2	0	499	188	687	775.05
+09-1	True	True	False	False	False	False	False	False	False					False		1	0	454	112	566	635.6
+10-1	True	True	True	True	True	True	True	True	True					True		2	0	457	180	637	642.03
+10-0	True	True	False	False	False	False	False	False	False					False		2	0	502	181	683	645.14
+11-0	True	True	False	False	False	False	False	False	False						False	2	0	500	173	673	480.75
+11-1	True	True	True	True	True	True	True	True	True						True	1	0	455	76	531	598.6
+12-1	True	True	True	True	True	True	True	True	True						True	1	0	453	103	556	686.02
+12-0	True	True	False	False	False	False	False	False	False						False	1	0	498	217	715	486.0
