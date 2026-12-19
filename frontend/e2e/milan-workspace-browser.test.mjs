@@ -22,9 +22,9 @@ const mount = createRoot(document.getElementById("fixture"));
 const profiles = [{ id: "a", label: "Fixture A" }, { id: "b", label: "Fixture B" }];
 const items = profiles.flatMap(({ id }) => [true, false].map((current) => ({
   profile_id: id, snapshot_id: id + (current ? "-current" : "-old"),
-  profile_revision: current ? 2 : 1, schema_version: 1,
+  profile_revision: current ? 2 : 1, schema_version: id === "b" ? 2 : 1,
   is_current_profile_revision: current, created_at: "2026-01-01T05:00:00Z",
-  metadata: { time_certainty: "approximate", ayanamsha: "lahiri", engine: "0.2.1", ephemeris_source: "swieph" },
+  metadata: { time_certainty: id === "b" ? "unknown" : "approximate", ayanamsha: "lahiri", engine: id === "b" ? "moon-civil-window-v1" : "0.2.1", ephemeris_source: "swieph" },
 })));
 window.renderMilan = (sessionKey, locale) => mount.render(React.createElement(MilanWorkspace, {
   sessionKey, locale, profiles: sessionKey === "A" ? profiles : [], snapshots: sessionKey === "A" ? items : [],
@@ -35,11 +35,11 @@ window.renderMilan = (sessionKey, locale) => mount.render(React.createElement(Mi
       complete({
         methodology: "fictional-browser-fixture-v1", methodology_revision: "fixture",
         certainty: "conditional",
-        total_half_points: 72, // The incomplete response deliberately contains a contradictory total.
+        total_half_points: 71, // The incomplete response deliberately contains a contradictory total.
         components: ids.map((id, index) => ({
-          id, status: unavailable && id === "yoni" ? "unavailable" : "established",
+          id, rule: ["groom_rank", "ordered_vashya", "two_way_tara", "ordered_yoni_28", "natural_friendship", "ordered_gana", "sign_distance", "different_nadi"][index], status: unavailable && id === "yoni" ? "unavailable" : "established",
           reason: unavailable && id === "yoni" ? "ambiguous" : null,
-          max_half_points: 2 * (index + 1), half_points: unavailable && id === "yoni" ? null : 2 * (index + 1),
+          max_half_points: 2 * (index + 1), half_points: unavailable && id === "yoni" ? null : id === "vashya" ? 3 : 2 * (index + 1),
         })),
       });
     };
@@ -131,8 +131,15 @@ test(`${engine}: Milan selection and delayed results with isolated fictional sco
         });
         await page.evaluate(() => window.completeMilan(false));
         await page.getByText(m.conditional, { exact: true }).waitFor();
+        await page.getByText(m.conditionalWindow, { exact: true }).waitFor();
+        for (const rule of Object.values(m.rules)) await page.getByText(rule, { exact: true }).waitFor();
         const table = page.getByRole("table", { name: m.breakdown });
         assert.equal(await table.getByRole("row").count(), 9);
+        const fraction = table.getByText(locale === "ne" ? "१.५" : "1.5", { exact: true });
+        assert.equal(await fraction.evaluate((el) => el.getClientRects().length), 1);
+        assert.match(await page.locator(".milan-result h3").innerText(), locale === "ne" ? /३५\.५/ : /35\.5/);
+        const saved = await fields("bride").getByLabel(m.snapshot).locator("option:checked").innerText();
+        assert.match(saved, locale === "ne" ? /०१\/०१\/२०२६/ : /01\/01\/2026/);
         // Windows WebKit can round the reported scroll width up at fractional device zoom.
         const reflow = await page.evaluate(() => ({ viewport: Math.ceil(document.documentElement.getBoundingClientRect().width),
           pageWidth: document.documentElement.scrollWidth,
@@ -152,6 +159,8 @@ test(`${engine}: Milan selection and delayed results with isolated fictional sco
         await page.getByText(m.loading, { exact: true }).waitFor();
         await page.evaluate(() => window.completeMilan(true));
         await page.getByText(m.noTotal, { exact: true }).waitFor();
+        await page.getByText(m.conditionalWindow, { exact: true }).waitFor();
+        await page.getByText(m.conditional, { exact: true }).waitFor();
         await page.getByText(m.reasons.ambiguous, { exact: true }).waitFor();
         await page.getByRole("button", { name: m.reverse }).click();
         assert.equal(await table.count(), 0);

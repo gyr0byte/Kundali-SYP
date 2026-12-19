@@ -10,6 +10,7 @@ export type MilanResult = {
   total_half_points: number | null;
   components: {
     id: "varna" | "vashya" | "tara" | "yoni" | "graha_maitri" | "gana" | "bhakoot" | "nadi";
+    rule: keyof (typeof import("@/i18n/milan.en.json"))["rules"];
     max_half_points: number;
     half_points: number | null;
     status: "established" | "unavailable";

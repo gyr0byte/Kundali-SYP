@@ -26,7 +26,7 @@
   "total": "Total {score} of {maximum}",
   "noTotal": "Total unavailable",
   "conditional": "Conditional on the supplied approximate birth time.",
-  "conditionalWindow": "Conditional on the saved birth-date windows. Every feasible Moon position gives the same score for each component.",
+  "conditionalWindow": "For an unknown birth time, each score shown holds across all possible Moon positions in the saved birth-date window.",
   "method": "Methodology {name}",
   "revision": "Maitreya8 source revision {revision}",
   "breakdown": "Ashtakoota scores",
@@ -60,5 +60,16 @@
     "gana": "Gana",
     "bhakoot": "Bhakoot",
     "nadi": "Nadi"
+  },
+  "yoniLimit": "Near 360°, the selected method can fall outside its Yoni table. No Yoni score is available.",
+  "rules": {
+    "groom_rank": "One point if the groom’s Moon sign ranks at least as high as the bride’s. From highest to lowest, the groups are water, fire, earth and air.",
+    "ordered_vashya": "The table uses the groom’s group first. At 15° in Sagittarius, human changes to quadruped. At 15° in Capricorn, quadruped changes to water.",
+    "two_way_tara": "Count star steps both ways from zero. Each direction earns 1½ points unless division by nine leaves 3, 5 or 7.",
+    "ordered_yoni_28": "Only Yoni includes Abhijit. The 28 stars map to animals. The table uses the groom’s animal first.",
+    "natural_friendship": "Compare the natural friendship of the Moon sign rulers in both directions. A shared ruler or mutual friendship earns five points.",
+    "ordered_gana": "Each birth star belongs to one of three groups. The table uses the groom’s group as the row and the bride’s as the column.",
+    "sign_distance": "Count signs from zero. A gap of 0, 2, 3, 6, 9 or 10 earns seven points.",
+    "different_nadi": "Different Nadi groups earn eight points. The same group earns zero."
   }
 }

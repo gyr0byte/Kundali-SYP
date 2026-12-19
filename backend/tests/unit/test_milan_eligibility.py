@@ -1,6 +1,6 @@
 """Milan input qualification with synthetic, pre-verified snapshot views."""
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from fractions import Fraction
 from uuid import uuid4
 
@@ -9,9 +9,22 @@ import pytest
 from app.api.schemas.chart import ChartFactUnits, ChartSnapshotResponse, MoonSnapshotResponse
 from app.calc.ashtakoota import score_milan
 from app.calc.ayanamsha import AyanamshaMode
-from app.calc.facts import ChartFactPlacement, ChartFacts, ChartMetadata, ChartSettings
+from app.calc.facts import (
+    ChartFactPlacement,
+    ChartFacts,
+    ChartMetadata,
+    ChartSettings,
+    compute_chart_facts,
+)
 from app.calc.milan_geometry import classify_moon
-from app.calc.moon_window import CivilInterval, LunarPada, MoonValues, MoonWindow
+from app.calc.moon_window import (
+    CivilInterval,
+    LunarPada,
+    MoonValues,
+    MoonWindow,
+    calculate_moon_window,
+)
+from app.calc.timeconv import TimeInput
 from app.core.config import Settings
 from app.core.security import encrypt_text
 from app.db.models.chart import ChartSnapshot
@@ -248,9 +261,18 @@ def test_pair_requires_distinct_current_compatible_snapshots():
         prepare_milan_inputs(
             bride=bride, groom=groom.model_copy(update={"is_current_profile_revision": False})
         )
+    window = _window()
+    assert prepare_milan_inputs(bride=bride, groom=window).groom.possible_padas == (35, 36)
     with pytest.raises(MilanInputUnavailable, match="incompatible_moon_methods"):
-        prepare_milan_inputs(bride=bride, groom=_window())
+        prepare_milan_inputs(
+            bride=bride,
+            groom=window.model_copy(
+                update={"moon": window.moon.model_copy(update={"method": "future"})}
+            ),
+        )
     groom.chart.settings = ChartSettings(ayanamsha=AyanamshaMode.RAMAN)
+    with pytest.raises(MilanInputUnavailable, match="ayanamsha_mismatch"):
+        prepare_milan_inputs(bride=window, groom=groom)
     with pytest.raises(MilanInputUnavailable, match="ayanamsha_mismatch"):
         prepare_milan_inputs(bride=bride, groom=groom)
 
@@ -283,3 +305,30 @@ def test_window_without_swiss_source_is_unavailable():
     unavailable = bride.moon.model_copy(update={"ephemeris_source": None})
     with pytest.raises(MilanInputUnavailable, match="unverified_moon_source"):
         prepare_milan_inputs(bride=bride.model_copy(update={"moon": unavailable}), groom=_window())
+
+
+@pytest.mark.parametrize("mode", list(AyanamshaMode))
+@pytest.mark.parametrize(
+    ("day", "zone"),
+    [
+        (date(2000, 1, 5), "UTC"),
+        (date(1986, 1, 1), "Asia/Kathmandu"),
+        (date(2024, 3, 10), "America/New_York"),
+        (date(2024, 11, 3), "America/New_York"),
+        (date(2024, 4, 8), "Asia/Kathmandu"),
+    ],
+)
+def test_swiss_timed_envelopes_inside_civil_window(day, zone, mode):
+    window = _window().model_copy(update={"moon": calculate_moon_window(day, zone, mode)})
+    arcs = prepare_milan_inputs(
+        bride=window, groom=window.model_copy(update={"profile_id": uuid4()})
+    ).bride
+    feasible = classify_moon(arcs.possible_padas, None)
+    for clock in (time(0, 15), time(6), time(12), time(18), time(23, 59, 59)):
+        chart = compute_chart_facts(
+            TimeInput(date=day, time=clock, timezone=zone, latitude=27, longitude=85),
+            ChartSettings(ayanamsha=mode),
+        )
+        timed = _timed(0).model_copy(update={"chart": chart})
+        point = prepare_milan_inputs(bride=timed, groom=window).bride
+        assert classify_moon(point.possible_padas, point.longitude_interval) <= feasible

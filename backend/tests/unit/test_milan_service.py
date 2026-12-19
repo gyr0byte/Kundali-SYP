@@ -1,5 +1,6 @@
 """Local Milan HTTP and paired-read contract using synthetic encrypted rows."""
 
+from datetime import date
 from unittest.mock import MagicMock
 from uuid import uuid4
 
@@ -9,6 +10,8 @@ from sqlalchemy.dialects import postgresql
 from sqlalchemy.orm import Session
 
 from app.api.schemas.chart import ChartCalculationResponse
+from app.calc.ayanamsha import AyanamshaMode
+from app.calc.moon_window import calculate_moon_window
 from app.core.dependencies import get_current_user, get_db, get_settings
 from app.core.permissions import UserRole
 from app.core.security import encrypt_text
@@ -16,9 +19,9 @@ from app.db.models import ChartSnapshot, User
 from app.db.models.profile import TimeCertainty
 from app.main import create_app
 from app.services import milan_service
-from app.services.chart_service import _fingerprint_key, _StoredSnapshotV1
+from app.services.chart_service import _fingerprint_key, _StoredSnapshotV1, _StoredSnapshotV2
 from app.services.milan_service import MilanRequest
-from tests.unit.test_milan_eligibility import _timed
+from tests.unit.test_milan_eligibility import _timed, _window
 
 
 def _stored(settings, longitude, certainty=TimeCertainty.EXACT):
@@ -168,7 +171,16 @@ async def test_private_milan_pair_recheck_and_minimal_response(
             "components",
             "total_half_points",
         }
-        assert len(data["components"]) == 8
+        assert [part["rule"] for part in data["components"]] == [
+            "groom_rank",
+            "ordered_vashya",
+            "two_way_tara",
+            "ordered_yoni_28",
+            "natural_friendship",
+            "ordered_gana",
+            "sign_distance",
+            "different_nadi",
+        ]
         assert data["certainty"] == "established"
         assert [part["half_points"] for part in data["components"]] == [2, 2, 3, 6, 2, 12, 0, 16]
         assert data["total_half_points"] == 43
@@ -310,3 +322,73 @@ async def test_local_gate_role_reversal_and_deterministic_replay(pair, test_sett
 @pytest.fixture
 def anyio_backend():
     return "asyncio"
+
+
+def _civil_row(settings, day):
+    moon = calculate_moon_window(date(2000, 1, day), "UTC", AyanamshaMode.LAHIRI)
+    view = _window().model_copy(update={"moon": moon})
+    key = settings.ENCRYPTION_KEY
+    payload = _StoredSnapshotV2(snapshot_id=view.snapshot_id, profile_revision=1, result=view)
+    return ChartSnapshot(
+        id=view.snapshot_id,
+        profile_id=view.profile_id,
+        profile_revision=1,
+        schema_version=2,
+        created_at=view.created_at,
+        fingerprint_key=_fingerprint_key(view.profile_id, moon.chart_id, key),
+        payload_enc=encrypt_text(payload.model_dump_json(), key),
+    )
+
+
+@pytest.mark.anyio
+async def test_time_combinations_and_invariant_arcs(test_settings):
+    db = MagicMock(spec=Session)
+    owner = User(id=uuid4(), role=UserRole.USER, is_active=True)
+    app = _demo(test_settings)
+    app.dependency_overrides.update(
+        {get_db: lambda: db, get_settings: lambda: test_settings, get_current_user: lambda: owner}
+    )
+    exact = _stored(test_settings, 20)
+    approximate = _stored(test_settings, 20, TimeCertainty.APPROXIMATE)
+    stable = _civil_row(test_settings, 5)
+    crossing = _civil_row(test_settings, 1)
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://localhost"
+    ) as client:
+        for left, right, forward, reverse in (
+            (approximate, _stored(test_settings, 20, TimeCertainty.APPROXIMATE), 56, 56),
+            (stable, exact, 40, 38),
+            (stable, approximate, 40, 38),
+            (crossing, approximate, None, None),
+            (stable, _civil_row(test_settings, 5), None, None),
+            (
+                _stored(test_settings, 59),
+                _stored(test_settings, 53, TimeCertainty.APPROXIMATE),
+                72,
+                70,
+            ),
+        ):
+            for bride, groom, total in ((left, right, forward), (right, left, reverse)):
+                db.execute.return_value.one_or_none.return_value = (
+                    bride,
+                    groom,
+                    1,
+                    1,
+                    UserRole.USER,
+                )
+                response = await client.post(
+                    "/api/v1/milan",
+                    json={
+                        role: {"profile_id": str(row.profile_id), "snapshot_id": str(row.id)}
+                        for role, row in (("bride", bride), ("groom", groom))
+                    },
+                )
+                assert response.status_code == 200
+                data = response.json()
+                assert data["total_half_points"] == total
+                assert data["certainty"] == ("conditional" if total is not None else "unavailable")
+                if total is None:
+                    assert data["components"][3]["reason"] == "ambiguous"
+                    assert data["components"][2]["half_points"] is not None
+                elif total == 72:
+                    assert [x["half_points"] for x in data["components"]] == list(range(2, 18, 2))

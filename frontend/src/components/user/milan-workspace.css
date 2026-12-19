@@ -64,7 +64,8 @@
   vertical-align: top;
 }
 .milan-result :is(th, td):last-child { text-align: end; }
-.milan-result small { display: block; color: var(--heritage-text-muted); }
+.milan-result :is(thead th, td span, td:last-child) { white-space: nowrap; }
+.milan-result small { display: block; font-weight: 400; line-height: 1.55; margin-top: .25rem; color: var(--heritage-text-muted); }
 .milan-visually-hidden {
   position: absolute;
   width: 1px;

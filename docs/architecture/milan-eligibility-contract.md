@@ -1,6 +1,6 @@
 # Milestone 20.3E · Milan eligibility and API contract fixtures
 
-**Inactive engineering · 2026-12-09.** These synthetic fixtures define the private `POST /api/v1/milan` contract. The router is unregistered. Profile and snapshot IDs below are fixture labels. Runtime requests use UUIDs.
+**Updated 2026-12-19.** These synthetic fixtures define the private `POST /api/v1/milan` contract. The router is available only in the opted-in local academic demo. Profile and snapshot IDs below are fixture labels. Runtime requests use UUIDs.
 
 The service reads both designated associations and the authorized active account in one SELECT before either decryption. It verifies both immutable payloads, calls `prepare_milan_inputs` in explicit role order and scores feasible classes using the pinned eight-component method. A fresh transaction rechecks both current revisions, ownership, snapshot bindings and account state in one SELECT before returning. Missing or invalid associations return opaque 404, stale or incompatible pairs return typed 409, same-profile and malformed requests return 422, and oversized bodies return 413. Private responses use `Cache-Control: no-store`. A missing component suppresses the total. The API and bilingual workspace are available in the [opted-in local academic demonstration](ashtakoota-maitreya-methodology.md#local-demonstration-and-public-release-gates). Comparisons are stateless.
 
@@ -22,7 +22,11 @@ Sign and Nakshatra indices are zero-based and follow D1 order. Reconstruct feasi
 
 The `moon-civil-window-v1` producer encloses each sampled lunar cell in the same angular interval for sign and Pada binning. Every sign is nine Padas, and the producer derives Nakshatras directly from the saved Padas. An authenticated, typed v2 snapshot can still have internally inconsistent classifications because the snapshot reader validates identity and format. Milan therefore requires that both marginal sets match the projections of the complete joint Pada set. An inconsistent older payload remains readable under existing chart behavior but is unavailable for Milan. Unknown-time arcs retain all their degrees for future invariant-component checks.
 
-## API contract tests to bind to the service
+## Qualified mixed evidence
+
+For the [controlled demonstration](milan-qualification.md), either role may supply a verified v1 timed chart (0.2.0 or 0.2.1) or a v2 `moon-civil-window-v1` result. Both require Swiss provenance and the same ayanamsha. Classify the timed envelope and the full window independently. The two people need no common date or overlapping time interval. Preserve only scores invariant across every pairing. A complete comparison involving an approximate time or civil window is conditional. Any missing score takes priority over conditional status and suppresses the total. Each component carries a rule identifier for the bilingual explanation.
+
+## API contract tests
 
 Use synthetic owner `A`, unrelated owner `B`, current distinct profiles `P1` and `P2`, and their explicitly selected owned snapshots `S1` and `S2`. Retain an old immutable snapshot `S1-old`, a second current variant `S1-other`, a foreign pair and a deliberately corrupted envelope. Use a decrypt spy and a barrier immediately before the final access check. Drive the following through the eventual HTTP entry point. Assert no-store on success and handled failures. Exact payload keys and validation status codes belong to the eventual typed route contract.
 

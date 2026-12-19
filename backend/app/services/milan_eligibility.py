@@ -116,14 +116,18 @@ def prepare_milan_inputs(*, bride: SnapshotResponse, groom: SnapshotResponse) ->
         raise MilanInputUnavailable("same_profile")
     if not bride.is_current_profile_revision or not groom.is_current_profile_revision:
         raise MilanInputUnavailable("stale_snapshot")
-    if isinstance(bride, ChartSnapshotResponse) and isinstance(groom, ChartSnapshotResponse):
-        ayanamsha = bride.chart.settings.ayanamsha
-        if ayanamsha != groom.chart.settings.ayanamsha:
-            raise MilanInputUnavailable("ayanamsha_mismatch")
-        return MilanInputs(ayanamsha, _timed_evidence(bride), _timed_evidence(groom))
-    if isinstance(bride, MoonSnapshotResponse) and isinstance(groom, MoonSnapshotResponse):
-        ayanamsha = bride.moon.ayanamsha
-        if ayanamsha != groom.moon.ayanamsha:
-            raise MilanInputUnavailable("ayanamsha_mismatch")
-        return MilanInputs(ayanamsha, _window_evidence(bride), _window_evidence(groom))
-    raise MilanInputUnavailable("incompatible_moon_methods")
+
+    def qualify(snapshot: SnapshotResponse) -> tuple[AyanamshaMode, MilanMoonEvidence]:
+        if isinstance(snapshot, ChartSnapshotResponse):
+            return snapshot.chart.settings.ayanamsha, _timed_evidence(snapshot)
+        if snapshot.schema_version != 2 or snapshot.moon.method != "moon-civil-window-v1":
+            raise MilanInputUnavailable("incompatible_moon_methods")
+        return snapshot.moon.ayanamsha, _window_evidence(snapshot)
+
+    # Both producers use the same geocentric Swiss sidereal Moon. The legacy
+    # timed Pada label is ignored. Reconstruct from the stored longitude.
+    mode, left = qualify(bride)
+    other_mode, right = qualify(groom)
+    if mode != other_mode:
+        raise MilanInputUnavailable("ayanamsha_mismatch")
+    return MilanInputs(mode, left, right)

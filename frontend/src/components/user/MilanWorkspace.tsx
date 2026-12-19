@@ -27,6 +27,8 @@ type WorkspaceProps = {
   compare: (roles: Roles, signal: AbortSignal) => Promise<MilanResult>;
 };
 
+// The score contract is ordered independently of translation key order.
+const scoringOrder = ["varna", "vashya", "tara", "yoni", "graha_maitri", "gana", "bhakoot", "nadi"];
 const emptySelection: Selection = { profile_id: "", snapshot_id: "" };
 
 function eligibleSnapshot(item: ChartHistoryItem) {
@@ -67,7 +69,10 @@ function RoleSelection({ role, selection, profiles, snapshots, history, stale, l
   const id = useId();
   const m = messages[locale];
   const t = createTranslator({ locale, messages: m });
-  const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
+  const date = new Intl.DateTimeFormat("en-GB", {
+    dateStyle: "short", timeStyle: "short", timeZone: "UTC",
+    numberingSystem: locale === "ne" ? "deva" : "latn",
+  });
   const status = history === "loading" ? m.loadingSnapshots : history === "error" ? m.historyError :
     stale ? m.issues.stale_snapshot : selection.profile_id && !snapshots.length ? m.noSnapshots : null;
   return (
@@ -101,15 +106,15 @@ function RoleSelection({ role, selection, profiles, snapshots, history, stale, l
   );
 }
 
-function Comparison({ result, locale, hasUnknownTime }: { result: MilanResult; locale: Locale; hasUnknownTime: boolean }) {
+function Comparison({ result, locale, hasUnknownTime, hasApproximateTime }: { result: MilanResult; locale: Locale; hasUnknownTime: boolean; hasApproximateTime: boolean }) {
   const m = messages[locale];
   const t = createTranslator({ locale, messages: m });
-  const format = new Intl.NumberFormat(locale === "ne" ? "ne-NP-u-nu-deva" : "en");
+  const format = new Intl.NumberFormat("en", { numberingSystem: locale === "ne" ? "deva" : "latn" });
   const total = result.total_half_points;
-  const hasTotal = result.certainty !== "unavailable" && total !== null &&
+  const hasTotal = (result.certainty === "established" || result.certainty === "conditional") && total !== null &&
     Number.isInteger(total) && total >= 0 && total <= 72 && result.components.length === 8 &&
-    new Set(result.components.map((part) => part.id)).size === 8 &&
-    result.components.every((part) => part.status === "established" && part.reason === null &&
+    result.components.every((part, index) => part.id === scoringOrder[index] &&
+      part.max_half_points === 2 * (index + 1) && part.status === "established" && part.reason === null &&
       part.half_points !== null && Number.isInteger(part.half_points) &&
       part.half_points >= 0 && part.half_points <= part.max_half_points) &&
     result.components.reduce((sum, part) => sum + (part.half_points ?? 0), 0) === total;
@@ -118,7 +123,8 @@ function Comparison({ result, locale, hasUnknownTime }: { result: MilanResult; l
       <h3>{hasTotal ? t("total", {
         score: format.format(total / 2), maximum: format.format(36),
       }) : m.noTotal}</h3>
-      {hasTotal && result.certainty === "conditional" && <p className="milan-conditional">{hasUnknownTime ? m.conditionalWindow : m.conditional}</p>}
+      {hasApproximateTime && <p className="milan-conditional">{m.conditional}</p>}
+      {hasUnknownTime && <p className="milan-conditional">{m.conditionalWindow}</p>}
       <p>{t("method", { name: result.methodology })}<br />{t("revision", { revision: result.methodology_revision })}</p>
       <table>
         <caption className="milan-visually-hidden">{m.breakdown}</caption>
@@ -127,9 +133,9 @@ function Comparison({ result, locale, hasUnknownTime }: { result: MilanResult; l
         <tbody>
           {result.components.map((part) => (
             <tr key={part.id}>
-              <th scope="row">{m.kootas[part.id]}</th>
+              <th scope="row">{m.kootas[part.id]}<small>{m.rules[part.rule]}</small></th>
               <td>{part.half_points === null ? <>{m.unavailable}
-                {part.reason && <small>{m.reasons[part.reason]}</small>}</> : format.format(part.half_points / 2)}</td>
+                {part.reason && <small>{part.id === "yoni" && part.reason === "invalid_classification" ? m.yoniLimit : m.reasons[part.reason]}</small>}</> : <span>{format.format(part.half_points / 2)}</span>}</td>
               <td>{format.format(part.max_half_points / 2)}</td>
             </tr>
           ))}
@@ -179,7 +185,18 @@ function BoundWorkspace({ locale, profiles, snapshots, loadSnapshots, loadingPro
         <p>{m.demo}</p>{!withinWorkspacePage && <p>{m.intro}</p>}<p>{m.framing}</p></header>
       <form onSubmit={(event) => {
         event.preventDefault();
-        if (selection) void run(async (signal) => ({ selection, result: await compare(roles, signal) }));
+        if (selection) void run(async (signal) => {
+          try {
+            return { selection, result: await compare(roles, signal) };
+          } catch (error) {
+            // A pair-level rejection cannot identify which saved chart changed.
+            if (!signal.aborted && error instanceof ApiClientError &&
+                (error.status === 404 || error.responseCode === "stale_snapshot")) {
+              setRoles({ bride: emptySelection, groom: emptySelection });
+            }
+            throw error;
+          }
+        });
       }}>
         <div className="milan-roles">
           {(["bride", "groom"] as const).map((role) => (
@@ -209,6 +226,7 @@ function BoundWorkspace({ locale, profiles, snapshots, loadSnapshots, loadingPro
       <div aria-live="polite">
         {state.status === "ready" && selection === state.value.selection &&
           <Comparison result={state.value.result} locale={locale}
+            hasApproximateTime={bride?.metadata?.time_certainty === "approximate" || groom?.metadata?.time_certainty === "approximate"}
             hasUnknownTime={bride?.metadata?.time_certainty === "unknown" || groom?.metadata?.time_certainty === "unknown"} />}
       </div>
     </section>

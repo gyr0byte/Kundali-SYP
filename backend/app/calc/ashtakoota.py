@@ -28,6 +28,17 @@ COMPONENTS: Final[tuple[tuple[ComponentId, int], ...]] = (
     ("bhakoot", 14),
     ("nadi", 16),
 )
+RULES: Final[dict[ComponentId, str]] = {
+    "varna": "groom_rank",
+    "vashya": "ordered_vashya",
+    "tara": "two_way_tara",
+    "yoni": "ordered_yoni_28",
+    "graha_maitri": "natural_friendship",
+    "gana": "ordered_gana",
+    "bhakoot": "sign_distance",
+    "nadi": "different_nadi",
+}
+
 # Inputs are groom first. Yoni and Gana receive star indices so all disputed
 # assignments and matrices can remain in one independently qualified data source.
 TableLookup = Callable[[TableComponent, int, int], int | None]
@@ -40,6 +51,7 @@ class ComponentScore:
     half_points: int | None
     status: Literal["established", "unavailable"]
     reason: UnavailableReason | None
+    rule: str
 
 
 @dataclass(frozen=True)
@@ -122,7 +134,7 @@ def _valid_classes(classes: frozenset[MoonClass]) -> bool:
 
 
 def _unavailable(component: ComponentId, maximum: int, reason: UnavailableReason) -> ComponentScore:
-    return ComponentScore(component, maximum, None, "unavailable", reason)
+    return ComponentScore(component, maximum, None, "unavailable", reason, RULES[component])
 
 
 def _evaluate(
@@ -169,7 +181,7 @@ def _evaluate(
         return _unavailable(component, maximum, "ruleset_unavailable")
     if len(scores) != 1:
         return _unavailable(component, maximum, "ambiguous")
-    return ComponentScore(component, maximum, scores.pop(), "established", None)
+    return ComponentScore(component, maximum, scores.pop(), "established", None, RULES[component])
 
 
 def score_milan(

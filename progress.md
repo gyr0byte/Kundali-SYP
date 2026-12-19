@@ -1,5 +1,15 @@
 # Kundali — Comprehensive Project Progress Report
 
+## 2026-12-19 Kundali Milan engineering checkpoint
+
+[Consolidated verification and external decisions](docs/architecture/milan-qualification.md).
+All eight pinned Ashtakoota components and the 36-point total passed focused
+engineering checks. The controlled demo supports mixed timed and civil-window
+evidence, bilingual rules, partial scores and stale-selection recovery.
+135 backend tests passed. Browser checks used synthetic persistence.
+Practitioner acceptance, embedded-data clearance and release authorization
+remain open. Earlier stub and mixed-input status entries are historical.
+
 ## 2026-12-19 Assistant V2.1K.3
 
 [Knowledge coverage, integrated results and human checkpoint](docs/architecture/assistant-v21k3.md).
