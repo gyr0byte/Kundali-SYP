@@ -1,5 +1,8 @@
 # Unified academic acceptance · Phase 8.2A
 
+> Historical six-excerpt installation. For the current 332-revision session see the
+> [qualification matrix](product-qualification.md) and [walkthrough](academic-demonstration.md).
+
 14 December 2026 · [Run the demonstration](academic-demonstration.md) · [Build and rights record](academic-release.md)
 
 **Connected local qualification passed for the supervised Nepal demonstration.** Starting revision `f5cfd14f2216cce3a6975d22857bbda3ca7ea75f`. Signed runtime revision `31eb4407ae624c86d821616ea1cf204ff260d78c`. The installation is retained, stopped and restricted to the provisioning account.

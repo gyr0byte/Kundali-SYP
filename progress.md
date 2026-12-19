@@ -1,5 +1,23 @@
 # Kundali — Comprehensive Project Progress Report
 
+## 2026-12-19 Unified product qualification
+
+**Current status.** Use the [13-feature matrix](docs/architecture/product-qualification.md)
+and [one-session walkthrough](docs/architecture/academic-demonstration.md).
+The User, Astrologer and Admin panels work against the same supervised
+`-Prototype` installation. Both quality reports are current for the tested
+code. The Admin API returned 332 active and retrieval-eligible revisions
+before and after restart. The earlier six-passage session is a separate installation.
+
+The connected exercise covered fictional registration, profiles and calculations,
+saved chat, consented review, moderation, contribution rejection and audit.
+An in-app subscription persisted. The empty inbox did not demonstrate event delivery.
+No practitioner certification, new publication, independent bilingual assessment,
+hosted inference or public release is claimed. V2.1K.2 remains unpublished.
+
+The dated milestones below preserve their original scope. The November estimates,
+stub inventory and pending integration lists are superseded by the matrix above.
+
 ## 2026-12-19 Natal Yoga detection and Assistant architecture
 
 [Consolidated conventions, evidence and verification](docs/architecture/natal-yoga.md).
@@ -151,7 +169,13 @@ tests. Firefox launched, then its page process crashed even on `about:blank`
 in this workspace. Browser artifacts are under
 `.playwright-cli/compound-assistant/browser/` on D:.
 
-## Prior report
+## Historical archive · 26 November 2026
+
+Everything below this heading describes the November checkout. Its progress
+percentages and roadmap do not describe the current demonstration.
+
+<details>
+<summary>November implementation notes and superseded tasks</summary>
 
 - **Repository:** `D:\SYP\Kundali` (Remote `origin`: `https://github.com/gyr0byte/Kundali-SYP.git`)
 - **Report Date:** 2026-11-26 (`+05:45`)
@@ -579,3 +603,5 @@ Backend calculation, authentication, encrypted birth profiles, and (in Commit 2)
   3. Which geocoding provider (`OpenStreetMap Nominatim`, offline Nepal/global dataset, etc.) should resolve `place_name` -> lat/lon/IANA timezone?
   4. Which hosted PostgreSQL (`Neon`/`Supabase`/etc.) and LLM API providers will be configured once DB/AI milestones begin?
   5. Exact unknown-time full local civil-day Moon interval calculation contract before implementing unknown-time chart responses.
+
+</details>
