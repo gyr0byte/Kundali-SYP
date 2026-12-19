@@ -16,6 +16,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import URL
 
+from app.ai.hosted_selector import adapt_selector
 from app.ai.hosted_transport import _text
 from app.ai.validator import decode_response
 from app.core.config import Settings, set_settings
@@ -250,7 +251,7 @@ def run(batch: Batch, client: TestClient) -> None:
                     )
     print("Verified snapshot, schedule and frozen targets", flush=True)
     assert isinstance(client.app, FastAPI)
-    client.app.state.semantic_selector = batch
+    client.app.state.semantic_selector = adapt_selector(batch)
     tokens: dict[int, str | None] = {}
     sent: list[float] = []
     for i, (lang, q, parent, target) in enumerate(cases, 1):

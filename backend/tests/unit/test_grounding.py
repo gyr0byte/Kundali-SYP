@@ -3,6 +3,7 @@
 import json
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from typing import Any, cast
 from unittest.mock import Mock
 from uuid import UUID, uuid4
 
@@ -13,11 +14,12 @@ from app.ai.embeddings import EmbeddingQuery
 from app.ai.intent import (
     AuthorizedEvidence,
     IntentResolution,
+    Scope,
     intent_search,
     project_authorized_evidence,
     resolve_intent,
 )
-from app.ai.schemas import PlacementClaim
+from app.ai.schemas import Locale, PlacementClaim
 from app.ai.validator import (
     MAX_RESPONSE_BYTES,
     GroundingCode,
@@ -35,12 +37,14 @@ from app.calc.facts import (
     ChartSettings,
 )
 from app.core.clock import FrozenClock
+from app.core.config import Settings
 from app.db.models import ReviewDecisionType, ReviewEvidenceScope, ReviewItem, ReviewStatus
 from app.db.models.knowledge import KnowledgeChunk, KnowledgeSource
 from app.db.models.profile import TimeCertainty
 from app.db.models.review import ReviewSubmissionReason
+from app.knowledge.chunking import DashaRule, PadaRule
 from app.knowledge.provenance import sha256
-from app.knowledge.retrieval import Evaluation, match_candidate, validated_citation
+from app.knowledge.retrieval import Evaluation, Match, match_candidate, validated_citation
 from app.services import review_service
 from app.services.conversation_history import (
     ConversationBinding,
@@ -58,7 +62,7 @@ MOON_HOUSE = {"topic": "planet_in_house", "planet": "Moon", "house": 5}
 MOON_GENERAL = {"topic": "planet_general", "planet": "Moon"}
 
 
-def _snapshot(certainty=TimeCertainty.EXACT):
+def _snapshot(certainty: TimeCertainty = TimeCertainty.EXACT) -> ChartSnapshotResponse:
     moon = ChartFactPlacement(
         id="f_moon",
         planet="Moon",
@@ -104,7 +108,7 @@ def _snapshot(certainty=TimeCertainty.EXACT):
     )
 
 
-def _intent(target, *, scope="chart"):
+def _intent(target: object, *, scope: Scope = "chart") -> IntentResolution:
     return IntentResolution(
         "resolved",
         scope=scope,
@@ -116,11 +120,13 @@ def _intent(target, *, scope="chart"):
     )
 
 
-def _chart_claim(target=MOON_HOUSE, *, fact_id="f_moon", certainty="exact"):
+def _chart_claim(
+    target: object = MOON_HOUSE, *, fact_id: str = "f_moon", certainty: str = "exact"
+) -> dict[str, Any]:
     return {"kind": "chart_fact", "fact_id": fact_id, "target": target, "certainty": certainty}
 
 
-def _response(*claims, language="en", snapshot_id=SNAPSHOT_ID):
+def _response(*claims: object, language: str = "en", snapshot_id: UUID | None = SNAPSHOT_ID) -> str:
     return json.dumps(
         {
             "schema_version": 1,
@@ -131,7 +137,7 @@ def _response(*claims, language="en", snapshot_id=SNAPSHOT_ID):
     )
 
 
-def _pada_boundary_snapshot():
+def _pada_boundary_snapshot() -> ChartSnapshotResponse:
     snapshot = _snapshot()
     moon = snapshot.chart.facts[0].model_copy(
         update={
@@ -147,7 +153,7 @@ def _pada_boundary_snapshot():
     return snapshot.model_copy(update={"chart": chart})
 
 
-def test_historical_boundary_pada_is_withheld_in_intent_grounding_and_saved_answers():
+def test_historical_boundary_pada_is_withheld_in_intent_grounding_and_saved_answers() -> None:
     old = _pada_boundary_snapshot()
     moon = old.chart.facts[0]
     corrected = old.model_copy(
@@ -166,7 +172,9 @@ def test_historical_boundary_pada_is_withheld_in_intent_grounding_and_saved_answ
     assert authorized.placements[0].pada is None
     assert resolve_intent(question, authorized).status != "resolved"
     current = resolve_intent(question, project_authorized_evidence(corrected))
-    assert current.status == "resolved" and current.intent.targets[0].pada == 3
+    assert current.status == "resolved" and current.intent is not None
+    assert isinstance(current.intent.targets[0], PadaRule)
+    assert current.intent.targets[0].pada == 3
 
     saved = {"topic": "pada", "body": "Moon", "nakshatra": "Bharani", "pada": 2}
     new = {**saved, "pada": 3}
@@ -216,8 +224,8 @@ def test_historical_boundary_pada_is_withheld_in_intent_grounding_and_saved_answ
 
 
 def test_historical_review_packet_is_preserved_and_cannot_be_newly_verified(
-    monkeypatch, test_settings
-):
+    monkeypatch: pytest.MonkeyPatch, test_settings: Settings
+) -> None:
     snapshot = _pada_boundary_snapshot()
     submitter_id, astrologer_id = uuid4(), uuid4()
     db = Mock(spec=Session)
@@ -281,7 +289,7 @@ def test_historical_review_packet_is_preserved_and_cannot_be_newly_verified(
     db.add.assert_not_called()
 
 
-def _rows(target):
+def _rows(target: dict[str, Any]) -> tuple[KnowledgeChunk, KnowledgeSource]:
     fixture = knowledge_fixture()
     release = fixture["source"]
     now = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
@@ -319,10 +327,14 @@ def _rows(target):
     return chunk, source
 
 
-def _match(evidence, target, *, use_request_target=True):
+def _match(
+    evidence: GroundingEvidence, target: dict[str, Any], *, use_request_target: bool = True
+) -> Match:
     assert evidence.intent.intent is not None
+    intent = evidence.intent.intent if use_request_target else _intent(target).intent
+    assert intent is not None
     query = intent_search(
-        evidence.intent.intent if use_request_target else _intent(target).intent,
+        intent,
         project_authorized_evidence(evidence.snapshot, evidence.dasha)
         if evidence.snapshot
         else AuthorizedEvidence(),
@@ -343,7 +355,7 @@ def _match(evidence, target, *, use_request_target=True):
         {"topic": "pada", "body": "Moon", "nakshatra": "Rohini", "pada": 2},
     ],
 )
-def test_accepts_chart_claims_with_current_snapshot_and_one_fact(target):
+def test_accepts_chart_claims_with_current_snapshot_and_one_fact(target: dict[str, Any]) -> None:
     evidence = GroundingEvidence(_intent(target), "en", _snapshot())
     result = validate_reading(_response(_chart_claim(target)), evidence)
     assert result.code is None and result.reading is not None
@@ -373,14 +385,16 @@ def test_accepts_chart_claims_with_current_snapshot_and_one_fact(target):
         ),
     ],
 )
-def test_rejects_invented_composed_and_off_topic_chart_claims(claim, code):
+def test_rejects_invented_composed_and_off_topic_chart_claims(
+    claim: dict[str, Any], code: GroundingCode
+) -> None:
     result = validate_reading(
         _response(claim), GroundingEvidence(_intent(MOON_HOUSE), "en", _snapshot())
     )
     assert result.model_dump(mode="json") == {"reading": None, "code": code.value, "claim_index": 0}
 
 
-def test_reading_is_bound_to_snapshot_even_when_the_fact_id_is_the_same():
+def test_reading_is_bound_to_snapshot_even_when_the_fact_id_is_the_same() -> None:
     other = _snapshot().model_copy(update={"snapshot_id": UUID(int=99)})
     evidence = GroundingEvidence(_intent(MOON_HOUSE), "en", other)
     assert (
@@ -390,7 +404,9 @@ def test_reading_is_bound_to_snapshot_even_when_the_fact_id_is_the_same():
 
 
 @pytest.mark.parametrize("language", ["en", "ne"])
-def test_general_explanation_can_select_a_trusted_passage_in_either_response_locale(language):
+def test_general_explanation_can_select_a_trusted_passage_in_either_response_locale(
+    language: Locale,
+) -> None:
     question = "What is Moon?" if language == "en" else "चन्द्रमा के हो?"
     evidence = GroundingEvidence(resolve_intent(question), language)
     match = _match(evidence, MOON_GENERAL)
@@ -411,7 +427,7 @@ def test_general_explanation_can_select_a_trusted_passage_in_either_response_loc
     assert not hasattr(result.reading.claims[0], "text")
 
 
-def test_conditional_interpretation_and_source_applicability():
+def test_conditional_interpretation_and_source_applicability() -> None:
     snapshot = _snapshot(TimeCertainty.APPROXIMATE)
     evidence = GroundingEvidence(_intent(MOON_HOUSE), "en", snapshot)
     match = _match(evidence, MOON_HOUSE)
@@ -451,7 +467,13 @@ def test_conditional_interpretation_and_source_applicability():
     )
 
 
-def _dasha_case(level, certainty=TimeCertainty.EXACT, *, snapshot=None, instant=AT):
+def _dasha_case(
+    level: str,
+    certainty: TimeCertainty = TimeCertainty.EXACT,
+    *,
+    snapshot: ChartSnapshotResponse | None = None,
+    instant: datetime = AT,
+) -> tuple[dict[str, Any], GroundingEvidence]:
     snapshot = snapshot or _snapshot(certainty)
     dasha = derive_snapshot_dasha(snapshot, instant)
     assert dasha.lookup.periods is not None
@@ -488,7 +510,7 @@ def _dasha_case(level, certainty=TimeCertainty.EXACT, *, snapshot=None, instant=
 
 
 @pytest.mark.parametrize("level", ["MD", "AD", "PD"])
-def test_active_dasha_claims_and_parent_agnostic_citation(level):
+def test_active_dasha_claims_and_parent_agnostic_citation(level: str) -> None:
     claim, evidence = _dasha_case(level)
     assert validate_reading(_response(claim), evidence).reading
     match = _match(evidence, {**claim["target"], "parent_lord": None})
@@ -496,7 +518,7 @@ def test_active_dasha_claims_and_parent_agnostic_citation(level):
     assert validate_reading(_response(interpretation), replace(evidence, matches=(match,))).reading
 
 
-def test_dasha_rejects_wrong_lord_parent_period_instant_and_foreign_snapshot():
+def test_dasha_rejects_wrong_lord_parent_period_instant_and_foreign_snapshot() -> None:
     claim, evidence = _dasha_case("AD")
     for field in ("lord", "parent_lord"):
         bad = "Ketu" if claim["target"][field] != "Ketu" else "Rahu"
@@ -553,7 +575,7 @@ def test_dasha_rejects_wrong_lord_parent_period_instant_and_foreign_snapshot():
     )
 
 
-def test_approximate_dasha_interpretation_is_conditional():
+def test_approximate_dasha_interpretation_is_conditional() -> None:
     basis, evidence = _dasha_case("AD", TimeCertainty.APPROXIMATE)
     match = _match(evidence, basis["target"])
     evidence = replace(evidence, matches=(match,))
@@ -567,7 +589,7 @@ def test_approximate_dasha_interpretation_is_conditional():
     )
 
 
-def test_active_lookup_cannot_contain_a_period_at_its_exclusive_end():
+def test_active_lookup_cannot_contain_a_period_at_its_exclusive_end() -> None:
     claim, evidence = _dasha_case("AD")
     assert evidence.dasha is not None
     lookup = evidence.dasha.lookup
@@ -584,7 +606,7 @@ def test_active_lookup_cannot_contain_a_period_at_its_exclusive_end():
     )
 
 
-def test_a_later_invalid_claim_rejects_the_entire_reading():
+def test_a_later_invalid_claim_rejects_the_entire_reading() -> None:
     evidence = GroundingEvidence(_intent(MOON_HOUSE), "en", _snapshot())
     response = _response(_chart_claim(), _chart_claim(fact_id="f_unknown"))
     result = validate_reading(response, evidence)
@@ -593,7 +615,7 @@ def test_a_later_invalid_claim_rejects_the_entire_reading():
     assert result.claim_index == 1
 
 
-def test_multiple_claims_require_distinct_supported_slots():
+def test_multiple_claims_require_distinct_supported_slots() -> None:
     venus = {"topic": "planet_in_house", "planet": "Venus", "house": 4}
     intent = IntentResolution(
         "resolved",
@@ -618,7 +640,7 @@ def test_multiple_claims_require_distinct_supported_slots():
     assert (wrong.code, wrong.claim_index) == (GroundingCode.CITATION_INAPPLICABLE, 1)
 
 
-def test_conflicting_placements_for_one_planet_are_invalid_even_with_distinct_fact_ids():
+def test_conflicting_placements_for_one_planet_are_invalid_even_with_distinct_fact_ids() -> None:
     snapshot = _snapshot()
     moon = snapshot.chart.facts[0]
     conflicting = moon.model_copy(update={"id": "f_conflict", "house": 8})
@@ -630,7 +652,7 @@ def test_conflicting_placements_for_one_planet_are_invalid_even_with_distinct_fa
     assert (result.code, result.claim_index) == (GroundingCode.INVALID_EVIDENCE, 0)
 
 
-def test_citation_release_must_match_authorized_evidence():
+def test_citation_release_must_match_authorized_evidence() -> None:
     evidence = GroundingEvidence(resolve_intent("What is Moon?"), "en")
     match = _match(evidence, MOON_GENERAL)
     claim = {
@@ -659,10 +681,11 @@ def test_citation_release_must_match_authorized_evidence():
         ("publication_review", None),
     ],
 )
-def test_unpublished_rows_never_become_retrieval_evidence(field, value):
+def test_unpublished_rows_never_become_retrieval_evidence(field: str, value: object) -> None:
     chunk, source = _rows(MOON_GENERAL)
     setattr(chunk if field == "editorial_status" else source, field, value)
     intent = resolve_intent("What is Moon?")
+    assert intent.intent is not None
     search = intent_search(
         intent.intent,
         project_authorized_evidence(
@@ -673,12 +696,16 @@ def test_unpublished_rows_never_become_retrieval_evidence(field, value):
     assert match_candidate(chunk, source, search) is None
 
 
-def test_historical_citation_cannot_substitute_for_current_match():
+def test_historical_citation_cannot_substitute_for_current_match() -> None:
     chunk, source = _rows(MOON_GENERAL)
     source.enabled = False
     citation = validated_citation(chunk, source)
     assert citation is not None
-    evidence = GroundingEvidence(resolve_intent("What is Moon?"), "en", matches=(citation,))
+    # Deliberately inject a historical citation into the live-match slot.
+    assert not isinstance(citation, Match)
+    evidence = GroundingEvidence(
+        resolve_intent("What is Moon?"), "en", matches=(cast(Match, citation),)
+    )
     claim = {
         "kind": "general_explanation",
         "target": MOON_GENERAL,
@@ -690,7 +717,7 @@ def test_historical_citation_cannot_substitute_for_current_match():
     )
 
 
-def test_unknown_time_cannot_supply_houses_or_dasha_and_can_abstain():
+def test_unknown_time_cannot_supply_houses_or_dasha_and_can_abstain() -> None:
     unknown = MoonSnapshotResponse.model_construct(schema_version=2, snapshot_id=SNAPSHOT_ID)
     dasha_claim, dasha_evidence = _dasha_case("AD")
     for claim, intent in (
@@ -714,7 +741,7 @@ def test_unknown_time_cannot_supply_houses_or_dasha_and_can_abstain():
     ).reading
 
 
-def test_abstention_with_empty_corpus_and_general_chart_scope_separation():
+def test_abstention_with_empty_corpus_and_general_chart_scope_separation() -> None:
     evidence = GroundingEvidence(resolve_intent("What is Moon?"), "en", _snapshot())
     claim = {
         "kind": "general_explanation",
@@ -770,7 +797,7 @@ def test_abstention_with_empty_corpus_and_general_chart_scope_separation():
         None,
     ],
 )
-def test_malformed_and_prose_bypass_are_rejected(request_text):
+def test_malformed_and_prose_bypass_are_rejected(request_text: str) -> None:
     result = validate_reading(
         request_text, GroundingEvidence(_intent(MOON_HOUSE), "en", _snapshot())
     )
@@ -781,7 +808,7 @@ def test_malformed_and_prose_bypass_are_rejected(request_text):
     }
 
 
-def test_response_size_is_bounded_in_bytes_and_language_is_request_scoped():
+def test_response_size_is_bounded_in_bytes_and_language_is_request_scoped() -> None:
     evidence = GroundingEvidence(_intent(MOON_HOUSE), "en", _snapshot())
     assert (
         validate_reading("x" * (MAX_RESPONSE_BYTES + 1), evidence).code
@@ -799,7 +826,7 @@ def test_response_size_is_bounded_in_bytes_and_language_is_request_scoped():
 
 @pytest.mark.parametrize("language", ["en", "ne"])
 @pytest.mark.parametrize("scenario", ["opening", "later", "missing", "corrupt"])
-def test_ketu_balance_requires_verified_opening_lord(language, scenario):
+def test_ketu_balance_requires_verified_opening_lord(language: Locale, scenario: str) -> None:
     # Corrective cases 15/16: nominal seven years with an unqualified birth
     # balance (EN), and applying birth progress to the active remainder (NE).
     from app.knowledge.retrieval import dasha_status
@@ -821,14 +848,17 @@ def test_ketu_balance_requires_verified_opening_lord(language, scenario):
     instant = max(ketu.start_utc, BIRTH) + timedelta(days=123)
     basis, evidence = _dasha_case("MD", snapshot=snapshot, instant=instant)
     dasha = evidence.dasha
+    assert dasha is not None
     if scenario == "missing":
         dasha.facts.pop(0)
     if scenario == "corrupt":
         dasha.initial_balance.remaining_years.numerator += 1
     context = project_authorized_evidence(snapshot, dasha, current_at=instant)
     assert context.current_dasha_lookup
+    assert evidence.intent.intent is not None
     search = intent_search(evidence.intent.intent, context, query="", languages=(language,))
     target = evidence.intent.intent.targets[0]
+    assert isinstance(target, DashaRule)
     assert dasha_status(target, search) == "satisfied"
     assert (
         dasha_status(target, search, opening=True)
@@ -841,6 +871,7 @@ def test_ketu_balance_requires_verified_opening_lord(language, scenario):
     )
     if scenario == "opening":
         timing = context.dashas[0].timing
+        assert timing is not None
         assert timing.nominal_active_years == 7
         assert timing.elapsed_fraction == (3, 10)
         assert timing.opening_balance_years == (49, 10)
@@ -865,5 +896,6 @@ def test_ketu_balance_requires_verified_opening_lord(language, scenario):
     assert not project_authorized_evidence(
         snapshot, dasha, current_at=ketu.end_utc_exclusive
     ).current_dasha_lookup
+    assert dasha.lookup.periods is not None
     dasha.lookup.periods.mahadasha.end_utc_exclusive += timedelta(days=1)
     assert not project_authorized_evidence(snapshot, dasha, current_at=instant).dashas

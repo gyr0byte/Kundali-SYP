@@ -2,12 +2,17 @@
 
 import json
 from hashlib import sha256
+from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
+from fastapi.testclient import TestClient
+from httpx2 import Response
 
-from app.ai.semantic_fallback import GroqSelector, options
+from app.ai.hosted_selector import GroqSelector
+from app.ai.semantic_fallback import ChoiceRequest, options
 from app.api.v1 import chat as api
+from app.core.config import Settings
 from app.services import chat_service as chat
 from tests.unit.test_conversation_context import chart as chart
 from tests.unit.test_conversation_context import run as run
@@ -28,13 +33,13 @@ from tests.v21t2 import FrozenBatch, mock_exchange, packets
         b"x" * 25000,
     ],
 )
-def test_untrusted_choice(value):
+def test_untrusted_choice(value: bytes) -> None:
     q = "my moon house pls"
     menu = options(q, ())
     assert menu and menu.select(lambda _: value, q) is None
 
 
-def test_only_reviewed_synthetic_bytes():
+def test_only_reviewed_synthetic_bytes() -> None:
     bodies = packets()
     exchange = Mock(side_effect=mock_exchange)
     provider = GroqSelector(exchange, frozenset(sha256(b).hexdigest() for b in bodies.values()))
@@ -70,19 +75,22 @@ def test_only_reviewed_synthetic_bytes():
         "my Mars sign house",
     ],
 )
-def test_no_menu(q):
+def test_no_menu(q: str) -> None:
     assert options(q, ()) is None
 
 
 @pytest.mark.parametrize("mode", ["enabled", "off", "ordinary", "timeout", "malformed", "changed"])
-def test_application(thread, test_settings, monkeypatch, mode):
+def test_application(
+    thread: SimpleNamespace, test_settings: Settings, monkeypatch: pytest.MonkeyPatch, mode: str
+) -> None:
     s = thread
     monkeypatch.setattr(api, "_prototype_enabled", lambda *a: True)
     monkeypatch.setattr(test_settings, "ENVIRONMENT", "dev")
     monkeypatch.setattr(test_settings, "ASSISTANT_PROTOTYPE_ENABLED", True)
     monkeypatch.setattr(test_settings, "ASSISTANT_SEMANTIC_FALLBACK_ENABLED", mode != "off")
 
-    def select(packet):
+    def select(request: ChoiceRequest) -> bytes:
+        assert isinstance(request, ChoiceRequest)
         if mode == "timeout":
             raise TimeoutError
         if mode == "changed":
@@ -91,8 +99,10 @@ def test_application(thread, test_settings, monkeypatch, mode):
 
     s.app.state.semantic_selector = Mock(side_effect=select)
 
-    def post(q):
-        return s.client.post(
+    client: TestClient = s.client
+
+    def post(q: str) -> Response:
+        return client.post(
             "/chat?format=" + ("parts-v1" if mode == "ordinary" else "prototype"),
             json={"question": q, "snapshot_id": str(s.snapshot.snapshot_id)},
         )
@@ -121,7 +131,7 @@ def test_application(thread, test_settings, monkeypatch, mode):
 
 
 @pytest.mark.parametrize("mode", ["replay", "out_of_order", "timeout", "bad_model", "all"])
-def test_frozen_batch(mode):
+def test_frozen_batch(mode: str) -> None:
     exchange = Mock(side_effect=mock_exchange)
     batch = FrozenBatch(exchange)
     first, *rest = packets().values()

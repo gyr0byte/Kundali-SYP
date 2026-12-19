@@ -9,7 +9,8 @@ from threading import Lock
 from fastapi import FastAPI
 
 from app.ai.conversation_context import Reference
-from app.ai.semantic_fallback import MODEL, GroqSelector, options
+from app.ai.hosted_selector import MODEL, GroqSelector, adapt_selector, packet
+from app.ai.semantic_fallback import options
 from app.ai.tool_scope import natal
 from app.ai.validator import decode_response
 from app.knowledge.provenance import canonical_bytes
@@ -34,7 +35,7 @@ def packets() -> dict[int, bytes]:
         menu = options(text, focus)
         if not menu or not menu.operations:
             raise ValueError(f"No menu for slot {i}")
-        result[i] = menu.packet(text)
+        result[i] = packet(menu.request(text))
     digest = sha256(b"\n".join(result.values())).hexdigest()
     if digest != "e20832913eb50ed0c1290a570b2917c28ea972089be1dc4281bf384583435dc0":
         raise ValueError("Synthetic batch changed")
@@ -100,7 +101,7 @@ def mock_app() -> FastAPI:
     for question, focus in development:
         menu = options(question, focus)
         if menu:
-            bodies.append(menu.packet(question))
+            bodies.append(packet(menu.request(question)))
     pinned = frozenset(sha256(body).hexdigest() for body in bodies)
-    app.state.semantic_selector = GroqSelector(mock_exchange, pinned)
+    app.state.semantic_selector = adapt_selector(GroqSelector(mock_exchange, pinned))
     return app
