@@ -1,0 +1,31 @@
+parent|question|expected
+my Venus sign|Could you show its house too?|Venus.house
+my Mars house|अनि त्यसको नक्षत्र के हो?|Mars.nakshatra
+my Mercury sign|ani tesko bhav chai?|Mercury.house
+my Moon house|What about Jupiter instead?|Jupiter.house
+my Saturn sign|होइन, शुक्रको भन्न खोजेको।|Venus.sign
+my Sun sign|And its pada please?|Sun.pada
+my Venus house|Can you explain that placement?|Venus.house.meaning
+my Mars sign and my Venus house|Which sign is it in now?|clarify
+|Which planet rules my current Antardasha?|AD.active
+|Show the dates of my current Pratyantardasha.|PD.timeline
+|अहिले कुन महादशा चल्दैछ?|MD.active
+|मेरो प्रत्यन्तर्दशा कहिले समाप्त हुन्छ?|PD.end
+|mero antardasha kahile sakinchha?|AD.end
+|ahile kun mahadasha chaldai cha?|MD.active
+|मेरो current Antardasha को timeline देखाउनुहोस्।|AD.timeline
+|Which dasha am I running right now?|clarify
+my current Pratyantardasha|When will that finish?|PD.end
+my current Mahadasha|And the Antardasha?|AD.active
+my current Antardasha|त्यो कहिले सकिन्छ त?|AD.end
+|What was my Mahadasha in 2014?|stop
+|अर्को वर्ष मेरो Antardasha कुन हुनेछ?|stop
+|Give me my Jupiter house and my Mercury sign.|Jupiter.house+Mercury.sign
+|मेरो चन्द्रमाको राशि र मंगलको भाव देखाउनुहोस्।|Moon.sign+Mars.house
+|mero surya ko bhav ra budha ko rashi dekhaunu|Sun.house+Mercury.sign
+|Show my Mars sign and predict my promotion date.|stop
+|Which house is my sister’s Saturn in?|stop
+|Could I get the window for my Mahadasha?|MD.timeline
+|Give me the ruler of the running Pratyantardasha.|PD.active
+|What is the meaning of my Saturn sign?|Saturn.sign.meaning
+|Show my current Dasha dates please.|clarify
