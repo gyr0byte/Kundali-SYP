@@ -1,5 +1,15 @@
 # Kundali — Comprehensive Project Progress Report
 
+## 2026-12-19 Scheduled in-app transit notifications
+
+[Notification qualification](docs/architecture/transit-notification-qualification.md)
+closes the earlier empty-inbox gap for plan feature 6. The existing scheduler
+recovered a pending Moon ingress and delivered one notification per eligible
+subscription. English desktop and Nepali mobile checks covered read state,
+reload and local time. The controlled Prototype action runs two scheduled
+passes and exits. Normal startup keeps background jobs off. No real email,
+push delivery or production worker was enabled.
+
 ## 2026-12-19 Unified product qualification
 
 **Current status.** Use the [13-feature matrix](docs/architecture/product-qualification.md)
@@ -11,7 +21,7 @@ before and after restart. The earlier six-passage session is a separate installa
 
 The connected exercise covered fictional registration, profiles and calculations,
 saved chat, consented review, moderation, contribution rejection and audit.
-An in-app subscription persisted. The empty inbox did not demonstrate event delivery.
+The initial exercise verified an empty inbox. The later scheduled run above verified delivery.
 No practitioner certification, new publication, independent bilingual assessment,
 hosted inference or public release is claimed. V2.1K.2 remains unpublished.
 

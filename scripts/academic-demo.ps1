@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('Start', 'Stop', 'Password')][string]$Action = 'Start',
+    [ValidateSet('Start', 'Stop', 'Password', 'Transit')][string]$Action = 'Start',
     [ValidateSet('user', 'astrologer', 'reviewer', 'admin', 'editor')][string]$Role = 'user',
     [switch]$Legacy,
     [switch]$Unified,
@@ -10,6 +10,9 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+if ($Action -eq 'Transit' -and (!$Prototype -or $Unified -or $Legacy -or $Semantic -or $Conversation -or $MockSelector)) {
+    throw 'Use Transit only with -Prototype.'
+}
 $repo = Split-Path $PSScriptRoot -Parent
 if ($MockSelector -and !$Semantic) { throw 'Only the semantic demo supports a mock.' }
 if ($Semantic -and ($Conversation -or $Prototype)) { throw 'Choose one prototype.' }
@@ -61,7 +64,17 @@ elseif ($Conversation) { $launch.Arguments += ' --conversation' }
 elseif ($Prototype) { $launch.Arguments += ' --prototype' }
 elseif ($Unified) { $launch.Arguments += ' --unified' }
 if ($MockSelector) { $launch.Arguments += ' --mock-selector' }
-if ($Action -eq 'Stop') {
+if ($Action -eq 'Transit') {
+    $launch.Arguments = '-B "' + (Join-Path $PSScriptRoot 'academic_transit.py') + '"'
+    $launch.WorkingDirectory = Join-Path $repo 'backend'
+    $launch.EnvironmentVariables.Clear()
+    foreach ($key in 'PATH','SystemRoot','WINDIR','SystemDrive','ComSpec','PATHEXT','TEMP','TMP','TMPDIR') {
+        $launch.EnvironmentVariables[$key] = [Environment]::GetEnvironmentVariable($key)
+    }
+    $launch.EnvironmentVariables['KUNDALI_LOCAL_DEMO_PRIVATE'] = (
+        $privateJson | ConvertFrom-Json | Select-Object runtime, fernet, oid | ConvertTo-Json -Compress
+    )
+} elseif ($Action -eq 'Stop') {
     $port = [int]($privateJson | ConvertFrom-Json).port
     if ($Prototype -or $Conversation -or $Semantic) { $port = 56607 }
     $launch.Arguments += " --stop $port"

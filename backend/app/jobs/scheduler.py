@@ -6,6 +6,7 @@ from collections.abc import Callable
 from datetime import UTC, timedelta
 from threading import Event
 
+from apscheduler.schedulers.background import BackgroundScheduler  # type: ignore[import-untyped]
 from apscheduler.schedulers.blocking import BlockingScheduler  # type: ignore[import-untyped]
 from sqlalchemy import Connection, Engine, and_, literal, or_, select, text
 from sqlalchemy.orm import Session
@@ -186,6 +187,60 @@ def generate_due_notifications(
     return True
 
 
+def _schedule(
+    scheduler: BlockingScheduler, tick: Callable[[], None], settings: Settings, clock: Clock
+) -> None:
+    interval = settings.TRANSIT_SCHEDULER_INTERVAL_SECONDS
+    scheduler.add_job(
+        tick,
+        "interval",
+        seconds=interval,
+        next_run_time=clock.now(),
+        coalesce=True,
+        max_instances=1,
+        misfire_grace_time=interval,
+    )
+
+
+def run_in_app_pair(engine: Engine, settings: Settings) -> None:
+    """Run two scheduled passes without the regular worker's retention jobs."""
+    if (
+        not settings.TRANSIT_SCHEDULER_ENABLED
+        or settings.TRANSIT_EMAIL_ENABLED
+        or settings.MAIL_PROVIDER != "disabled"
+    ):
+        raise ValueError("Expected explicit in-app-only scheduling")
+    clock = SystemClock()
+    scheduler = BackgroundScheduler(timezone=UTC)
+    stop = Event()
+    completed = 0
+
+    def tick() -> None:
+        nonlocal completed
+        if stop.is_set():
+            return
+        try:
+            if not generate_due_notifications(engine, settings, clock, stop):
+                stop.set()
+                return
+        except Exception:
+            stop.set()
+            return
+        completed += 1
+        if completed == 2:
+            stop.set()
+
+    _schedule(scheduler, tick, settings, clock)
+    scheduler.start()
+    try:
+        finished = stop.wait(settings.TRANSIT_SCHEDULER_INTERVAL_SECONDS + 120)
+    finally:
+        stop.set()
+        scheduler.shutdown(wait=True)
+    if not finished or completed != 2:
+        raise RuntimeError("Incomplete transit processing. Check worker access and contention.")
+
+
 def run_worker(settings: Settings) -> int:
     if not settings.TRANSIT_SCHEDULER_ENABLED:
         return 0
@@ -227,15 +282,7 @@ def run_worker(settings: Settings) -> int:
     def interrupt(_signum: int, _frame: object) -> None:
         raise SystemExit(0)
 
-    scheduler.add_job(
-        tick,
-        "interval",
-        seconds=settings.TRANSIT_SCHEDULER_INTERVAL_SECONDS,
-        next_run_time=clock.now(),
-        coalesce=True,
-        max_instances=1,
-        misfire_grace_time=settings.TRANSIT_SCHEDULER_INTERVAL_SECONDS,
-    )
+    _schedule(scheduler, tick, settings, clock)
     previous_term = signal.signal(signal.SIGTERM, interrupt)
     try:
         scheduler.start()
