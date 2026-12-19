@@ -1,5 +1,18 @@
 # Kundali — Comprehensive Project Progress Report
 
+## 2026-12-19 Natal Yoga detection and Assistant architecture
+
+[Consolidated conventions, evidence and verification](docs/architecture/natal-yoga.md).
+The bilingual D1 workspace checks Gajakesari and Budhaditya on owned saved
+charts. Approximate results apply to the entered time only. Rounded sign
+edges can leave the outcome ambiguous and Moon-only windows lack both pairs.
+No interpretations or changes to Panchang Nitya Yoga were added.
+
+The hosted selector is isolated from deterministic chat. All five import
+contracts and 641 selected backend tests passed. The refreshed synthetic
+academic prototype passed connected English and Nepali Chromium checks.
+Milan external gates and V2.1K.2 human review remain open.
+
 ## 2026-12-19 Kundali Milan engineering checkpoint
 
 [Consolidated verification and external decisions](docs/architecture/milan-qualification.md).

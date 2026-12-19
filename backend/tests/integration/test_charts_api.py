@@ -73,6 +73,54 @@ def _create_profile(
 
 
 @pytest.mark.parametrize("certainty", ["exact", "approximate", "unknown"])
+def test_saved_yogas_is_a_separate_owner_only_derivation(
+    client: TestClient, user_factory: Any, monkeypatch: pytest.MonkeyPatch, certainty: str
+) -> None:
+    user_factory(email="yogas@example.com")
+    user_factory(email="yogas-other@example.com")
+    owner = _auth_headers(client, "yogas@example.com")
+    other = _auth_headers(client, "yogas-other@example.com")
+    options: dict[str, object] = {"time_certainty": certainty}
+    if certainty == "unknown":
+        options["time_local"] = None
+    profile = _create_profile(client, owner, **options)
+    calculated = client.post(f"/api/v1/profiles/{profile['id']}/chart", headers=owner)
+    assert calculated.status_code == 200
+    path = calculated.headers["location"]
+
+    def no_calculation(*args: object, **kwargs: object) -> None:
+        pytest.fail("Use only saved D1 facts")
+
+    monkeypatch.setattr(chart_service_mod, "compute_chart_facts", no_calculation)
+    original = client.get(path, headers=owner).content
+    url = path + "/yogas"
+    assert client.get(url).status_code == 401
+    assert client.get(url, headers=other).status_code == 404
+    response = client.get(url, headers=owner)
+    assert response.status_code == 200
+    assert response.headers["cache-control"] == "no-store"
+    assert response.content == client.get(url, headers=owner).content
+    assert original == client.get(path, headers=owner).content
+    data = response.json()
+    assert data["time_certainty"] == certainty
+    assert data["snapshot_id"] == path.split("/")[-1]
+    source = calculated.json()["moon" if certainty == "unknown" else "chart"]
+    assert data["chart_id"] == source["chart_id"]
+    assert [r["rule"]["id"] for r in data["results"]] == ["gajakesari", "budhaditya"]
+    for result in data["results"]:
+        assert result["rule"]["methodology"] == "natal-d1-v1"
+        if certainty == "unknown":
+            assert result["reason"] == "unknown_time"
+            assert result["evidence"] == []
+        else:
+            assert result["reason"] == ("approximate_time" if certainty == "approximate" else None)
+            assert len(result["evidence"]) == 2
+            for item in result["evidence"]:
+                fact = next(f for f in source["facts"] if f["id"] == item["fact_id"])
+                assert fact["longitude"] == item["longitude"]
+
+
+@pytest.mark.parametrize("certainty", ["exact", "approximate", "unknown"])
 def test_saved_dignity_is_a_separate_owner_only_derivation(
     client: TestClient, user_factory: Any, monkeypatch: pytest.MonkeyPatch, certainty: str
 ) -> None:

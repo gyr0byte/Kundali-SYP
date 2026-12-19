@@ -1,0 +1,20 @@
+{
+  "title": "Natal Yogas · D1",
+  "scope": "These patterns use birth chart signs. They are separate from Panchang’s Nitya Yoga and do not predict outcomes.",
+  "approximate": "Both results apply only to the approximate time entered.",
+  "unknown": "With no birth time, the saved Moon window lacks the other planetary signs needed for either check.",
+  "gajakesari": { "name": "Gajakesari Yoga", "condition": "Count the Moon’s sign as 1. Jupiter must be in sign 1, 4, 7 or 10 from the Moon." },
+  "budhaditya": { "name": "Budhaditya Yoga", "condition": "The Sun and Mercury must occupy the same sign." },
+  "detected": "Present",
+  "not_detected": "Absent",
+  "ambiguous": "Uncertain",
+  "unavailable": "Unavailable",
+  "sign_boundary": "The saved longitude is rounded at a sign boundary. The result depends on which sign applies.",
+  "missing_placement": "A required placement is missing.",
+  "invalid_placement": "The saved placements are inconsistent.",
+  "or": " or ",
+  "source": "Source",
+  "method": "Method",
+  "loading": "Checking saved signs…",
+  "error": "Couldn’t load the results. Close and reopen this section to retry."
+}

@@ -27,6 +27,7 @@ from app.api.schemas.chart import (
     ChartSnapshotResponse,
     MoonCalculationResponse,
     MoonSnapshotResponse,
+    NatalYogasResponse,
     PlanetaryDignity,
     SnapshotResponse,
 )
@@ -36,6 +37,7 @@ from app.calc.ephemeris import EphemerisDateRangeError
 from app.calc.facts import ChartFactPlacement, ChartSettings, compute_chart_facts
 from app.calc.moon_window import MoonDateRangeError, calculate_moon_window
 from app.calc.timeconv import TimeConversionError, TimeInput
+from app.calc.yogas import detect_yogas
 from app.core.config import Settings
 from app.core.security import DecryptionError, decrypt_text, encrypt_text
 from app.db.models.chart import ChartSnapshot
@@ -645,3 +647,30 @@ def serialize_chart_snapshot(
     if isinstance(stored, _StoredSnapshotV2):
         return MoonSnapshotResponse.model_validate(response_data)
     return ChartSnapshotResponse.model_validate({**response_data, "fact_units": stored.fact_units})
+
+
+def derive_snapshot_yogas(snapshot: SnapshotResponse) -> NatalYogasResponse:
+    source: str | None
+    placements = None
+    if isinstance(snapshot, ChartSnapshotResponse):
+        chart = snapshot.chart
+        placements = [f for f in chart.facts if isinstance(f, ChartFactPlacement)]
+        chart_id, version = chart.chart_id, chart.engine_version
+        ayanamsha = chart.settings.ayanamsha
+        source = chart.metadata.ephemeris_source
+    else:
+        moon = snapshot.moon
+        chart_id, version = moon.chart_id, moon.method
+        ayanamsha = moon.ayanamsha
+        source = moon.ephemeris_source
+    return NatalYogasResponse(
+        snapshot_id=snapshot.snapshot_id,
+        chart_id=chart_id,
+        time_certainty=snapshot.time_certainty,
+        engine_version=version,
+        ayanamsha=ayanamsha,
+        ephemeris_source=source,
+        results=detect_yogas(
+            placements, approximate=snapshot.time_certainty == TimeCertainty.APPROXIMATE
+        ),
+    )

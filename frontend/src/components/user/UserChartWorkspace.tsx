@@ -75,6 +75,7 @@ import { CalculationSettingsPopover } from "./CalculationSettingsPopover";
 import { MoonWindowPanel, type MoonWindowLabels } from "./MoonWindowPanel";
 import { KundaliChartPlaceholder, KundaliSvgChart } from "./KundaliSvgChart";
 import { PlanetaryTable, PlanetaryTableSkeleton, dignityMessages } from "./PlanetaryTable";
+import { NatalYogas } from "./NatalYogas";
 import { useSnapshotDignity } from "./useSnapshotDignity";
 import { WorkspacePlacement } from "./WorkspacePlacement";
 import { GroundedChat, type ChatMessages } from "./GroundedChat";
@@ -1911,6 +1912,10 @@ export function UserChartWorkspace({
                   )}
                 </section>
               </div>
+              )}
+              {chartView === "d1" && divisionContext && snapshotId && result && (
+                <NatalYogas key={divisionContext} snapshotId={snapshotId} source={result}
+                  locale={locale} config={transitConfig} />
               )}
               {chart ? (
                 <details key={chart.chart_id} className="rounded border border-[var(--kundali-border)] bg-white px-4">

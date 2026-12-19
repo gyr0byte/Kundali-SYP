@@ -18,6 +18,7 @@ from app.calc.facts import (
     ChartSettings,
 )
 from app.calc.moon_window import MoonWindow
+from app.calc.yogas import YogaResult
 from app.db.models.profile import InputCalendar, TimeCertainty
 
 ChartPreset = Literal["hamro_patro_compat"]
@@ -209,3 +210,13 @@ class ChartDignityResponse(BaseModel):
     rule_set: Literal["parashara-ch3-v1"]
     time_certainty: TimeCertainty
     placements: list[PlanetaryDignity]
+
+
+class NatalYogasResponse(BaseModel):
+    snapshot_id: uuid.UUID
+    chart_id: str
+    time_certainty: TimeCertainty
+    engine_version: str
+    ayanamsha: AyanamshaMode
+    ephemeris_source: str | None
+    results: tuple[YogaResult, ...]

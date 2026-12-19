@@ -19,6 +19,7 @@ from app.api.schemas.chart import (
     ChartHistoryPage,
     ChartHistoryQuery,
     ChartSnapshotResponse,
+    NatalYogasResponse,
     SnapshotResponse,
 )
 from app.api.schemas.dasha import DashaEligibilityError, DashaQuery, DashaResponse
@@ -36,6 +37,7 @@ from app.services.chart_service import (
     ChartTimeInputError,
     calculate_profile_chart,
     derive_snapshot_dignity,
+    derive_snapshot_yogas,
     get_chart_snapshot,
     get_snapshot_read_access,
     list_chart_history,
@@ -261,6 +263,20 @@ def read_chart_dignity(
     if isinstance(snapshot, Response):
         return snapshot
     return derive_snapshot_dignity(snapshot)
+
+
+@router.get("/charts/{snapshot_id}/yogas", response_model=NatalYogasResponse)
+def read_chart_yogas(
+    snapshot_id: uuid.UUID,
+    response: Response,
+    current_user: User = Depends(require_permission(Permission.CHART_READ_OWN)),
+    db: Session = Depends(get_db),
+    app_settings: Settings = Depends(get_settings),
+) -> NatalYogasResponse | Response:
+    snapshot = read_chart_snapshot(snapshot_id, response, current_user, db, app_settings)
+    if isinstance(snapshot, Response):
+        return snapshot
+    return derive_snapshot_yogas(snapshot)
 
 
 @router.get("/charts/{snapshot_id}/divisions/{division}", response_model=DivisionalResponse)
