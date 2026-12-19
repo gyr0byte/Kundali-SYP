@@ -18,6 +18,7 @@ from app.ai.intent import AuthorizedEvidence, question_options
 from app.ai.response_planning import ResolvedClause, ScreenedClause, resolve_clauses
 from app.ai.tool_scope import (
     LEVELS,
+    PLANET_NE,
     REGISTRY,
     Body,
     House,
@@ -101,6 +102,7 @@ class Context:
     limit: int
     explain_period: bool = False
     explain_house: int | None = None
+    show_remaining: bool = False
 
     def result(self, op: Operation, status: Status, **values: Any) -> Result:
         chart = self.snapshot.chart
@@ -204,6 +206,24 @@ class Context:
                 f"and ends at {end} (exclusive).",
                 f"हालको {period.lord} {label} {start} मा सुरु भएर {end} मा सकिन्छ।",
             )
+            if self.show_remaining:
+                if not period.start_utc <= self.now < period.end_utc_exclusive:
+                    return self.result(op, "unavailable")
+                delta = period.end_utc_exclusive - self.now
+                days, hours = delta.days, delta.seconds // 3600
+                units = []
+                nepali = []
+                for value, unit, local in ((days, "day", "दिन"), (hours, "hour", "घण्टा")):
+                    if value:
+                        units.append(f"{value} {unit}" + ("s" if value != 1 else ""))
+                        nepali.append(f"{value} {local}")
+                left = "about " + " and ".join(units) if units else "less than an hour"
+                baki = "करिब " + " ".join(nepali) if nepali else "एक घण्टाभन्दा कम समय"
+                summary = (
+                    f"Time remaining is {left}. {summary[0]}",
+                    f"{baki} बाँकी छ। हालको {PLANET_NE[period.lord]} {label} "
+                    f"{start} मा सुरु भएर {end} मा सकिन्छ।",
+                )
             method = self.dasha.timeline_id
             instant = self.now
         elif isinstance(args, Body) and op.name == "get_transit_details":

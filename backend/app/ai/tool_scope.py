@@ -85,6 +85,15 @@ class Operation:
         return None
 
 
+PLANET_NE = dict(
+    zip(
+        "Sun Moon Mars Mercury Jupiter Venus Saturn Rahu Ketu".split(),
+        "सूर्य चन्द्रमा मंगल बुध बृहस्पति शुक्र शनि राहु केतु".split(),
+        strict=True,
+    )
+)
+
+
 LEVELS = {"MD": "Mahadasha", "AD": "Antardasha", "PD": "Pratyantardasha"}
 KINDS = {
     "sign": "get_planet_placement",

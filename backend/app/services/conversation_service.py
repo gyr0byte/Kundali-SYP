@@ -54,7 +54,7 @@ from app.services.conversation_history import (
     seal_title,
     seal_turn,
 )
-from app.services.interactive_chat import describe_limit
+from app.services.interactive_chat import describe_limit, saved_clarification
 from app.services.tool_chat import TurnContext, respond_with_tools
 
 _CLEANUP_BATCH = 64
@@ -472,7 +472,7 @@ def submit_turn(
             prototype=prototype,
         )
     if prototype and isinstance(response, MultipartChatResponse):
-        response = describe_limit(prompt, response)
+        response = saved_clarification(prompt, context, describe_limit(prompt, response))
     # The stateless release can hold L3 without L2. Restart in the canonical order,
     # revalidate the exact released claims, then write under the final locks.
     db.rollback()

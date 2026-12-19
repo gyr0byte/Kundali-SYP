@@ -24,7 +24,7 @@ _FRAMES = (
     rf"what does my (?:birth chart|natal chart|chart|kundali) "
     rf"(?:say|show|suggest|tell me) about (?:my )?{_SUBJECT}",
     rf"(?:मेरो|mero|my) {_SUBJECT} (?:कस्तो छ|कस्ती छ|कस्ता छन्|kast[oai] (?:chha|cha|chan))",
-    rf"मेरो {_SUBJECT}(?:को बारेमा|बारे| बारेमा) (?:बताउनुहोस्|भन्नुहोस्|बुझाउनुहोस्)",
+    rf"मेरो {_SUBJECT}(?:को बारेमा|बारे| बारेमा) (?:बताउनुहोस्|भन्नुहोस्|बुझाउनुहोस्|केही भन न)",
     rf"mero {_SUBJECT} (?:ko barema|barema|bare) (?:bhannus|bataunu|bataunus|bhannu)",
     rf"मेरो (?:कुण्डली|जन्मकुण्डली)ले (?:मेरो )?{_SUBJECT}बारे के भन्छ",
     rf"mero kundali le (?:mero )?{_SUBJECT} bare ke bhancha",

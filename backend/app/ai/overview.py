@@ -8,7 +8,7 @@ from app.ai.chart_tools import Context
 from app.ai.overview_scope import Topic
 from app.ai.schemas import Locale
 from app.ai.tool_scope import Operation, natal, operation
-from app.api.schemas.chat import ChatSnapshotContext, Overview
+from app.api.schemas.chat import ChatPart, ChatSnapshotContext, Overview, SupportedChatPart
 from app.api.schemas.transit import TransitSettings
 from app.calc.dasha import CYCLE_YEARS, nominal_years
 from app.calc.dignity import sign_lord
@@ -104,6 +104,84 @@ def _periods(ctx: Context, full: bool, ne: bool) -> list[str]:
             f"{d.year_days} days. End instants are excluded."
         )
     return lines
+
+
+# Editorial relevance is narrower than astrological applicability. These exact
+# revisions discuss learning or intelligence. Other placements remain available
+# when asked about directly, including Mercury for a seventh-house ruler.
+_HOUSE_LESSON = {"career": "tenth-house", "education": "fourth-house"}
+_STUDY = {"mercury-house-1", "mercury-house-4"}
+
+
+def relevant_lesson(kind: str, language: Locale, house: str, placement: str) -> bool:
+    lesson = _HOUSE_LESSON.get(kind)
+    if not lesson or house != f"kundali-jataka-packet-{language}@1/{lesson}@1":
+        return False
+    keys = _STUDY | {"jupiter-house-5"} if kind == "education" else _STUDY
+    return any(placement == f"kundali-phase2-placements-{language}@1/{key}@1" for key in keys)
+
+
+def compose_topic(overview: Overview, parts: tuple[ChatPart, ...], language: Locale) -> Overview:
+    """Frame the exact released passages without changing the quoted material."""
+    kind = overview.topic.kind
+    if kind not in {"career", "education", "relationships"}:
+        return overview
+    citations = [
+        p.citation.citation_id for p in parts if isinstance(p, SupportedChatPart) and p.citation
+    ]
+    ne = language == "ne"
+    if len(citations) == 2 and relevant_lesson(kind, language, *citations):
+        if kind == "career":
+            note = (
+                "दशौँ भावको पाठमा पेसा र ज्ञान [1] अनि बुधको स्थानबारेको पाठमा "
+                "सिकाइ [2] उल्लेख छन्। "
+                "आफ्नो काममा के सिक्न चाहनुहुन्छ? यी पाठले जागिर वा बढुवा तय गर्दैनन्।"
+                if ne
+                else "The tenth house connects work with knowledge [1]. The "
+                "passage about its ruler Mercury describes learning [2]. "
+                "What would you like to learn in your work? These themes cannot "
+                "identify a job or predict a promotion."
+            )
+        else:
+            jupiter = citations[1].endswith("/jupiter-house-5@1")
+            theme = (
+                (
+                    "Jupiter’s placement is associated with intelligence [2].",
+                    "बृहस्पतिको स्थानलाई बुद्धिसँग जोडिएको छ [2]।",
+                )
+                if jupiter
+                else (
+                    "Mercury’s placement is associated with learning [2].",
+                    "बुधको स्थानलाई सिकाइसँग जोडिएको छ [2]।",
+                )
+            )[ne]
+            note = (
+                "चौथो भावको पाठले घर, सुख र शिक्षालाई सँगै राख्छ [1]। कहाँ पढ्दा "
+                "तपाईंलाई सजिलो हुन्छ? "
+                f"{theme} यी पाठले क्षमता नाप्दैनन् वा नतिजा बताउँदैनन्।"
+                if ne
+                else "The fourth house groups home and comfort with education "
+                "[1]. Where do you find it easiest to study? "
+                f"{theme} Neither passage measures ability or predicts exam results."
+            )
+    elif kind == "relationships":
+        note = (
+            "सातौँ भाव र यसको स्वामीको स्थान गणना गर्न सकिन्छ। यसबाट दुई "
+            "व्यक्तिको मेल वा सम्बन्धको भविष्य बताउने स्वीकृत व्याख्या छैन।"
+            if ne
+            else "I can locate your seventh house and its ruler. I have no "
+            "approved reading that uses these placements to assess compatibility or "
+            "predict how a relationship will unfold."
+        )
+    else:
+        note = (
+            "भाव र यसको स्वामीको स्थान गणना गरिएको हो। यी स्थानबाट व्यक्तिगत "
+            "निष्कर्ष निकाल्न पर्याप्त सान्दर्भिक पाठ छैन।"
+            if ne
+            else "The house and its ruler’s position are calculated. I don’t "
+            "have enough relevant material to interpret them together for you."
+        )
+    return overview.model_copy(update={"limitation": note})
 
 
 def build_overview(ctx: Context, topic: Topic, language: Locale) -> ReadingPlan:

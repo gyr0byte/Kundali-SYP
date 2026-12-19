@@ -39,7 +39,14 @@ from app.services.chat_service import (
     respond_to_chat,
     respond_to_multipart_chat,
 )
-from app.services.interactive_chat import InteractiveRequest, Prompt, describe_limit, prepare
+from app.services.interactive_chat import (
+    InteractiveRequest,
+    Prompt,
+    describe_limit,
+    fallback_choice,
+    offer,
+    prepare,
+)
 from app.services.quality_capture import INVITATION_HEADER, capture
 from app.services.tool_chat import TurnContext, respond_with_tools
 
@@ -179,6 +186,14 @@ def chat(
                     expected_stamp=stamp,
                 )
                 if isinstance(result, MultipartChatResponse):
+                    if choice := fallback_choice(request, turn, result):
+                        pending = offer(
+                            db, request, owner_id, session, settings, clock, turn, choice
+                        )
+                        if isinstance(pending, Prompt):
+                            return JSONResponse(
+                                pending.model_dump(), headers={"Cache-Control": "no-store"}
+                            )
                     result = describe_limit(request, result)
             elif (
                 format == "parts-v1"

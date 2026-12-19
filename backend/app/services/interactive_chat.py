@@ -18,7 +18,18 @@ from app.ai.context_router import PROMPTS, route
 from app.ai.intent import _PLANETS, colour_planet
 from app.ai.rendering import FallbackCode
 from app.ai.response_planning import screen_question
-from app.ai.tool_scope import LEVELS, Operation, Placement, Scope, natal, operation, request_scope
+from app.ai.semantic_fallback import options
+from app.ai.tool_scope import (
+    LEVELS,
+    PLANET_NE,
+    Operation,
+    Placement,
+    Scope,
+    Star,
+    natal,
+    operation,
+    request_scope,
+)
 from app.api.schemas.chat import ChatRequest, MultipartChatResponse, UnavailableChatPart
 from app.core.clock import Clock
 from app.core.config import Settings
@@ -49,17 +60,10 @@ _FIELDS = {
 }
 _OPEN = set("where placement position location sector कता कहाँ स्थान स्थानमा kata kaha sthan".split())
 _INTERPRET = {"interpret", "explain", "बुझाउनुहोस्", "bujhaunu"}
-_NAMES = dict(
-    zip(
-        "Sun Moon Mars Mercury Jupiter Venus Saturn Rahu Ketu".split(),
-        "सूर्य चन्द्रमा मंगल बुध बृहस्पति शुक्र शनि राहु केतु".split(),
-        strict=True,
-    )
-)
 
 
 def _compatible(clause: str, item: cc.Read) -> bool:
-    if item.field not in ("sign", "house") or item.planet not in _NAMES:
+    if item.field not in ("sign", "house") or item.planet not in PLANET_NE:
         return False
     words = clause.split()
     subjects = [_PLANETS[w,] for w in words if (w,) in _PLANETS]
@@ -87,7 +91,7 @@ def _preview(items: tuple[cc.Read, ...]) -> str:
         en.append(("interpret" if item.interpret else "show") + f" {item.planet}’s {item.field}")
         field = "भाव" if item.field == "house" else "राशि"
         action = "व्याख्या गरूँ" if item.interpret else "देखाऊँ"
-        ne.append(f"{_NAMES[item.planet]}को {field} {action}")
+        ne.append(f"{PLANET_NE[item.planet]}को {field} {action}")
     return (
         "In your birth chart, shall I "
         + " and ".join(en)
@@ -108,8 +112,8 @@ def describe_limit(req: ChatRequest, result: MultipartChatResponse) -> Multipart
     ne = req.language == "ne"
     if part.reason == "insufficient_knowledge" and (planet := colour_planet(q)):
         message = (
-            f"{_NAMES[planet]}सँग परम्परागत रूपमा जोडिने रङबारे यहाँ स्वीकृत पाठ उपलब्ध छैन। "
-            f"ग्रहको परिचयका लागि ‘{_NAMES[planet]}को बारेमा बताउनुहोस्’ भनेर सोध्न सक्नुहुन्छ।"
+            f"{PLANET_NE[planet]}सँग परम्परागत रूपमा जोडिने रङबारे यहाँ स्वीकृत पाठ उपलब्ध छैन। "
+            f"ग्रहको परिचयका लागि ‘{PLANET_NE[planet]}को बारेमा बताउनुहोस्’ भनेर सोध्न सक्नुहुन्छ।"
             if ne
             else f"I don’t have an approved passage about the traditional colour of {planet}. "
             f"For its general symbolism, ask “What does {planet} represent?”"
@@ -265,7 +269,7 @@ def recognize(req: ChatRequest, turn: TurnContext) -> Choice | Scope | None:
                 action = "व्याख्या गरूँ" if explain else "देखाऊँ"
                 return Choice(
                     "placement",
-                    f"{_NAMES[body]}को राशि वा भाव कुन {action}?"
+                    f"{PLANET_NE[body]}को राशि वा भाव कुन {action}?"
                     if ne
                     else f"Shall I {verb} the sign or house of your natal {body}?",
                     {f: Scope((natal(body, f, explain),)) for f in ("sign", "house")},
@@ -337,6 +341,84 @@ class Choices:
 choices = Choices()
 
 
+def fallback_choice(
+    req: ChatRequest, turn: TurnContext, response: MultipartChatResponse
+) -> Choice | None:
+    """Offer only a screened, unresolved clause. Never reinterpret a grounded refusal."""
+    if (
+        (isinstance(req, InteractiveRequest) and req.reply)
+        or not req.snapshot_id
+        or turn.inherited
+        or turn.selector is not None
+        or response.outcome != "unavailable"
+        or len(response.parts) != 1
+        or not isinstance(response.parts[0], UnavailableChatPart)
+        or response.parts[0].reason != "unsupported_request"
+    ):
+        return None
+    screened = screen_question(req.question)
+    if isinstance(screened, FallbackCode) or len(screened) != 1:
+        return None
+    menu = options(req.question, turn.previous)
+    if not menu:
+        return None
+    ne = req.language == "ne"
+    if menu.prompt == "action":
+        return Choice(
+            "action",
+            f"{menu.anchor} को स्वामी वा मिति र बाँकी समय?"
+            if ne
+            else f"For {menu.anchor}, show the lord or the dates and time left?",
+            menu.operations,
+        )
+    if menu.prompt == "level":
+        return Choice(
+            "period",
+            PROMPTS["level"][ne],
+            {k: Scope((operation("get_active_dasha", level=k),)) for k in LEVELS},
+        )
+    planet = PLANET_NE[menu.anchor] if ne else menu.anchor
+    if not menu.operations:
+        return Choice(
+            "placement",
+            f"{planet}को राशि वा भाव देखाऊँ?" if ne else f"Show the sign or house of {planet}?",
+            {k: Scope((natal(menu.anchor, k),)) for k in ("sign", "house")},
+        )
+    ((field, scope),) = menu.operations.items()
+    label = {"house": "भाव", "sign": "राशि", "nakshatra": "नक्षत्र", "pada": "चरण"}[field]
+    prompt = (
+        f"जन्मकुण्डलीमा {planet}को {label} देखाऊँ?"
+        if ne
+        else f"Show {planet}’s natal {field.title() if field in ('nakshatra', 'pada') else field}?"
+    )
+    return Choice("confirm", prompt, {"confirm": scope})
+
+
+def saved_clarification(
+    req: ChatRequest, turn: TurnContext, response: MultipartChatResponse
+) -> MultipartChatResponse:
+    """Saved chat has no pending nonce. A full restatement is its own authorization."""
+    choice = fallback_choice(req, turn, response)
+    if not choice:
+        return response
+    message = choice.prompt
+    if choice.kind == "confirm":
+        op = choice.options["confirm"].baseline[0]
+        args = op.args
+        if not isinstance(args, Placement | Star):
+            return response
+        if req.language == "ne":
+            field = {"house": "भाव", "sign": "राशि", "nakshatra": "नक्षत्र", "pada": "चरण"}[
+                args.field
+            ]
+            message += f" हो भने ‘मेरो {PLANET_NE[args.planet]}को {field} के हो?’ लेख्नुहोस्।"
+        else:
+            message += f" To confirm, ask “My {args.planet} {args.field}?”"
+    return chat.multipart_fallback(req.language, FallbackCode.UNSUPPORTED_REQUEST).model_copy(
+        update={"message": message}
+    )
+
+
 def prepare(
     db: Session,
     req: InteractiveRequest,
@@ -359,6 +441,20 @@ def prepare(
             raise HTTPException(409, "Invalid choice")
         return scope, old.stamp
     result = recognize(req, turn)
+    return offer(db, req, owner, family, settings, clock, turn, result)
+
+
+def offer(
+    db: Session,
+    req: InteractiveRequest,
+    owner: UUID,
+    family: UUID,
+    settings: Settings,
+    clock: Clock,
+    turn: TurnContext,
+    result: Choice | Scope | None,
+) -> Prompt | tuple[Scope | None, SnapshotEvidenceStamp | None]:
+    key = owner, family
     choices.exchange(key, req, clock.now())
     if isinstance(result, Choice) and req.snapshot_id:
         loaded = chat.read_owned_snapshot_evidence(
@@ -366,7 +462,9 @@ def prepare(
         )
         if not loaded:
             raise HTTPException(404, "Item not found")
-        stamp = loaded[1]
+        snapshot, stamp = loaded
+        if not snapshot.is_current_profile_revision:
+            raise HTTPException(409, "Chart changed")
         if req.context_token and (
             not turn.token
             or (turn.token.revision, turn.token.digest)

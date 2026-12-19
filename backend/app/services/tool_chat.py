@@ -14,7 +14,7 @@ from app.ai.chart_tools import Context, Result, ToolSelectionModel, run_tools
 from app.ai.context_router import PROMPTS, candidates
 from app.ai.conversation_context import Focus, Reference, Temporary, follow_up, references
 from app.ai.natural_reading import natural_reading
-from app.ai.overview import build_overview
+from app.ai.overview import build_overview, compose_topic, relevant_lesson
 from app.ai.overview_scope import Topic, needs_period_level, topic_for
 from app.ai.personalized import Proof
 from app.ai.rendering import FallbackCode, disclaimer_text
@@ -325,6 +325,7 @@ def respond_with_tools(
                 db, search, scan_limit=chat._MAX_SCANNED_PER_CLAUSE
             ),
             chat._MAX_RETRIEVED,
+            show_remaining=prototype,
             explain_period=bool(topic and topic.kind == "periods"),
             explain_house=topic.house_number
             if prototype
@@ -402,6 +403,22 @@ def respond_with_tools(
     if len(clauses) != len(results):
         return failed
     pools = {r.clause.search: r.candidates for r in results if r.clause and r.clause.search}
+    if (
+        prototype
+        and topic
+        and topic.kind in {"career", "education", "relationships"}
+        and len(clauses) == 2
+    ):
+        house, placement = (c.search for c in clauses)
+        if house and placement:
+            pools[placement] = tuple(
+                m
+                for m in pools[placement]
+                if any(
+                    relevant_lesson(topic.kind, language, h.citation_id, m.citation_id)
+                    for h in pools[house]
+                )
+            )
     plan = asyncio.run(
         plan_resolved_response(
             language,
@@ -439,6 +456,10 @@ def respond_with_tools(
             require_current=True,
             overview=reading.facts if reading else None,
         )
+        if prototype and response and response.overview:
+            response = response.model_copy(
+                update={"overview": compose_topic(response.overview, response.parts, language)}
+            )
         if qualification and dasha:
             active = dasha.lookup.periods
             instant = clock.now().astimezone(UTC)

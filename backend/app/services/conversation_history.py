@@ -16,7 +16,7 @@ from app.ai.intent import (
     intent_search,
     project_authorized_evidence,
 )
-from app.ai.overview import build_overview
+from app.ai.overview import build_overview, compose_topic
 from app.ai.overview_scope import Topic
 from app.ai.rendering import FallbackCode, disclaimer_text, fallback_text
 from app.ai.response_planning import response_evidence, screen_question
@@ -330,7 +330,17 @@ def historical_calculation(
         lang = turn.submission.language
         answer = result.summary[lang == "ne"]
         if sha256(answer.encode()) != part.digest:
-            return None
+            # Existing turns retain their original boundaries-only digest.
+            if op.name != "get_dasha_timeline":
+                return None
+            detailed = Context(
+                snapshot, evidence, dasha, at, lambda _: (), 0, show_remaining=True
+            ).execute(op)
+            if not detailed.summary:
+                return None
+            answer = detailed.summary[lang == "ne"]
+            if sha256(answer.encode()) != part.digest:
+                return None
         return CalculationResponse.model_validate(
             dict(
                 calculation=op.name,
@@ -374,8 +384,7 @@ def reconstruct(
                     0,
                 )
                 overview = build_overview(ctx, part.topic, language).facts
-                if sha256(overview.model_dump_json().encode()) != part.digest:
-                    return None
+                overview_digest = part.digest
             except Exception:
                 return None
             continue
@@ -392,6 +401,11 @@ def reconstruct(
         if current is None:
             return None
         parts.append(current)
+    if overview and sha256(overview.model_dump_json().encode()) != overview_digest:
+        # Rebuild newer topic wording only after reauthorizing every citation.
+        overview = compose_topic(overview, tuple(parts), language)
+        if sha256(overview.model_dump_json().encode()) != overview_digest:
+            return None
     supported = sum(part.disposition == "supported" for part in parts)
     if not supported and not overview:
         return None

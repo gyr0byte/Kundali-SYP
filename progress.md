@@ -1,5 +1,14 @@
 # Kundali — Comprehensive Project Progress Report
 
+## 2026-12-19 Assistant V2.1K.3
+
+[Knowledge coverage, integrated results and human checkpoint](docs/architecture/assistant-v21k3.md).
+The running academic demo now uses `-Prototype` with 332 verified revisions and 163 bilingual
+targets. The T.2 copy had just six excerpts. All eight sole operations passed local confirmation
+tests. Period answers include remaining time. Four of nine synthetic topic turns supported
+bounded interpretations. Five supplied facts and a general house lesson with an explicit gap.
+The 24 K.2 pairs remain unpublished pending one human review. No hosted inference.
+
 ## 2026-12-19 Assistant V2.1T.2-L
 
 [Hosted outcome](docs/architecture/assistant-v21t2.md) supersedes the authorization checkpoint below.
