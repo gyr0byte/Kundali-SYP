@@ -24,6 +24,7 @@ from app.ai.response_planning import (
     response_evidence,
     screen_question,
 )
+from app.ai.semantic_fallback import Selector, options
 from app.ai.tool_scope import Scope, request_scope
 from app.api.schemas.chart import ChartSnapshotResponse
 from app.api.schemas.chat import (
@@ -48,6 +49,7 @@ class TurnContext:
     calculation: Reference | None = None
     stamps: list[SnapshotEvidenceStamp] = field(default_factory=list)
     token: Temporary | None = None
+    selector: Selector | None = None
 
     def restore(
         self, request: ChatRequest, session: UUID, owner: UUID, settings: Settings, clock: Clock
@@ -138,7 +140,8 @@ def respond_with_tools(
 ) -> MultipartChatResponse | CalculationResponse | None:
     language, key = request.language, request.snapshot_id
     turn = turn or TurnContext()
-    safe = not isinstance(screen_question(request.question), FallbackCode)
+    screened = screen_question(request.question)
+    safe = not isinstance(screened, FallbackCode)
     menu = (
         candidates(request.question, turn.previous)
         if prototype and safe and not verified_scope
@@ -204,7 +207,76 @@ def respond_with_tools(
             )
         ):
             return chat.multipart_fallback(language, FallbackCode.UNSUPPORTED_REQUEST)
-        return ordinary
+        if not (
+            prototype
+            and turn.selector is not None
+            and settings.ASSISTANT_SEMANTIC_FALLBACK_ENABLED
+            and settings.ASSISTANT_PROTOTYPE_ENABLED
+            and settings.ENVIRONMENT == "dev"
+            and key
+            and not turn.inherited
+            and not isinstance(screened, FallbackCode)
+            and len(screened) == 1
+            and ordinary
+            and ordinary.outcome == "unavailable"
+            and len(ordinary.parts) == 1
+            and getattr(ordinary.parts[0], "reason", None) == "unsupported_request"
+        ):
+            return ordinary
+        menu_options = options(request.question, turn.previous)
+        if not menu_options:
+            return ordinary
+        loaded = chat.read_owned_snapshot_evidence(
+            db, key, owner_id=owner_id, app_settings=settings
+        )
+        if not loaded:
+            return None
+        snapshot, expected_stamp = loaded
+        if (
+            not isinstance(snapshot, ChartSnapshotResponse)
+            or not snapshot.is_current_profile_revision
+            or (
+                turn.token
+                and (turn.token.revision, turn.token.digest)
+                != (expected_stamp.profile_revision, expected_stamp.ciphertext_sha256.hex())
+            )
+        ):
+            return ordinary
+        db.rollback()
+        selected = (
+            menu_options.select(turn.selector, request.question)
+            if menu_options.operations
+            else menu_options.prompt
+        )
+        chat.recheck_chat_account(db, owner_id)
+        if chat.recheck_owned_snapshot_evidence(
+            db, key, owner_id=owner_id, expected=expected_stamp
+        ) != (True, expected_stamp.profile_revision):
+            return None
+        if selected is None:
+            return ordinary
+        if isinstance(selected, str):
+            prompts = {
+                "placement": (
+                    "Do you mean the planet’s sign or house?",
+                    "ग्रहको राशि वा भाव कुन चाहनुहुन्छ?",
+                ),
+                "action": (
+                    "Do you want the ruling planet or dates?",
+                    "दशाको स्वामी वा मिति कुन चाहनुहुन्छ?",
+                ),
+                "level": (
+                    "Which period do you mean, Mahadasha, Antardasha or Pratyantardasha?",
+                    "महादशा, अन्तर्दशा वा प्रत्यन्तर्दशा कुन चाहनुहुन्छ?",
+                ),
+            }
+            return clarify(request).model_copy(
+                update={"message": prompts[selected][language == "ne"]}
+            )
+        scope = selected
+        turn.inherited = menu_options.inherited
+        turn.stamps.clear()
+        db.rollback()
     if key is None:
         chat.recheck_chat_account(db, owner_id)
         return chat.multipart_fallback(language, FallbackCode.SNAPSHOT_REQUIRED)

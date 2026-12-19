@@ -83,6 +83,7 @@ def test_overlapping_ports_are_invalid():
     "flag,folder,ports",
     [
         ("--unified", "academic-demo-unified", (3200, 8425)),
+        ("--semantic", "academic-demo-v21t2", (3201, 8426)),
         ("--conversation", "academic-demo-v21t1", (3201, 8426)),
     ],
 )

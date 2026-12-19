@@ -157,6 +157,7 @@ def chat(
             if format == "prototype":
                 if not isinstance(session, UUID) or not _prototype_enabled(http, settings, db):
                     raise HTTPException(404, "Item not found")
+                turn.selector = getattr(http.app.state, "semantic_selector", None)
                 turn.restore(request, session, owner_id, settings, clock)
                 selection = prepare(db, request, owner_id, session, settings, clock, turn)
                 if isinstance(selection, Prompt):

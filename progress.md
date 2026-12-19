@@ -1,5 +1,12 @@
 # Kundali — Comprehensive Project Progress Report
 
+## 2026-12-19 Assistant V2.1T.2
+
+[Constrained semantic fallback and hosted checkpoint](docs/architecture/assistant-v21t2.md)
+compared 24 connected cases. Complete calculations rose from 3/17 to 15/17 with a scripted selector.
+Hosted accuracy remains unknown. The frozen 13-call synthetic proposal awaits owner approval and
+account preflight. Ordinary serving and the V2.1K.2 knowledge checkpoint remain unchanged.
+
 ## 2026-12-19 Assistant V2.1T.1
 
 [Integrated academic demo and connected qualification](docs/architecture/assistant-v21t1.md)

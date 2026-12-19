@@ -13,6 +13,7 @@ from app.ai.intent import general_question
 from app.ai.rendering import FallbackCode
 from app.ai.response_planning import screen_question
 from app.ai.schemas import GeneralExplanation
+from app.ai.semantic_fallback import Selector
 from app.api.schemas.chart import SnapshotResponse
 from app.api.schemas.chat import (
     CalculationResponse,
@@ -426,6 +427,7 @@ def submit_turn(
     clock: Clock,
     *,
     prototype: bool = False,
+    selector: Selector | None = None,
 ) -> TurnReceipt:
     submission = TurnInput(
         language=request.language, question=request.question, follow_up=request.follow_up
@@ -445,7 +447,7 @@ def submit_turn(
         )
     question = _resolve_question(db, row, submission, settings, chart)
     snapshot_id = row.snapshot_id
-    context = TurnContext()
+    context = TurnContext(selector=selector if submission.question is not None else None)
     continuation = submission.question is not None and follow_up(question, ()) is not None
     if continuation or (prototype and snapshot_id and submission.question is not None):
         context.previous = _latest(db, row, settings, chart, clock if prototype else None)

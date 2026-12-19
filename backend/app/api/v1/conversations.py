@@ -129,6 +129,7 @@ def send(
                 settings,
                 clock,
                 prototype=_prototype_enabled(http, settings, db),
+                selector=getattr(http.app.state, "semantic_selector", None),
             )
         payload = receipt.model_dump_json()
         result = receipt.turn.response if receipt.turn is not None else receipt.transient_response

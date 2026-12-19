@@ -234,7 +234,7 @@ def check_ports(port):
                 ) from error
 
 
-def run(private, port, legacy, unified=False):
+def run(private, port, legacy, unified=False, mock_selector=False):
     # Starting a second supervisor must never stop an existing service.
     if not process_identity(os.getpid()):
         raise RuntimeError("Windows could not identify the demo supervisor.")
@@ -320,6 +320,8 @@ def run(private, port, legacy, unified=False):
     if unified and WEB_PORT == 3201:
         api_env.update(ASSISTANT_PROTOTYPE_ENABLED="true", JWT_SECRET=secrets.token_urlsafe(48))
         frontend_env["NEXT_PUBLIC_ASSISTANT_PROTOTYPE_ENABLED"] = "true"
+    if mock_selector:
+        api_env["ASSISTANT_SEMANTIC_FALLBACK_ENABLED"] = "true"
     if not legacy:
         oid = private["oid"]
         if type(oid) is not int or oid <= 0:
@@ -391,7 +393,7 @@ def run(private, port, legacy, unified=False):
                 "-B",
                 "-m",
                 "uvicorn",
-                "app.main:create_app",
+                "tests.v21t2:mock_app" if mock_selector else "app.main:create_app",
                 "--factory",
                 "--host",
                 HOST,
@@ -433,6 +435,9 @@ def run(private, port, legacy, unified=False):
             label, suffix = "Unified academic", " -Unified"
         if WEB_PORT == 3201:
             label, suffix = "Assistant prototype", " -Prototype"
+        if HOME.name == "academic-demo-v21t2":
+            label = "Semantic mock" if mock_selector else "Semantic baseline"
+            suffix = " -Semantic"
         if HOME.name == "academic-demo-v21t1":
             label, suffix = "Conversation", " -Conversation"
         print(
@@ -468,10 +473,16 @@ def main():
     profile.add_argument("--unified", action="store_true")
     profile.add_argument("--prototype", action="store_true")
     profile.add_argument("--conversation", action="store_true")
+    profile.add_argument("--semantic", action="store_true")
+    parser.add_argument("--mock-selector", action="store_true")
     parser.add_argument("--stop", type=int, metavar="DB_PORT")
     args = parser.parse_args()
-    if args.prototype or args.conversation:
-        HOME = HOME.with_name("academic-demo-v21t1" if args.conversation else "academic-demo-v21u")
+    if args.mock_selector and not args.semantic:
+        parser.error("Only the semantic demo supports a mock")
+    prototype = args.prototype or args.conversation or args.semantic
+    if prototype:
+        folder = "academic-demo-v21t1" if args.conversation else "academic-demo-v21u"
+        HOME = HOME.with_name("academic-demo-v21t2" if args.semantic else folder)
         DATA = HOME / "cluster"
         WEB_PORT, API_PORT = 3201, 8426
         DATABASE = "kundali_tier1_unified"
@@ -491,7 +502,7 @@ def main():
         return
     entered = time.time()
     private = json.loads(os.environ.pop("KUNDALI_LOCAL_DEMO_PRIVATE", ""))
-    port = 56607 if args.prototype or args.conversation else private["port"]
+    port = 56607 if prototype else private["port"]
     verify_paths(port)
     with demo_lock(HOME / "running.lock") as acquired:
         if not acquired:
@@ -500,7 +511,7 @@ def main():
         if request.exists() and request.stat().st_mtime < entered:
             request.unlink()
         (HOME / "supervisor.pid").write_text(str(os.getpid()), encoding="ascii")
-        run(private, port, args.legacy, args.unified or args.prototype or args.conversation)
+        run(private, port, args.legacy, args.unified or prototype, args.mock_selector)
 
 
 if __name__ == "__main__":

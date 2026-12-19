@@ -4,15 +4,21 @@ param(
     [switch]$Legacy,
     [switch]$Unified,
     [switch]$Prototype,
-    [switch]$Conversation
+    [switch]$Conversation,
+    [switch]$Semantic,
+    [switch]$MockSelector
 )
 
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot -Parent
+if ($MockSelector -and !$Semantic) { throw 'Only the semantic demo supports a mock.' }
+if ($Semantic -and ($Conversation -or $Prototype)) { throw 'Choose one prototype.' }
+if ($Semantic) { $Unified = $true }
 if ($Conversation -and $Prototype) { throw "Choose one prototype." }
 if ($Prototype -or $Conversation) { $Unified = $true }
 if ($Legacy -and $Unified) { throw 'Select one demonstration environment.' }
-$demo = if ($Conversation) { 'D:\DevCache\Kundali\academic-demo-v21t1' }
+$demo = if ($Semantic) { 'D:\DevCache\Kundali\academic-demo-v21t2' }
+        elseif ($Conversation) { 'D:\DevCache\Kundali\academic-demo-v21t1' }
         elseif ($Prototype) { 'D:\DevCache\Kundali\academic-demo-v21u' }
         elseif ($Unified) { 'D:\DevCache\Kundali\academic-demo-unified' }
         elseif ($Legacy) { 'D:\DevCache\Kundali\academic-demo-0017' }
@@ -26,7 +32,7 @@ $protected = (Get-Content -Raw -LiteralPath (Join-Path $demo 'secrets.dpapi')).T
 $secret = ConvertTo-SecureString -String $protected
 $privateJson = [Net.NetworkCredential]::new('', $secret).Password
 if ($Action -eq 'Password') {
-    if ($Conversation) {
+    if ($Conversation -or $Semantic) {
         if ($Role -ne 'user') { throw 'This demo uses the synthetic student account.' }
         $student = ConvertTo-SecureString (Get-Content -Raw -LiteralPath (Join-Path $demo 'student.dpapi')).Trim()
         Set-Clipboard -Value ([Net.NetworkCredential]::new('', $student).Password)
@@ -50,12 +56,14 @@ $launch.CreateNoWindow = $true
 $launch.RedirectStandardOutput = $true
 $launch.RedirectStandardError = $true
 if ($Legacy) { $launch.Arguments += ' --legacy' }
-if ($Conversation) { $launch.Arguments += ' --conversation' }
+if ($Semantic) { $launch.Arguments += ' --semantic' }
+elseif ($Conversation) { $launch.Arguments += ' --conversation' }
 elseif ($Prototype) { $launch.Arguments += ' --prototype' }
 elseif ($Unified) { $launch.Arguments += ' --unified' }
+if ($MockSelector) { $launch.Arguments += ' --mock-selector' }
 if ($Action -eq 'Stop') {
     $port = [int]($privateJson | ConvertFrom-Json).port
-    if ($Prototype -or $Conversation) { $port = 56607 }
+    if ($Prototype -or $Conversation -or $Semantic) { $port = 56607 }
     $launch.Arguments += " --stop $port"
 } else {
     $launch.EnvironmentVariables['KUNDALI_LOCAL_DEMO_PRIVATE'] = (
