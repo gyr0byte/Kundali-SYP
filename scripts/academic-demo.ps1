@@ -3,14 +3,17 @@ param(
     [ValidateSet('user', 'astrologer', 'reviewer', 'admin', 'editor')][string]$Role = 'user',
     [switch]$Legacy,
     [switch]$Unified,
-    [switch]$Prototype
+    [switch]$Prototype,
+    [switch]$Conversation
 )
 
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot -Parent
-if ($Prototype) { $Unified = $true }
+if ($Conversation -and $Prototype) { throw "Choose one prototype." }
+if ($Prototype -or $Conversation) { $Unified = $true }
 if ($Legacy -and $Unified) { throw 'Select one demonstration environment.' }
-$demo = if ($Prototype) { 'D:\DevCache\Kundali\academic-demo-v21u' }
+$demo = if ($Conversation) { 'D:\DevCache\Kundali\academic-demo-v21t1' }
+        elseif ($Prototype) { 'D:\DevCache\Kundali\academic-demo-v21u' }
         elseif ($Unified) { 'D:\DevCache\Kundali\academic-demo-unified' }
         elseif ($Legacy) { 'D:\DevCache\Kundali\academic-demo-0017' }
         else { 'D:\DevCache\Kundali\academic-demo-0020' }
@@ -23,6 +26,13 @@ $protected = (Get-Content -Raw -LiteralPath (Join-Path $demo 'secrets.dpapi')).T
 $secret = ConvertTo-SecureString -String $protected
 $privateJson = [Net.NetworkCredential]::new('', $secret).Password
 if ($Action -eq 'Password') {
+    if ($Conversation) {
+        if ($Role -ne 'user') { throw 'This demo uses the synthetic student account.' }
+        $student = ConvertTo-SecureString (Get-Content -Raw -LiteralPath (Join-Path $demo 'student.dpapi')).Trim()
+        Set-Clipboard -Value ([Net.NetworkCredential]::new('', $student).Password)
+        Write-Host 'Paste the password for conversation-lab@example.com into the local login form, then clear the clipboard.'
+        return
+    }
     $account = ($privateJson | ConvertFrom-Json).accounts.$Role
     if (-not $account) { throw 'Synthetic role credentials are unavailable.' }
     Set-Clipboard -Value $account
@@ -40,11 +50,12 @@ $launch.CreateNoWindow = $true
 $launch.RedirectStandardOutput = $true
 $launch.RedirectStandardError = $true
 if ($Legacy) { $launch.Arguments += ' --legacy' }
-if ($Prototype) { $launch.Arguments += ' --prototype' }
+if ($Conversation) { $launch.Arguments += ' --conversation' }
+elseif ($Prototype) { $launch.Arguments += ' --prototype' }
 elseif ($Unified) { $launch.Arguments += ' --unified' }
 if ($Action -eq 'Stop') {
     $port = [int]($privateJson | ConvertFrom-Json).port
-    if ($Prototype) { $port = 56607 }
+    if ($Prototype -or $Conversation) { $port = 56607 }
     $launch.Arguments += " --stop $port"
 } else {
     $launch.EnvironmentVariables['KUNDALI_LOCAL_DEMO_PRIVATE'] = (

@@ -1,5 +1,14 @@
 # Kundali — Comprehensive Project Progress Report
 
+## 2026-12-19 Assistant V2.1T.1
+
+[Integrated academic demo and connected qualification](docs/architecture/assistant-v21t1.md)
+recorded 18/25 complete answers versus 10/25 ordinary and 8/8 contextual turns versus 3/8.
+Six topic interpretations remain partial. Only one of seven additional informal turns resolved.
+The local student demo uses the Conversation launcher. No hosted inference or human review occurred.
+V2.1K.2 approval remains pending.
+
+
 ## 2026-12-17 Assistant V2.1H preparation
 
 The [frozen eight-question comparison](docs/architecture/assistant-v21h.md)

@@ -166,3 +166,13 @@ def test_colour_limit_only_replaces_unsupported(text):
         assert "What does Mercury represent?" in answer.parts[0].message
     assert describe_limit(question(text + " and predict my future"), result) is result
     assert describe_limit(question(text), answer) is answer
+
+
+def test_period_actions_are_bound_to_the_requested_level():
+    choice = recognize(question("Show details about my PD"), TurnContext())
+    assert isinstance(choice, Choice) and choice.kind == "action"
+    assert set(choice.options) == {"lord", "dates"}
+    for key, name in [("lord", "get_active_dasha"), ("dates", "get_dasha_timeline")]:
+        (op,) = choice.options[key].baseline
+        assert (op.name, op.level) == (name, "PD")
+    assert recognize(question("Show details about my PD and her AD"), TurnContext()) is None

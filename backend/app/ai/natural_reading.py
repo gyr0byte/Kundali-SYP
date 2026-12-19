@@ -17,7 +17,7 @@ _SUBJECTS = {
 }
 _SUBJECT = "(" + "|".join(_SUBJECTS.values()) + ")"
 _FRAMES = (
-    rf"how (?:is|are) my {_SUBJECT}",
+    rf"how (?:is|are) my {_SUBJECT}(?: looking)?",
     rf"how does my {_SUBJECT} look",
     rf"(?:tell me about|explain|describe|summari[sz]e|show me|give me an overview of) "
     rf"my {_SUBJECT}",
@@ -34,6 +34,13 @@ _FRAMES = (
 def natural_reading(question: str) -> Topic | Scope | None:
     q = " ".join(normalize("NFKC", question).casefold().replace("’", "'").split()).rstrip("?.।")
     q = q.removeprefix("please ").removesuffix(" please")
+    # As with "birth nakshatra and pada", the Pada result includes the Moon’s star.
+    if re.fullmatch(
+        r"(?:(?:what is|what are|show me) )?my nakshatra and pada"
+        r"|मेरो नक्षत्र र चरण(?: के हो)?|mero nakshatra ra pada(?: ke ho)?",
+        q,
+    ):
+        return Scope((natal("Moon", "pada"),))
     for frame in _FRAMES:
         if match := re.fullmatch(frame, q):
             for kind, aliases in _SUBJECTS.items():

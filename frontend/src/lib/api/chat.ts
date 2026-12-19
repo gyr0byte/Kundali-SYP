@@ -496,8 +496,8 @@ export function readReviewInvitation(headers: Headers): ReviewInvitation | undef
   return match ? { partId: match[1], ticket: match[2] } : undefined;
 }
 
-export type ChoiceAction = "confirm" | "sign" | "house" | "MD" | "AD" | "PD" | "cancel";
-export type ChoicePrompt = { kind: "placement" | "period" | "confirm"; prompt: string; nonce: string };
+export type ChoiceAction = "confirm" | "sign" | "house" | "MD" | "AD" | "PD" | "lord" | "dates" | "cancel";
+export type ChoicePrompt = { kind: "placement" | "period" | "action" | "confirm"; prompt: string; nonce: string };
 export type ChoiceReply = { nonce: string; action: ChoiceAction };
 
 export async function askCompoundChat(
@@ -511,7 +511,7 @@ export async function askCompoundChat(
   if (prototype && isRecord(response)) {
     if (reply?.action === "cancel" && response.cancelled === true) return { cancelled: true } as const;
     const { kind, nonce, prompt } = response;
-    if (!reply && (kind === "placement" || kind === "period" || kind === "confirm") &&
+    if (!reply && (kind === "placement" || kind === "period" || kind === "action" || kind === "confirm") &&
       typeof nonce === "string" && /^[\w-]{43}$/.test(nonce) && typeof prompt === "string" && prompt.length <= 512) {
       return { kind, nonce, prompt } satisfies ChoicePrompt;
     }

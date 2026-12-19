@@ -612,6 +612,7 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
     : target?.topic === "nakshatra" || target?.topic === "pada" ? t.nextMeaning : null;
   const showEmpty = !turns.length && !isPending && !choice;
   const actions: ChoiceAction[] = choice?.kind === "period" ? ["MD", "AD", "PD"]
+    : choice?.kind === "action" ? ["lord", "dates"]
     : choice?.kind === "placement" ? ["sign", "house"] : ["confirm"];
   const savedMsg = t.saved;
   const buttonsBusy = historyBusy || isPending;
@@ -1073,6 +1074,24 @@ function ReplyContent({ response, t, locale, nested, overviewGap, inOverview }: 
     response.outcome === "unsupported_request" ? t.nextSteps[response.outcome] : null;
   const Heading = nested ? "h4" : "h3";
   const CitationHeading = nested ? "h5" : "h4";
+  // Keep exact boundaries, including fractional seconds, in the evidence.
+  const timeline = conversational && response.calculation === "get_dasha_timeline";
+  let answer = timeline ? response.answer.replace(
+    /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?\+00:00/g,
+    stamp => formatReviewTimestamp(stamp, response.language, stamp, true, "UTC") + " UTC",
+  ) : response.answer;
+  if (conversational && response.language === "ne" && claim?.kind === "chart_fact") {
+    const target = claim.target;
+    if (target.topic === "planet_in_house" || target.topic === "planet_in_sign") {
+      answer = answer.replace(target.planet, PLANET_LABELS[target.planet].ne);
+      if (target.topic === "planet_in_house") {
+        answer = answer.replace(target.house + " औँ", formatReviewNumber(target.house, "ne") + "औँ");
+      } else {
+        const sign = ZODIAC_SIGNS.find(item => item.en === target.sign);
+        if (sign) answer = answer.replace(target.sign, sign.ne);
+      }
+    }
+  }
   const subject = nested ? generalSubject(claim, locale, t) : undefined;
   return <>
     <div className="chat-reply-header" lang={locale}>
@@ -1082,7 +1101,7 @@ function ReplyContent({ response, t, locale, nested, overviewGap, inOverview }: 
     {response.generation === "fallback" && <p className="chat-answer-note">{t.generationFallback}</p>}
     {conversational && !inOverview && <Passage response={response} label={t.approvedText} locale={locale} />}
     {response.explanation && response.snapshot && <strong>{t.calculatedFact}</strong>}
-    <p className="chat-answer"><AnswerText>{overviewGap ? t.dialogue.gap : subject ?? (response.approved_passage ? claim.text : response.answer)}</AnswerText></p>
+    <p className="chat-answer"><AnswerText>{overviewGap ? t.dialogue.gap : subject ?? (response.approved_passage ? claim.text : answer)}</AnswerText></p>
     {nextStep && (!conversational || response.outcome !== "insufficient_knowledge") && <p className="chat-answer-note" lang={locale}>{nextStep}</p>}
     {(claim?.conditional || (response.calculation && response.snapshot?.time_certainty === "approximate")) &&
       <p className="chat-conditional" lang={locale}>{t.conditional}</p>}
@@ -1090,6 +1109,7 @@ function ReplyContent({ response, t, locale, nested, overviewGap, inOverview }: 
       <p className="chat-answer-note" lang={locale}>{t.historical}</p>
     )}
     {(response.evaluated_at || (basis && "fact_id" in basis)) && <Disclosure styleName="chat-basis" label={t.dialogue.facts}><dl className="chat-fact-meta" lang={locale}>
+      {timeline && <div><dt>{t.calculatedFact}</dt><dd>{response.answer}</dd></div>}
       {basis && "fact_id" in basis && <div><dt>{t.factReference}</dt><dd><code>{basis.fact_id}</code></dd></div>}
       {basis && "period_id" in basis && <div><dt>{t.periodReference}</dt><dd><code>{basis.period_id}</code></dd></div>}
       {response.evaluated_at && <div><dt>{t.evaluatedAt}</dt><dd>

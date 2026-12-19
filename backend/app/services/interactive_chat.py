@@ -180,7 +180,7 @@ def describe_limit(req: ChatRequest, result: MultipartChatResponse) -> Multipart
 
 class Reply(Record):
     nonce: str = Field(pattern=r"^[A-Za-z0-9_-]{43}$")
-    action: Literal["sign", "house", "MD", "AD", "PD", "confirm", "cancel"]
+    action: Literal["sign", "house", "MD", "AD", "PD", "lord", "dates", "confirm", "cancel"]
 
 
 class InteractiveRequest(ChatRequest):
@@ -189,13 +189,13 @@ class InteractiveRequest(ChatRequest):
 
 class Prompt(Record):
     nonce: str
-    kind: Literal["placement", "period", "confirm"]
+    kind: Literal["placement", "period", "action", "confirm"]
     prompt: str
 
 
 @dataclass(frozen=True)
 class Choice:
-    kind: Literal["placement", "period", "confirm"]
+    kind: Literal["placement", "period", "action", "confirm"]
     prompt: str
     options: dict[str, Scope]
 
@@ -207,6 +207,16 @@ def recognize(req: ChatRequest, turn: TurnContext) -> Choice | Scope | None:
     q = " ".join(normalize("NFKC", req.question).casefold().replace("’", "'").split()).rstrip("?.।")
     ne = req.language == "ne"
     menu = route(q, turn.previous)
+    if menu and menu.prompt == "action":
+        # Bind the two server-generated candidates to the existing one-use choice.
+        current, timeline = menu.options
+        return Choice(
+            "action",
+            "हालको दशाको स्वामी जान्न चाहनुहुन्छ कि सुरु र अन्त्य मिति?"
+            if ne
+            else "Would you like the ruling planet or the start and end dates?",
+            {"lord": current, "dates": timeline},
+        )
     if menu and menu.prompt == "level":
         name = "get_active_dasha" if menu.action == "active" else "get_dasha_timeline"
         return Choice(

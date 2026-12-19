@@ -79,20 +79,27 @@ def test_overlapping_ports_are_invalid():
         demo.check_ports(demo.API_PORT)
 
 
-def test_unified_stop_targets_only_its_own_cluster(monkeypatch):
+@pytest.mark.parametrize(
+    "flag,folder,ports",
+    [
+        ("--unified", "academic-demo-unified", (3200, 8425)),
+        ("--conversation", "academic-demo-v21t1", (3201, 8426)),
+    ],
+)
+def test_stop_targets_only_its_own_cluster(monkeypatch, flag, folder, ports):
     for name in ("HOME", "DATA", "WEB_PORT", "API_PORT", "DATABASE"):
         monkeypatch.setattr(demo, name, getattr(demo, name))
     with (
-        patch.object(sys, "argv", ["demo", "--unified", "--stop", str(PORT)]),
+        patch.object(sys, "argv", ["demo", flag, "--stop", str(PORT)]),
         patch.object(demo, "verify_paths") as verify,
         patch.object(demo, "stop") as stop,
     ):
         demo.main()
         verify.assert_called_once_with(PORT)
         stop.assert_called_once_with(PORT)
-        assert demo.HOME.name == "academic-demo-unified"
+        assert demo.HOME.name == folder
         assert demo.DATA == demo.HOME / "cluster"
-        assert (demo.WEB_PORT, demo.API_PORT) == (3200, 8425)
+        assert (demo.WEB_PORT, demo.API_PORT) == ports
         assert demo.DATABASE == "kundali_tier1_unified"
 
 

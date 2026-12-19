@@ -110,7 +110,7 @@ def _period(q: str, last: Operation | None) -> Menu | None:
             "end",
             rf"(?:when (?:does|will|is) )?{target} (?:कहिले |kahile |कहिले सम्म |kati bela )?{_END}",
         ),
-        ("timeline", rf"(?:the )?{_DATES} (?:of |for )?{target}"),
+        ("timeline", rf"(?:(?:what|which|the) )?{_DATES} (?:of |for )?{target}"),
         ("timeline", rf"{target}(?: को| ko)? {_DATES}(?: देखाउनुहोस्| dekhaunu)?"),
         ("active", _ACTIVE),
     ):

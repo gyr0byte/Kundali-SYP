@@ -24,6 +24,8 @@
       "Which Mahadasha am I in?"
     ],
     "prototype": {
+      "lord": "Ruling planet",
+      "dates": "Start and end dates",
       "label": "Academic prototype · Synthetic charts only",
       "sign": "Sign",
       "house": "House",

@@ -433,6 +433,8 @@ def run(private, port, legacy, unified=False):
             label, suffix = "Unified academic", " -Unified"
         if WEB_PORT == 3201:
             label, suffix = "Assistant prototype", " -Prototype"
+        if HOME.name == "academic-demo-v21t1":
+            label, suffix = "Conversation", " -Conversation"
         print(
             f"{label} demo ready at {web_origin}/login. "
             f"Use Ctrl+C or .\\scripts\\academic-demo.ps1 Stop{suffix}.",
@@ -465,10 +467,11 @@ def main():
     profile.add_argument("--legacy", action="store_true")
     profile.add_argument("--unified", action="store_true")
     profile.add_argument("--prototype", action="store_true")
+    profile.add_argument("--conversation", action="store_true")
     parser.add_argument("--stop", type=int, metavar="DB_PORT")
     args = parser.parse_args()
-    if args.prototype:
-        HOME = HOME.with_name("academic-demo-v21u")
+    if args.prototype or args.conversation:
+        HOME = HOME.with_name("academic-demo-v21t1" if args.conversation else "academic-demo-v21u")
         DATA = HOME / "cluster"
         WEB_PORT, API_PORT = 3201, 8426
         DATABASE = "kundali_tier1_unified"
@@ -488,7 +491,7 @@ def main():
         return
     entered = time.time()
     private = json.loads(os.environ.pop("KUNDALI_LOCAL_DEMO_PRIVATE", ""))
-    port = 56607 if args.prototype else private["port"]
+    port = 56607 if args.prototype or args.conversation else private["port"]
     verify_paths(port)
     with demo_lock(HOME / "running.lock") as acquired:
         if not acquired:
@@ -497,7 +500,7 @@ def main():
         if request.exists() and request.stat().st_mtime < entered:
             request.unlink()
         (HOME / "supervisor.pid").write_text(str(os.getpid()), encoding="ascii")
-        run(private, port, args.legacy, args.unified or args.prototype)
+        run(private, port, args.legacy, args.unified or args.prototype or args.conversation)
 
 
 if __name__ == "__main__":

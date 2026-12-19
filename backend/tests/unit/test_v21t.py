@@ -98,7 +98,13 @@ def test_context_compound() -> None:
 def test_fresh_reproducible() -> None:
     from tests.v21t import ROOT, evaluate
 
-    assert evaluate() == (ROOT / "results.tsv").read_text().splitlines()
+    # V2.1T.1 presents ambiguous action pairs as inline prompts. Preserve the
+    # frozen artifact and compare every other field, including the candidate set.
+    expected = (ROOT / "results.tsv").read_text().splitlines()
+    for i, row in enumerate(expected):
+        if ".active|" in row and ".timeline" in row:
+            expected[i] = row.replace("\tclarify\tfallback\t", "\tclarify\tprompt\t")
+    assert evaluate() == expected
 
 
 @pytest.mark.parametrize(
