@@ -1,5 +1,13 @@
 # Kundali — Comprehensive Project Progress Report
 
+## 2026-12-19 Assistant V2.1T.2-L
+
+[Hosted outcome](docs/architecture/assistant-v21t2.md) supersedes the authorization checkpoint below.
+One Groq call abstained on the Saturn correction. The required parent was missing, so execution
+stopped before row 3. No retries. One of two observed calculations was complete. Dasha selection
+remains unmeasured. Prefer local confirmation for the eight single-option menus. The academic
+prototype remains in mock mode and V2.1K.2 remains pending.
+
 ## 2026-12-19 Assistant V2.1T.2
 
 [Constrained semantic fallback and hosted checkpoint](docs/architecture/assistant-v21t2.md)
