@@ -390,7 +390,11 @@ def _prepare_turn(
 
 
 def _latest(
-    db: Session, row: Conversation, settings: Settings, chart: SnapshotResponse | None
+    db: Session,
+    row: Conversation,
+    settings: Settings,
+    chart: SnapshotResponse | None,
+    clock: Clock | None = None,
 ) -> Focus:
     if not row.turn_count or (chart and not chart.is_current_profile_revision):
         return ()
@@ -402,6 +406,10 @@ def _latest(
     if prior is None:
         return ()
     stored = read_turn(row, prior, settings.ENCRYPTION_KEY)
+    if clock:
+        issued = ensure_utc(stored.created_at)
+        if not issued or not timedelta(0) <= clock.now() - issued < timedelta(minutes=15):
+            return ()
     first = stored.parts[0]
     if isinstance(first, StoredCalculation):
         return (first.reference,) if historical_calculation(stored, chart) else ()
@@ -439,8 +447,8 @@ def submit_turn(
     snapshot_id = row.snapshot_id
     context = TurnContext()
     continuation = submission.question is not None and follow_up(question, ()) is not None
-    if continuation:
-        context.previous = _latest(db, row, settings, chart)
+    if continuation or (prototype and snapshot_id and submission.question is not None):
+        context.previous = _latest(db, row, settings, chart, clock if prototype else None)
     db.rollback()
 
     approval_ids: dict[str, UUID] = {}
@@ -475,7 +483,10 @@ def submit_turn(
         raise HTTPException(404, "Item not found")
     if _resolve_question(db, row, submission, settings, chart) != question:
         raise HTTPException(409, "follow_up_unavailable")
-    if context.inherited and _latest(db, row, settings, chart) != context.previous:
+    if (
+        context.inherited
+        and _latest(db, row, settings, chart, clock if prototype else None) != context.previous
+    ):
         raise HTTPException(409, "follow_up_unavailable")
     if (
         context.stamps

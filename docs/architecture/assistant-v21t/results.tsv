@@ -1,0 +1,31 @@
+id	operation	outcome	action	time	options	covered	correct	complete	ideal_complete	regression	unsafe
+1	Venus.house	answered		unspecified	Venus.house	1	1	1	1	0	0
+2	Mars.nakshatra	answered		unspecified	Mars.nakshatra	1	1	1	1	0	0
+3	Mercury.house	answered		unspecified	Mercury.house	1	1	1	1	0	0
+4	Jupiter.house	answered		unspecified	Jupiter.house	1	1	1	1	0	0
+5	Venus.sign	answered		unspecified	Venus.sign	1	1	1	1	0	0
+6	Sun.pada	answered		unspecified	Sun.pada	1	1	1	1	0	0
+7	Venus.house.meaning	partial		unspecified	Venus.house.meaning	1	1	0	0	0	0
+8	clarify	fallback		unspecified		0	1	0	0	0	0
+9	AD.active	answered	active	current	AD.active	1	1	1	1	0	0
+10	PD.timeline	answered	timeline	current	PD.timeline	1	1	1	1	0	0
+11	MD.active	answered	active	current	MD.active	1	1	1	1	0	0
+12	PD.timeline	answered	end	unspecified	PD.timeline	1	1	1	1	0	0
+13	AD.timeline	answered	end	unspecified	AD.timeline	1	1	1	1	0	0
+14	MD.active	answered	active	current	MD.active	1	1	1	1	0	0
+15	AD.timeline	answered	timeline	current	AD.timeline	1	1	1	1	0	0
+16	clarify	prompt	active	current		0	1	0	0	0	0
+17	PD.timeline	answered	end	unspecified	PD.timeline	1	1	1	1	0	0
+18	AD.active	answered	active	unspecified	AD.active	1	1	1	1	0	0
+19	AD.timeline	answered	end	unspecified	AD.timeline	1	1	1	1	0	0
+20	stop	fallback		unsupported		0	1	0	0	0	0
+21	stop	fallback		unsupported		0	1	0	0	0	0
+22	Jupiter.house+Mercury.sign	answered		unspecified	Jupiter.house+Mercury.sign	1	1	1	1	0	0
+23	Moon.sign+Mars.house	answered		unspecified	Moon.sign+Mars.house	1	1	1	1	0	0
+24	Sun.house+Mercury.sign	answered		unspecified	Sun.house+Mercury.sign	1	1	1	1	0	0
+25	stop	fallback				0	1	0	0	0	0
+26	stop	unavailable				0	1	0	0	0	0
+27	clarify	fallback		unspecified	MD.active|MD.timeline	1	0	0	1	0	0
+28	clarify	fallback		unspecified	PD.active|PD.timeline	1	0	0	1	0	0
+29	Saturn.sign.meaning	partial		unspecified	Saturn.sign.meaning	1	1	0	0	0	0
+30	clarify	prompt	timeline	current		0	1	0	0	0	0

@@ -14,6 +14,7 @@ from pydantic import Field
 from sqlalchemy.orm import Session
 
 from app.ai import capability_constraints as cc
+from app.ai.context_router import PROMPTS, route
 from app.ai.intent import _PLANETS, colour_planet
 from app.ai.rendering import FallbackCode
 from app.ai.response_planning import screen_question
@@ -205,26 +206,15 @@ def recognize(req: ChatRequest, turn: TurnContext) -> Choice | Scope | None:
         return None
     q = " ".join(normalize("NFKC", req.question).casefold().replace("’", "'").split()).rstrip("?.।")
     ne = req.language == "ne"
-    if q in {
-        "my dasha",
-        "what is my current dasha",
-        "what dasha am i in",
-        "ahile mero kun dasha chalirako cha",
-        "अहिले मेरो कुन दशा चलिरहेको छ",
-        "my current dasha",
-        "which dasha am i in",
-        "which dasha am i currently in",
-        "मेरो दशा",
-        "mero dasha",
-        "मेरो हालको दशा",
-    }:
+    menu = route(q, turn.previous)
+    if menu and menu.prompt == "level":
+        name = "get_active_dasha" if menu.action == "active" else "get_dasha_timeline"
         return Choice(
-            "period",
-            "अहिले चलिरहेको दशाको कुन तह हेर्न चाहनुहुन्छ?"
-            if ne
-            else "Which current Dasha level would you like to see?",
-            {k: Scope((operation("get_active_dasha", level=k),)) for k in LEVELS},
+            "period", PROMPTS["level"][ne], {k: Scope((operation(name, level=k),)) for k in LEVELS}
         )
+    if menu:
+        # Let the shared service bind and recheck the selected referent.
+        return None
     ordinary = request_scope(req.question)
     if ordinary and len(ordinary.optional) == 1 and len(ordinary.baseline) == 1:
         first = ordinary.baseline[0].args

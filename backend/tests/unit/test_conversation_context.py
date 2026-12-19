@@ -178,7 +178,18 @@ def test_parts(thread: SimpleNamespace) -> None:
 
 @pytest.mark.parametrize(
     "scenario",
-    ["timeline", "transit", "division", "house", "meaning", "star", "birth", "sky", "incomplete"],
+    [
+        "timeline",
+        "transit",
+        "division",
+        "house",
+        "meaning",
+        "star",
+        "birth",
+        "sky",
+        "incomplete",
+        "prototype",
+    ],
 )
 def test_reopen(
     thread: SimpleNamespace, monkeypatch: pytest.MonkeyPatch, test_settings: Settings, scenario: str
@@ -224,8 +235,16 @@ def test_reopen(
 
     def send(q: str) -> Any:
         request = SubmitTurn(question=q, request_id=uuid4(), expected_revision=row.revision)
-        return saved.submit_turn(db, row.id, request, s.owner, test_settings, clock)
+        return saved.submit_turn(
+            db, row.id, request, s.owner, test_settings, clock, prototype=scenario == "prototype"
+        )
 
+    if scenario == "prototype":
+        assert send("my Venus house").turn
+        assert "Jupiter" in send("What about Jupiter instead?").turn.response.model_dump_json()
+        clock.advance(timedelta(minutes=15))
+        assert not send("Could you show its sign too?").turn
+        return
     if scenario == "incomplete":
         assert not send("Explain my Moon sign and").turn
         assert not send("And Venus?").turn

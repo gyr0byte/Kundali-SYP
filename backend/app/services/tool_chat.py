@@ -11,6 +11,7 @@ from langchain_core.messages import AIMessage
 from sqlalchemy.orm import Session
 
 from app.ai.chart_tools import Context, Result, ToolSelectionModel, run_tools
+from app.ai.context_router import PROMPTS, candidates
 from app.ai.conversation_context import Focus, Reference, Temporary, follow_up, references
 from app.ai.natural_reading import natural_reading
 from app.ai.overview import build_overview
@@ -138,6 +139,24 @@ def respond_with_tools(
     language, key = request.language, request.snapshot_id
     turn = turn or TurnContext()
     safe = not isinstance(screen_question(request.question), FallbackCode)
+    menu = (
+        candidates(request.question, turn.previous)
+        if prototype and safe and not verified_scope
+        else None
+    )
+    if menu and menu.prompt:
+        chat.recheck_chat_account(db, owner_id)
+        if key and chat.get_owned_snapshot_revisions(db, key, owner_id=owner_id) is None:
+            return None
+        response = (
+            chat.multipart_fallback(language, FallbackCode.UNSUPPORTED_REQUEST)
+            if menu.temporal == "unsupported"
+            else clarify(request)
+        )
+        return response.model_copy(update={"message": PROMPTS[menu.prompt][language == "ne"]})
+    if menu and menu.automatic:
+        verified_scope = menu.automatic
+        turn.inherited = menu.inherited
     scope = (verified_scope or request_scope(request.question)) if safe else None
     topic = topic_for(request.question) if safe and not scope else None
     if prototype and safe and not scope and not topic:
@@ -166,7 +185,7 @@ def respond_with_tools(
         if not scope and not topic and not turn.inherited:
             scope = qualification.scope
     if not scope and not topic:
-        return chat.respond_to_multipart_chat(
+        ordinary = chat.respond_to_multipart_chat(
             db,
             request,
             owner_id=owner_id,
@@ -176,6 +195,16 @@ def respond_with_tools(
             proofs=proofs,
             stamps=turn.stamps,
         )
+        if (
+            prototype
+            and ordinary
+            and ordinary.outcome == "partial"
+            and any(
+                getattr(part, "reason", None) == "unsupported_request" for part in ordinary.parts
+            )
+        ):
+            return chat.multipart_fallback(language, FallbackCode.UNSUPPORTED_REQUEST)
+        return ordinary
     if key is None:
         chat.recheck_chat_account(db, owner_id)
         return chat.multipart_fallback(language, FallbackCode.SNAPSHOT_REQUIRED)
