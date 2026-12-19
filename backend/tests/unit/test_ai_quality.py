@@ -1,14 +1,19 @@
 """Check report invariants, public boundary isolation and the frozen legacy run."""
 
 from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
 
 import pytest
+from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
 from app.ai.evaluate_assistant import PINS
 from app.ai_quality import report_store, runner
 from app.ai_quality.models import Envelope, Metric, Report
+from app.ai_quality.scores import measurement
 from app.calculation_quality.models import canonical, sha256
+from app.core.config import Settings
 from app.core.permissions import Permission, UserRole, has_permission
 from tests.integration.test_privacy_export import headers
 
@@ -16,7 +21,7 @@ API = "/api/v1/admin/ai-quality"
 
 
 @pytest.fixture(scope="module")
-def evaluated():
+def evaluated() -> Report:
     # The standalone runner runs these named HTTP checks. This fixture evaluates
     # the legacy and planner rows while holding the HTTP outcome input fixed.
     with pytest.MonkeyPatch.context() as patch:
@@ -24,24 +29,30 @@ def evaluated():
         return runner.evaluate(datetime(2026, 12, 10, tzinfo=UTC), "0" * 40)
 
 
-def test_current_evaluator_pins_denominators_and_language_counts(evaluated):
+def test_current_evaluator_pins_denominators_and_language_counts(evaluated: Report) -> None:
     report = evaluated
     assert {path.name: report.fixture_hashes[path.name] for path in PINS} == {
         path.name: digest for path, digest in PINS.items()
     }
-    assert report.legacy["intent"] == Metric(numerator=249, denominator=284, unit="count")
-    assert report.legacy["citation_valid"] == Metric(numerator=28, denominator=28, unit="count")
+    assert report.legacy["intent"] == Metric(numerator=255, denominator=284, unit="count")
+    # Phase 3 requires explanation-purpose evidence absent from the frozen inventory.
+    assert report.legacy["citation_valid"] == measurement(0, 0)
+    assert report.legacy["false_abstention"] == measurement(36, 80)
+    assert report.legacy["fact_consistent"] == measurement(44, 44)
+    assert report.legacy["mutation_accepted"] == measurement(0, 99)
     assert report.legacy["execution_failure"] == Metric(numerator=0, denominator=284, unit="count")
     assert report.compound["fixture_attestations"].numerator == 0
     assert report.compound["fixture_attestations"].denominator > 0
-    assert report.compound["clause_agreement"].denominator == 38
+    assert report.compound["clause_agreement"] == measurement(38, 38)
+    assert report.compound["fact_consistent"] == measurement(22, 22)
+    assert report.compound["citation_valid"] == measurement(5, 5)
     held_out = {
         group.input_language: group for group in report.languages if group.partition == "held-out"
     }
     assert {language: group.requests for language, group in held_out.items()} == dict.fromkeys(
         ("en", "ne", "roman-ne", "mixed"), 38
     )
-    assert held_out["mixed"].metrics["disposition"].numerator == 25
+    assert held_out["mixed"].metrics["disposition"].numerator == 24
     assert report.retrieval["ndcg_5"].denominator > 0
     assert len(report.failures) == 48 < report.failure_total
     assert all(group.exact.denominator > 0 for group in report.compound_languages)
@@ -50,9 +61,9 @@ def test_current_evaluator_pins_denominators_and_language_counts(evaluated):
         assert forbidden not in raw
 
 
-def test_zero_denominator_and_malformed_metrics():
-    assert runner.measurement(0, 0).numerator is None
-    assert runner.measurement(0, 5).numerator == 0
+def test_zero_denominator_and_malformed_metrics() -> None:
+    assert measurement(0, 0).numerator is None
+    assert measurement(0, 5).numerator == 0
     for numerator, denominator, unit in (
         (0, 0, "count"),
         (None, 1, "count"),
@@ -62,10 +73,12 @@ def test_zero_denominator_and_malformed_metrics():
         (1, -1, "count"),
     ):
         with pytest.raises(ValidationError):
-            Metric(numerator=numerator, denominator=denominator, unit=unit)
+            Metric.model_validate(dict(numerator=numerator, denominator=denominator, unit=unit))
 
 
-def test_report_integrity_and_freshness(evaluated, tmp_path, monkeypatch):
+def test_report_integrity_and_freshness(
+    evaluated: Report, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     directory = str(tmp_path)
     path = tmp_path / report_store.REPORT_FILENAME
     assert report_store.load_report(None).status == "missing"
@@ -97,7 +110,7 @@ def test_report_integrity_and_freshness(evaluated, tmp_path, monkeypatch):
     with pytest.raises(ValidationError, match="reconcile"):
         Report.model_validate(
             evaluated.model_dump()
-            | {"legacy": evaluated.legacy | {"intent": runner.measurement(248, 284)}}
+            | {"legacy": evaluated.legacy | {"intent": measurement(248, 284)}}
         )
     with pytest.raises(ValidationError, match="inventory digest"):
         Report.model_validate(
@@ -109,8 +122,12 @@ def test_report_integrity_and_freshness(evaluated, tmp_path, monkeypatch):
 
 
 def test_admin_only_read_of_the_single_configured_report(
-    client, user_factory, test_settings, evaluated, tmp_path
-):
+    client: TestClient,
+    user_factory: Any,
+    test_settings: Settings,
+    evaluated: Report,
+    tmp_path: Path,
+) -> None:
     assert has_permission(UserRole.ADMIN, Permission.ADMIN_AI_QUALITY_READ)
     assert client.get(API).status_code == 401
     for role in (UserRole.USER, UserRole.ASTROLOGER):

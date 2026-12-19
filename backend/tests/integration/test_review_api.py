@@ -426,7 +426,7 @@ def test_review_api_authorization_foreign_ownership_suspension_and_conflicts(
         assert foreign_resp.status_code == 404
         assert foreign_resp.json() == {"detail": "Item not found"}
 
-    # Suspending astro1 releases assignment and blocks stale access token from deciding -> 403.
+    # Suspension revokes the session and also denies review access after a fresh login.
     suspend_resp = client.post(
         f"/api/v1/admin/astrologers/{astro1.id}/suspend",
         headers=admin_h,
@@ -437,7 +437,17 @@ def test_review_api_authorization_foreign_ownership_suspension_and_conflicts(
         headers=astro1_h,
         json={"decision": "verified", "expected_evidence_sha256": digest},
     )
-    assert stale_decide.status_code == 403
+    assert stale_decide.status_code == 401
+    suspended = _auth_headers(client, "auth-astro1@example.com")
+    assert client.get("/api/v1/review/queue", headers=suspended).status_code == 403
+    assert (
+        client.post(
+            f"/api/v1/review/{review_id}/decide",
+            headers=suspended,
+            json={"decision": "verified", "expected_evidence_sha256": digest},
+        ).status_code
+        == 403
+    )
     after_suspend = client.get(f"/api/v1/reviews/{review_id}", headers=owner_h)
     assert after_suspend.json()["status"] == "submitted"
 
@@ -631,12 +641,12 @@ def test_review_queue_hides_cancelled_and_other_astrologers_decisions(
 
     assert client.post(f"/api/v1/reviews/{r_cancelled}/cancel", headers=owner_h).status_code == 200
 
-    params = [
+    params = (
         ("status", "verified"),
         ("status", "correction_requested"),
         ("status", "rejected"),
         ("status", "cancelled"),
-    ]
+    )
     astro1_hist = client.get("/api/v1/review/queue", params=params, headers=astro1_h)
     assert astro1_hist.status_code == 200
     assert astro1_hist.json()["total"] == 1

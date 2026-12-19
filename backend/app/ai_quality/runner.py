@@ -40,6 +40,7 @@ from app.ai_quality.report_store import (
 )
 from app.ai_quality.scores import historical_scores, legacy_scores, measurement
 from app.calculation_quality.models import MAX_REPORT_BYTES, canonical, sha256
+from app.knowledge.chunking import PlanetInSign
 
 CHAT = "tests/integration/test_chat_api.py::"
 SAVED = "tests/integration/test_conversations.py::"
@@ -143,6 +144,7 @@ def _compound(
                     fact_id,
                     citation.rpartition("/")[2] if citation else None,
                     rendered.conditional,
+                    basis.target.dignity if isinstance(basis.target, PlanetInSign) else None,
                 )
                 counts["clause_agreement"] += actual == expected
                 if fact_id is not None:

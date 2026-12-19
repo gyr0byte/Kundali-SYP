@@ -234,6 +234,22 @@ def check_ports(port):
                 ) from error
 
 
+def quality_directories(home: Path) -> tuple[Path, Path]:
+    if home.name == "academic-demo-v21u":
+        # Never substitute historical experiment reports for missing prototype evidence.
+        return home / "quality" / "calculation", home / "quality" / "ai"
+    candidates = (
+        HOSTED_AI_REPORTS,
+        ASSISTANT_AI_REPORTS,
+        OPERATIONAL_AI_REPORTS,
+        AI_REPORTS,
+    )
+    return REPORTS / "calculation", next(
+        (folder for folder in candidates if (folder / "ai-quality-v1.json").is_file()),
+        REPORTS / "ai",
+    )
+
+
 def run(private, port, legacy, unified=False, mock_selector=False):
     # Starting a second supervisor must never stop an existing service.
     if not process_identity(os.getpid()):
@@ -276,6 +292,7 @@ def run(private, port, legacy, unified=False, mock_selector=False):
     if (backend / ".env").exists() or any(frontend.glob(".env*")):
         raise RuntimeError("Unexpected dotenv files in the demo service directories.")
     web_origin, api_origin = f"http://{HOST}:{WEB_PORT}", f"http://{HOST}:{API_PORT}"
+    calculation_reports, ai_reports = quality_directories(HOME)
     api_env = dict(
         env,
         ENVIRONMENT="dev",
@@ -293,22 +310,8 @@ def run(private, port, legacy, unified=False, mock_selector=False):
         MAIL_PROVIDER="disabled",
         TRANSIT_EMAIL_ENABLED="false",
         TRANSIT_SCHEDULER_ENABLED="false",
-        CALCULATION_QUALITY_REPORT_DIR=str(REPORTS / "calculation"),
-        AI_QUALITY_REPORT_DIR=str(
-            next(
-                (
-                    folder
-                    for folder in (
-                        HOSTED_AI_REPORTS,
-                        ASSISTANT_AI_REPORTS,
-                        OPERATIONAL_AI_REPORTS,
-                        AI_REPORTS,
-                    )
-                    if (folder / "ai-quality-v1.json").is_file()
-                ),
-                REPORTS / "ai",
-            )
-        ),
+        CALCULATION_QUALITY_REPORT_DIR=str(calculation_reports),
+        AI_QUALITY_REPORT_DIR=str(ai_reports),
     )
     frontend_env = dict(
         env,
@@ -318,7 +321,9 @@ def run(private, port, legacy, unified=False, mock_selector=False):
         NEXT_PUBLIC_API_BASE_URL=f"{api_origin}/api/v1",
     )
     if unified and WEB_PORT == 3201:
-        api_env.update(ASSISTANT_PROTOTYPE_ENABLED="true", JWT_SECRET=secrets.token_urlsafe(48))
+        api_env.update(
+            ASSISTANT_PROTOTYPE_ENABLED="true", JWT_SECRET=secrets.token_urlsafe(48)
+        )
         frontend_env["NEXT_PUBLIC_ASSISTANT_PROTOTYPE_ENABLED"] = "true"
     if mock_selector:
         api_env["ASSISTANT_SEMANTIC_FALLBACK_ENABLED"] = "true"

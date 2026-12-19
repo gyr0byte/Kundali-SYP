@@ -2,6 +2,7 @@
 
 import subprocess
 import sys
+from pathlib import Path
 from unittest.mock import Mock, patch
 
 import pytest
@@ -83,6 +84,7 @@ def test_overlapping_ports_are_invalid():
     "flag,folder,ports",
     [
         ("--unified", "academic-demo-unified", (3200, 8425)),
+        ("--prototype", "academic-demo-v21u", (3201, 8426)),
         ("--semantic", "academic-demo-v21t2", (3201, 8426)),
         ("--conversation", "academic-demo-v21t1", (3201, 8426)),
     ],
@@ -102,6 +104,19 @@ def test_stop_targets_only_its_own_cluster(monkeypatch, flag, folder, ports):
         assert demo.DATA == demo.HOME / "cluster"
         assert (demo.WEB_PORT, demo.API_PORT) == ports
         assert demo.DATABASE == "kundali_tier1_unified"
+
+
+def test_prototype_reports_never_fall_back_to_other_sessions(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(demo, "HOSTED_AI_REPORTS", tmp_path)
+    (tmp_path / "ai-quality-v1.json").touch()
+    home = tmp_path / "academic-demo-v21u"
+    assert demo.quality_directories(home) == (
+        home / "quality" / "calculation",
+        home / "quality" / "ai",
+    )
+    assert demo.quality_directories(tmp_path / "academic-demo-unified")[1] == tmp_path
 
 
 def test_profiles_are_mutually_exclusive():
