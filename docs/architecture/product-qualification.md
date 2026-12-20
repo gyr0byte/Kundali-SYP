@@ -1,6 +1,8 @@
 # Unified product qualification
 
-19 December 2026 · [Start and demonstrate](academic-demonstration.md) · [Plan §5](../Kundali_Project_Plan.md#5-feature-specification)
+20 December 2026 · [Candidate report](academic-candidate.md) · [Owner checklist](academic-owner-checklist.md) · [Start and demonstrate](academic-demonstration.md) · [Plan §5](../Kundali_Project_Plan.md#5-feature-specification)
+
+The matrix reflects the candidate based on `1e0490a`. Connected results date to 19 December and include the separate scheduled run. The candidate review was offline. Milan and Panchang require explicit academic flags in development or test. Neither route is enabled in production.
 
 **Ready for a supervised synthetic demonstration in Nepal.** Started from verified origin/main `30d0ba4`. Runtime and evaluator fixes are in `6465f71`. All three panels use the same existing `-Prototype` installation. The [Phase 8.2A report](unified-acceptance.md) describes a different, six-excerpt installation.
 
@@ -33,7 +35,7 @@ Implemented describes available functionality. Verified end-to-end means the nam
 |---|---|---|---|
 | 1 | Ephemeris chart | Implemented | Verified end-to-end. Exact Kathmandu reference matched Sagittarius rising, Moon in Aries, Ashwini Pada 1 and Venus in Scorpio. Approximate and unknown time returned distinct chart and Moon-window contracts. |
 | 2 | Vimshottari Dasha | Implemented | Verified end-to-end. Nine Mahadashas, selected Antardasha and nine nested Pratyantardashas. Approximate result explicitly conditional. |
-| 3 | Grounded AI chat | Partially implemented | Verified end-to-end for deterministic grounded chat, English and Nepali Mercury citations and encrypted-history replay through the app. Coverage depends on approved evidence. Hosted generation disabled and broader semantic qualification externally blocked. |
+| 3 | Grounded AI chat | Partially implemented | Verified end-to-end for deterministic chat, English and Nepali Mercury citations and encrypted-history replay. [Coverage](assistant-v21k3.md) varies by request and chart. Ashwini’s Venus house returned a fact only and relationships remained partial. Hosted generation is disabled. K.2 publication and independent bilingual review remain open. |
 | 4 | Astrologer verification | Partially implemented | Verified end-to-end for simulated application, approval, consented claim, assignment, decision and contribution rejection via API. Genuine practitioner validation and promotion externally blocked. No publication attempted. |
 | 5 | Three-panel access | Implemented | Verified end-to-end. Authenticated navigation, restricted views, API denials, role decisions, moderation, audit and both quality dashboards. |
 | 6 | Transits and alerts | Implemented for scheduled in-app delivery | Verified end-to-end for positions, overlay, ingress search, subscription, [bounded scheduled delivery](transit-notification-qualification.md), duplicate prevention, read/unread persistence, account isolation and unsubscribe. Explicit Prototype runs only. External delivery and continuous operation deferred. |
@@ -59,11 +61,13 @@ Browser checks used real loopback services. Registration, profile variants, subs
 
 ## Dashboard corrections and checks
 
+**Historical results.** The AI report became stale after composition changes. Check each dashboard independently before presenting a score.
+
 The launcher previously selected historical report directories. It now uses only the prototype's own offline artifacts under `D:\DevCache\Kundali\academic-demo-v21u\quality`. Both authenticated endpoints returned **current**. Missing evidence remains missing. Freshness does not imply independent acceptance.
 
 The calculation runner recorded 1,241 observations with zero failures. The AI runner compared whole requests correctly but dropped dignity from individual sign claims. Including that qualifier brought agreement from 37/38 to 38/38 and fact checks from 21/22 to 22/22 without changing answers or fixtures. All five compound citations passed structural checks. The separate legacy benchmark had zero eligible explanations and 36/80 false abstentions under its historical labels. [Dashboard methodology](ai-quality-dashboard.md) distinguishes those results from live evidence.
 
-For offline refresh after a code change, use the existing backend virtual environment from `backend` and the two runners below. These are maintenance commands, unnecessary for routine startup.
+These historical maintenance commands write reports and may require database access. They are outside the walkthrough. Obtain separate authorization before refresh.
 
 ```powershell
 $reports = 'D:\DevCache\Kundali\academic-demo-v21u\quality'

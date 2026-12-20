@@ -1,8 +1,10 @@
 # Kundali
 
-**Supervised local academic demonstration** · [Start the unified viva session](docs/architecture/academic-demonstration.md) · [Connected verification and 13-feature matrix](docs/architecture/product-qualification.md) · [Licensing and release prerequisites](docs/architecture/academic-release.md)
+**Academic release candidate · Nepal · synthetic data only**
 
-Kundali is a full-stack Vedic astrology web application designed to generate astronomically accurate birth charts and provide transparent, verifiable interpretations. The system is architected around human-in-the-loop review, source provenance, and strict layer isolation between astronomical calculation and AI-assisted interpretation.
+[Readiness report](docs/architecture/academic-candidate.md) · [Owner checklist](docs/architecture/academic-owner-checklist.md) · [Three-panel walkthrough](docs/architecture/academic-demonstration.md) · [13-feature matrix](docs/architecture/product-qualification.md)
+
+Kundali computes birth charts and shows the evidence behind traditional Vedic astrology explanations. The calculations are testable. Interpretations have no established predictive validity.
 
 Kundali computes chart facts first. The ordinary Assistant uses deterministic rules and approved evidence. It can ask for clarification or withhold an unsupported explanation. Experimental language models and vector ranking remain outside ordinary serving.
 
@@ -17,11 +19,15 @@ Kundali computes chart facts first. The ordinary Assistant uses deterministic ru
 | Practitioner and administration | Application and approval, review assignment and decisions, account and audit management, review oversight, and separate administrator knowledge inspection and publication controls. |
 | Interpretation | Local structured selection and approved citations, with abstention on unsupported questions. Hosted inference experiments are separate from the application serving path. |
 
-The browser also supports chart history and downloads, password recovery and password change. Practitioner contributions and Admin quality views have local workflows. Real practitioner promotion, [live email](docs/architecture/transactional-email.md), push delivery, independent evaluation and public deployment remain outside the qualified demonstration.
+The supervised Prototype includes D9 and D10, Gajakesari and Budhaditya detection, and bounded scheduled in-app alerts. Normal startup leaves scheduling off. Milan and Panchang are academic-only here. Wider Milan use awaits independent practitioner review and table clearance. Official Panchang agreement remains unconfirmed.
+
+The last connected check found 332 approved revisions covering 163 distinct bilingual targets. Some placement and relationship questions receive only facts or a partial explanation. V2.1K.2 drafts remain unpublished. Independent bilingual assessment, real practitioner promotion, further divisions and Yogas, continuous delivery, [live email](docs/architecture/transactional-email.md), push and public deployment remain open or deferred.
 
 See the [Milestone 19 frontend acceptance report](docs/architecture/frontend-acceptance-19.4.md), [system design](SYSTEM_DESIGN.md), and [project plan](docs/Kundali_Project_Plan.md).
 
-## Quick Start
+## Developer setup
+
+For a viva use the [existing Prototype walkthrough](docs/architecture/academic-demonstration.md). The setup below is separate. Obtain authorization before database access, including database-backed tests, or infrastructure configuration.
 
 ### 1. Environment Isolation (PowerShell on Windows)
 All tool installations and package caches must be redirected to `D:\DevCache`.

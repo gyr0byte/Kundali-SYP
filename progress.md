@@ -1,5 +1,11 @@
 # Kundali — Comprehensive Project Progress Report
 
+## 2026-12-20 Academic release candidate
+
+Verified signed main at `1e0490a` against GitHub. [Ready for supervised synthetic use in Nepal](docs/architecture/academic-candidate.md) on the existing Prototype subject to authorized startup. The [matrix](docs/architecture/product-qualification.md) and [walkthrough](docs/architecture/academic-demonstration.md) distinguish connected evidence from this offline checkpoint. All 16 launcher and 16 selected Assistant tests passed. No runtime changes, database access, publication, hosted calls or deployment.
+
+Keep deterministic serving and the existing 332 approved revisions. Some personal interpretations remain partial. The AI dashboard is stale on code. Milan and Panchang remain academic-only. See the [owner checklist](docs/architecture/academic-owner-checklist.md) for K.2, Milan practitioner and table rights, Panchang conventions and independent bilingual assessment. Broader Yogas and divisions, real practitioner promotion, external notifications and continuous operation remain deferred.
+
 ## 2026-12-20 Hosted composition evaluation closed
 
 [Groq GPT-OSS 120B results](docs/architecture/grounded-composition-results.md)
@@ -40,8 +46,8 @@ push delivery or production worker was enabled.
 **Current status.** Use the [13-feature matrix](docs/architecture/product-qualification.md)
 and [one-session walkthrough](docs/architecture/academic-demonstration.md).
 The User, Astrologer and Admin panels work against the same supervised
-`-Prototype` installation. Both quality reports are current for the tested
-code. The Admin API returned 332 active and retrieval-eligible revisions
+`-Prototype` installation. Both quality reports were current at that checkpoint,
+before the composition changes. The Admin API returned 332 active and retrieval-eligible revisions
 before and after restart. The earlier six-passage session is a separate installation.
 
 The connected exercise covered fictional registration, profiles and calculations,
