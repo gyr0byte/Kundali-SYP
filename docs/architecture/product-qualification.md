@@ -14,8 +14,16 @@ handler with in-memory fixtures. Separate saved-conversation checks passed
 on the ordinary build with mocked persistence. The original connected
 results below remain historical. The current AI report is stale on code.
 No database was opened for this follow-up. The 332-revision inventory and
-external review checkpoints remain unchanged. Hosted evaluation awaits
-authorization and generation remains disabled.
+external review checkpoints remain unchanged.
+
+The [20 December hosted evaluation](grounded-composition-results.md)
+closed after eight authorized free-tier requests. Groq GPT-OSS 120B
+preserved all ten facts and both citation bindings, with no fallback.
+Every answer matched the existing deterministic text exactly. Median
+request time was 1.24 seconds. Constrained selection showed no benefit
+for naturalness, presentation or contextual wording in this sample.
+Unrestricted generation and independent bilingual assessment remain
+unevaluated here. Retain deterministic serving. Hosted generation stays disabled.
 
 ## Feature completion
 

@@ -1,5 +1,15 @@
 # Kundali — Comprehensive Project Progress Report
 
+## 2026-12-20 Hosted composition evaluation closed
+
+[Groq GPT-OSS 120B results](docs/architecture/grounded-composition-results.md)
+showed no wording improvement. Eight authorized free-tier requests returned
+eight valid selections with no fallback or retry. All ten sentences matched
+the existing renderer and every reconstructed response was identical.
+Median request time was 1.24 seconds. Keep deterministic serving.
+The study evaluated sentence selection only. No independent language review
+took place. Production, databases and knowledge approvals remain unchanged.
+
 ## 2026-12-19 Grounded response composition
 
 [The offline study](docs/architecture/grounded-composition.md) passed its
