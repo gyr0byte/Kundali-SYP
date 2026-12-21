@@ -74,3 +74,34 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+.milan-summary {
+  padding: clamp(.875rem, 2.5vw, 1.5rem);
+  background: var(--heritage-surface-subtle);
+  border-inline-start: 3px solid var(--heritage-brass);
+  font-variant-numeric: tabular-nums;
+}
+.milan-summary-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .25rem 1rem;
+  margin-bottom: .375rem;
+}
+.milan-summary h4 {
+  margin: 0;
+  color: var(--heritage-burgundy);
+  font: 400 1.5rem/1.35 var(--heritage-font-display);
+}
+.milan-summary-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(18rem, 40%)), 1fr));
+  gap: .875rem 1.5rem;
+  margin-top: 1rem;
+}
+.milan-summary-groups > div { border-top: 1px solid var(--heritage-line); padding-top: .625rem; }
+.milan-summary h5 { margin: 0 0 .25rem; color: var(--heritage-action); font-size: 1rem; }
+.milan-summary bdi { white-space: nowrap; font-weight: 600; }
+.milan-summary-groups p + p { color: var(--heritage-text-muted); margin-top: .25rem; }
+.milan-summary-other { grid-column: 1 / -1; }

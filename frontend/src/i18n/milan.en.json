@@ -62,6 +62,34 @@
     "nadi": "Nadi"
   },
   "yoniLimit": "Near 360°, the selected method can fall outside its Yoni table. No Yoni score is available.",
+  "summary": {
+    "title": "Milan Compatibility Summary",
+    "source": "Rule-based summary",
+    "total": "The eight Kootas earned {total} out of 36 points.",
+    "incomplete": "A verified total is unavailable. Only confirmed scores are shown.",
+    "none": "No Koota scores could be verified.",
+    "approximate": "Scores depend on the approximate birth time.",
+    "unknown": "Where the birth time is unknown, only scores that stay the same throughout the day appear here.",
+    "highest": "Highest share of available points",
+    "lowest": "Lowest share of available points",
+    "between": "Other scores",
+    "equal": "Equal shares of available points",
+    "single": "Verified score",
+    "explains": {
+      "varna": "Varna compares the ranks of the two Moon signs by element.",
+      "vashya": "Vashya compares the two Moon groups in the order used by the table.",
+      "tara": "Tara counts the steps between birth stars in both directions.",
+      "yoni": "Yoni compares the animal symbols assigned to the birth stars.",
+      "graha_maitri": "Graha Maitri compares how the rulers of the two Moon signs relate to each other in the traditional system.",
+      "gana": "Gana compares the groups assigned to the two birth stars.",
+      "bhakoot": "Bhakoot measures the gap between the two Moon signs.",
+      "nadi": "Nadi compares the two Nadi groups."
+    },
+    "nadiFull": "Nadi earned full points because the two groups differ.",
+    "nadiZero": "Nadi earned no points because both stars belong to the same group.",
+    "bhakootZero": "The gap between the Moon signs falls outside the set that earns Bhakoot points.",
+    "bhakootFull": "The gap between the Moon signs earns full Bhakoot points."
+  },
   "rules": {
     "groom_rank": "One point if the groom’s Moon sign ranks at least as high as the bride’s. From highest to lowest, the groups are water, fire, earth and air.",
     "ordered_vashya": "The table uses the groom’s group first. At 15° in Sagittarius, human changes to quadruped. At 15° in Capricorn, quadruped changes to water.",

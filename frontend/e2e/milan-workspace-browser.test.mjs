@@ -35,11 +35,11 @@ window.renderMilan = (sessionKey, locale) => mount.render(React.createElement(Mi
       complete({
         methodology: "fictional-browser-fixture-v1", methodology_revision: "fixture",
         certainty: "conditional",
-        total_half_points: 71, // The incomplete response deliberately contains a contradictory total.
+        total_half_points: 41, // The incomplete response deliberately contains a contradictory total.
         components: ids.map((id, index) => ({
           id, rule: ["groom_rank", "ordered_vashya", "two_way_tara", "ordered_yoni_28", "natural_friendship", "ordered_gana", "sign_distance", "different_nadi"][index], status: unavailable && id === "yoni" ? "unavailable" : "established",
           reason: unavailable && id === "yoni" ? "ambiguous" : null,
-          max_half_points: 2 * (index + 1), half_points: unavailable && id === "yoni" ? null : id === "vashya" ? 3 : 2 * (index + 1),
+          max_half_points: 2 * (index + 1), half_points: unavailable && id === "yoni" ? null : [2, 4, 3, 2, 4, 10, 0, 16][index],
         })),
       });
     };
@@ -83,13 +83,15 @@ test(`${engine}: Milan selection and delayed results with isolated fictional sco
       const heritage = await readFile(join(src, "app", "celestial-heritage.css"), "utf8");
       const styles = await readFile(join(src, "components", "user", "milan-workspace.css"), "utf8");
       const font = join(root, "public", "fonts", "noto-sans-devanagari-devanagari.woff2");
-      for (const [locale, width] of [["en", 1024], ["ne", 320]]) {
+      for (const [locale, width] of [["en", 1024], ["ne", 320], ["en", 320], ["ne", 820], ["en", 1440], ["ne", 390]]) {
         const m = copy(locale);
         const page = await browser.newPage({ viewport: { width, height: 920 }, locale, reducedMotion: "reduce" });
         const errors = [];
         page.on("pageerror", (error) => errors.push(error.message));
         await page.route("https://fixture.invalid/**", async (route) => {
-          if (route.request().url().endsWith("/font.woff2")) {
+          if (route.request().url().endsWith("/latin.woff2")) {
+            await route.fulfill({ path: join(root, "public/fonts/instrument-sans-latin.woff2"), contentType: "font/woff2" });
+          } else if (route.request().url().endsWith("/font.woff2")) {
             await route.fulfill({ path: font, contentType: "font/woff2" });
           } else {
             await route.fulfill({ contentType: "text/html", body: `<!doctype html><html lang="${locale}">
@@ -99,8 +101,9 @@ test(`${engine}: Milan selection and delayed results with isolated fictional sco
         });
         await page.goto("https://fixture.invalid/");
         await page.addStyleTag({ content: `
+          @font-face { font-family: Instrument; src: url("/latin.woff2"); font-weight: 400 700; }
           @font-face { font-family: NotoTest; src: url("/font.woff2"); }
-          :root { --kundali-devanagari: NotoTest, sans-serif; --font-instrument-sans: system-ui; }
+          :root { --kundali-devanagari: NotoTest, sans-serif; --font-instrument-sans: Instrument; }
           body { margin: 0; }
           ${heritage}\n${styles}
         ` });
@@ -137,7 +140,18 @@ test(`${engine}: Milan selection and delayed results with isolated fictional sco
         assert.equal(await table.getByRole("row").count(), 9);
         const fraction = table.getByText(locale === "ne" ? "१.५" : "1.5", { exact: true });
         assert.equal(await fraction.evaluate((el) => el.getClientRects().length), 1);
-        assert.match(await page.locator(".milan-result h3").innerText(), locale === "ne" ? /३५\.५/ : /35\.5/);
+        assert.match(await page.locator(".milan-result h3").innerText(), locale === "ne" ? /२०\.५/ : /20\.5/);
+        const summary = page.getByRole("region", { name: m.summary.title });
+        await summary.getByText(m.summary.source).waitFor();
+        await summary.getByText(m.summary.nadiFull).waitFor();
+        await summary.getByText(m.summary.bhakootZero).waitFor();
+        const sections = summary.locator(".milan-summary-groups > div");
+        assert.ok((await sections.first().innerText()).includes(m.kootas.varna));
+        assert.ok((await sections.last().innerText()).includes(m.kootas.gana));
+        await page.evaluate(() => document.fonts.ready);
+        if (process.env.KUNDALI_MILAN_CAPTURE && engine === "chromium") {
+          await summary.screenshot({ path: join(temp, `milan-${locale}-${width}.png`) });
+        }
         const saved = await fields("bride").getByLabel(m.snapshot).locator("option:checked").innerText();
         assert.match(saved, locale === "ne" ? /०१\/०१\/२०२६/ : /01\/01\/2026/);
         // Windows WebKit can round the reported scroll width up at fractional device zoom.
@@ -159,11 +173,15 @@ test(`${engine}: Milan selection and delayed results with isolated fictional sco
         await page.getByText(m.loading, { exact: true }).waitFor();
         await page.evaluate(() => window.completeMilan(true));
         await page.getByText(m.noTotal, { exact: true }).waitFor();
+        await summary.getByText(m.summary.incomplete, { exact: false }).waitFor();
+        assert.doesNotMatch(await summary.innerText(), /20\.5|२०\.५/);
+        assert.ok(!(await summary.innerText()).includes(m.kootas.yoni));
         await page.getByText(m.conditionalWindow, { exact: true }).waitFor();
         await page.getByText(m.conditional, { exact: true }).waitFor();
         await page.getByText(m.reasons.ambiguous, { exact: true }).waitFor();
         await page.getByRole("button", { name: m.reverse }).click();
         assert.equal(await table.count(), 0);
+        assert.equal(await summary.count(), 0);
         await compare.click();
         await page.getByText(m.loading, { exact: true }).waitFor();
         assert.deepEqual(await page.evaluate(() => window.fixtureRoles), {
@@ -173,6 +191,7 @@ test(`${engine}: Milan selection and delayed results with isolated fictional sco
         await fields("groom").getByLabel(m.snapshot).selectOption("");
         await page.evaluate(() => window.completeMilan(false));
         assert.equal(await table.count(), 0);
+        assert.equal(await summary.count(), 0);
         await fields("groom").getByLabel(m.snapshot).selectOption("a-current");
         await compare.click();
         await page.getByText(m.loading, { exact: true }).waitFor();
@@ -182,6 +201,7 @@ test(`${engine}: Milan selection and delayed results with isolated fictional sco
         }, locale);
         await page.waitForFunction(() => document.querySelector("select").options.length === 1);
         assert.equal(await table.count(), 0);
+        assert.equal(await summary.count(), 0);
         assert.deepEqual(errors, []);
         await page.close();
       }

@@ -5,6 +5,7 @@ import { createTranslator } from "next-intl";
 import { ApiClientError } from "@/lib/api/client";
 import type { MilanResult, MilanRoles as Roles, MilanSelection as Selection } from "@/lib/api/milan";
 import type { BirthProfile, ChartHistoryItem, Locale } from "@/lib/kundali/types";
+import { summarizeMilan } from "@/lib/milan-summary";
 import en from "@/i18n/milan.en.json";
 import ne from "@/i18n/milan.ne.json";
 import { useTransitRequest } from "./TransitCommon";
@@ -27,8 +28,6 @@ type WorkspaceProps = {
   compare: (roles: Roles, signal: AbortSignal) => Promise<MilanResult>;
 };
 
-// The score contract is ordered independently of translation key order.
-const scoringOrder = ["varna", "vashya", "tara", "yoni", "graha_maitri", "gana", "bhakoot", "nadi"];
 const emptySelection: Selection = { profile_id: "", snapshot_id: "" };
 
 function eligibleSnapshot(item: ChartHistoryItem) {
@@ -110,18 +109,19 @@ function Comparison({ result, locale, hasUnknownTime, hasApproximateTime }: { re
   const m = messages[locale];
   const t = createTranslator({ locale, messages: m });
   const format = new Intl.NumberFormat("en", { numberingSystem: locale === "ne" ? "deva" : "latn" });
-  const total = result.total_half_points;
-  const hasTotal = (result.certainty === "established" || result.certainty === "conditional") && total !== null &&
-    Number.isInteger(total) && total >= 0 && total <= 72 && result.components.length === 8 &&
-    result.components.every((part, index) => part.id === scoringOrder[index] &&
-      part.max_half_points === 2 * (index + 1) && part.status === "established" && part.reason === null &&
-      part.half_points !== null && Number.isInteger(part.half_points) &&
-      part.half_points >= 0 && part.half_points <= part.max_half_points) &&
-    result.components.reduce((sum, part) => sum + (part.half_points ?? 0), 0) === total;
+  const { total, groups, parts } = summarizeMilan(result);
+  const summary = m.summary;
+  const summaryId = useId();
+  const explanation = (part: typeof parts[number]) => {
+    if (part.half_points !== 0 && part.half_points !== part.max_half_points) return summary.explains[part.id];
+    if (part.id === "nadi") return part.half_points ? summary.nadiFull : summary.nadiZero;
+    if (part.id === "bhakoot") return part.half_points ? summary.bhakootFull : summary.bhakootZero;
+    return summary.explains[part.id];
+  };
   return (
     <section className="milan-result" aria-label={m.breakdown}>
-      <h3>{hasTotal ? t("total", {
-        score: format.format(total / 2), maximum: format.format(36),
+      <h3>{total !== null ? t("total", {
+        score: format.format(total), maximum: format.format(36),
       }) : m.noTotal}</h3>
       {hasApproximateTime && <p className="milan-conditional">{m.conditional}</p>}
       {hasUnknownTime && <p className="milan-conditional">{m.conditionalWindow}</p>}
@@ -141,6 +141,29 @@ function Comparison({ result, locale, hasUnknownTime, hasApproximateTime }: { re
           ))}
         </tbody>
       </table>
+      <section className="milan-summary" aria-labelledby={summaryId}>
+        <div className="milan-summary-heading">
+          <h4 id={summaryId}>{summary.title}</h4>
+          <small>{summary.source}</small>
+        </div>
+        <p>{total !== null ? t("summary.total", { total: format.format(total) })
+          : parts.length ? summary.incomplete : summary.none}{" "}
+          {(hasApproximateTime || result.certainty === "conditional") && summary.approximate}{" "}
+          {hasUnknownTime && summary.unknown}</p>
+        <div className="milan-summary-groups">
+          {groups.map(({ label, items }) => (
+            <div key={label} className={label === "between" ? "milan-summary-other" : undefined}>
+              <h5>{summary[label]}</h5>
+              <p>{items.map(({ id, half_points, max_half_points }, index) => (
+                <span key={id}>{index > 0 && ", "}{m.kootas[id]}{"\u00a0"}
+                  <bdi>{format.format(half_points / 2)}/{format.format(max_half_points / 2)}</bdi>
+                </span>
+              ))}</p>
+              {label !== "between" && <p>{explanation(items[items.length - 1])}</p>}
+            </div>
+          ))}
+        </div>
+      </section>
     </section>
   );
 }
