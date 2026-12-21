@@ -250,7 +250,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             or path == CONVERSATIONS_PATH
             or path.startswith(CONVERSATIONS_PATH + "/")
             or path.rstrip("/") in {CALCULATION_QUALITY_PATH, AI_QUALITY_PATH}
-            or (path.startswith("/api/v1/charts/") and path.rstrip("/").endswith("/dasha"))
+            or (
+                path.startswith("/api/v1/charts/")
+                and path.rstrip("/").endswith(("/dasha", "/report-readings"))
+            )
             or (path.startswith("/api/v1/charts/") and path.rstrip("/").endswith("/transits"))
             or path.startswith(
                 (

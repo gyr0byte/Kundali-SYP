@@ -1,5 +1,11 @@
 # Kundali — Comprehensive Project Progress Report
 
+## 2026-12-21 V2-A · Bilingual PDF reports
+
+Started the [V2 expansion roadmap](docs/architecture/v2-roadmap.md) on verified `main` at academic release `439c0bc`. [V2-A](docs/architecture/v2-a-reports.md) adds private English and Nepali A4 downloads to My Kundali and Milan. The basic chart exports, deterministic calculations, 332 active approved revisions and academic restrictions remain in place. Later milestones require separate instruction.
+
+The authorized synthetic Prototype exercise produced five PDFs and four screenshots outside Git. All 16 pages were rendered and inspected. The timed Milan pair scored 18.5/36. The unknown-time pair withheld Yoni, Gana and the total. Focused checks passed across 169 backend tests, 44 frontend tests, Chromium and WebKit Milan suites and all five import contracts. The PDF pages are images. Independent bilingual assessment, practitioner and rights decisions and public deployment remain open.
+
 ## 2026-12-21 Supervised academic release prepared
 
 The owner confirmed completing personal application testing and reported that a friend informally reviewed and approved the outstanding materials. No individual decisions are available in writing. The [reviewer form](docs/architecture/academic-review-confirmation.md) and [owner checklist](docs/architecture/academic-owner-checklist.md) keep formal knowledge, Milan, Panchang and bilingual decisions open. Independent practitioner acceptance and reuse permissions remain unconfirmed.

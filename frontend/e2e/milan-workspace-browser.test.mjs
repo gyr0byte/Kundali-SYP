@@ -28,13 +28,15 @@ const items = profiles.flatMap(({ id }) => [true, false].map((current) => ({
 })));
 window.renderMilan = (sessionKey, locale) => mount.render(React.createElement(MilanWorkspace, {
   sessionKey, locale, profiles: sessionKey === "A" ? profiles : [], snapshots: sessionKey === "A" ? items : [],
-  compare: (roles) => new Promise((complete) => {
+  compare: (roles, signal) => new Promise((complete) => {
+    window.comparisons = (window.comparisons ?? 0) + 1;
+    window.comparisonSignal = signal;
     window.fixtureRoles = roles;
     window.completeMilan = (unavailable) => {
       const ids = ["varna", "vashya", "tara", "yoni", "graha_maitri", "gana", "bhakoot", "nadi"];
       const missing = id => unavailable && (id === "vashya" || id === "yoni");
       complete({
-        methodology: "fictional-browser-fixture-v1", methodology_revision: "fixture",
+        methodology: "ashtakoota-maitreya8-eight-v1", methodology_revision: "dc468ded92798638f36a318838fc34eaf8623640",
         certainty: "conditional",
         total_half_points: 41, // The incomplete response deliberately contains a contradictory total.
         components: ids.map((id, index) => ({
@@ -90,7 +92,9 @@ test(`${engine}: Milan selection and delayed results with isolated fictional sco
         const errors = [];
         page.on("pageerror", (error) => errors.push(error.message));
         await page.route("https://fixture.invalid/**", async (route) => {
-          if (route.request().url().endsWith("/latin.woff2")) {
+          if (route.request().url().endsWith(`/brand/logo-${locale}-light.svg`)) {
+            await route.fulfill({ path: join(root, "public/brand", `logo-${locale}-light.svg`), contentType: "image/svg+xml" });
+          } else if (route.request().url().endsWith("/latin.woff2")) {
             await route.fulfill({ path: join(root, "public/fonts/instrument-sans-latin.woff2"), contentType: "font/woff2" });
           } else if (route.request().url().endsWith("/font.woff2")) {
             await route.fulfill({ path: font, contentType: "font/woff2" });
@@ -104,7 +108,7 @@ test(`${engine}: Milan selection and delayed results with isolated fictional sco
         await page.addStyleTag({ content: `
           @font-face { font-family: Instrument; src: url("/latin.woff2"); font-weight: 400 700; }
           @font-face { font-family: NotoTest; src: url("/font.woff2"); }
-          :root { --kundali-devanagari: NotoTest, sans-serif; --font-instrument-sans: Instrument; }
+          :root { --kundali-devanagari: NotoTest, sans-serif; --font-instrument-sans: Instrument; --font-jetbrains-mono: monospace; }
           body { margin: 0; }
           ${heritage}\n${styles}
         ` });
@@ -157,6 +161,33 @@ test(`${engine}: Milan selection and delayed results with isolated fictional sco
         const sections = summary.locator(".milan-summary-groups > div");
         assert.ok((await sections.first().innerText()).includes(m.kootas.varna));
         assert.ok((await sections.last().innerText()).includes(m.kootas.gana));
+        const report = page.locator('[data-report="milan"]');
+        const exportButton = report.getByRole("button");
+        const downloads = [];
+        page.on("download", file => downloads.push(file));
+        if (width === 320) {
+          await exportButton.click();
+          await page.waitForFunction(() => window.comparisons === 2);
+          assert.equal(await exportButton.isDisabled(), true);
+          const pending = page.waitForEvent("download");
+          await page.evaluate(() => window.completeMilan(false));
+          const file = await pending;
+          assert.equal(file.suggestedFilename(), `milan-report-${locale}.pdf`);
+          const bytes = await readFile(await file.path());
+          assert.equal(bytes.subarray(0, 5).toString(), "%PDF-");
+          assert.match(bytes.toString("latin1"), /\/Count 2\b/);
+          await exportButton.click();
+          await page.waitForFunction(() => window.comparisons === 3);
+          await page.evaluate(() => window.completeMilan(true));
+          await report.getByRole("alert").waitFor();
+          assert.equal(downloads.length, 1);
+          await exportButton.click();
+          await page.waitForFunction(() => window.comparisons === 4);
+          await page.evaluate(() => {
+            window.finishLateReport = window.completeMilan;
+            window.lastReportSignal = window.comparisonSignal;
+          });
+        }
         await page.evaluate(() => document.fonts.ready);
         if (process.env.KUNDALI_MILAN_CAPTURE && engine === "chromium") {
           await summary.screenshot({ path: join(temp, `milan-${locale}-${width}.png`) });
@@ -180,8 +211,15 @@ test(`${engine}: Milan selection and delayed results with isolated fictional sco
         }), []);
         await compare.click();
         await page.getByText(m.loading, { exact: true }).waitFor();
+        if (width === 320) {
+          assert.equal(await page.evaluate(() => window.lastReportSignal.aborted), true);
+          await page.evaluate(() => window.finishLateReport(false));
+        }
         await page.evaluate(() => window.completeMilan(true));
         await page.getByText(m.noTotal, { exact: true }).waitFor();
+        await exportButton.click();
+        await report.getByRole("alert").waitFor();
+        assert.equal(downloads.length, width === 320 ? 1 : 0);
         await summary.getByText(m.summary.incomplete, { exact: false }).waitFor();
         assert.doesNotMatch(await summary.innerText(), /20\.5|२०\.५/);
         await checkOverview();

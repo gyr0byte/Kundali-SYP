@@ -88,6 +88,8 @@ import { milanMessages } from "./MilanWorkspace";
 import { PanchangPanel, usePanchangDemo } from "./PanchangPanel";
 import { panchangMessages } from "./panchangMessages";
 import { ChartDownloads } from "./ChartDownloads";
+import { ReportDownload } from "./ReportDownload";
+import { createScopedAuthConfig } from "@/lib/api/reviews";
 import { ChartLayoutSelector, ChartViewSelector, DivisionalChart } from "./DivisionalChart";
 import { TransitHeading, transitMessages } from "./TransitCommon";
 import type { ReviewCommonMessages } from "../reviews/ReviewEvidenceView";
@@ -1912,6 +1914,19 @@ export function UserChartWorkspace({
                   )}
                 </section>
               </div>
+              )}
+              {process.env.NEXT_PUBLIC_ASSISTANT_PROTOTYPE_ENABLED === "true" &&
+                session && demoOwner && chartProfile?.owner_id === demoOwner && divisionContext &&
+                snapshotId && result && !isCalculating && !dashaNeedsRecalculation && (
+                <ReportDownload key={divisionContext + locale} locale={locale} kind="kundali"
+                  windowOnly={result.time_certainty === "unknown"}
+                  generate={async signal => {
+                    const { kundaliReport } = await import("@/lib/reports/kundali");
+                    const config = createScopedAuthConfig(session, demoOwner, signal, {
+                      baseUrl: apiBaseUrl, fetchImpl: (input, init) => fetch(input, { ...init, redirect: "error" }),
+                    });
+                    return kundaliReport(config, chartProfile, result, snapshotId, locale, signal);
+                  }} />
               )}
               {chartView === "d1" && divisionContext && snapshotId && result && (
                 <NatalYogas key={divisionContext} snapshotId={snapshotId} source={result}

@@ -5,7 +5,9 @@ import { createTranslator } from "next-intl";
 import { ApiClientError } from "@/lib/api/client";
 import type { MilanResult, MilanRoles as Roles, MilanSelection as Selection } from "@/lib/api/milan";
 import type { BirthProfile, ChartHistoryItem, Locale } from "@/lib/kundali/types";
-import { summarizeMilan } from "@/lib/milan-summary";
+import { milanCopy } from "@/lib/reports/milan-copy";
+import { milanReport } from "@/lib/reports/milan";
+import { ReportDownload } from "./ReportDownload";
 import en from "@/i18n/milan.en.json";
 import ne from "@/i18n/milan.ne.json";
 import { useTransitRequest } from "./TransitCommon";
@@ -106,34 +108,9 @@ function RoleSelection({ role, selection, profiles, snapshots, history, stale, l
 }
 
 function Comparison({ result, locale, hasUnknownTime, hasApproximateTime }: { result: MilanResult; locale: Locale; hasUnknownTime: boolean; hasApproximateTime: boolean }) {
-  const m = messages[locale];
-  const t = createTranslator({ locale, messages: m });
-  const format = new Intl.NumberFormat("en", { numberingSystem: locale === "ne" ? "deva" : "latn" });
-  const { total, groups, parts, unavailable } = summarizeMilan(result);
-  const summary = m.summary;
   const summaryId = useId();
-  const listNames = (ids: (keyof Copy["kootas"])[]) => {
-    const names = ids.map(id => m.kootas[id]);
-    return names.length === 1 ? names[0] : t("summary.list", {
-      first: names.slice(0, -1).join(", "), last: names[names.length - 1],
-    });
-  };
-  const overview = [
-    total !== null ? t("summary.total", {
-      total: format.format(total),
-      full: format.format(parts.filter(part => part.half_points === part.max_half_points).length),
-    }) : parts.length ? summary.incomplete : summary.none,
-    ...Array.from(unavailable, ([reason, ids]) => Object.hasOwn(summary.reasons, reason) &&
-      t(`summary.reasons.${reason}`, { names: listNames(ids) })),
-    (hasApproximateTime || result.certainty === "conditional") && summary.approximate,
-    hasUnknownTime && summary.unknown,
-  ].filter(Boolean).join(" ");
-  const explanation = (part: typeof parts[number]) => {
-    if (part.half_points !== 0 && part.half_points !== part.max_half_points) return summary.explains[part.id];
-    if (part.id === "nadi") return part.half_points ? summary.nadiFull : summary.nadiZero;
-    if (part.id === "bhakoot") return part.half_points ? summary.bhakootFull : summary.bhakootZero;
-    return summary.explains[part.id];
-  };
+  const { m, t, format, total, groups, summary, overview, explanation } =
+    milanCopy(result, locale, hasUnknownTime, hasApproximateTime);
   return (
     <section className="milan-result" aria-label={m.breakdown}>
       <h3>{total !== null ? t("total", {
@@ -260,10 +237,16 @@ function BoundWorkspace({ locale, profiles, snapshots, loadSnapshots, loadingPro
         </div>
       </form>
       <div aria-live="polite">
-        {state.status === "ready" && selection === state.value.selection &&
+        {state.status === "ready" && selection === state.value.selection && bride && groom && <>
+          <ReportDownload key={selection + locale} locale={locale} kind="milan"
+            generate={signal => milanReport(locale,
+              { chart: bride, label: profiles.find(p => p.id === bride.profile_id)!.label },
+              { chart: groom, label: profiles.find(p => p.id === groom.profile_id)!.label },
+              state.value.result, () => compare(roles, signal), signal)} />
           <Comparison result={state.value.result} locale={locale}
             hasApproximateTime={bride?.metadata?.time_certainty === "approximate" || groom?.metadata?.time_certainty === "approximate"}
-            hasUnknownTime={bride?.metadata?.time_certainty === "unknown" || groom?.metadata?.time_certainty === "unknown"} />}
+            hasUnknownTime={bride?.metadata?.time_certainty === "unknown" || groom?.metadata?.time_certainty === "unknown"} />
+        </>}
       </div>
     </section>
   );

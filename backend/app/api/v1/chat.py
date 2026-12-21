@@ -22,6 +22,7 @@ from app.api.schemas.chat import (
     MAX_CHAT_BODY_BYTES,
     MAX_CHAT_RESPONSE_BYTES,
     CalculationResponse,
+    ChatRequest,
     ChatResponse,
     MultipartChatResponse,
 )
@@ -34,6 +35,7 @@ from app.core.quality_observation import observe
 from app.core.rate_limit import InMemoryRateLimiter
 from app.db.models import User
 from app.knowledge import tier1_scope
+from app.services.chart_service import get_owned_snapshot_revisions
 from app.services.chat_service import (
     chat_fallback,
     multipart_fallback,
@@ -134,6 +136,55 @@ def _prototype_enabled(http: Request, settings: Settings, db: Session) -> bool:
         and db.get_bind().engine.url.port == 56607
         and tier1_scope.enabled(db)
     )
+
+
+@router.get("/charts/{snapshot_id}/report-readings", response_model=MultipartChatResponse)
+def report_readings(
+    snapshot_id: UUID,
+    language: Literal["en", "ne"],
+    http: Request,
+    current_user: User = Depends(require_permission(Permission.CHART_READ_OWN)),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+    clock: Clock = Depends(get_clock),
+    limiter: InMemoryRateLimiter = Depends(get_rate_limiter),
+) -> Response:
+    """Release only deterministic, currently approved excerpts for a local report."""
+    owner_id = current_user.id
+    if not _prototype_enabled(http, settings, db):
+        return _error(404, "missing", "Item not found")
+    allowed, _ = limiter.check_rate_limit(f"report:{owner_id}", 10, 60)
+    if not allowed:
+        return _error(429, "busy", "Try again later")
+    # Keep the same evidence and publication locks as interactive readings.
+    # No provider, conversation, review invitation or quality observation.
+    try:
+        request = ChatRequest(
+            language=language,
+            snapshot_id=snapshot_id,
+            question=(
+                "What does my Moon sign mean? What does my Moon nakshatra mean? "
+                "What does my Sun sign mean?"
+                if language == "en"
+                else "मेरो चन्द्रमाको राशिको अर्थ के हो? मेरो चन्द्रमाको नक्षत्रको अर्थ के हो? "
+                "मेरो सूर्यको राशिको अर्थ के हो?"
+            ),
+        )
+        result = respond_to_multipart_chat(
+            db, request, owner_id=owner_id, settings=settings, clock=clock
+        )
+        revisions = get_owned_snapshot_revisions(db, snapshot_id, owner_id=owner_id)
+        if result is None or revisions is None:
+            return _error(404, "missing", "Item not found")
+        if revisions[0] != revisions[1]:
+            return _error(409, "stale_snapshot", "Select a current saved chart")
+        return Response(
+            result.model_dump_json(),
+            media_type="application/json",
+            headers={"Cache-Control": "no-store"},
+        )
+    finally:
+        db.rollback()
 
 
 @router.post("/chat", response_model=CalculationResponse | ChatResponse | MultipartChatResponse)

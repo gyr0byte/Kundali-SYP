@@ -104,6 +104,11 @@ export async function encodeCanvas(canvas: HTMLCanvasElement, type: string): Pro
 }
 
 export function makeChartPdf(jpeg: ArrayBuffer, width: number, height: number): Blob {
+  return makeA4Pdf([jpeg], width, height);
+}
+
+export function makeA4Pdf(pages: readonly ArrayBuffer[], width: number, height: number): Blob {
+  if (!pages.length) throw new Error("Empty report");
   const encode = (value: string) => new TextEncoder().encode(value);
   const parts: Uint8Array<ArrayBuffer>[] = [];
   const offsets = [0];
@@ -127,10 +132,14 @@ export function makeChartPdf(jpeg: ArrayBuffer, width: number, height: number): 
   const page = encode("q\n595 0 0 842 0 0 cm\n/ChartPage Do\nQ\n");
   append("%PDF-1.4\n");
   object("<< /Type /Catalog /Pages 2 0 R >>");
-  object("<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-  object("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /ChartPage 4 0 R >> >> /Contents 5 0 R >>");
-  object(`<< /Type /XObject /Subtype /Image /Width ${width} /Height ${height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.byteLength} >>`, new Uint8Array(jpeg));
-  object(`<< /Length ${page.byteLength} >>`, page);
+  const kids = pages.map((_, i) => `${3 + i * 3} 0 R`).join(" ");
+  object(`<< /Type /Pages /Kids [${kids}] /Count ${pages.length} >>`);
+  for (const jpeg of pages) {
+    const id = offsets.length;
+    object(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /ChartPage ${id + 1} 0 R >> >> /Contents ${id + 2} 0 R >>`);
+    object(`<< /Type /XObject /Subtype /Image /Width ${width} /Height ${height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.byteLength} >>`, new Uint8Array(jpeg));
+    object(`<< /Length ${page.byteLength} >>`, page);
+  }
   const xref = length;
   append(`xref\n0 ${offsets.length}\n0000000000 65535 f \n`);
   for (const offset of offsets.slice(1)) append(`${String(offset).padStart(10, "0")} 00000 n \n`);
