@@ -1,5 +1,11 @@
 # Kundali — Comprehensive Project Progress Report
 
+## 2026-12-21 Supervised academic release prepared
+
+The owner confirmed completing personal application testing and reported that a friend informally reviewed and approved the outstanding materials. No individual decisions are available in writing. The [reviewer form](docs/architecture/academic-review-confirmation.md) and [owner checklist](docs/architecture/academic-owner-checklist.md) keep formal knowledge, Milan, Panchang and bilingual decisions open. Independent practitioner acceptance and reuse permissions remain unconfirmed.
+
+The [release record](docs/architecture/academic-release.md) covers supervised synthetic use in Nepal on the existing local Prototype at `6eed69a`, subject to session authorization. Deterministic serving and the existing 332 approved revisions remain unchanged. No database access, application requalification or hosted reruns. Public deployment, redistribution, real data and new publication remain on hold.
+
 ## 2026-12-20 Academic release candidate
 
 Verified signed main at `1e0490a` against GitHub. [Ready for supervised synthetic use in Nepal](docs/architecture/academic-candidate.md) on the existing Prototype subject to authorized startup. The [matrix](docs/architecture/product-qualification.md) and [walkthrough](docs/architecture/academic-demonstration.md) distinguish connected evidence from this offline checkpoint. All 16 launcher and 16 selected Assistant tests passed. No runtime changes, database access, publication, hosted calls or deployment.

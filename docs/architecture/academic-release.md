@@ -1,4 +1,16 @@
-# Academic release record · Phase 8.1
+# Supervised academic release
+
+## 21 December 2026 decision
+
+**Preparation is complete for supervised academic demonstrations in Nepal** using synthetic accounts on the existing loopback Prototype. The release uses application revision `6eed69a7d76b05bb20849c427b86dfc57c28a295` with deterministic responses, including the [Milan summaries](milan-summary.md), and the existing 332 approved knowledge revisions. Each session still requires owner authorization under the [owner checklist](academic-owner-checklist.md). Follow the [walkthrough](academic-demonstration.md) and stop if startup checks fail.
+
+The owner confirmed completing personal application testing and reported that a friend informally reviewed and approved the outstanding materials. No written individual decisions are available. The review date, exact versions reviewed, qualifications, independence and scope of that approval remain unconfirmed. The [reviewer confirmation form](academic-review-confirmation.md) leaves those details open. This report establishes no independent practitioner acceptance.
+
+The [candidate assessment](academic-candidate.md) and [qualification record](product-qualification.md) describe earlier checks on their recorded versions. This documentation update did not requalify the application, repeat hosted studies, access databases or change approvals.
+
+**Public release remains on hold.** Keep real records, redistribution, new knowledge publication, hosted serving and wider deployment outside this release. Milan and Panchang remain academic only. Practitioner findings, table rights, almanac agreement and independent bilingual assessment remain open. The [distribution review](#distribution-review) and [operator actions](#operator-actions-still-outstanding) still apply.
+
+## Historical academic release record · Phase 8.1
 
 14 December 2026 · [Operator guide and feature matrix](academic-demonstration.md)
 

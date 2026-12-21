@@ -1,5 +1,7 @@
 # Academic release candidate
 
+See the [21 December supervised release decision](academic-release.md) for the current scope. The assessment below records the earlier candidate review.
+
 20 December 2026 · [Owner checklist](academic-owner-checklist.md) · [Walkthrough](academic-demonstration.md) · [13-feature matrix](product-qualification.md)
 
 **Ready for a supervised synthetic demonstration in Nepal on the existing local Prototype, subject to authorized startup.** Hold public deployment, real records, new knowledge publication and professional or official claims. No release-blocking defect surfaced in the offline review. No runtime change was needed.

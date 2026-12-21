@@ -1,6 +1,15 @@
 # Academic owner checklist
 
-[Candidate decision](academic-candidate.md) · [Demonstration](academic-demonstration.md)
+[Supervised release](academic-release.md) · [Candidate decision](academic-candidate.md) · [Demonstration](academic-demonstration.md)
+
+## Release preparation as of 21 December 2026
+
+- [x] Owner confirmed completion of personal application testing.
+- [x] Recorded the owner's report that a friend informally reviewed and approved the outstanding materials. No written individual decisions are available.
+- [x] Prepared the supervised synthetic academic release and a [single reviewer confirmation form](academic-review-confirmation.md).
+- [ ] Before each demonstration, confirm the session scope and authorization below.
+
+The four formal decisions remain open. Have each reviewer complete only their own sections on a private copy of the form. Retain supporting records under the existing access rules. Count a decision only for the documented materials and role after checking qualifications, independence, evidence and conditions. Track rights and operator permissions separately.
 
 The owner records the reviewer, role, date, evidence version, permitted use, conditions and disposition privately with the original materials. Leave unresolved items open. A simulated review, an AI-assisted score or a successful test supplies no human approval.
 
