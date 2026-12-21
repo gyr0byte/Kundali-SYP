@@ -23,6 +23,14 @@ function compare(a: Scored, b: Scored) {
 
 export function summarizeMilan(result: MilanResult) {
   const parts = result.components.filter(verified);
+  const unavailable = new Map<NonNullable<Part["reason"]>, Part["id"][]>();
+  for (const part of result.components) {
+    if (part.status !== "unavailable" || part.half_points !== null || !part.reason ||
+        !Object.hasOwn(milanRules, part.id) || milanRules[part.id] !== part.rule) continue;
+    const names = unavailable.get(part.reason) ?? [];
+    names.push(part.id);
+    unavailable.set(part.reason, names);
+  }
   const total = result.total_half_points;
   const complete = (result.certainty === "established" || result.certainty === "conditional") &&
     parts.length === 8 && result.components.length === 8 &&
@@ -37,5 +45,5 @@ export function summarizeMilan(result: MilanResult) {
     { label: "lowest", items: parts.filter(p => compare(p, low) === 0) },
     { label: "between", items: parts.filter(p => compare(p, high) && compare(p, low)) },
   ] : [{ label: parts.length === 1 ? "single" : "equal", items: parts }];
-  return { total: complete ? total / 2 : null, groups: groups.filter(group => group.items.length), parts };
+  return { total: complete ? total / 2 : null, groups: groups.filter(group => group.items.length), parts, unavailable };
 }

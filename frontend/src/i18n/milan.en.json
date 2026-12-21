@@ -65,11 +65,12 @@
   "summary": {
     "title": "Milan Compatibility Summary",
     "source": "Rule-based summary",
-    "total": "The eight Kootas earned {total} out of 36 points.",
-    "incomplete": "A verified total is unavailable. Only confirmed scores are shown.",
-    "none": "No Koota scores could be verified.",
+    "total": "The total is {total} out of 36. Of the eight Kootas, {full} earned full points.",
+    "list": "{first} and {last}",
+    "incomplete": "A total requires all eight scores.",
+    "none": "No Koota scores could be verified, so there is no total.",
     "approximate": "Scores depend on the approximate birth time.",
-    "unknown": "Where the birth time is unknown, only scores that stay the same throughout the day appear here.",
+    "unknown": "When birth time is unknown, only scores unchanged throughout the day appear.",
     "highest": "Highest share of available points",
     "lowest": "Lowest share of available points",
     "between": "Other scores",
@@ -85,10 +86,16 @@
       "bhakoot": "Bhakoot measures the gap between the two Moon signs.",
       "nadi": "Nadi compares the two Nadi groups."
     },
-    "nadiFull": "Nadi earned full points because the two groups differ.",
-    "nadiZero": "Nadi earned no points because both stars belong to the same group.",
-    "bhakootZero": "The gap between the Moon signs falls outside the set that earns Bhakoot points.",
-    "bhakootFull": "The gap between the Moon signs earns full Bhakoot points."
+    "nadiFull": "Different Nadi groups earned full points.",
+    "nadiZero": "Matching Nadi groups earned no points.",
+    "bhakootZero": "The gap between these Moon signs earns no Bhakoot points.",
+    "bhakootFull": "The gap between the Moon signs earns full Bhakoot points.",
+    "reasons": {
+      "ruleset_unavailable": "The method provides no score for this combination in {names}.",
+      "ambiguous": "Possible Moon positions give different scores for {names}.",
+      "invalid_classification": "The Moon classifications needed for {names} are unavailable.",
+      "invalid_score": "The result for {names} could not be verified."
+    }
   },
   "rules": {
     "groom_rank": "One point if the groom’s Moon sign ranks at least as high as the bride’s. From highest to lowest, the groups are water, fire, earth and air.",

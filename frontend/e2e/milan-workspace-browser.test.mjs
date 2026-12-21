@@ -32,14 +32,15 @@ window.renderMilan = (sessionKey, locale) => mount.render(React.createElement(Mi
     window.fixtureRoles = roles;
     window.completeMilan = (unavailable) => {
       const ids = ["varna", "vashya", "tara", "yoni", "graha_maitri", "gana", "bhakoot", "nadi"];
+      const missing = id => unavailable && (id === "vashya" || id === "yoni");
       complete({
         methodology: "fictional-browser-fixture-v1", methodology_revision: "fixture",
         certainty: "conditional",
         total_half_points: 41, // The incomplete response deliberately contains a contradictory total.
         components: ids.map((id, index) => ({
-          id, rule: ["groom_rank", "ordered_vashya", "two_way_tara", "ordered_yoni_28", "natural_friendship", "ordered_gana", "sign_distance", "different_nadi"][index], status: unavailable && id === "yoni" ? "unavailable" : "established",
-          reason: unavailable && id === "yoni" ? "ambiguous" : null,
-          max_half_points: 2 * (index + 1), half_points: unavailable && id === "yoni" ? null : [2, 4, 3, 2, 4, 10, 0, 16][index],
+          id, rule: ["groom_rank", "ordered_vashya", "two_way_tara", "ordered_yoni_28", "natural_friendship", "ordered_gana", "sign_distance", "different_nadi"][index], status: missing(id) ? "unavailable" : "established",
+          reason: missing(id) ? "ambiguous" : null,
+          max_half_points: 2 * (index + 1), half_points: (unavailable ? [2, null, 6, null, 2, 0, 14, 0] : [2, 4, 3, 2, 4, 10, 0, 16])[index],
         })),
       });
     };
@@ -145,6 +146,14 @@ test(`${engine}: Milan selection and delayed results with isolated fictional sco
         await summary.getByText(m.summary.source).waitFor();
         await summary.getByText(m.summary.nadiFull).waitFor();
         await summary.getByText(m.summary.bhakootZero).waitFor();
+        const checkOverview = async () => {
+          const text = await summary.innerText();
+          assert.ok(text.includes(m.summary.approximate) && text.includes(m.summary.unknown));
+          assert.ok(text.trim().split(/\s+/u).length < 100, text);
+        };
+        await checkOverview();
+        assert.ok((await summary.innerText()).includes(m.summary.total
+          .replace("{total}", locale === "ne" ? "२०.५" : "20.5").replace("{full}", locale === "ne" ? "३" : "3")));
         const sections = summary.locator(".milan-summary-groups > div");
         assert.ok((await sections.first().innerText()).includes(m.kootas.varna));
         assert.ok((await sections.last().innerText()).includes(m.kootas.gana));
@@ -175,10 +184,18 @@ test(`${engine}: Milan selection and delayed results with isolated fictional sco
         await page.getByText(m.noTotal, { exact: true }).waitFor();
         await summary.getByText(m.summary.incomplete, { exact: false }).waitFor();
         assert.doesNotMatch(await summary.innerText(), /20\.5|२०\.५/);
-        assert.ok(!(await summary.innerText()).includes(m.kootas.yoni));
+        await checkOverview();
+        const names = locale === "ne" ? "वश्य र योनि" : "Vashya and Yoni";
+        assert.ok((await summary.innerText()).includes(m.summary.reasons.ambiguous.replace("{names}", names)));
+        assert.doesNotMatch(await summary.locator(".milan-summary-groups").innerText(), /Vashya|Yoni|वश्य|योनि/);
+        assert.ok((await sections.first().innerText()).includes(m.kootas.bhakoot));
+        assert.ok((await sections.nth(1).innerText()).includes(m.kootas.nadi));
+        if (process.env.KUNDALI_MILAN_CAPTURE && engine === "chromium") {
+          await summary.screenshot({ path: join(temp, `milan-incomplete-${locale}-${width}.png`) });
+        }
         await page.getByText(m.conditionalWindow, { exact: true }).waitFor();
         await page.getByText(m.conditional, { exact: true }).waitFor();
-        await page.getByText(m.reasons.ambiguous, { exact: true }).waitFor();
+        assert.equal(await table.getByText(m.reasons.ambiguous, { exact: true }).count(), 2);
         await page.getByRole("button", { name: m.reverse }).click();
         assert.equal(await table.count(), 0);
         assert.equal(await summary.count(), 0);
