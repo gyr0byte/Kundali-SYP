@@ -7,6 +7,7 @@ import type { MilanResult, MilanRoles as Roles, MilanSelection as Selection } fr
 import type { BirthProfile, ChartHistoryItem, Locale } from "@/lib/kundali/types";
 import { milanCopy } from "@/lib/reports/milan-copy";
 import { milanReport } from "@/lib/reports/milan";
+import { MarsCheck } from "./NatalYogas";
 import { ReportDownload } from "./ReportDownload";
 import en from "@/i18n/milan.en.json";
 import ne from "@/i18n/milan.ne.json";
@@ -246,6 +247,10 @@ function BoundWorkspace({ locale, profiles, snapshots, loadSnapshots, loadingPro
           <Comparison result={state.value.result} locale={locale}
             hasApproximateTime={bride?.metadata?.time_certainty === "approximate" || groom?.metadata?.time_certainty === "approximate"}
             hasUnknownTime={bride?.metadata?.time_certainty === "unknown" || groom?.metadata?.time_certainty === "unknown"} />
+          {state.value.result.placements && <MarsCheck locale={locale} items={[
+            [m.bride, state.value.result.placements.bride],
+            [m.groom, state.value.result.placements.groom],
+          ]} />}
         </>}
       </div>
     </section>

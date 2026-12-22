@@ -3,6 +3,7 @@ import { matchesChartProfile, readChartSnapshot } from "@/lib/api/charts";
 import { parseCompoundChat, type MultipartChatResponse } from "@/lib/api/chat";
 import { readDasha, type DashaResponse } from "@/lib/api/dasha";
 import { readChartDivision } from "@/lib/api/divisional";
+import { formationCopy } from "../formation-copy";
 import { readYogas, type Report as Yogas } from "@/lib/api/yogas";
 import { getLagnaFact, getPlacementFacts, getSensitivityFact } from "@/lib/kundali/chart-helpers";
 import { AYANAMSHA_OPTIONS, NAKSHATRA_NE, NODE_TYPE_OPTIONS, PLANET_LABELS, ZODIAC_SIGNS } from "@/lib/kundali/constants";
@@ -142,23 +143,23 @@ function divisions(doc: Paper, l: Locale, a: DivisionalChart, b: DivisionalChart
 function yogaSection(doc: Paper, l: Locale, report: Yogas) {
   const y = l === "ne" ? yogaNe : yogaEn;
   doc.section(y.title, 130);
-  if (report.time_certainty === "unknown") {
-    doc.text(y.unknown, 10, clay);
-    doc.text(report.results.map(({ rule, status }) => y[rule.id].name + " · " + y[status]).join("   /   "));
-    return;
-  }
   doc.text(y.scope, 10, muted);
   if (report.time_certainty !== "exact") doc.text(y[report.time_certainty], 10, clay);
-  for (const { rule, status, evidence, reason } of report.results) {
-    doc.keep(95);
-    doc.text(`${y[rule.id].name}   /   ${y[status]}`, 12, wine, "body", 650, 3);
+  for (const row of [...report.results, report.manglik]) {
+    const { rule } = row;
+    const { warning, facts, house, status } = formationCopy(row, l);
+    if (rule.id === "manglik") {
+      doc.section(y.manglik.name + " · " + status, 155);
+      doc.text(y.note, 10, muted);
+    } else {
+      doc.keep(110);
+      doc.text(`${y[rule.id].name}   /   ${status}`, 12, wine, "body", 650, 3);
+    }
     doc.text(y[rule.id].condition, 10.5, wine, "body", 400, 3);
-    if (reason && reason !== "approximate_time" && reason !== "unknown_time") doc.text(y[reason], 10, clay);
-    if (evidence.length) doc.text(evidence.map(e =>
-      planet(e.planet, l) + " · " + e.candidate_signs.map(i => sign(i, l)).join(y.or)).join("   /   "), 10, clay, "body", 550, 3);
-    doc.text(`${y.source}  ·  ${rule.source}`, 9.5, muted);
+    if (warning) doc.text(warning, 10, clay);
+    if (facts.length) doc.text([...facts, house].filter(Boolean).join("   /   "), 10, clay, "body", 550, 3);
+    doc.text(`${y.source}  ·  ${rule.source}  ·  ${rule.methodology}`, 9.5, muted);
   }
-  doc.text(`${y.method}  ·  ${report.results[0].rule.methodology}`, 9, muted, "body", 400, 4);
 }
 
 function readings(doc: Paper, l: Locale, snapshot: Timed, result: MultipartChatResponse) {

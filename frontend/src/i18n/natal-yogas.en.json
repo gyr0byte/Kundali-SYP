@@ -1,10 +1,16 @@
 {
   "title": "Natal Yogas · D1",
   "scope": "These patterns use birth chart signs. They are separate from Panchang’s Nitya Yoga and do not predict outcomes.",
-  "approximate": "Both results apply only to the approximate time entered.",
-  "unknown": "With no birth time, the saved Moon window lacks the other planetary signs needed for either check.",
-  "gajakesari": { "name": "Gajakesari Yoga", "condition": "Count the Moon’s sign as 1. Jupiter must be in sign 1, 4, 7 or 10 from the Moon." },
-  "budhaditya": { "name": "Budhaditya Yoga", "condition": "The Sun and Mercury must occupy the same sign." },
+  "approximate": "Results apply only at the entered estimate. The ascendant and houses can change with birth time.",
+  "unknown": "Without a birth time the saved Moon window lacks the placements needed for these checks.",
+  "gajakesari": {
+    "name": "Gajakesari Yoga",
+    "condition": "Count the Moon’s sign as 1. Jupiter must be in sign 1, 4, 7 or 10 from the Moon."
+  },
+  "budhaditya": {
+    "name": "Budhaditya Yoga",
+    "condition": "The Sun and Mercury must occupy the same sign."
+  },
   "detected": "Present",
   "not_detected": "Absent",
   "ambiguous": "Uncertain",
@@ -16,5 +22,37 @@
   "source": "Source",
   "method": "Method",
   "loading": "Checking saved signs…",
-  "error": "Couldn’t load the results. Close and reopen this section to retry."
+  "error": "Couldn’t load the results. Close and reopen this section to retry.",
+  "inside": "Matches listed houses",
+  "outside": "Outside listed houses",
+  "house": "House from Lagna",
+  "note": "This traditional check is outside the 36-point score. It has no scientific validity as a compatibility test. Moon, Venus and cancellation rules are excluded.",
+  "ruchaka": {
+    "name": "Ruchaka Yoga",
+    "condition": "Mars must be in Aries, Scorpio or Capricorn and in house 1, 4, 7 or 10 from Lagna."
+  },
+  "bhadra": {
+    "name": "Bhadra Yoga",
+    "condition": "Mercury must be in Gemini or Virgo and in house 1, 4, 7 or 10 from Lagna."
+  },
+  "hamsa": {
+    "name": "Hamsa Yoga",
+    "condition": "Jupiter must be in Sagittarius, Pisces or Cancer and in house 1, 4, 7 or 10 from Lagna."
+  },
+  "malavya": {
+    "name": "Malavya Yoga",
+    "condition": "Venus must be in Taurus, Libra or Pisces and in house 1, 4, 7 or 10 from Lagna."
+  },
+  "shasha": {
+    "name": "Shasha Yoga",
+    "condition": "Saturn must be in Capricorn, Aquarius or Libra and in house 1, 4, 7 or 10 from Lagna."
+  },
+  "chandra_mangala": {
+    "name": "Chandra-Mangala Yoga",
+    "condition": "The Moon and Mars must share a sign."
+  },
+  "manglik": {
+    "name": "Manglik check · Mars placement",
+    "condition": "Counting the rising sign as house 1, check whether Mars occupies house 2, 4, 7, 8 or 12."
+  }
 }

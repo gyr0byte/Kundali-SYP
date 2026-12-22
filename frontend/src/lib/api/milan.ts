@@ -3,7 +3,10 @@ import { apiRequest, type ApiClientConfig } from "./client";
 export type MilanSelection = { profile_id: string; snapshot_id: string };
 export type MilanRoles = { bride: MilanSelection; groom: MilanSelection };
 
+export type Supplement = Pick<import("./yogas").Report, "time_certainty" | "manglik">;
+
 export type MilanResult = {
+  placements?: Record<keyof MilanRoles, Supplement>;
   methodology: string;
   methodology_revision: string;
   certainty: "established" | "conditional" | "unavailable";

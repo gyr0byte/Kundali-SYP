@@ -35,7 +35,14 @@ window.renderMilan = (sessionKey, locale) => mount.render(React.createElement(Mi
     window.completeMilan = (unavailable) => {
       const ids = ["varna", "vashya", "tara", "yoni", "graha_maitri", "gana", "bhakoot", "nadi"];
       const missing = id => unavailable && (id === "vashya" || id === "yoni");
+      const rule = { id: "manglik", methodology: "manglik-lagna-v1", source: "Fixture reference" };
+      const placement = role => roles[role].profile_id === "b"
+        ? { time_certainty: "unknown", manglik: { rule, status: "unavailable", reason: "unknown_time", evidence: [], positions: [] } }
+        : { time_certainty: "approximate", manglik: { rule, status: "detected", reason: "approximate_time",
+            positions: [2], evidence: [{ planet: "Lagna", fact_id: "f_lagna", candidate_signs: [0] },
+              { planet: "Mars", fact_id: "f_mars", candidate_signs: [1] }] } };
       complete({
+        placements: { bride: placement("bride"), groom: placement("groom") },
         methodology: "ashtakoota-maitreya8-eight-v1", methodology_revision: "dc468ded92798638f36a318838fc34eaf8623640",
         certainty: "conditional",
         total_half_points: 41, // The incomplete response deliberately contains a contradictory total.
@@ -141,6 +148,11 @@ test(`${engine}: Milan selection and delayed results with isolated fictional sco
         await page.getByText(m.conditional, { exact: true }).waitFor();
         await page.getByText(m.conditionalWindow, { exact: true }).waitFor();
         for (const rule of Object.values(m.rules)) await page.getByText(rule, { exact: true }).waitFor();
+        const mars = page.locator("[data-manglik]");
+        const y = require(join(src, "i18n", `natal-yogas.${locale}.json`));
+        await mars.getByText(y.inside).waitFor();
+        await mars.getByText(y.unknown).waitFor();
+        await mars.getByText(y.approximate).waitFor();
         const table = page.getByRole("table", { name: m.breakdown });
         assert.equal(await table.getByRole("row").count(), 9);
         const fraction = table.getByText(locale === "ne" ? "१.५" : "1.5", { exact: true });
@@ -175,7 +187,7 @@ test(`${engine}: Milan selection and delayed results with isolated fictional sco
           assert.equal(file.suggestedFilename(), `milan-report-${locale}.pdf`);
           const bytes = await readFile(await file.path());
           assert.equal(bytes.subarray(0, 5).toString(), "%PDF-");
-          assert.match(bytes.toString("latin1"), /\/Count 2\b/);
+          assert.match(bytes.toString("latin1"), /\/Count 3\b/);
           await exportButton.click();
           await page.waitForFunction(() => window.comparisons === 3);
           await page.evaluate(() => window.completeMilan(true));
@@ -237,6 +249,7 @@ test(`${engine}: Milan selection and delayed results with isolated fictional sco
         await page.getByRole("button", { name: m.reverse }).click();
         assert.equal(await table.count(), 0);
         assert.equal(await summary.count(), 0);
+        assert.equal(await mars.count(), 0);
         await compare.click();
         await page.getByText(m.loading, { exact: true }).waitFor();
         assert.deepEqual(await page.evaluate(() => window.fixtureRoles), {
@@ -247,6 +260,7 @@ test(`${engine}: Milan selection and delayed results with isolated fictional sco
         await page.evaluate(() => window.completeMilan(false));
         assert.equal(await table.count(), 0);
         assert.equal(await summary.count(), 0);
+        assert.equal(await mars.count(), 0);
         await fields("groom").getByLabel(m.snapshot).selectOption("a-current");
         await compare.click();
         await page.getByText(m.loading, { exact: true }).waitFor();
@@ -257,6 +271,7 @@ test(`${engine}: Milan selection and delayed results with isolated fictional sco
         await page.waitForFunction(() => document.querySelector("select").options.length === 1);
         assert.equal(await table.count(), 0);
         assert.equal(await summary.count(), 0);
+        assert.equal(await mars.count(), 0);
         assert.deepEqual(errors, []);
         await page.close();
       }

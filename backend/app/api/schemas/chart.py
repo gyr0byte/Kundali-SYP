@@ -220,3 +220,4 @@ class NatalYogasResponse(BaseModel):
     ayanamsha: AyanamshaMode
     ephemeris_source: str | None
     results: tuple[YogaResult, ...]
+    manglik: YogaResult

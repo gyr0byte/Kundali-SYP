@@ -1,5 +1,11 @@
 # Kundali — Comprehensive Project Progress Report
 
+## 2026-12-22 V2-C · Expanded natal Yogas and Manglik
+
+[Rule inventory, sources and verification](docs/architecture/v2-c-natal.md) · [Roadmap](docs/architecture/v2-roadmap.md)
+
+The bilingual D1 view and report now cover eight formation tests. Kundali and Milan show the Kerala five-house Mars check separately, without changing the 36-point score. The synthetic Prototype inventory returned 332 eligible revisions. Independent review and existing release limits remain in effect. V2-D requires separate authorization.
+
 ## 2026-12-22 V2-B · Interactive Panchang and transit calendar
 
 [Calendar milestone and verification](docs/architecture/v2-b-calendar.md) · [Roadmap](docs/architecture/v2-roadmap.md)

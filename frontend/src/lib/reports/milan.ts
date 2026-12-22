@@ -1,6 +1,7 @@
 import type { MilanResult } from "@/lib/api/milan";
 import type { ChartHistoryItem, Locale } from "@/lib/kundali/types";
 import { AYANAMSHA_OPTIONS } from "@/lib/kundali/constants";
+import { formationCopy } from "../formation-copy";
 import { milanCopy } from "./milan-copy";
 import { requireVerified, verifyMilan } from "./checks";
 import { clay, muted, stationery, wine } from "./paper";
@@ -56,6 +57,22 @@ export async function milanReport(locale: Locale, bride: Selection, groom: Selec
   text(copy.order, 10);
   text(t("revision", { revision: displayed.methodology_revision }), 9.5, muted);
   text("Maitreya8 8.0  /  Martin Pettau  /  Partner.cpp  ·  Nakshatra.cpp", 9.5, muted);
+  const pair = displayed.placements;
+  requireVerified(pair && pair.bride.time_certainty === a.time_certainty && pair.groom.time_certainty === b.time_certainty);
+  const { t: y } = formationCopy(pair.bride.manglik, locale);
+  page(y.manglik.name);
+  text(y.manglik.condition);
+  text(y.note, 11, muted);
+  for (const role of ["bride", "groom"] as const) {
+    const { manglik, time_certainty } = pair[role];
+    const { status, facts, house, warning } = formationCopy(manglik, locale);
+    section(m[role] + " · " + status);
+    if (facts.length) text([...facts, house].join("   /   "));
+    if (time_certainty !== "exact") text(y[time_certainty], 11, clay);
+    if (warning) text(warning, 11, clay);
+  }
+  const rule = pair.bride.manglik.rule;
+  text([y.source, rule.source, rule.methodology].join(" · "), 10, muted);
   const blob = await doc.finish();
   // Replay the exact ordered selection under the live demo and owner gates.
   // Never offer stale bytes if a role, authorization or score has changed.

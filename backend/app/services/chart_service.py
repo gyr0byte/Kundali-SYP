@@ -34,10 +34,10 @@ from app.api.schemas.chart import (
 from app.calc.ayanamsha import CalculationError
 from app.calc.dignity import RULESET, classify_dignity
 from app.calc.ephemeris import EphemerisDateRangeError
-from app.calc.facts import ChartFactPlacement, ChartSettings, compute_chart_facts
+from app.calc.facts import ChartFactLagna, ChartFactPlacement, ChartSettings, compute_chart_facts
 from app.calc.moon_window import MoonDateRangeError, calculate_moon_window
 from app.calc.timeconv import TimeConversionError, TimeInput
-from app.calc.yogas import detect_yogas
+from app.calc.yogas import assess_manglik, detect_yogas
 from app.core.config import Settings
 from app.core.security import DecryptionError, decrypt_text, encrypt_text
 from app.db.models.chart import ChartSnapshot
@@ -654,7 +654,8 @@ def derive_snapshot_yogas(snapshot: SnapshotResponse) -> NatalYogasResponse:
     placements = None
     if isinstance(snapshot, ChartSnapshotResponse):
         chart = snapshot.chart
-        placements = [f for f in chart.facts if isinstance(f, ChartFactPlacement)]
+
+        placements = [f for f in chart.facts if isinstance(f, ChartFactPlacement | ChartFactLagna)]
         chart_id, version = chart.chart_id, chart.engine_version
         ayanamsha = chart.settings.ayanamsha
         source = chart.metadata.ephemeris_source
@@ -670,6 +671,9 @@ def derive_snapshot_yogas(snapshot: SnapshotResponse) -> NatalYogasResponse:
         engine_version=version,
         ayanamsha=ayanamsha,
         ephemeris_source=source,
+        manglik=assess_manglik(
+            placements, approximate=snapshot.time_certainty == TimeCertainty.APPROXIMATE
+        ),
         results=detect_yogas(
             placements, approximate=snapshot.time_certainty == TimeCertainty.APPROXIMATE
         ),

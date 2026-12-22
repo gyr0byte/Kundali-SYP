@@ -3,7 +3,8 @@
 import React, { useEffect, useState } from "react";
 import { readYogas, type Report } from "@/lib/api/yogas";
 import type { ApiClientConfig } from "@/lib/api/client";
-import { PLANET_LABELS, ZODIAC_SIGNS } from "@/lib/kundali/constants";
+import { formationCopy } from "@/lib/formation-copy";
+import type { Supplement } from "@/lib/api/milan";
 import type { ChartCalculationResponse, Locale } from "@/lib/kundali/types";
 import en from "@/i18n/natal-yogas.en.json";
 import ne from "@/i18n/natal-yogas.ne.json";
@@ -34,24 +35,23 @@ function Findings({ snapshotId, source, locale, config }: Props) {
   return <>
     <p>{t.scope}</p>
     {certainty !== "exact" && <p className="mt-2 font-semibold">{t[certainty]}</p>}
-    {state.report.results.map(({ rule, status, evidence, reason }) => (
-      <section key={rule.id} className="mt-4 border-t border-[var(--kundali-border)] pt-4">
+    {state.report.results.map(row => {
+      const { heading, status, facts, house, warning } = formationCopy(row, locale);
+      return <section key={row.rule.id} className="mt-4 border-t border-[var(--kundali-border)] pt-4">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 font-semibold">
-          <h3 className="text-base">{t[rule.id].name}</h3>
-          <span className="text-[var(--kundali-crimson)]">{t[status]}</span>
+          <h3 className="text-base">{heading}</h3>
+          <span className="text-[var(--kundali-crimson)]">{status}</span>
         </div>
-        <p className="mt-1">{t[rule.id].condition}</p>
-        {reason && reason !== "approximate_time" && reason !== "unknown_time" && <p>{t[reason]}</p>}
-        {evidence.length > 0 && <ul className="my-2">
-          {evidence.map(fact => <li key={fact.fact_id}>
-            {PLANET_LABELS[fact.planet][locale]} · {fact.candidate_signs.map(i => ZODIAC_SIGNS[i][locale]).join(t.or)}
-            {" "}<code className="text-xs">{fact.fact_id}</code>
-          </li>)}
-        </ul>}
-        <p className="mt-2 text-[var(--kundali-ink)]">{t.source} · <cite lang="en">{rule.source}</cite></p>
-      </section>
-    ))}
-    <p className="mt-4">{t.method} · <code>{state.report.results[0].rule.methodology}</code></p>
+        <p>{t[row.rule.id].condition}</p>
+        {warning && <p>{warning}</p>}
+        <ul className="my-2">{row.evidence.map((fact, i) => <li key={fact.fact_id}>
+          {facts[i]} <code className="text-xs">{fact.fact_id}</code>
+        </li>)}</ul>
+        {house && <p>{house}</p>}
+        <p>{t.source} · <cite lang="en">{row.rule.source}</cite> · <code>{row.rule.methodology}</code></p>
+      </section>;
+    })}
+    <MarsCheck locale={locale} items={[["", state.report]]} />
   </>;
 }
 
@@ -60,6 +60,26 @@ export function NatalYogas(props: Props) {
   return <details className="rounded border border-[var(--kundali-border)] bg-white px-4"
     onToggle={event => setOpen(event.currentTarget.open)}>
     <summary className="cursor-pointer py-3 font-semibold">{props.locale === "ne" ? ne.title : en.title}</summary>
-    {open && <div className="pb-4 text-sm leading-relaxed [overflow-wrap:anywhere]"><Findings {...props} /></div>}
+    {open && <div className="pb-4 text-sm leading-relaxed [overflow-wrap:anywhere]"><Findings key={props.snapshotId} {...props} /></div>}
   </details>;
+}
+
+export function MarsCheck({ locale, items }: { locale: Locale; items: [string, Supplement][] }) {
+  const t = locale === "ne" ? ne : en;
+  const rule = items[0][1].manglik.rule;
+  return <section data-manglik="" className="my-5 rounded border border-[var(--kundali-border)] bg-white p-4 text-sm leading-relaxed [overflow-wrap:anywhere]">
+    <h3 className="text-base font-semibold text-[var(--kundali-crimson)]">{t.manglik.name}</h3>
+    <p>{t.manglik.condition}</p>
+    {items.map(([label, item]) => {
+      const { status, warning, facts, house } = formationCopy(item.manglik, locale);
+      return <div key={label} className="my-3">
+        <strong>{[label, status, house].filter(Boolean).join(" · ")}</strong>
+        <p>{facts.join(" · ")}</p>
+        {item.time_certainty !== "exact" && <p>{t[item.time_certainty]}</p>}
+        {warning && <p>{warning}</p>}
+      </div>;
+    })}
+    <p>{t.note}</p>
+    <p className="mt-2">{t.source} · <cite lang="en">{rule.source}</cite> · <code>{rule.methodology}</code></p>
+  </section>;
 }

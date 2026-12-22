@@ -41,9 +41,14 @@ test("D1 Yoga evidence on the local academic prototype", { skip: !enabled, timeo
       const report = await pending;
       assert.equal(report.status(), 200);
       assert.equal(report.headers()["cache-control"], "no-store");
-      await panel.getByText("natal-d1-v1", { exact: true }).waitFor();
+      await panel.getByText("manglik-lagna-v1", { exact: true }).waitFor();
       const data = await report.json();
-      assert.equal(data.results.length, 2);
+      assert.equal(data.results.length, 8);
+      assert.equal(data.manglik.evidence[1].planet, "Mars");
+      const mars = panel.locator("[data-manglik]");
+      await mars.getByText(t.manglik.name, { exact: true }).waitFor();
+      await mars.getByText(t.note, { exact: true }).waitFor();
+      await mars.getByText(data.manglik.rule.source, { exact: true }).waitFor();
       for (const row of data.results) {
         const section = panel.locator("section").filter({ hasText: t[row.rule.id].name });
         await section.getByText(t[row.status], { exact: true }).waitFor();

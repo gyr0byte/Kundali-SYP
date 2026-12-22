@@ -106,9 +106,18 @@ def test_saved_yogas_is_a_separate_owner_only_derivation(
     assert data["snapshot_id"] == path.split("/")[-1]
     source = calculated.json()["moon" if certainty == "unknown" else "chart"]
     assert data["chart_id"] == source["chart_id"]
-    assert [r["rule"]["id"] for r in data["results"]] == ["gajakesari", "budhaditya"]
-    for result in data["results"]:
-        assert result["rule"]["methodology"] == "natal-d1-v1"
+    assert [r["rule"]["id"] for r in data["results"]] == [
+        "gajakesari",
+        "budhaditya",
+        "ruchaka",
+        "bhadra",
+        "hamsa",
+        "malavya",
+        "shasha",
+        "chandra_mangala",
+    ]
+    assert data["manglik"]["rule"]["methodology"] == "manglik-lagna-v1"
+    for result in [*data["results"], data["manglik"]]:
         if certainty == "unknown":
             assert result["reason"] == "unknown_time"
             assert result["evidence"] == []

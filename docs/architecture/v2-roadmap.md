@@ -1,12 +1,12 @@
 # Kundali V2 · Product and business expansion
 
-The [academic release](academic-release.md) at `439c0bc` remains in the history of `main`. The owner authorized V2-A and V2-B. Each later milestone needs separate instruction. The [project plan](../Kundali_Project_Plan.md) and existing academic, privacy, review and rights restrictions continue to apply.
+The [academic release](academic-release.md) at `439c0bc` remains in the history of `main`. The owner authorized V2-A through V2-C. Each later milestone needs separate instruction. The [project plan](../Kundali_Project_Plan.md) and existing academic, privacy, review and rights restrictions continue to apply.
 
 | Milestone | Scope |
 | --- | --- |
 | [V2-A](v2-a-reports.md) | Comprehensive bilingual Kundali and Milan PDF reports |
 | [V2-B](v2-b-calendar.md) | Interactive Panchang and transit calendar |
-| V2-C | Expanded Yogas and Manglik assessment |
+| [V2-C](v2-c-natal.md) | Eight natal Yogas and a separate Lagna-based Manglik placement check |
 | V2-D | Additional divisional charts |
 | V2-E | Expanded contextual Assistant |
 | V2-F | Subscription plans and entitlement management |
