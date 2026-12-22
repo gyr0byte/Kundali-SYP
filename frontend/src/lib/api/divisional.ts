@@ -6,7 +6,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 const isSign = (value: unknown): value is number =>
   typeof value === "number" && Number.isInteger(value) && value >= 0 && value < 12;
-const maxBoundaryDistance: Record<Division, number> = { d9: 5 / 3, d10: 3 / 2 };
+const maxBoundaryDistance: Record<Division, number> = { d2: 7.5, d3: 5, d7: 15 / 7, d9: 5 / 3, d10: 3 / 2, d12: 1.25 };
 
 function validPosition(
   value: unknown, certainty: ChartCalculationResponse["time_certainty"], division: Division,
@@ -33,7 +33,7 @@ function validPosition(
     return index === null && signs.length > 1 &&
       reason === (certainty === "unknown" ? "moon_window_uncertain" : "rounded_boundary");
   }
-  if (certainty === "unknown" && division === "d10") return false;
+  if (certainty === "unknown" && (division === "d10" || division === "d12")) return false;
   return status === expectedStatus && isSign(index) && signs.length === 1 && signs[0] === index && reason === null;
 }
 

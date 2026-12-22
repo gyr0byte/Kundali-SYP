@@ -57,6 +57,24 @@ def _moon_placement(snapshot: MoonSnapshotResponse, division: Division) -> Divis
     if any(not 1 <= entry.pada <= 4 for entry in padas):
         raise ValueError("Invalid saved Moon pada")
     bins = tuple(4 * NAKSHATRA_NAMES.index(entry.nakshatra) + entry.pada - 1 for entry in padas)
+    # All three summaries come from the same civil-window enclosure.
+    spans = window.utc_intervals
+    if (
+        not spans
+        or any(span.start_utc >= span.end_utc_exclusive for span in spans)
+        or sum((span.end_utc_exclusive - span.start_utc).total_seconds() for span in spans)
+        != window.duration_seconds
+        or len(set(bins)) != len(bins)
+        or set(window.signs.possible) != {index // 9 for index in bins}
+        or set(window.nakshatras.possible) != {entry.nakshatra for entry in padas}
+        or any(
+            group.status != ("stable" if len(group.possible) == 1 else "uncertain")
+            for group in (window.signs, window.nakshatras, window.padas)
+        )
+    ):
+        return DivisionalPlacement(
+            body=CelestialBody.MOON, status="unavailable", reason="moon_window_unavailable"
+        )
     possible = signs_for_lunar_padas(division, bins)
     if len(possible) != 1:
         return DivisionalPlacement(

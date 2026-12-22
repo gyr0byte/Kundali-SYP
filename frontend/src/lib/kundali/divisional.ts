@@ -1,6 +1,9 @@
 import type { AyanamshaMode, EphemerisSource, NodeType, TimeCertainty } from "./types.ts";
 
-export const divisionMethods = { d9: "parashara-d9-v1", d10: "parashara-d10-v1" } as const;
+export const divisionMethods = {
+  d2: "parashara-d2-v1", d3: "parashara-d3-v1", d7: "parashara-d7-v1",
+  d9: "parashara-d9-v1", d10: "parashara-d10-v1", d12: "parashara-d12-v1",
+} as const;
 export type Division = keyof typeof divisionMethods;
 export type ChartView = "d1" | Division;
 

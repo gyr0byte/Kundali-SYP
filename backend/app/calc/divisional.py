@@ -10,6 +10,10 @@ from app.calc.stored_longitude import STORED_LONGITUDE_RADIUS, stored_longitude_
 
 
 class Division(StrEnum):
+    D2 = "d2"
+    D3 = "d3"
+    D7 = "d7"
+    D12 = "d12"
     D9 = "d9"
     D10 = "d10"
 
@@ -19,9 +23,17 @@ class DivisionRule:
     method: str
     factor: int
     starts: tuple[int, ...]
+    steps: tuple[int, ...] = (1,)
 
 
 _RULES: Final = {
+    # Odd one-based signs begin in Leo and move back to Cancer. Even signs reverse.
+    Division.D2: DivisionRule("parashara-d2-v1", 2, (4, 3) * 6, (-1, 1)),
+    Division.D3: DivisionRule("parashara-d3-v1", 3, tuple(range(12)), (4,)),
+    Division.D7: DivisionRule(
+        "parashara-d7-v1", 7, tuple((s + 6 * (s % 2)) % 12 for s in range(12))
+    ),
+    Division.D12: DivisionRule("parashara-d12-v1", 12, tuple(range(12))),
     Division.D9: DivisionRule(
         "parashara-d9-v1",
         9,
@@ -42,7 +54,7 @@ def division_rule(division: Division) -> DivisionRule:
 
 def _sign_for_bin(rule: DivisionRule, index: int) -> int:
     sign, subdivision = divmod(index % (12 * rule.factor), rule.factor)
-    return (rule.starts[sign] + subdivision) % 12
+    return (rule.starts[sign] + subdivision * rule.steps[sign % len(rule.steps)]) % 12
 
 
 def divisional_sign(division: Division, longitude: Fraction | float | int) -> int:

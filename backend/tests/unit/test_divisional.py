@@ -98,3 +98,35 @@ def test_d10_stored_precision_and_full_lunar_pada_bounds():
         expected = {divisional_sign(Division.D10, point) for point in [lower, *boundaries]}
         assert len(expected) >= 2
         assert set(signs_for_lunar_padas(Division.D10, (pada,))) == expected
+
+
+# Aries through Pisces encoded as hexadecimal digits 0 through b.
+NEW_ROWS = {
+    Division.D2: "43 34 43 34 43 34 43 34 43 34 43 34",
+    Division.D3: "048 159 26a 37b 480 591 6a2 7b3 804 915 a26 b37",
+    Division.D7: "0123456 789ab01 2345678 9ab0123 456789a b012345 "
+    "6789ab0 1234567 89ab012 3456789 ab01234 56789ab",
+    Division.D12: "0123456789ab 123456789ab0 23456789ab01 3456789ab012 456789ab0123 56789ab01234 "
+    "6789ab012345 789ab0123456 89ab01234567 9ab012345678 ab0123456789 b0123456789a",
+}
+
+
+@pytest.mark.parametrize("division", NEW_ROWS)
+def test_all_bins_and_lunar_intersections(division: Division) -> None:
+    rows = NEW_ROWS[division].split()
+    signs = [int(c, 16) for row in rows for c in row]
+    width = Fraction(30, len(rows[0]))
+    epsilon = Fraction(1, 10**9)
+    for i, current in enumerate(signs):
+        edge = i * width
+        assert divisional_sign(division, edge - epsilon) == signs[i - 1]
+        assert divisional_sign(division, edge) == current
+        assert divisional_sign(division, edge + epsilon) == current
+        stored = divide_stored_longitude(division, round(float(edge), 6))
+        assert set(stored.possible_signs) == {signs[i - 1], current}
+    assert divisional_sign(division, 360) == signs[0]
+    for pada in range(108):
+        lo = Fraction(10 * pada, 3)
+        hi = lo + Fraction(10, 3)
+        expected = {s for i, s in enumerate(signs) if i * width < hi and (i + 1) * width > lo}
+        assert set(signs_for_lunar_padas(division, (pada,))) == expected

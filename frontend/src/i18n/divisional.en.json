@@ -1,6 +1,18 @@
 {
   "chartType": "Chart type",
   "d1": "D1 · Natal",
+  "d2": "D2 · Hora",
+  "d3": "D3 · Drekkana",
+  "d7": "D7 · Saptamsa",
+  "d12": "D12 · Dwadashamsa",
+  "guide": {
+    "d2": "Traditional focus — resources. In odd signs the two 15° halves map to Leo then Cancer. Even signs reverse the order.",
+    "d3": "Traditional focus — siblings. The three 10° parts map to the first, fifth and ninth signs counted from the natal sign.",
+    "d7": "Traditional focus — children. Count seven equal parts forward from the natal sign for odd signs or its opposite for even signs.",
+    "d9": "Traditional focus — partnership. Count nine equal parts from the first, ninth or fifth sign for movable, fixed or dual signs respectively.",
+    "d10": "Traditional focus — work. Count ten 3° parts from the natal sign for odd signs or the ninth from it for even signs.",
+    "d12": "Traditional focus — parents. Count twelve 2°30′ parts forward from the natal sign."
+  },
   "d9": "D9 · Navamsa",
   "d10": "D10 · Dashamsa",
   "layout": "Chart layout",

@@ -1,5 +1,11 @@
 # Kundali — Comprehensive Project Progress Report
 
+## 2026-12-22 V2-D · Additional divisional charts
+
+[Methods and verification](docs/architecture/v2-d-divisions.md) · [Roadmap](docs/architecture/v2-roadmap.md)
+
+The bilingual workspace and Kundali report now include D2, D3, D7 and D12 alongside D1, D9 and D10. The isolated academic Prototype returned 332 eligible revisions. Practitioner, language and release reviews remain open. Work stops at V2-D.
+
 ## 2026-12-22 V2-C · Expanded natal Yogas and Manglik
 
 [Rule inventory, sources and verification](docs/architecture/v2-c-natal.md) · [Roadmap](docs/architecture/v2-roadmap.md)

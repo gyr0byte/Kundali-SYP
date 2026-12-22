@@ -74,7 +74,7 @@ for (const division of Object.keys(divisionMethods)) {
     assert.equal(isSavedDivision({ ...output, lagna: position(2) }, id, division, lunar), false);
     assert.equal(isSavedDivision({ ...output, placements: [{ ...moon, house: 1 }] }, id, division, lunar), false);
     assert.equal(isSavedDivision({ ...output, placements: [{ ...moon, body: "venus" }] }, id, division, lunar), false);
-    if (division === "d10") assert.equal(isSavedDivision({ ...output, placements: [moon] }, id, division, lunar), false);
+    if (division === "d10" || division === "d12") assert.equal(isSavedDivision({ ...output, placements: [moon] }, id, division, lunar), false);
   });
 }
 

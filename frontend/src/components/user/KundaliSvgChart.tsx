@@ -179,8 +179,13 @@ export function KundaliSvgChart({
           const signText = `${signIdx + 1} · ${locale === "ne" ? sign.shortNe : sign.shortEn}`;
           const lagnaText = pt.house === 1 ? lagnaChip : null;
           const planetTextList = housePlanets.map((p) => formatPlanetChip(p, locale));
-          const morePlanets = planetTextList.length > 4 ? `+${planetTextList.length - 4}` : null;
-          const visibleLabel = [signText, lagnaText, ...planetTextList.slice(0, 4), morePlanets].filter(Boolean).join(" ");
+          // Sign-only charts can concentrate all nine bodies in a single Hora.
+          const compact = housePlanets.length > 0 && housePlanets.every(p => p.degree === undefined);
+          const columns = compact ? Math.ceil(planetTextList.length / 3) : 1;
+          const rows = Array.from({ length: Math.ceil(planetTextList.length / columns) },
+            (_, i) => planetTextList.slice(i * columns, (i + 1) * columns).join(" "));
+          const morePlanets = rows.length > 4 ? `+${rows.length - 4}` : null;
+          const visibleLabel = [signText, lagnaText, ...rows.slice(0, 4), morePlanets].filter(Boolean).join(" ");
           const signName = locale === "ne" ? sign.ne : `${sign.en} (${sign.rashiEn})`;
           const planetNames = housePlanets.map(({ planet }) => PLANET_LABELS[planet]?.[locale] ?? planet).join(", ");
           const ariaText = `${visibleLabel} — ${labels.houseWord} ${pt.house}: ${signName}${planetNames ? `, ${planetNames}` : ""}`;
@@ -233,11 +238,12 @@ export function KundaliSvgChart({
                   {`${lagnaText} `}
                 </text>
               ) : null}
-              {planetTextList.slice(0, 4).map((line, idx) => (
+              {rows.slice(0, 4).map((line, idx) => (
                 <text
                   key={`${pt.house}-${line}-${idx}`}
                   x={pt.x}
-                  y={pt.y + (pt.house === 1 ? 6 : -10) + idx * 14}
+                  y={pt.y + (pt.house === 1 ? 6 : compact && [2, 12].includes(pt.house) ? -3
+                    : compact && [6, 8].includes(pt.house) ? -21 : -10) + idx * 14}
                   textAnchor="middle"
                   fontSize="11"
                   className="max-sm:text-[13px]"

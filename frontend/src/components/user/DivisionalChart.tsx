@@ -65,18 +65,19 @@ export function DivisionalChart({ division, snapshotId, source, config, locale, 
 }) {
   const [attempt, setAttempt] = useState(0);
   const [loaded, setLoaded] = useState<{
-    config: ApiClientConfig; source: ChartCalculationResponse; state: RequestState;
+    division: Division; snapshotId: string; config: ApiClientConfig; source: ChartCalculationResponse; state: RequestState;
   }>();
   const [selected, setSelected] = useState<string | null>(null);
   const t = messages[locale];
   const labels = workspace[locale];
   const title = t[division];
-  const state = loaded?.config === config && loaded.source === source ? loaded.state : null;
+  const state = loaded?.config === config && loaded.source === source &&
+    loaded.division === division && loaded.snapshotId === snapshotId ? loaded.state : null;
 
   useEffect(() => {
     const request = new AbortController();
     const save = (state: RequestState) => {
-      if (!request.signal.aborted) setLoaded({ config, source, state });
+      if (!request.signal.aborted) setLoaded({ division, snapshotId, config, source, state });
     };
     void readChartDivision(config, snapshotId, division, source, request.signal).then(
       value => save({ value }), () => save({ error: true }),
@@ -105,6 +106,7 @@ export function DivisionalChart({ division, snapshotId, source, config, locale, 
           {source.time_certainty !== "unknown" &&
             <ChartLayoutSelector locale={locale} style={style} onSelect={onStyle} />}
         </div>
+        <p className="mt-3 text-sm leading-relaxed">{t.guide[division]}</p>
         {source.time_certainty === "approximate" && <p className="mt-3 text-sm">{t.approximate}</p>}
         {!state ? (
           <>

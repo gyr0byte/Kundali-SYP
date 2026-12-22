@@ -129,7 +129,7 @@ function divisions(doc: Paper, l: Locale, a: DivisionalChart, b: DivisionalChart
     if (a.lagna?.sign_index == null || b.lagna?.sign_index == null) text(v.lagnaUnavailable, 10, clay);
     if (a.time_certainty === "approximate") text(v.approximate, 10, clay);
   } else text(v.moonOnly);
-  const rows = [[w.colBody, v.d9, v.d10]];
+  const rows = [[w.colBody, v[a.division], v[b.division]]];
   if (a.lagna && b.lagna) rows.push([w.lagnaShort, describe(a.lagna), describe(b.lagna)]);
   for (const p of a.placements) {
     const other = b.placements.find(q => q.body === p.body);
@@ -195,11 +195,15 @@ export async function kundaliReport(config: ApiClientConfig, profile: BirthProfi
       result.moon.chart_id === snapshot.moon.chart_id : result.time_certainty !== "unknown" &&
       result.chart.chart_id === snapshot.chart.chart_id));
   const path = `/charts/${encodeURIComponent(id)}`;
-  const [a, b, yoga] = await Promise.all([
+  const [hora, drekkana, saptamsa, dwadashamsa, a, b, yoga] = await Promise.all([
+    readChartDivision(config, id, "d2", snapshot, signal),
+    readChartDivision(config, id, "d3", snapshot, signal),
+    readChartDivision(config, id, "d7", snapshot, signal),
+    readChartDivision(config, id, "d12", snapshot, signal),
     readChartDivision(config, id, "d9", snapshot, signal), readChartDivision(config, id, "d10", snapshot, signal),
     readYogas(config, id, snapshot, signal),
   ]);
-  requireVerified([a, b].every(d => d.is_current_profile_revision && d.profile_revision === snapshot.profile_revision));
+  requireVerified([hora, drekkana, saptamsa, dwadashamsa, a, b].every(d => d.is_current_profile_revision && d.profile_revision === snapshot.profile_revision));
   const w = workspace[l], v = divisionCopy[l];
   const copy = reportMessages[l];
   const doc = await stationery(l, snapshot.time_certainty === "unknown" ? copy.partial : copy.kundali, signal);
@@ -216,6 +220,8 @@ export async function kundaliReport(config: ApiClientConfig, profile: BirthProfi
     ], false);
     text(labels.limits);
     text(w.dasha.unknown + " " + (l === "ne" ? dignityNe : dignityEn).unknown);
+    divisions(doc, l, hora, drekkana);
+    divisions(doc, l, saptamsa, dwadashamsa);
     divisions(doc, l, a, b);
     yogaSection(doc, l, yoga);
   } else {
@@ -245,6 +251,8 @@ export async function kundaliReport(config: ApiClientConfig, profile: BirthProfi
     text(d.scope, 9.5, muted);
     const sensitivity = getSensitivityFact(snapshot.chart);
     if (sensitivity) text(w.lagnaSensitivityBody.replace("{distance}", String(sensitivity.boundary_distance_degrees)), 10, clay);
+    divisions(doc, l, hora, drekkana);
+    divisions(doc, l, saptamsa, dwadashamsa);
     divisions(doc, l, a, b);
     timeline(doc, l, dasha);
     page(t.traditional);

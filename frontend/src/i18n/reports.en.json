@@ -24,7 +24,7 @@
   "dignity": "Dignity",
   "guide": "North shows sign numbers from Aries (1). South shows signs with house numbers.",
   "divisions": "Divisional charts",
-  "divGuide": "Each natal sign is divided into nine or ten equal parts under the Parashara convention. Only established signs or signs conditional on the recorded time are plotted. Houses use the divisional Lagna.",
+  "divGuide": "In this Parashari method, the number after D gives the equal parts per sign. Only established signs or signs conditional on the recorded time are plotted. Houses use the divisional Lagna.",
   "from": "Start (UTC)",
   "until": "End (UTC)",
   "duration": "Period lengths follow the selected Dasha year. Times are shown to the second in UTC. The first period can begin before birth.",

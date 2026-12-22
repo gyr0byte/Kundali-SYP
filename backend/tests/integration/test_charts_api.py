@@ -17,12 +17,24 @@ from sqlalchemy.orm import Session
 import app.calc.ayanamsha as ayanamsha_mod
 import app.calc.facts as calc_facts_mod
 import app.services.chart_service as chart_service_mod
-from app.api.schemas.chart import ChartCalculationRequest, ChartCalculationResponse
+from app.api.schemas.chart import (
+    ChartCalculationRequest,
+    ChartCalculationResponse,
+    ChartSnapshotResponse,
+    MoonSnapshotResponse,
+)
 from app.api.schemas.profile import BirthProfileUpdate
 from app.calc.ayanamsha import CalculationError
 from app.calc.bikram_sambat import ad_to_bs
+from app.calc.divisional import Division
 from app.calc.ephemeris import EphemerisResult, EphemerisSource, calculate_positions
-from app.calc.facts import ENGINE_VERSION, ChartFactLagna, ChartFactSensitivity, compute_chart_facts
+from app.calc.facts import (
+    ENGINE_VERSION,
+    ChartFactLagna,
+    ChartFactPlacement,
+    ChartFactSensitivity,
+    compute_chart_facts,
+)
 from app.calc.timeconv import TimeConversionError
 from app.core.clock import FrozenClock
 from app.core.config import Settings
@@ -34,6 +46,7 @@ from app.core.security import (
 )
 from app.db.models import AstrologerStatus, AuditLog, BirthProfile, ChartSnapshot
 from app.geo.nepal import resolve_birthplace
+from app.services.divisional_service import derive_snapshot_division
 from app.services.profile_service import update_profile
 
 
@@ -171,7 +184,7 @@ def test_saved_dignity_is_a_separate_owner_only_derivation(
 
 
 @pytest.mark.parametrize("certainty", ["exact", "approximate", "unknown"])
-@pytest.mark.parametrize("division", ["d9", "d10"])
+@pytest.mark.parametrize("division", ["d2", "d3", "d7", "d9", "d10", "d12"])
 def test_saved_division_preserves_provenance_ownership_and_history(
     client: TestClient,
     user_factory: Any,
@@ -223,7 +236,22 @@ def test_saved_division_preserves_provenance_ownership_and_history(
         assert data["lagna"] is data["node_type"] is None
         assert [position["body"] for position in data["placements"]] == ["moon"]
         assert data["placements"][0]["house"] is None
-        assert data["placements"][0]["status"] in {"uncertain", "unavailable"}
+        lunar = MoonSnapshotResponse.model_validate(original)
+        for change in (
+            {"utc_intervals": ()},
+            {"duration_seconds": 1},
+            {"ephemeris_source": None},
+            {"signs": lunar.moon.signs.model_copy(update={"possible": (99,)})},
+        ):
+            damaged = lunar.model_copy(update={"moon": lunar.moon.model_copy(update=change)})
+            withheld = derive_snapshot_division(damaged, Division(division)).placements[0]
+            assert withheld.reason == "moon_window_unavailable" and withheld.sign_index is None
+        moon = data["placements"][0]
+        if moon["status"] == "conditional":
+            assert division in {"d2", "d3", "d7"}
+            assert moon["possible_signs"] == [moon["sign_index"]]
+        else:
+            assert moon["status"] in {"uncertain", "unavailable"}
     else:
         assert data["mode"] == "timed"
         assert data["chart_id"] == original["chart"]["chart_id"]
@@ -235,7 +263,47 @@ def test_saved_division_preserves_provenance_ownership_and_history(
         asc = data["lagna"]["sign_index"]
         placements = {position["body"]: position for position in data["placements"]}
         assert len(placements) == 9
-        assert (placements["ketu"]["sign_index"] - placements["rahu"]["sign_index"]) % 12 == 6
+        timed = ChartSnapshotResponse.model_validate(original)
+        # Independent fixture in order Lagna, Sun through Saturn, Rahu and Ketu.
+        expected = {
+            "d2": [4, 4, 4, 3, 3, 3, 3, 3, 3, 3],
+            "d3": [0, 0, 4, 4, 8, 8, 1, 1, 5, 11],
+            "d7": [0, 1, 2, 3, 4, 6, 7, 8, 9, 3],
+            "d12": [0, 2, 4, 6, 8, 10, 1, 3, 5, 11],
+        }.get(division)
+        if expected:
+            fixture = timed.model_copy(deep=True)
+            longitudes = dict(
+                zip(
+                    "sun moon mars mercury jupiter venus saturn rahu ketu".split(),
+                    (6, 11, 16, 21, 26, 31, 36, 41, 221),
+                    strict=True,
+                )
+            )
+            for fact in fixture.chart.facts:
+                if isinstance(fact, ChartFactLagna):
+                    fact.longitude = 1.0
+                elif isinstance(fact, ChartFactPlacement):
+                    fact.longitude = float(longitudes[fact.planet.lower()])
+            derived = derive_snapshot_division(fixture, Division(division))
+            assert derived.lagna and derived.lagna.sign_index == expected[0]
+            assert [p.sign_index for p in derived.placements] == expected[1:]
+            assert [p.house for p in derived.placements] == [
+                (s - expected[0]) % 12 + 1 for s in expected[1:]
+            ]
+        blank = timed.chart.model_copy(update={"facts": []})
+        empty = derive_snapshot_division(
+            timed.model_copy(update={"chart": blank}), Division(division)
+        )
+        assert empty.lagna and empty.lagna.reason == "missing_geometry"
+        assert all(p.reason == "missing_geometry" and p.house is None for p in empty.placements)
+        repeated = timed.chart.model_copy(update={"facts": list(timed.chart.facts) * 2})
+        with pytest.raises(ValueError, match="Duplicate"):
+            derive_snapshot_division(
+                timed.model_copy(update={"chart": repeated}), Division(division)
+            )
+        delta = 0 if division == "d2" else 6
+        assert (placements["ketu"]["sign_index"] - placements["rahu"]["sign_index"]) % 12 == delta
         assert all(
             position["house"] == (position["sign_index"] - asc) % 12 + 1
             and position["status"] == status
@@ -260,7 +328,10 @@ def test_saved_division_preserves_provenance_ownership_and_history(
     assert client.get(division_path, headers=owner).status_code == 404
 
 
-@pytest.mark.parametrize(("division", "longitude"), [("d9", 3.333333), ("d10", 3.0)])
+@pytest.mark.parametrize(
+    ("division", "longitude"),
+    [("d2", 15.0), ("d3", 10.0), ("d7", 4.285714), ("d9", 3.333333), ("d10", 3.0), ("d12", 2.5)],
+)
 def test_saved_division_retains_body_signs_but_withholds_houses_at_lagna_boundary(
     client: TestClient,
     user_factory: Any,
@@ -286,7 +357,7 @@ def test_saved_division_retains_body_signs_but_withholds_houses_at_lagna_boundar
     assert response.status_code == 200
     data = response.json()
     assert data["lagna"]["sign_index"] is None
-    assert data["lagna"]["possible_signs"] == [0, 1]
+    assert data["lagna"]["possible_signs"] == {"d2": [3, 4], "d3": [0, 4]}.get(division, [0, 1])
     assert data["lagna"]["reason"] == "rounded_boundary"
     assert all(position["house"] is None for position in data["placements"])
     assert any(position["status"] == "conditional" for position in data["placements"])
