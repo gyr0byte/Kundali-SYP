@@ -85,7 +85,8 @@ import { TransitInbox } from "./TransitAlerts";
 import { ChartHistory, historyMessages } from "./ChartHistory";
 import { MilanPanel, useMilanDemo } from "./MilanPanel";
 import { milanMessages } from "./MilanWorkspace";
-import { PanchangPanel, usePanchangDemo } from "./PanchangPanel";
+import { PanchangPanel } from "./CalendarPanel";
+import { usePanchangDemo } from "./PanchangPanel";
 import { panchangMessages } from "./panchangMessages";
 import { ChartDownloads } from "./ChartDownloads";
 import { ReportDownload } from "./ReportDownload";
@@ -1545,7 +1546,8 @@ export function UserChartWorkspace({
             ) : <p role="status">{milanDemo === "checking" ? milan.checking : t.compatibilityUnavailable}</p>
           ) : page === "panchang" ? (
             panchangDemo === "enabled" && session && demoOwner ? (
-              <PanchangPanel key={demoOwner} ownerId={demoOwner} session={session} locale={locale} apiBaseUrl={apiBaseUrl} />
+              <PanchangPanel key={demoOwner} profiles={displayedProfileState.savedProfiles}
+                ownerId={demoOwner} session={session} locale={locale} apiBaseUrl={apiBaseUrl} />
             ) : <p role="status">{panchangDemo === "checking" ? panchang.checking : panchang.unavailable}</p>
           ) : page === "transits" || page === "notifications" ? (
             isAuthenticated && session?.user && !isSigningOut && !isSigningOutAll ? (

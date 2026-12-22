@@ -241,6 +241,7 @@ function buildApiErrorFromResponse(response: Response, parsedBody: unknown): Api
       code: "BACKEND_UNAVAILABLE",
       status,
       message: "Backend service is temporarily unavailable.",
+      responseCode,
       retryAfterSeconds,
     });
   }

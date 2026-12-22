@@ -4,7 +4,7 @@ import type { PanchangLimb, PanchangValue } from "@/lib/api/panchang";
 
 export const panchangMessages = {
   en: {
-    title: "Panchang", intro: "Explore the five calendar elements for a date and a location.",
+    title: "Panchang", intro: "Explore daily Panchang and planetary transits in your time zone.",
     demo: "Local academic demonstration. Times and transitions are provisional Swiss Lahiri calculations. Official Nepal Panchang conformity and complete transition coverage remain unverified.",
     checking: "Checking Panchang availability…", unavailable: "Panchang is unavailable.",
     calendar: "Calendar", ad: "Gregorian AD", bs: "Bikram Sambat", date: "Date (YYYY-MM-DD)",
@@ -27,7 +27,7 @@ export const panchangMessages = {
     noSunrisePoint: "Sunrise-based elements are unavailable for this date and location.",
     pointNote: "An element is withheld if samples one minute on either side of the instant give different classifications.",
     uncertain: "Withheld near a boundary", vara: "Vara (civil weekday)",
-    limbs: { tithi: "Tithi", nakshatra: "Nakshatra", yoga: "Calendar Yoga", karana: "Karana" },
+    limbs: { tithi: "Tithi", nakshatra: "Nakshatra", yoga: "Nitya Yoga", karana: "Karana" },
     weekdays: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
     shukla: "Shukla Paksha", krishna: "Krishna Paksha", local: "Local", utc: "UTC",
     transitions: "Provisional transitions within the civil day", transitionNote: "A grid of Swiss Ephemeris samples locates candidate crossings. The time bracket describes numerical refinement. Astronomical accuracy and complete coverage are unqualified.",
@@ -38,7 +38,7 @@ export const panchangMessages = {
     versions: "Swiss Ephemeris, binding and file release", dateSource: "IANA data, BS table and time basis",
   },
   ne: {
-    title: "पञ्चाङ्ग", intro: "मिति र स्थान छानेर पञ्चाङ्गका पाँच अङ्ग हेर्नुहोस्।",
+    title: "पञ्चाङ्ग", intro: "आफ्नो समय क्षेत्रमा दैनिक पञ्चाङ्ग र ग्रह गोचर हेर्नुहोस्।",
     demo: "स्थानीय शैक्षिक प्रदर्शन। समय र अङ्ग परिवर्तन Swiss Lahiri गणनामा आधारित प्रारम्भिक नतिजा हुन्। नेपालको आधिकारिक पञ्चाङ्गसँगको मिलान र सबै परिवर्तन समेटिएको कुरा पुष्टि हुन बाँकी छ।",
     checking: "पञ्चाङ्ग उपलब्ध छ कि छैन भनी जाँच गर्दै…", unavailable: "पञ्चाङ्ग उपलब्ध छैन।",
     calendar: "पात्रो", ad: "इस्वी संवत्", bs: "विक्रम संवत्", date: "मिति (वर्ष-महिना-दिन)",
@@ -61,7 +61,7 @@ export const panchangMessages = {
     noSunrisePoint: "यो मिति र स्थानका लागि सूर्योदयमा आधारित अङ्गहरू उपलब्ध छैनन्।",
     pointNote: "सन्दर्भ क्षणको एक मिनेट अगाडि र पछाडिका नमुनामा फरक वर्ग देखिएमा त्यो अङ्ग देखाइँदैन।",
     uncertain: "सीमाको नजिक भएकाले उपलब्ध छैन", vara: "वार (स्थानीय साताको दिन)",
-    limbs: { tithi: "तिथि", nakshatra: "नक्षत्र", yoga: "पञ्चाङ्ग योग", karana: "करण" },
+    limbs: { tithi: "तिथि", nakshatra: "नक्षत्र", yoga: "नित्य योग", karana: "करण" },
     weekdays: ["सोमबार", "मङ्गलबार", "बुधबार", "बिहीबार", "शुक्रबार", "शनिबार", "आइतबार"],
     shukla: "शुक्ल पक्ष", krishna: "कृष्ण पक्ष", local: "स्थानीय", utc: "UTC",
     transitions: "स्थानीय दिनभित्रका अनुमानित अङ्ग परिवर्तन", transitionNote: "Swiss Ephemeris का नमुनाबाट सम्भावित अङ्ग परिवर्तन खोजिन्छ। देखाइएको समय अन्तराल सङ्ख्यात्मक गणनाको हो। खगोलीय शुद्धता र सबै परिवर्तन समेटिएको कुरा पुष्टि हुन बाँकी छ।",

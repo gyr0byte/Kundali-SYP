@@ -1,0 +1,31 @@
+# V2-B · Interactive Panchang and transit calendar
+
+22 December 2026 · [Roadmap](v2-roadmap.md) · [Prototype instructions](academic-demonstration.md)
+
+## Using the calendar
+
+Open **Panchang** in the User workspace. The initial location is the existing Kathmandu reference (27.7172°, 85.3240°, Asia/Kathmandu). Expand the location row to change all three values and apply them together. The calendar never infers a birthplace. The time zone assigns transit dates. Coordinates also affect the daily horizon calculations.
+
+Choose **AD** or **BS** to keep the same civil day in another calendar. Use the month arrows, Today or a YYYY-MM-DD date in Latin or Devanagari digits. Month arrows select the first day. Within the grid use arrow keys, Home and End to move focus and Enter or Space to select. The outline marks today and the filled cell marks selection. AD covers 1801–2198. The pinned BS table covers 1975–2083 except disputed months. Use AD when conversion is unavailable.
+
+The selected day shows the weekday and elements at calculated sunrise, or the labeled civil reference when there is no sunrise point. The full daily panel retains both anchors, the horizon model, uncertainty flags, numerical brackets and provenance. [Panchang convention validation](panchang-convention-validation.md) remains open. Transition completeness, official Nepal conformity and observed sunrise times are unverified. No festival, Muhurta or personal outcome rules were added.
+
+Dots mark sign ingresses and diamonds mark stations. Filter by body and event type. Expand an event for UTC and ephemeris source. Select an owned profile to request the latest compatible current saved chart. Open the overlay at the event instant to see Whole Sign references and their uncertainty. Alert preferences use the existing [transit workspace and restrictions](transit-notification-qualification.md).
+
+## Data and access
+
+The starting GitHub main commit was SSH-verified `8af59aa`. The [month endpoint](../../backend/app/api/v1/panchang.py) shares the opt-in local academic route, own-chart permission, request size bound and no-store policy. It limits each account to 12 month requests per minute and uses the shared single transit worker. Calendar entitlement decisions can be added here in future without changing role definitions, the daily endpoint or existing alert rights.
+
+The [month service](../../backend/app/services/calendar_month.py) enumerates up to 32 dates using the daily AD/BS converter. It scans the nine supported bodies with the existing ingress and station functions under Lahiri and mean nodes. UTC bounds include a day on either side. Conversion through pinned IANA rules precedes local date filtering, including offset changes and skipped days. A failed scan returns unavailable events separately from an empty set. No scheduler, calculation convention, billing, hosted inference, migration or publication changes.
+
+The [workspace](../../frontend/src/components/user/CalendarPanel.tsx) requests daily details only for the selection. It filters events locally. Requests settle for 240 ms before a cold lookup. Each mounted query holds up to six results for two minutes in memory. Changes invalidate visible data by key and abort superseded requests. A busy worker gets one delayed retry. Snapshot ownership, current revision, settings and event instant are checked before showing the existing overlay. Profile history and coordinates stay out of the month request.
+
+## Verification
+
+- 133 focused backend tests passed for calendrical boundaries, leap dates, Panchang, horizons, transitions, transits and scheduling. Ruff lint and format checks passed. Mypy checked 251 files. All five import contracts held.
+- 29 frontend tests passed across calendar, transit, chart, profile and V2-A report checks. ESLint passed on source, e2e and configuration files. TypeScript passed and the production build generated 30 pages. An initial unrestricted ESLint scan encountered a permission error inside an old Playwright cache.
+- The [connected Chromium test](../../frontend/e2e/calendar-prototype-connected.test.mjs) used the authorized loopback Prototype and synthetic User. It exercised keyboard selection, an owned chart overlay and removal, rapid date and month changes, filters, leap day, an invalid date, skipped 30 December 2011 in Apia and the link to alert preferences. No subscription edits. The first load made one month request and one daily request. Filters made no further scans. The final exercise issued six month and six daily requests in total.
+- The 11 December 2026 Saturn direct station in Kathmandu appeared at 19:30:04 on 10 December in New York. The screenshots show Jupiter’s retrograde station on 13 December 2026 AD, 27 Mangsir 2083 BS, at 06:15:57 in Kathmandu. This verifies placement against the existing deterministic method. It does not independently certify astronomical accuracy.
+- Both languages passed seven-column and horizontal reflow checks at viewport widths 1440, 1280, 820, 768, 640, 390 and 320, plus 200% CSS zoom at 1440. The first screenshot exposed a stylesheet scoping failure. The final calendar uses prefixed workspace rules. Event details now stay open while a chart loads. No uncaught page errors in the final run. Live assistive technology use, physical mobile devices and independent bilingual assessment remain untested.
+- Actual screenshots are outside version control in `D:\DevCache\Kundali\v2b`. The files are `en-1440.png`, `en-390.png`, `ne-1440.png` and `ne-390.png`. Each also has a `-full.png` version. Playwright hides the Next development badge during capture. To repeat under separate database authorization, set `KUNDALI_CALENDAR_OUTPUT` to a private D: directory and run `node e2e/calendar-prototype-connected.test.mjs` from frontend with the synthetic User password on standard input.
+- A read-only inventory returned 26 serving sources, 332 active approvals and 332 retrieval-eligible revisions. This was a count check. The existing knowledge review, practitioner, table rights, Panchang convention and [academic release](academic-release.md) restrictions remain open. V2-A PDF reports remain image-based. Searchable, selectable and screen-reader-accessible text is deferred to commercial readiness. V2-C has not started.

@@ -1,5 +1,11 @@
 # Kundali — Comprehensive Project Progress Report
 
+## 2026-12-22 V2-B · Interactive Panchang and transit calendar
+
+[Calendar milestone and verification](docs/architecture/v2-b-calendar.md) · [Roadmap](docs/architecture/v2-roadmap.md)
+
+The User Panchang workspace now combines AD and BS month navigation, selected-day Panchang and local ingress and station events. The existing transit preferences and owned chart overlays remain available. All 133 focused backend tests, 29 frontend tests, five import contracts and the connected synthetic calendar check passed. The read-only inventory returned 332 active approvals. The academic convention, independent review and release restrictions continue. Searchable, selectable and screen-reader-accessible PDF text remains a deferred V2-A commercial-readiness improvement. V2-C requires separate instruction.
+
 ## 2026-12-21 V2-A · Bilingual PDF reports
 
 Started the [V2 expansion roadmap](docs/architecture/v2-roadmap.md) on verified `main` at academic release `439c0bc`. [V2-A](docs/architecture/v2-a-reports.md) adds private English and Nepali A4 downloads to My Kundali and Milan. The basic chart exports, deterministic calculations, 332 active approved revisions and academic restrictions remain in place. Later milestones require separate instruction.

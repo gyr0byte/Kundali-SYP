@@ -4,19 +4,16 @@ import { useEffect, useState } from "react";
 import type { AuthSessionContextValue } from "@/components/auth/AuthSessionProvider";
 import { ApiClientError, resolveApiBaseUrl } from "@/lib/api/client";
 import {
-  readDailyPanchang, readPanchangAvailability, type DailyPanchang, type PanchangDay,
-  type PanchangHorizon, type PanchangInput, type PanchangPoint, type PanchangStamp,
+  readPanchangAvailability, type DailyPanchang,
+  type PanchangHorizon, type PanchangPoint, type PanchangStamp,
 } from "@/lib/api/panchang";
 import { createScopedAuthConfig } from "@/lib/api/reviews";
 import type { Locale } from "@/lib/kundali/types";
 import { panchangMessages, panchangValueLabel } from "./panchangMessages";
 import { transitStyles as css } from "./transitStyles";
-import { useTransitRequest } from "./TransitCommon";
 
 type Session = Pick<AuthSessionContextValue, "getSnapshot" | "getAccessToken" | "onUnauthorizedRefresh">;
-type Draft = Omit<PanchangInput, "latitude" | "longitude"> & { latitude: string; longitude: string };
 type Copy = (typeof panchangMessages)[Locale];
-const empty: Draft = { calendar: "AD", date: "", timezone: "", latitude: "", longitude: "" };
 const limbs = ["tithi", "nakshatra", "yoga", "karana"] as const;
 
 function isLoopback(value: string) {
@@ -80,7 +77,7 @@ function Elements({ point, locale, title }: { point: PanchangPoint; locale: Loca
   </section>;
 }
 
-function Results({ value, locale }: { value: DailyPanchang; locale: Locale }) {
+export function Results({ value, locale }: { value: DailyPanchang; locale: Locale }) {
   const t = panchangMessages[locale];
   const p = value.provenance;
   return <div className="grid min-w-0 gap-4">
@@ -134,7 +131,7 @@ function Results({ value, locale }: { value: DailyPanchang; locale: Locale }) {
   </div>;
 }
 
-function errorMessage(error: unknown, t: Copy) {
+export function errorMessage(error: unknown, t: Copy) {
   if (!(error instanceof ApiClientError)) return t.error;
   if (error.status === 401 || error.status === 403) return t.authError;
   if (error.status === 429 || error.responseCode === "busy") return t.busy;
@@ -142,77 +139,4 @@ function errorMessage(error: unknown, t: Copy) {
   if (error.responseCode === "invalid_timezone") return t.zoneError;
   if (error.responseCode === "nonexistent_local_date") return t.skippedDate;
   return error.status === 422 ? t.dateError : t.error;
-}
-
-export function PanchangPanel({ session, ownerId, locale, apiBaseUrl }: {
-  session: Session; ownerId: string; locale: Locale; apiBaseUrl?: string;
-}) {
-  const [draft, setDraft] = useState(empty);
-  const [formError, setFormError] = useState(false);
-  const { state, run, clear, busy } = useTransitRequest<DailyPanchang>();
-  const t = panchangMessages[locale];
-  const result = state.status === "ready" ? state.value : null;
-  const update = (patch: Partial<Draft>) => {
-    setDraft(current => ({ ...current, ...patch }));
-    clear();
-    setFormError(false);
-  };
-
-  function calculate(input: Draft) {
-    const latitude = Number(input.latitude), longitude = Number(input.longitude);
-    if (!input.latitude.trim() || !input.longitude.trim() || !Number.isFinite(latitude) ||
-        !Number.isFinite(longitude) || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) {
-      setFormError(true);
-      return;
-    }
-    setFormError(false);
-    const body: PanchangInput = { ...input, latitude, longitude, timezone: input.timezone.trim() };
-    void run(signal => readDailyPanchang(createScopedAuthConfig(session, ownerId, signal, { baseUrl: apiBaseUrl }), body, signal));
-  }
-
-  const dateInCalendar = (day: PanchangDay | null | undefined, calendar: Draft["calendar"]) =>
-    calendar === "AD" ? day?.ad : day?.bs;
-  const previous = dateInCalendar(result?.previous, draft.calendar), next = dateInCalendar(result?.next, draft.calendar);
-  const navigate = (date: string | null | undefined) => {
-    if (!date) return;
-    const input = { ...draft, date };
-    update(input);
-    calculate(input);
-  };
-
-  return <div className={`${css.workspace} grid gap-4`} lang={locale}>
-    <p className={css.note}>{t.demo}</p>
-    <form className={`${css.sheet} ${css.section} grid gap-3`} onSubmit={event => { event.preventDefault(); calculate(draft); }}>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className={css.field}>{t.calendar}<select value={draft.calendar} onChange={event => {
-          const calendar = event.target.value as Draft["calendar"];
-          update({ calendar, date: dateInCalendar(result?.day, calendar) ?? "" });
-        }}><option value="AD">{t.ad}</option><option value="BS">{t.bs}</option></select></label>
-        <label className={css.field}>{t.date}<input required maxLength={10} placeholder="YYYY-MM-DD" value={draft.date}
-          onChange={event => update({ date: event.target.value })} /></label>
-      </div>
-      <fieldset className={css.fieldset}>
-        <legend>{t.place}</legend>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className={css.field}>{t.lat}<input type="number" required min={-90} max={90} step="any" value={draft.latitude}
-            onChange={event => update({ latitude: event.target.value })} /></label>
-          <label className={css.field}>{t.lon}<input type="number" required min={-180} max={180} step="any" value={draft.longitude}
-            onChange={event => update({ longitude: event.target.value })} /></label>
-          <label className={`${css.field} sm:col-span-2`}>{t.zone}<input required maxLength={80} placeholder="Asia/Kathmandu"
-            value={draft.timezone} spellCheck={false} autoCapitalize="none" onChange={event => update({ timezone: event.target.value })} /></label>
-        </div>
-        <button className={`${css.action} mt-3`} type="button"
-          onClick={() => update({ latitude: "27.7172", longitude: "85.3240", timezone: "Asia/Kathmandu" })}>{t.sample}</button>
-      </fieldset>
-      <div className="flex flex-wrap gap-2">
-        <button className={css.primary} type="submit" disabled={busy}>{t.calculate}</button>
-        <button className={css.action} type="button" disabled={!previous || busy} onClick={() => navigate(previous)}>{t.previous}</button>
-        <button className={css.action} type="button" disabled={!next || busy} onClick={() => navigate(next)}>{t.next}</button>
-      </div>
-      {formError && <p role="alert" className={css.error}>{t.coordinateError}</p>}
-      {state.status === "pending" && <p role="status">{t.loading}</p>}
-      {state.status === "error" && <p role="alert" className={css.error}>{errorMessage(state.error, t)}</p>}
-    </form>
-    <div aria-live="polite">{result && <Results value={result} locale={locale} />}</div>
-  </div>;
 }

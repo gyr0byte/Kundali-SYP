@@ -218,6 +218,13 @@ async def test_local_http_works_and_validates_without_exposing_inputs(test_setti
             result.text
         )
         assert result.json()["day"] == {"ad": "2025-09-22", "bs": "2082-06-06"}
+        month = {"calendar": "BS", "date": payload["date"], "timezone": "Asia/Kathmandu"}
+        grid = await client.post(path + "/month", json=month)
+        assert grid.status_code == 200 and grid.headers["cache-control"] == "no-store"
+        assert grid.json()["days"][5] == result.json()["day"]
+        assert grid.json()["events"]
+        invalid = await client.post(path + "/month", json={**month, "timezone": "invalid"})
+        assert invalid.status_code == 422 and invalid.json()["detail"]["code"] == "invalid_timezone"
         assert result.json()["sunrise"]["events"][0]["utc"].endswith("Z")
         assert "latitude" not in result.json() and "longitude" not in result.json()
         for extra, code in [

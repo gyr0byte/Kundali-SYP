@@ -238,27 +238,31 @@ export function TransitWorkspace({ locale, t, config, chart }: Props) {
       {validation && <p role="alert" className={css.error}>{t[validation]}</p>}
       <RequestFeedback state={overlays.state} t={t} blocked={overlays.blocked} retry={selectedChart ? () =>
         void overlays.run(signal => readTransitOverlay(config, selectedChart, overlayTime.current, signal)) : undefined} />
-      {overlay && <div className={css.results}>
-        <p className={css.metadata}><span className={`${css.pill} ${overlay.snapshot.is_current_profile_revision ? css.established : css.conditional}`}>
-          {overlay.snapshot.is_current_profile_revision ? t.current : t.historical}</span>
-          <span>{t.revision} <span className="tabular-data">{formatReviewNumber(overlay.snapshot.profile_revision, locale)}</span></span>
-          <span>{t.certainty[overlay.snapshot.time_certainty]}</span><span>{t.wholeSign}</span></p>
-        <p className={css.note}>{t.observed} <TransitTime at={overlay.at_utc} locale={locale} /></p>
-        <Conventions value={overlay.settings} locale={locale} source={overlay.ephemeris_source} engine={overlay.engine_version} t={t} />
-        <p className={css.metadata}>
-          <span>{t.savedChart} · {t.sources[overlay.snapshot.ephemeris_source ?? "unknown"]}</span>
-          {overlay.snapshot.natal_engine_version && <span>{t.engine} <span className="tabular-data">{overlay.snapshot.natal_engine_version}</span></span>}
-          {overlay.snapshot.moon_window_method && <span className="tabular-data">{overlay.snapshot.moon_window_method}</span>}
-        </p>
-        {overlay.lagna_boundary_sensitive && <p className={css.note}>{t.lagnaBoundary}</p>}
-        {overlay.node_type_source === "transit_default" && <p className={css.note}>{t.nodeDefault}</p>}
-        <div className={`${css.overlays} ${css.results}`}>
-          <Reference heading={t.lagna} data={overlay.lagna} locale={locale} t={t} />
-          <Reference heading={t.moon} data={overlay.natal_moon} locale={locale} t={t} />
-        </div>
-      </div>}
+      {overlay && <OverlayResults overlay={overlay} locale={locale} t={t} />}
     </section>}
     {view === "alerts" && <TransitPreferences locale={locale} t={t} config={config} chart={chart}
       eligibleChart={eligibleChart} inspectChart={() => switchView("overlay")} />}
+  </div>;
+}
+
+export function OverlayResults({ overlay, locale, t }: { overlay: TransitOverlay; locale: Locale; t: TransitMessages }) {
+  return <div className={css.results}>
+    <p className={css.metadata}><span className={`${css.pill} ${overlay.snapshot.is_current_profile_revision ? css.established : css.conditional}`}>
+      {overlay.snapshot.is_current_profile_revision ? t.current : t.historical}</span>
+      <span>{t.revision} <span className="tabular-data">{formatReviewNumber(overlay.snapshot.profile_revision, locale)}</span></span>
+      <span>{t.certainty[overlay.snapshot.time_certainty]}</span><span>{t.wholeSign}</span></p>
+    <p className={css.note}>{t.observed} <TransitTime at={overlay.at_utc} locale={locale} /></p>
+    <Conventions value={overlay.settings} locale={locale} source={overlay.ephemeris_source} engine={overlay.engine_version} t={t} />
+    <p className={css.metadata}>
+      <span>{t.savedChart} · {t.sources[overlay.snapshot.ephemeris_source ?? "unknown"]}</span>
+      {overlay.snapshot.natal_engine_version && <span>{t.engine} <span className="tabular-data">{overlay.snapshot.natal_engine_version}</span></span>}
+      {overlay.snapshot.moon_window_method && <span className="tabular-data">{overlay.snapshot.moon_window_method}</span>}
+    </p>
+    {overlay.lagna_boundary_sensitive && <p className={css.note}>{t.lagnaBoundary}</p>}
+    {overlay.node_type_source === "transit_default" && <p className={css.note}>{t.nodeDefault}</p>}
+    <div className={`${css.overlays} ${css.results}`}>
+      <Reference heading={t.lagna} data={overlay.lagna} locale={locale} t={t} />
+      <Reference heading={t.moon} data={overlay.natal_moon} locale={locale} t={t} />
+    </div>
   </div>;
 }

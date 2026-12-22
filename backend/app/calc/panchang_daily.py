@@ -206,7 +206,7 @@ def _stamp(utc: datetime, zone: ZoneInfo) -> Stamp:
     )
 
 
-def _day(day: date) -> CalendarDay:
+def calendar_day(day: date) -> CalendarDay:
     try:
         bs = ad_to_bs(day).isoformat()
     except CalendarDateError:
@@ -312,9 +312,9 @@ def calculate_daily_panchang(
         at_sunrise = _point(Fraction((rise.julian_day_ut - _UNIX_JD) * 86_400), zone, day, samples)
     estimates = panchang_estimates.estimate_transitions(spans, samples)
     return DailyPanchang(
-        day=_day(day),
-        previous=_day(day - timedelta(days=1)) if day > MIN_DAY else None,
-        next=_day(day + timedelta(days=1)) if day < MAX_DAY else None,
+        day=calendar_day(day),
+        previous=calendar_day(day - timedelta(days=1)) if day > MIN_DAY else None,
+        next=calendar_day(day + timedelta(days=1)) if day < MAX_DAY else None,
         timezone=timezone,
         vara=panchang.civil_vara(day),
         civil_spans=tuple(

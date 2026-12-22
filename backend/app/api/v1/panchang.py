@@ -5,6 +5,7 @@ from ipaddress import ip_address
 from threading import BoundedSemaphore
 from typing import Annotated, Any, Literal
 from urllib.parse import urlsplit
+from zoneinfo import ZoneInfoNotFoundError
 
 from fastapi import APIRouter, Depends, Request, Response
 from fastapi.exceptions import RequestValidationError
@@ -19,10 +20,13 @@ from app.calc.ayanamsha import CalculationError
 from app.calc.bikram_sambat import BikramSambatDate, CalendarDateError, bs_to_ad, parse_ad_date
 from app.calc.civil_dates import CivilDateError
 from app.calc.panchang_daily import DailyPanchang, PanchangInputError, calculate_daily_panchang
+from app.calc.timezones import load_timezone
 from app.core.dependencies import get_rate_limiter
 from app.core.permissions import Permission, require_permission
 from app.core.rate_limit import InMemoryRateLimiter
 from app.db.models import User
+from app.services.calendar_month import CalendarMonth, calendar_month, month_days
+from app.services.transit_service import TransitBusyError, run_transit_calculation
 
 PANCHANG_PATH = "/panchang"
 _NO_STORE = {"Cache-Control": "no-store"}
@@ -163,3 +167,31 @@ def daily_panchang(
         return _error(503, "source_unavailable")
     finally:
         _WORK_SLOT.release()
+
+
+class MonthRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    calendar: Literal["AD", "BS"]
+    date: Annotated[str, Field(min_length=10, max_length=16)]
+    timezone: Annotated[str, Field(min_length=1, max_length=80)]
+
+
+@router.post(PANCHANG_PATH + "/month", response_model=CalendarMonth)
+async def monthly_calendar(
+    request: MonthRequest,
+    current_user: _Reader,
+    limiter: Annotated[InMemoryRateLimiter, Depends(get_rate_limiter)],
+) -> CalendarMonth | Response:
+    allowed, retry_after = limiter.check_rate_limit(f"calendar:{current_user.id}", 12, 60)
+    if not allowed:
+        return _error(429, "rate_limited", retry_after=retry_after)
+    try:
+        zone = load_timezone(request.timezone)
+        days = month_days(request.calendar, request.date)
+        return await run_transit_calculation(lambda: calendar_month(days, zone))
+    except ZoneInfoNotFoundError:
+        return _error(422, "invalid_timezone")
+    except CalendarDateError as exc:
+        return _error(422, exc.code)
+    except TransitBusyError:
+        return _error(503, "busy", retry_after=1)

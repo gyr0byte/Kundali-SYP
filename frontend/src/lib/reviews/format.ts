@@ -2,7 +2,7 @@ import type { Locale } from "@/lib/kundali/types";
 
 const DEVANAGARI_DIGITS = ["०", "१", "२", "३", "४", "५", "६", "७", "८", "९"] as const;
 
-const NEPALI_MONTHS = [
+export const NEPALI_MONTHS = [
   "जनवरी",
   "फेब्रुअरी",
   "मार्च",
