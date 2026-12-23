@@ -1,5 +1,11 @@
 # Kundali — Comprehensive Project Progress Report
 
+## 2026-12-23 V2-J · Referrals, promotions and customer support
+
+[Demo, policy and verification](docs/architecture/v2-j-growth-support.md) · [Roadmap](docs/architecture/v2-roadmap.md)
+
+Implemented registration-only referrals, mock Plus discounts with locked reservations, support history, in-app notices, bilingual help and Admin reporting. Verified migration 0024 in both directions, one receipt for three verification calls, one final-slot winner, privacy export and erasure, and the separate Chromium workflow at six widths. The verified mock order was NPR 254.15. Expenditure was zero. The historical academic installation and knowledge inventory were untouched. Stop at V2-J.
+
 ## 2026-12-23 V2-I · Business analytics and operational insights
 
 [Definitions, isolated demonstration and qualification](docs/architecture/v2-i-analytics.md) · [Roadmap](docs/architecture/v2-roadmap.md)

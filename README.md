@@ -10,6 +10,10 @@ Kundali computes chart facts first. The ordinary Assistant uses deterministic ru
 
 ---
 
+## Referrals, offers and support
+
+The [V2-J walkthrough](docs/architecture/v2-j-growth-support.md) uses a separate disposable loopback fixture. **User → Help & referrals** provides referral history, eligible offers, searchable bilingual help and private tickets. Apply one code in **Membership**. **Admin → Campaigns & support** manages offers, replies and synthetic metrics. No rewards, real payments, outbound communications or public deployment. The academic Prototype needs no migration.
+
 ## Sandbox billing
 
 [V2-G billing and demonstration instructions](docs/architecture/v2-g-billing.md) cover synthetic checkout and manual Plus renewal. Billing is off by default. The supervised Prototype needs no payments, new keys or migration. Never use production credentials or personal accounts for this demonstration.
