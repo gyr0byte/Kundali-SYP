@@ -1,5 +1,7 @@
 # Unified academic demonstration
 
+For [V2-I business analytics](v2-i-analytics.md#isolated-demonstration) use a separately authorized, disposable test fixture with the V2-F, G and H switches off. Keep both analytics switches off in the academic Prototype.
+
 The [V2-H synthetic appointment walkthrough](v2-h-marketplace.md#operator-walkthrough) runs separately on an isolated fixture. Keep its switches off here and do not migrate this Prototype.
 
 20 December 2026 · Supervised Nepal academic use · [Qualification matrix](product-qualification.md) · [Owner checklist](academic-owner-checklist.md)

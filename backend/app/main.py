@@ -22,6 +22,7 @@ from app.api.v1.admin import router as admin_router
 from app.api.v1.admin_knowledge import router as admin_knowledge_router
 from app.api.v1.alerts import ALERTS_PATH
 from app.api.v1.alerts import router as alerts_router
+from app.api.v1.analytics import router as analytics_router
 from app.api.v1.astrologer import router as astrologer_router
 from app.api.v1.auth import router as auth_router
 from app.api.v1.billing import router as billing_router
@@ -175,6 +176,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api_v1.include_router(auth_router)
     api_v1.include_router(admin_router)
     api_v1.include_router(subscriptions_router)
+    if app_settings.ENVIRONMENT == "test" and app_settings.ANALYTICS_DEMO:
+        api_v1.include_router(analytics_router)
     if app_settings.ENVIRONMENT == "test" and app_settings.MARKETPLACE_DEMO:
         api_v1.include_router(marketplace_router)
     if app_settings.ENVIRONMENT == "test" and app_settings.BILLING_SANDBOX:
@@ -229,7 +232,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         call_next: Callable[[Request], Awaitable[Response]],
     ) -> Response:
         bounded_request = request.url.path.startswith(
-            ("/api/v1/marketplace", "/api/v1/billing", "/api/v1/admin/billing")
+            ("/api/v1/analytics", "/api/v1/marketplace", "/api/v1/billing", "/api/v1/admin/billing")
         )
         if bounded_request:
             length = request.headers.get("content-length", "0")
@@ -285,6 +288,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 (
                     "/api/v1/reviews",
                     "/api/v1/review/",
+                    "/api/v1/analytics",
                     "/api/v1/marketplace",
                     "/api/v1/billing",
                     "/api/v1/admin/billing",
@@ -338,6 +342,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "/api/v1/birthplaces",
                 "/api/v1/reviews",
                 "/api/v1/review/",
+                "/api/v1/analytics",
                 "/api/v1/marketplace",
                 "/api/v1/billing",
                 "/api/v1/admin/billing",

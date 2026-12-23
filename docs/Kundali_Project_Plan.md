@@ -162,6 +162,10 @@ The [billing policy](architecture/v2-g-billing.md) extends V2-F with server-veri
 
 The owner authorizes a bilingual, isolated [marketplace demonstration](architecture/v2-h-marketplace.md). Free users can discover active credential-approved astrologers with separately approved listings, request explicit future slots, manage bookings and optionally share limited evidence from one owned chart. Astrologers manage profiles, indicative NPR services, calendars and requests. Admins moderate listings and appointments with audit history and synthetic counts. Preserve historical quotes, account privacy, in-app notices and all existing academic restrictions. No live consultations, external delivery, payment, membership changes, payouts or deployment.
 
+### 4.7 Business analytics and operational insights (V2-I)
+
+The owner authorizes an isolated synthetic [analytics workspace](architecture/v2-i-analytics.md) for administrators and own-appointment insights for eligible astrologers. Use retained first-party records, bounded Nepal reporting days, aggregate exports and separate snapshots, events and outcome cohorts. Preserve quality dashboards, privacy controls, academic access and the independent V2-F through V2-H gates. No tracking, real billing, commercial appointments, inference or deployment.
+
 ## 5. Feature Specification
 
 ### Core Features (Must Have)

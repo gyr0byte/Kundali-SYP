@@ -102,6 +102,7 @@ class Settings(MailSettings):
     CALCULATION_QUALITY_REPORT_DIR: str | None = Field(default=None, repr=False, exclude=True)
     AI_QUALITY_REPORT_DIR: str | None = Field(default=None, repr=False, exclude=True)
     CORS_ALLOWED_ORIGINS: list[str] = []
+    ANALYTICS_DEMO: bool = False
     MARKETPLACE_DEMO: bool = False
     BILLING_SANDBOX: bool = False
     ESEWA_SANDBOX_KEY: str | None = Field(default=None, repr=False, exclude=True)

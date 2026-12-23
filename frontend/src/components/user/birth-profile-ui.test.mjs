@@ -76,7 +76,8 @@ registerHooks({
           "import React from 'react'; export default function Link({href, children, prefetch, ...rest}){ return React.createElement('a', {href: typeof href === 'string' ? href : String(href), ...rest}, children); }",
       };
     }
-    if (url.startsWith("file:") && ["/grounded-chat.css", "/calculation-quality.css"].some((name) => url.endsWith(name))) {
+    if (url.startsWith("file:") && url.endsWith(".css")) {
+      readFileSync(fileURLToPath(url));
       return { format: "module", shortCircuit: true, source: "export {};" };
     }
     if (url.startsWith("file:") && url.endsWith(".json")) {

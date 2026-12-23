@@ -1,5 +1,6 @@
 "use client";
 
+import { Analytics, analyticsEnabled } from "../Analytics";
 import { Marketplace, marketEnabled } from "../Marketplace";
 
 import { Billing } from "../Billing";
@@ -30,7 +31,7 @@ import type { Locale } from "@/lib/kundali/types";
 const messages = { en, ne } satisfies Record<Locale, AdminMessages>;
 const common = { en: commonEn.userWorkspace, ne: commonNe.userWorkspace };
 const reviewCommon = { en: commonEn.reviewCommon, ne: commonNe.reviewCommon };
-const sections = ["overview", "users", "subscriptions", "billing", "market", "astrologers", "reviews", "knowledgeLibrary", "calculationQuality", "aiQuality", "moderation", "audit"] as const;
+const sections = ["overview", "analytics", "users", "subscriptions", "billing", "market", "astrologers", "reviews", "knowledgeLibrary", "calculationQuality", "aiQuality", "moderation", "audit"] as const;
 const signIn = "/login?redirect=%2Fadmin";
 
 export function AdminWorkspace({ initialLocale = "en" }: { initialLocale?: Locale } = {}) {
@@ -49,7 +50,7 @@ function AdminConsole({ locale, setLocale, feedback, setFeedback }: {
   setFeedback: (feedback: LogoutOutcomeBanner) => void;
 }) {
   const auth = useAuthSession();
-  const [section, setSection] = useState<AdminSection | "subscriptions" | "billing" | "market">("overview");
+  const [section, setSection] = useState<AdminSection | "subscriptions" | "billing" | "analytics" | "market">("overview");
   const [knowledgeView, setKnowledgeView] = useState<"corpus" | "queue" | "accepted">("corpus");
   const [menuOpen, setMenuOpen] = useState(false);
   const [denied, setDenied] = useState<"expired" | "forbidden" | null>(null);
@@ -62,7 +63,7 @@ function AdminConsole({ locale, setLocale, feedback, setFeedback }: {
   const intro = t[`${section}Intro`];
   const contributionCopy = locale === "ne" ? contributionNe : contributionEn;
 
-  function navigate(next: AdminSection | "subscriptions" | "billing" | "market") {
+  function navigate(next: AdminSection | "subscriptions" | "billing" | "analytics" | "market") {
     setSection(next);
     setMenuOpen(false);
     main.current?.focus();
@@ -86,7 +87,7 @@ function AdminConsole({ locale, setLocale, feedback, setFeedback }: {
             </button>
             <nav id="admin-navigation" aria-label={t.navigation} className={menuOpen ? "mt-3" : "hidden lg:block"}>
               <p className="role-rail-title mb-2 px-3">{t.navigation}</p>
-              {sections.filter(item => item !== "market" || marketEnabled).map((item) => (
+              {sections.filter(item => item !== "analytics" || analyticsEnabled).filter(item => item !== "market" || marketEnabled).map((item) => (
                 <button type="button" key={item} aria-current={section === item ? "page" : undefined}
                   onClick={() => navigate(item)}
                   className="role-nav-item">
@@ -103,6 +104,7 @@ function AdminConsole({ locale, setLocale, feedback, setFeedback }: {
           </div>
           {feedback ? <p role="status" className={`${adminSheet} mb-4 p-4 text-sm`}>{feedback.message}</p> : null}
           {allowed && admin ? (
+            section === "analytics" ? <Analytics key={admin.id} owner={admin.id} locale={locale} navigate={navigate} /> :
             section === "market" ? <Marketplace key={admin.id} owner={admin.id} role="admin" locale={locale} /> :
             section === "billing" ? <Billing owner={admin.id} locale={locale} admin /> :
             section === "subscriptions" ? <AdminMembership owner={admin.id} locale={locale} /> :

@@ -1,5 +1,8 @@
 {
   "title": "Admin console",
+  "analytics": "Business analytics",
+  "analyticsIntro": "Synthetic records only. Billing and marketplace operations require their own isolated demonstrations.",
+  "ownInsights": "Appointment insights viewed",
   "market": "Marketplace",
   "marketIntro": "Review listings and manage synthetic appointments.",
   "billing": "Billing",

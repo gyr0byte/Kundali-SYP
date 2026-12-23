@@ -2,6 +2,8 @@
 
 20 December 2026 · [Candidate report](academic-candidate.md) · [Owner checklist](academic-owner-checklist.md) · [Start and demonstrate](academic-demonstration.md) · [Plan §5](../Kundali_Project_Plan.md#5-feature-specification)
 
+**V2-I supplement, 23 December 2026.** [Business analytics](v2-i-analytics.md) passed separate synthetic checks for account inventory, manual Plus renewals, payment verification, appointment cohorts, scoped practitioner access and daily CSV. Three verified orders totaled 89,700 synthetic paisa. Seven dated requests yielded four confirmations and two completions from three eligible appointments. No new migration, tracking or commercial operation. Existing release and review decisions remain unchanged.
+
 **V2-H supplement, 23 December 2026.** The [marketplace demonstration](v2-h-marketplace.md) uses a disposable 0023 fixture. It covers listing review, synthetic appointment requests, concurrency and revocable chart evidence. It does not change the approved academic runtime or authorize commercial operation.
 
 **V2-G supplement, 23 December 2026.** The [isolated billing qualification](v2-g-billing.md) covers synthetic manual Plus payments. eSewa and Khalti have mocked adapter coverage only. The commercial and merchant decisions remain open. The historical candidate below has no payment prerequisite.

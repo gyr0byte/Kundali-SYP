@@ -1,5 +1,11 @@
 # Kundali — Comprehensive Project Progress Report
 
+## 2026-12-23 V2-I · Business analytics and operational insights
+
+[Definitions, isolated demonstration and qualification](docs/architecture/v2-i-analytics.md) · [Roadmap](docs/architecture/v2-roadmap.md)
+
+Added bilingual Admin reporting and practitioner-only appointment insights with Nepal reporting dates, accessible daily tables and a bounded synthetic Admin CSV. Verified the retained records on disposable PostgreSQL through 0023 and compared Chromium and CSV results against the independent fixture counts. Billing and marketplace regressions used separate disposable databases. No migration, tracking, merchant payment, public release or change to the historical Prototype or knowledge inventory. Stop at V2-I.
+
 ## 2026-12-23 V2-H · Synthetic consultations and appointments
 
 [Marketplace demonstration and qualification](docs/architecture/v2-h-marketplace.md) · [Roadmap](docs/architecture/v2-roadmap.md)

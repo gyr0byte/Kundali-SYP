@@ -1,5 +1,6 @@
 "use client";
 
+import { Analytics, analyticsEnabled } from "../Analytics";
 import { Marketplace, marketEnabled } from "../Marketplace";
 
 import Link from "next/link";
@@ -38,7 +39,7 @@ const signIn = "/login?redirect=%2Fastrologer";
 const fields = ["display_name", "tradition", "credentials"] as const;
 const blankApplication = { display_name: "", tradition: "", credentials: "" };
 
-type Section = "review" | "profile" | "stats" | "knowledge" | "planned" | "market";
+type Section = "review" | "profile" | "stats" | "knowledge" | "planned" | "analytics" | "market";
 type QueueState = "loading" | "verified" | "auth" | "forbidden" | "unavailable";
 type ApplicationState =
   | { status: "idle" | "sending" | "duplicate" }
@@ -306,7 +307,7 @@ export function AstrologerWorkspace({ initialLocale = "en", showApplication = fa
   const main = useRef<HTMLElement>(null);
   const t = dictionaries[locale];
   const labels = common[locale];
-  const titles = { market: locale === "ne" ? "परामर्श" : "Consultations", review: t.review, profile: t.profile, stats: t.activity, planned: t.planned,
+  const titles = { analytics: locale === "ne" ? "परामर्शको तथ्याङ्क" : "Appointment insights", market: locale === "ne" ? "परामर्श" : "Consultations", review: t.review, profile: t.profile, stats: t.activity, planned: t.planned,
     knowledge: (locale === "ne" ? contributionNe : contributionEn).authoring };
 
   function openSection(next: Section) {
@@ -341,7 +342,7 @@ export function AstrologerWorkspace({ initialLocale = "en", showApplication = fa
           </button>
           <nav id="astrologer-navigation" aria-label={t.navigation} className={menuOpen ? "mt-3" : "hidden lg:block"}>
             <p className="role-rail-title mb-2 px-3">{t.navigation}</p>
-            {(["review", "profile", "stats", "knowledge", "market", "planned"] as const).filter(item => item !== "market" || (marketEnabled && canViewStats)).filter((item) => item !== "stats" || canViewStats).map((item) => (
+            {(["review", "profile", "stats", "knowledge", "market", "analytics", "planned"] as const).filter(item => item !== "analytics" || (analyticsEnabled && canViewStats)).filter(item => item !== "market" || (marketEnabled && canViewStats)).filter((item) => item !== "stats" || canViewStats).map((item) => (
               <button type="button" key={item} aria-current={section === item ? "page" : undefined}
                 onClick={() => openSection(item)}
                 className="role-nav-item">
@@ -357,6 +358,7 @@ export function AstrologerWorkspace({ initialLocale = "en", showApplication = fa
           </div>
           {feedback ? <p role="status" className={`${sheet} mb-4 text-sm ${feedback.tone === "crimson" ? "text-[var(--kundali-crimson)]" : ""}`}>{feedback.message}</p> : null}
           {auth.status === "authenticated" && auth.user ? (
+            section === "analytics" ? <Analytics key={auth.user.id} owner={auth.user.id} locale={locale} /> :
             section === "market" ? <Marketplace key={auth.user.id} owner={auth.user.id} role="astrologer" locale={locale} /> :
             section === "stats" ? (
               <PractitionerStatsPanel key={auth.user.id} userId={auth.user.id} locale={locale} t={t} signInLabel={labels.signInNavButton} />
