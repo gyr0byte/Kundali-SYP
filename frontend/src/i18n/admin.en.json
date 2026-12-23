@@ -1,5 +1,7 @@
 {
   "title": "Admin console",
+  "market": "Marketplace",
+  "marketIntro": "Review listings and manage synthetic appointments.",
   "billing": "Billing",
   "billingIntro": "Review sandbox orders and check provider confirmations. Refund execution is disabled.",
   "subscriptions": "Subscriptions",

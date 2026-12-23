@@ -20,3 +20,19 @@ export function focusIndex(key: string, index: number, size: number, offset: num
   };
   return Object.hasOwn(deltas, key) ? Math.max(0, Math.min(size - 1, index + deltas[key])) : null;
 }
+
+// Resolve the local wall time against both offsets around a daylight-saving change.
+// Reject gaps and ambiguous folds instead of silently choosing a different instant.
+export function instant(value:string, timeZone:string) {
+  const wall = Date.parse(value+"Z");
+  if (!Number.isFinite(wall)) return null;
+  const fmt = new Intl.DateTimeFormat("en-GB",{timeZone,hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+  const local = (date:Date) => todayIn(timeZone,date)+"T"+fmt.format(date);
+  const matches = new Set<number>();
+  for (const shift of [-86400000,86400000]) {
+    const probe = new Date(wall+shift);
+    const candidate = new Date(wall+probe.getTime()-Date.parse(local(probe)+"Z"));
+    if (local(candidate)===value) matches.add(candidate.getTime());
+  }
+  return matches.size===1 ? new Date([...matches][0]).toISOString() : null;
+}

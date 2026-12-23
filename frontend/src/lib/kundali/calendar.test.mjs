@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readMonth } from "../api/calendar.ts";
-import { focusIndex, normalizeJump, shiftMonth, todayIn } from "./calendar.ts";
+import { instant, focusIndex, normalizeJump, shiftMonth, todayIn } from "./calendar.ts";
 
 test("month jumps discard the old day without overflowing February or BS day 32", () => {
   assert.equal(shiftMonth("2024-01-31", 1), "2024-02-01");
@@ -38,4 +38,12 @@ test("month rejects mismatched dates and preserves unavailable events and worker
   await assert.rejects(read(Response.json({ ...month, timezone: "Asia/Kathmandu" })), /mismatch/);
   await assert.rejects(read(Response.json({ detail: { code: "busy" } }, { status: 503, headers: { "Retry-After": "1" } })),
     error => error.responseCode === "busy" && error.retryAfterSeconds === 1);
+});
+
+test("appointment wall times support Kathmandu and reject DST gaps and folds", () => {
+  assert.equal(instant("2027-01-15T12:00", "Asia/Kathmandu"), "2027-01-15T06:15:00.000Z");
+  assert.equal(instant("2027-03-14T02:30", "America/New_York"), null);
+  assert.equal(instant("2027-11-07T01:30", "America/New_York"), null);
+  assert.equal(instant("2027-03-14T03:30", "America/New_York"), "2027-03-14T07:30:00.000Z");
+  assert.equal(instant("", "UTC"), null);
 });

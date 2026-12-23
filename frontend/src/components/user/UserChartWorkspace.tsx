@@ -1,5 +1,7 @@
 "use client";
 
+import { Marketplace, marketEnabled } from "../Marketplace";
+
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -309,7 +311,7 @@ interface UserChartWorkspaceProps {
   apiBaseUrl?: string;
 }
 
-type WorkspacePage = "chart" | "profiles" | "settings" | "membership";
+type WorkspacePage = "chart" | "profiles" | "settings" | "membership" | "market";
 
 const DEFAULT_SETTINGS: ChartSettings = {
   ayanamsha: "lahiri",
@@ -464,6 +466,7 @@ export function UserChartWorkspace({
     ne: neDefault.reviewCommon,
   })[locale];
   const pageLabels = {
+    market: { title: locale === "ne" ? "ज्योतिषीहरू" : "Astrologers", description: locale === "ne" ? "परामर्शको समय खोज्नुहोस् र आफ्ना अनुरोध हेर्नुहोस्।" : "Find a consultation time and manage your requests." },
     membership: { title: membershipCopy[locale].title, description: membershipCopy[locale].intro },
     chart: { title: t.navWorkspace, description: t.workspaceIntro },
     profiles: { title: t.navProfiles, description: t.profilesIntro },
@@ -1306,7 +1309,7 @@ export function UserChartWorkspace({
           </button>
           <div id="workspace-navigation" className={navigationOpen ? "mt-3" : "hidden lg:block"}>
             <nav aria-label={t.workspaceNavigation} className="space-y-1">
-              {(["chart", "profiles", "settings", "membership"] as const).map((section) => (section !== "membership" || demoOwner) && (
+              {(["chart", "profiles", "settings", "membership", "market"] as const).filter(item => item !== "market" || (marketEnabled && session?.user?.role === "user" && demoOwner)).map((section) => (section !== "membership" || demoOwner) && (
                 <button key={section} type="button" aria-current={page === section ? "page" : undefined}
                   onClick={() => openPage(section)}
                   className={`block min-h-11 w-full rounded border px-3 py-2 text-start text-sm font-semibold ${page === section ? "border-[var(--kundali-border)] bg-white text-[var(--kundali-navy)]" : "border-transparent hover:bg-[var(--kundali-cream)]"}`}>
@@ -1524,7 +1527,7 @@ export function UserChartWorkspace({
             </div>
           ) : null}
           {authStatus === "checking" && !awaitingChartProfiles ? <p role="status" className="py-4 text-sm">{t.sessionCheckingHeaderLabel}</p> : null}
-          {page === "membership" ? (demoOwner && <Membership key={demoOwner} locale={locale} membership={membership} />) : page === "assistant" ? (
+          {page === "market" ? (demoOwner && <Marketplace key={demoOwner} owner={demoOwner} role="user" locale={locale} />) : page === "membership" ? (demoOwner && <Membership key={demoOwner} locale={locale} membership={membership} />) : page === "assistant" ? (
             isAuthenticated && session?.user && !isSigningOut && !isSigningOutAll ? (
               <GroundedChat key={`${session.user.id}:${session.user.role}`} owner={session.user.id} locale={locale}
                 messages={chat} reviewMessages={reviewMessages} reviewCommon={reviewCommon}
