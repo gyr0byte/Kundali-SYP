@@ -111,6 +111,8 @@ def get_current_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
+    if settings.UNIFIED_V2_DEMO and not user.email.endswith("@example.com"):
+        raise HTTPException(status_code=403, detail="Unavailable")
     if not getattr(user, "is_active", True):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

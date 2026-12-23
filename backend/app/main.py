@@ -145,6 +145,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise RuntimeError(
                 "Application refused to start: ENCRYPTION_KEY must be a valid Fernet key"
             ) from None
+        if app_settings.UNIFIED_V2_DEMO:
+            from app.db.session import get_session_factory
+            from app.services.unified import unified
+
+            with get_session_factory()() as session:
+                if not unified(session, app_settings):
+                    raise RuntimeError("Unverified unified database identity or privileges")
         yield
 
     app = FastAPI(
@@ -234,6 +241,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         request: Request,
         call_next: Callable[[Request], Awaitable[Response]],
     ) -> Response:
+        if app_settings.UNIFIED_V2_DEMO and (
+            not _local_request(request)
+            or request.headers.get("host") != "127.0.0.1:8471"
+            or request.headers.get("origin", app_settings.KUNDALI_FRONTEND_ORIGIN)
+            != app_settings.KUNDALI_FRONTEND_ORIGIN
+            or any(k.startswith("x-forwarded-") for k in request.headers)
+        ):
+            return Response(status_code=403, headers={"Cache-Control": "no-store"})
         bounded_request = request.url.path.startswith(
             ("/api/v1/analytics", "/api/v1/marketplace", "/api/v1/billing", "/api/v1/admin/billing")
         )
@@ -258,7 +273,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         try:
             response = await call_next(request)
         except Exception as exc:
-            if not bounded_request and app_settings.ENVIRONMENT in {"dev", "test"}:
+            if (
+                not app_settings.UNIFIED_V2_DEMO
+                and not bounded_request
+                and app_settings.ENVIRONMENT in {"dev", "test"}
+            ):
                 raise
             # A server traceback can include validation inputs and driver diagnostics.
             logging.getLogger(__name__).error("request_failed %s", type(exc).__name__)

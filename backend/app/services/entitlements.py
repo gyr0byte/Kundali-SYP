@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings
 from app.db.models import AuditLog, Period, Subscription, User
 from app.knowledge import tier1_scope
+from app.services.unified import unified
 
 VERSION = 1
 CORE = ("natal", "dasha", "d9_d10", "exports", "milan", "daily", "assistant", "alerts")
@@ -28,6 +29,8 @@ def catalogue(settings: Settings) -> list[dict[str, object]]:
 
 
 def mode(db: Session, settings: Settings) -> Mode:
+    if settings.UNIFIED_V2_DEMO:
+        return "synthetic" if unified(db, settings) else "standard"
     if settings.ENVIRONMENT not in ("dev", "test"):
         return "standard"
     if settings.GROWTH_DEMO and (

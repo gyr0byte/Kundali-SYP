@@ -9,10 +9,10 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from httpx import Response
 from sqlalchemy import create_engine, event, select
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import NullPool
+from starlette.testclient import httpx
 
 from app.api.schemas.chat import ChatRequest
 from app.api.schemas.knowledge import MAX_MANIFEST_UPLOAD_BYTES, MAX_MANIFEST_UPLOAD_CHUNKS
@@ -87,9 +87,9 @@ def test_existing_display_approval_explanation_review_api(
     manifest_json = _manifest_json()
     root = "/api/v1/admin/knowledge/manifests"
 
-    def post(url: str, body: object, *, headers: dict[str, str] = admin_headers) -> Response:
+    def post(url: str, body: object, *, headers: dict[str, str] = admin_headers) -> httpx.Response:
         response = client.post(url, json=body, headers=headers)
-        assert isinstance(response, Response)
+        assert isinstance(response, httpx.Response)
         assert response.headers["cache-control"] == "no-store"
         return response
 

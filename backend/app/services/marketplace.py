@@ -94,7 +94,7 @@ def expire(db: Session, now: datetime) -> None:
 def installed(db: Session) -> bool:
     return (
         db.get_bind().dialect.name == "postgresql"
-        and db.get_bind().engine.url.database == "kundali_test_v2h"
+        and db.get_bind().engine.url.database in {"kundali_test_v2h", "kundali_test_v2k"}
         and bool(db.scalar(text("SELECT to_regclass('public.appointments') IS NOT NULL")))
     )
 

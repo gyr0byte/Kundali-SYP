@@ -160,7 +160,13 @@ def _selection_packet(request: GenerationRequest) -> tuple[bytes, str]:
         field = _GENERAL_FIELDS.get(type(target))
         if field is None or getattr(target, "__pydantic_extra__", None):
             raise ProviderError(ProviderFailure.NOT_AUTHORIZED)
-        if vars(target).keys() != {"topic", field}:
+        expected_fields = {"topic", field}
+        if type(target) is PlanetGeneral:
+            # Only the ordinary lesson fits GENERAL_V1. Never drop a qualifier.
+            expected_fields.add("association")
+            if vars(target).get("association") is not None:
+                raise ProviderError(ProviderFailure.NOT_AUTHORIZED)
+        if vars(target).keys() != expected_fields:
             raise ProviderError(ProviderFailure.NOT_AUTHORIZED)
         data = {"topic": target.topic, field: vars(target)[field]}
         if type(data["topic"]) is not str or type(data[field]) is not (

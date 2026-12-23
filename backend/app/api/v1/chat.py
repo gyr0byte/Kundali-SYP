@@ -56,6 +56,7 @@ from app.services.interactive_chat import (
 )
 from app.services.quality_capture import INVITATION_HEADER, capture
 from app.services.tool_chat import TurnContext, respond_with_tools
+from app.services.unified import unified
 
 CHAT_PATH = "/api/v1/chat"
 
@@ -126,6 +127,13 @@ router = APIRouter(tags=["chat"], route_class=BoundedChatRoute)
 
 
 def _prototype_enabled(http: Request, settings: Settings, db: Session) -> bool:
+    if settings.UNIFIED_V2_DEMO:
+        return (
+            settings.ASSISTANT_PROTOTYPE_ENABLED
+            and _local_request(http)
+            and http.headers.get("origin") == settings.KUNDALI_FRONTEND_ORIGIN
+            and unified(db, settings)
+        )
     demo = tier1_scope.demo_database.get()
     return bool(
         settings.ASSISTANT_PROTOTYPE_ENABLED

@@ -11,9 +11,9 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
-from httpx import Response
 from sqlalchemy import Engine, text
 from sqlalchemy.orm import Session
+from starlette.testclient import httpx
 
 from app.api.schemas.privacy import AccountExportV1, ExportAccount
 from app.api.schemas.profile import BirthProfileCreate
@@ -141,14 +141,14 @@ def live_client(
         yield client
 
 
-def remove(client: TestClient, headers: dict[str, str], **changes: object) -> Response:
+def remove(client: TestClient, headers: dict[str, str], **changes: object) -> httpx.Response:
     response = client.request(
         "DELETE",
         "/api/v1/me",
         headers=headers,
         json={"password": _PASSWORD, "confirm": True, **changes},
     )
-    assert isinstance(response, Response)
+    assert isinstance(response, httpx.Response)
     return response
 
 

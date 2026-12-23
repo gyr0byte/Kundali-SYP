@@ -14,6 +14,7 @@ from app.services import analytics
 from app.services.account_locks import lock_administration, lock_user
 from app.services.audit_service import log_action
 from app.services.marketplace import eligible, require
+from app.services.unified import unified
 
 router = APIRouter(prefix="/analytics")
 
@@ -31,16 +32,20 @@ def period(
     require(
         settings.ENVIRONMENT == "test"
         and settings.ANALYTICS_DEMO
-        and not (
-            settings.SUBSCRIPTION_DEMO or settings.MARKETPLACE_DEMO or settings.BILLING_SANDBOX
-        )
         and _local_request(http)
-        and url.get_backend_name() == "postgresql"
-        and url.host == "127.0.0.1"
-        and url.database == "kundali_test_v2i"
-        and db.scalar(
-            text("""SELECT current_database()='kundali_test_v2i'
+        and (
+            unified(db, settings)
+            if settings.UNIFIED_V2_DEMO
+            else not (
+                settings.SUBSCRIPTION_DEMO or settings.MARKETPLACE_DEMO or settings.BILLING_SANDBOX
+            )
+            and url.get_backend_name() == "postgresql"
+            and url.host == "127.0.0.1"
+            and url.database == "kundali_test_v2i"
+            and db.scalar(
+                text("""SELECT current_database()='kundali_test_v2i'
         AND inet_server_addr()=inet '127.0.0.1' AND current_user='kundali_dev_app'""")
+            )
         ),
         404,
     )

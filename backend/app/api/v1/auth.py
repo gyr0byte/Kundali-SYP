@@ -55,6 +55,8 @@ def register(
     settings: Settings = Depends(get_settings),
 ) -> Any:
     """Register a new user account."""
+    if settings.UNIFIED_V2_DEMO and not req.email.endswith("@example.com"):
+        raise HTTPException(422, "Use a synthetic example.com account")
     if req.referral:
         from app.api.v1.milan import _local_request
         from app.services.growth import enabled
@@ -92,6 +94,8 @@ def login(
     limiter: InMemoryRateLimiter = Depends(get_rate_limiter),
 ) -> Any:
     """Authenticate credentials and return an access and rotating refresh token."""
+    if settings.UNIFIED_V2_DEMO and not req.email.endswith("@example.com"):
+        raise HTTPException(401, "Invalid email or password")
     # Apply sliding-window rate limit on login attempts
     client_ip = request.client.host if request.client else "unknown"
     rate_key = f"login:{client_ip}:{req.email.lower()}"

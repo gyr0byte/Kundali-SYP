@@ -19,6 +19,7 @@ from app.core.permissions import UserRole
 from app.services import marketplace as m
 from app.services.account_locks import lock_administration, lock_user
 from app.services.marketplace import Row, audit, require, rows
+from app.services.unified import unified
 
 
 def guard(http: Request, user: Owner, db: Database, settings: Config, clock: Time) -> None:
@@ -29,9 +30,13 @@ def guard(http: Request, user: Owner, db: Database, settings: Config, clock: Tim
         and _local_request(http)
         and url.host == "127.0.0.1"
         and m.installed(db)
-        and db.scalar(
-            text("""SELECT current_database()='kundali_test_v2h'
+        and (
+            unified(db, settings)
+            if settings.UNIFIED_V2_DEMO
+            else db.scalar(
+                text("""SELECT current_database()='kundali_test_v2h'
             AND inet_server_addr()=inet '127.0.0.1'""")
+            )
         ),
         404,
     )
@@ -107,7 +112,9 @@ def finish(db: Database) -> Row:
     return {"ok": True}
 
 
-def portrait(who: UUID) -> str | None:
+def portrait(db: Database, who: UUID) -> str | None:
+    if db.get_bind().engine.url.database == "kundali_test_v2k":
+        return None
     # Operator-provisioned synthetic JPEG only. Never fetch a user-supplied URL.
     path = Path("D:/DevCache/Kundali/v2h/portraits") / f"{who}.jpg"
     if path.is_file() and path.stat().st_size <= 65536:
@@ -125,7 +132,7 @@ def listing(db: Database, who: UUID, revision: UUID | None) -> Row:
 def profile(body: Profile, user: Owner, db: Database) -> Row:
     require(user.role == UserRole.ASTROLOGER, 403)
     old = listing(db, user.id, body.revision)
-    require(not body.photo or portrait(user.id))
+    require(not body.photo or portrait(db, user.id))
     try:
         db.execute(
             text("""INSERT INTO market_listings VALUES
@@ -308,7 +315,7 @@ def workspace(user: Owner, db: Database, clock: Time) -> Row:
     )
     for item in listings:
         pid = item["practitioner"]
-        item["image"] = portrait(pid) if item["photo"] else None
+        item["image"] = portrait(db, pid) if item["photo"] else None
         item["services"] = rows(
             db,
             """SELECT id,topic,minutes,paisa,enabled FROM market_services

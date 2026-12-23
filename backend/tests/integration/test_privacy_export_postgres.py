@@ -31,6 +31,8 @@ from app.db.models import (
     TransitEvent,
     User,
 )
+from app.db.models.contribution import KnowledgeContribution, KnowledgeContributionRevision
+from app.db.models.moderation import ModerationEvidence, ModerationReport
 from app.db.models.review import ReviewEvidenceScope, ReviewStatus, ReviewSubmissionReason
 from app.services import privacy_export
 from app.services.profile_service import create_profile
@@ -67,9 +69,19 @@ def privacy_engines() -> Iterator[tuple[Engine, Engine]]:
             AlertSubscription,
             AlertNotification,
             TransitEvent,
+            KnowledgeContribution,
+            KnowledgeContributionRevision,
+            ModerationReport,
+            ModerationEvidence,
             AuditLog,
         )
     ]
+    # Include foreign-key dependencies of moderation evidence, without
+    # granting the export role read access to unrelated knowledge tables.
+    schema_tables = set(tables)
+    for table in reversed(Base.metadata.sorted_tables):
+        if table in schema_tables:
+            schema_tables.update(fk.column.table for fk in table.foreign_keys)
     try:
         with administrative.begin() as conn:
             assert (
@@ -77,7 +89,7 @@ def privacy_engines() -> Iterator[tuple[Engine, Engine]]:
                 == directory
             )
             assert conn.exec_driver_sql("SELECT to_regclass('public.users') IS NULL").scalar_one()
-            Base.metadata.create_all(conn, tables=tables)
+            Base.metadata.create_all(conn, tables=list(schema_tables))
             for table in tables:
                 conn.exec_driver_sql(
                     f"GRANT SELECT ON TABLE {table.name} TO privacy_171_test_runtime"

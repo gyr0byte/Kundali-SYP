@@ -80,6 +80,11 @@ def transit_runtime(migrated_database: MigratedDatabase) -> Engine:
             for statement in script.split(";"):
                 if statement.strip():
                     conn.exec_driver_sql(statement)
+        # Account revocation also clears email delivery eligibility.
+        conn.exec_driver_sql(
+            "GRANT UPDATE (email_effective_at) ON public.alert_subscriptions TO "
+            + names["kundali_dev_app"]
+        )
     return roles.runtime_engine
 
 

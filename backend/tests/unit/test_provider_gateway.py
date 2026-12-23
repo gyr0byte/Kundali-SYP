@@ -165,6 +165,7 @@ def test_invalid_registration_or_permit_is_rejected(conflict):
         "private-target",
         "forged-target",
         "extra-field",
+        "qualified-planet",
         "wrong-number",
         "wrong-locale",
         "wrong-deadline",
@@ -192,6 +193,9 @@ def test_payload_rejected_before_transport_and_diagnostic_keeps_no_input(payload
             )
         elif payload == "forged-target":
             target = PlanetGeneral.model_construct(topic="planet_general", planet=_PRIVATE)
+            request = replace(request, choices=(replace(choice, target=target),))
+        elif payload == "qualified-planet":
+            target = PlanetGeneral(topic="planet_general", planet="Moon", association="colour")
             request = replace(request, choices=(replace(choice, target=target),))
         elif payload == "extra-field":
             target = choice.target.model_copy(update={"editorial_note": _PRIVATE})

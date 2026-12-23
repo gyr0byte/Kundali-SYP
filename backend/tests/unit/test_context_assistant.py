@@ -22,7 +22,11 @@ def client(monkeypatch: pytest.MonkeyPatch) -> TestClient:
     app.dependency_overrides[get_current_user] = lambda: actor
     app.dependency_overrides[get_db] = lambda: db
     app.dependency_overrides[get_settings] = lambda: Mock(
-        ENVIRONMENT="test", DATABASE_URL="sqlite:///:memory:", SUBSCRIPTION_DEMO=False
+        ENVIRONMENT="test",
+        DATABASE_URL="sqlite:///:memory:",
+        SUBSCRIPTION_DEMO=False,
+        GROWTH_DEMO=False,
+        UNIFIED_V2_DEMO=False,
     )
     monkeypatch.setattr(chat, "_prototype_enabled", lambda *_: True)
     monkeypatch.setattr(chat, "recheck_chat_account", lambda *_: None)

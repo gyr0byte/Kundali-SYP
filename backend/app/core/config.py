@@ -102,6 +102,7 @@ class Settings(MailSettings):
     CALCULATION_QUALITY_REPORT_DIR: str | None = Field(default=None, repr=False, exclude=True)
     AI_QUALITY_REPORT_DIR: str | None = Field(default=None, repr=False, exclude=True)
     CORS_ALLOWED_ORIGINS: list[str] = []
+    UNIFIED_V2_DEMO: bool = False
     GROWTH_DEMO: bool = False
     ANALYTICS_DEMO: bool = False
     MARKETPLACE_DEMO: bool = False
@@ -136,6 +137,44 @@ class Settings(MailSettings):
                 _validate_frontend_origin(origin, local=False)
                 for origin in self.CORS_ALLOWED_ORIGINS
             ]
+        if self.UNIFIED_V2_DEMO or "kundali_test_v2k" in self.DATABASE_URL:
+            from app.db.connection import database_url, editorial_postgres_url
+
+            if not self.UNIFIED_V2_DEMO or self.ENVIRONMENT != "test":
+                raise ValueError("Unified fixture requires explicit test mode")
+
+            editorial = editorial_postgres_url(
+                self.DATABASE_URL,
+                self.KUNDALI_EDITORIAL_DATABASE_URL or "",
+                self.KUNDALI_DB_CA_FILE,
+            )
+            if not (
+                self.ENVIRONMENT == "test"
+                and self.GROWTH_DEMO
+                and self.BILLING_SANDBOX
+                and self.SUBSCRIPTION_DEMO
+                and self.MARKETPLACE_DEMO
+                and self.ANALYTICS_DEMO
+                and self.MAIL_PROVIDER == "disabled"
+                and not any(
+                    (
+                        self.TRANSIT_EMAIL_ENABLED,
+                        self.HOSTED_ASSISTANT_DEMO_ENABLED,
+                        self.ASSISTANT_SEMANTIC_FALLBACK_ENABLED,
+                        self.ASSISTANT_MOCK_COMPOSITION_ENABLED,
+                        self.ESEWA_SANDBOX_KEY,
+                        self.KHALTI_SANDBOX_KEY,
+                        self.TIER1_ACADEMIC_DEMO_DATABASE,
+                    )
+                )
+                and database_url(self.DATABASE_URL).username == "kundali_dev_app"
+                and editorial.host == "127.0.0.1"
+                and editorial.database == "kundali_test_v2k"
+                and editorial.username == "kundali_dev_editorial"
+                and self.KUNDALI_FRONTEND_ORIGIN == "http://127.0.0.1:3271"
+                and self.CORS_ALLOWED_ORIGINS == [self.KUNDALI_FRONTEND_ORIGIN]
+            ):
+                raise ValueError("Invalid unified fixture scope")
         if self.JWT_SECRET in (self.ENCRYPTION_KEY, self.MAIL_OUTBOX_KEY):
             raise ValueError("Use a separate JWT signing secret")
         if self.MAIL_OUTBOX_KEY == self.ENCRYPTION_KEY:

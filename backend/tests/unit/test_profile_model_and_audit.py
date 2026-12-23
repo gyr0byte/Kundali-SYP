@@ -306,8 +306,12 @@ def test_alembic_discovery_and_offline_sql_generation(monkeypatch: pytest.Monkey
 
     script_dir = ScriptDirectory.from_config(cfg)
     heads = script_dir.get_heads()
-    assert heads == ["0015_assistant_conversations"]
-    assert script_dir.get_revision(heads[0]).down_revision == "0014_transit_email"
+    assert heads == ["0024_growth"]
+    assert script_dir.get_revision(heads[0]).down_revision == "0023_marketplace"
+    assert (
+        script_dir.get_revision("0015_assistant_conversations").down_revision
+        == "0014_transit_email"
+    )
     assert (
         script_dir.get_revision("0009_knowledge_publication").down_revision
         == "0008_astrologer_reviews"
@@ -360,8 +364,11 @@ def test_alembic_discovery_and_offline_sql_generation(monkeypatch: pytest.Monkey
     cfg_down = Config(str(alembic_ini), stdout=downgrade_buf)
     cfg_down.set_main_option("script_location", str(BACKEND_ROOT / "migrations"))
     assert "CHECK (input_calendar = 'BS' OR date_ad_enc IS NOT NULL)" in upgrade_sql
-    command.downgrade(cfg_down, "0015_assistant_conversations:0001_initial_auth_tables", sql=True)
+    command.downgrade(cfg_down, "0024_growth:0001_initial_auth_tables", sql=True)
     downgrade_sql = downgrade_buf.getvalue()
+    for table in ("subscriptions", "payment_orders", "appointments", "support_tickets"):
+        assert f"CREATE TABLE {table}" in upgrade_sql
+        assert f"DROP TABLE {table}" in downgrade_sql
     assert "DROP INDEX" in downgrade_sql
     assert "DROP TABLE knowledge_display_approvals" in downgrade_sql
     assert "DROP TABLE alert_notifications" in downgrade_sql

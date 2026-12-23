@@ -30,7 +30,7 @@ from tests.integration.test_chat_api import _publish
 _PRIMARY = ("groq", GROQ_MODELS[1])
 _ALTERNATE = ("groq", GROQ_MODELS[0])
 _EXACT = "What is Moon?"
-_UNRESOLVED = "Could someone unpack the traditional symbolism of the Moon?"
+_UNRESOLVED = "Could someone unpack the traditional lore of the Moon?"
 _FIRST = "In this synthetic glossary, the Moon symbolizes reflection."
 _SECOND = "In this synthetic glossary, the Moon symbolizes the passage of time."
 
@@ -131,10 +131,31 @@ def passages(db_session):
 @pytest.mark.parametrize(
     ("question", "locale", "span"),
     [
-        (_UNRESOLVED, "en", "Moon"),
+        ("Could someone unpack the traditional symbolism of the Moon?", "en", "Moon"),
         ("परम्परामा चन्द्रको प्रतीकात्मक भूमिका सरल भाषामा खोलिदिनुहोस्।", "ne", "चन्द्र"),
         ("Chandra ko paramparagat artha halka kholera bhannuhos?", "ne", "Chandra"),
         ("Moon को symbolism छोटो भाषामा बुझाउनुहोस्।", "ne", "Moon"),
+    ],
+)
+def test_now_resolved_locally(serve, passages, question, locale, span):
+    calls = []
+    entry = _entry(_PRIMARY, calls, [], Operation.EXTRACT_INTENT)
+    grant = _grant(_PRIMARY, Operation.EXTRACT_INTENT, question, locale)
+    result = serve(question, _assistance((entry,), (grant,)), language=locale)
+    assert result.outcome == "answered"
+    assert result.parts[0].claim.target.planet == "Moon"
+    assert result.parts[0].approved_passage in {_FIRST, _SECOND}
+    assert result.parts[0].citation.citation_id in {p.citation_id for p in passages}
+    assert not calls
+
+
+@pytest.mark.parametrize(
+    ("question", "locale", "span"),
+    [
+        (_UNRESOLVED, "en", "Moon"),
+        ("चन्द्रको कथा अलि खोल्नुहोस्", "ne", "चन्द्र"),
+        ("Chandra ko katha halka kholera bhannuhos?", "ne", "Chandra"),
+        ("Moon को कथा छोटो भाषामा बुझाउनुहोस्।", "ne", "Moon"),
     ],
 )
 def test_unresolved_intent_uses_existing_retrieval_and_citation(
