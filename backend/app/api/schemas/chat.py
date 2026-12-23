@@ -30,8 +30,7 @@ MAX_CHAT_PASSAGE_CHARS = 1200
 MAX_CHAT_PARTS = 3
 
 
-class ChatRequest(Record):
-    context_token: str | None = Field(default=None, max_length=2048, exclude=True, repr=False)
+class Question(Record):
     question: Annotated[
         str,
         StringConstraints(
@@ -39,6 +38,14 @@ class ChatRequest(Record):
         ),
     ]
     language: Locale = "en"
+
+
+class ContextQuestion(Question):
+    capability: Literal["division", "formation", "milan", "day", "event", "ingress"]
+
+
+class ChatRequest(Question):
+    context_token: str | None = Field(default=None, max_length=2048, exclude=True, repr=False)
     snapshot_id: UUID | None = None
 
 

@@ -15,8 +15,9 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.requests import ClientDisconnect
 from starlette.types import Message
 
+from app.ai.guardrails import SafetyAction, assess_input
 from app.ai.personalized import Proof
-from app.ai.rendering import FallbackCode
+from app.ai.rendering import FallbackCode, fallback_text
 from app.ai.validator import ResponseDecodeError, decode_response
 from app.api.schemas.chat import (
     MAX_CHAT_BODY_BYTES,
@@ -24,6 +25,7 @@ from app.api.schemas.chat import (
     CalculationResponse,
     ChatRequest,
     ChatResponse,
+    ContextQuestion,
     MultipartChatResponse,
 )
 from app.api.v1.milan import _local_request
@@ -39,6 +41,7 @@ from app.services.chart_service import get_owned_snapshot_revisions
 from app.services.chat_service import (
     chat_fallback,
     multipart_fallback,
+    recheck_chat_account,
     respond_to_chat,
     respond_to_multipart_chat,
 )
@@ -312,3 +315,34 @@ def chat(
         return Response(payload, media_type="application/json", headers=headers)
     finally:
         db.rollback()
+
+
+@router.post("/chat/context")
+def check_context(
+    request: ContextQuestion,
+    http: Request,
+    current_user: User = Depends(require_permission(Permission.CHAT_USE)),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+) -> Response:
+    """Screen a temporary question. Each calculation independently authorizes its inputs."""
+    if not _prototype_enabled(http, settings, db) or not isinstance(
+        db.info.get("chat_session"), UUID
+    ):
+        return _error(404, "missing", "Item not found")
+    recheck_chat_account(db, current_user.id)
+    # Future feature access belongs here, separate from the CHAT_USE permission.
+    # The capability is never a grant to read a chart, comparison or overlay.
+    policy = assess_input(request.question)
+    message = None
+    if policy.action != SafetyAction.ALLOWED:
+        code = (
+            FallbackCode.CRISIS_SUPPORT
+            if policy.action == SafetyAction.CRISIS
+            else FallbackCode.RESTRICTED_REQUEST
+        )
+        message = fallback_text(code, request.language)
+    return JSONResponse(
+        {"capability": request.capability, "message": message},
+        headers={"Cache-Control": "no-store"},
+    )

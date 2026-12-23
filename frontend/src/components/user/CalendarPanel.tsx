@@ -14,6 +14,7 @@ import type { BirthProfile, Locale } from "@/lib/kundali/types";
 import { Results, errorMessage } from "./PanchangPanel";
 import { panchangMessages, panchangValueLabel } from "./panchangMessages";
 import { bodyLabel, signLabel, transitMessages, RequestFeedback, useTransitRequest, type SavedTransitChart } from "./TransitCommon";
+import { AskAssistant } from "./ContextAssistant";
 import { OverlayResults } from "./TransitWorkspace";
 import { useCalendarQuery } from "./useCalendarQuery";
 
@@ -44,7 +45,7 @@ type Props = {
 };
 type Mode = PanchangInput["calendar"];
 
-type EventProps = Props & { event: LocalEvent; chart: SavedTransitChart | null };
+type EventProps = Props & { monthInput: Pick<PanchangInput, "calendar" | "date" | "timezone">; event: LocalEvent; chart: SavedTransitChart | null };
 
 function EventOverlay({ event, chart, session, ownerId, apiBaseUrl, locale }: EventProps) {
   const t = transitMessages[locale];
@@ -72,6 +73,10 @@ function EventDetail(props: EventProps) {
     <strong><i data-station={!ingress} /> {bodyLabel(event.body, locale)} · {t.events[event.event_type]}</strong>
     <p><time dateTime={event.at_utc}>{event.local.slice(11, 19)}</time> · {ingress && <>{signLabel(event.from_sign, locale)} → </>}
       {signLabel(event.to_sign, locale)} · {t.motions[event.direction]}</p>
+    <AskAssistant locale={locale} label={[bodyLabel(event.body, locale), t.events[event.event_type],
+      event.local.slice(0, 19).replace("T", " "), props.monthInput.timezone, chart?.label].filter(Boolean).join(" · ")}
+      selection={{ kind: "event", month: props.monthInput, overlay: chart?.id,
+        event: { at_utc: event.at_utc, body: event.body, event_type: event.event_type } }} />
     <details><summary>{t.types}</summary>
       <p>{event.at_utc} · {t.sources[event.source]}</p>
       <EventOverlay key={chart?.id} {...props} />
@@ -265,11 +270,14 @@ export function PanchangPanel(props: Props) {
             {daily.data.sunset.status === "candidate" && <><dt>{t.sunset}</dt><dd>{daily.data.sunset.events.map(e => e.local.slice(11, 19)).join(", ")}</dd></>}
           </dl> : daily.error ? <p role="alert">{errorMessage(daily.error, t)} <button className="kt-action" onClick={daily.retry}>{tr.retry}</button></p> :
             <p role="status">{t.loading}</p>}
+          {daily.data && <AskAssistant locale={locale} label={[t.title, selected.ad + " AD", timezone, location.latitude, location.longitude].join(" · ")}
+            selection={{ kind: "day", day: { calendar: "AD", date: selected.ad, timezone,
+              latitude: Number(location.latitude), longitude: Number(location.longitude) } }} />}
           <h3>{tr.title}</h3>
           <p className="kt-note">{timezone} · {locale === "ne" ? "लाहिरी · मध्यम नोड" : "Lahiri · Mean nodes"}</p>
           {!events ? <p>{c.missing} <button className="kt-action" onClick={month.retry}>{tr.retry}</button></p> :
             onDay(selected.ad).length === 0 ? <p>{c.empty}</p> : onDay(selected.ad).map(e =>
-              <EventDetail key={[timezone, e.body, e.at_utc, e.event_type].join(":")} {...props} chart={chart} event={e} />)}
+              <EventDetail monthInput={{ calendar: mode, date: first, timezone }} key={[timezone, e.body, e.at_utc, e.event_type].join(":")} {...props} chart={chart} event={e} />)}
         </>}
       </section>
     </div>

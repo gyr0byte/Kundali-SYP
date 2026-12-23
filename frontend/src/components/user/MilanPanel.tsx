@@ -1,12 +1,10 @@
 "use client";
 
-import { readFormations } from "@/lib/api/yogas";
-
 import { useCallback, useEffect, useState } from "react";
 import type { AuthSessionContextValue } from "@/components/auth/AuthSessionProvider";
 import { listChartHistory } from "@/lib/api/charts";
 import { resolveApiBaseUrl } from "@/lib/api/client";
-import { compareMilan, readMilanAvailability, type MilanRoles } from "@/lib/api/milan";
+import { compareWithPlacements, readMilanAvailability, type MilanRoles } from "@/lib/api/milan";
 import { createScopedAuthConfig } from "@/lib/api/reviews";
 import type { BirthProfile, ChartHistoryItem, Locale } from "@/lib/kundali/types";
 import { MilanWorkspace } from "./MilanWorkspace";
@@ -72,15 +70,7 @@ export function MilanPanel({ session, ownerId, profiles, loadingProfiles, locale
   }, [config]);
   const compare = (roles: MilanRoles, signal: AbortSignal) => {
     const client = config(signal);
-    const placement = async (id: string) => {
-      const { manglik, time_certainty } = await readFormations(client, id, signal);
-      return { manglik, time_certainty };
-    };
-    // Keep the ordered pair authorization and current revision check last.
-    return Promise.all([placement(roles.bride.snapshot_id), placement(roles.groom.snapshot_id)])
-      .then(async ([bride, groom]) => ({
-        ...await compareMilan(client, roles, signal), placements: { bride, groom },
-      }));
+    return compareWithPlacements(client, roles, signal);
   };
   return <MilanWorkspace sessionKey={ownerId} locale={locale} loadingProfiles={loadingProfiles} withinWorkspacePage
     profiles={profiles.filter((profile) => profile.owner_id === ownerId && !profile.is_synthetic_sample)}

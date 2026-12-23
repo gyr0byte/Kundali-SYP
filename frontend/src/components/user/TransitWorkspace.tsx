@@ -15,6 +15,7 @@ import {
   BodyPicker, Conventions, RequestFeedback, TransitTime, bodyLabel, signLabel, useTransitRequest,
   type SavedTransitChart, type TransitMessages,
 } from "./TransitCommon";
+import { AskAssistant } from "./ContextAssistant";
 import { TransitPreferences } from "./TransitAlerts";
 import { transitStyles as css } from "./transitStyles";
 
@@ -61,7 +62,10 @@ function IngressTable({ data, locale, t }: { data: Ingresses; locale: Locale; t:
       <table className={css.table}><caption className="sr-only">{t.upcoming}</caption>
         <thead><tr><th scope="col">{t.eventTime}</th><th scope="col">{t.body}</th><th scope="col">{t.from} / {t.to}</th><th scope="col">{t.motion}</th></tr></thead>
         <tbody>{events.map(event => <tr key={event.event_id}>
-          <td><TransitTime at={event.at_utc} locale={locale} /></td><th scope="row">{bodyLabel(event.body, locale)}</th>
+          <td><TransitTime at={event.at_utc} locale={locale} /><br />
+            <AskAssistant locale={locale} label={[bodyLabel(event.body, locale), t.events.ingress, event.at_utc].join(" · ")}
+              selection={{ kind: "ingress", start: data.start_utc, end: data.end_utc_exclusive,
+                body: event.body, eventId: event.event_id }} /></td><th scope="row">{bodyLabel(event.body, locale)}</th>
           <td>{signLabel(event.from_sign_index, locale)} → {signLabel(event.to_sign_index, locale)}</td>
           <td><span className={`${css.pill} ${css[event.direction] ?? ""}`}>{t.motions[event.direction]}</span></td>
         </tr>)}</tbody>

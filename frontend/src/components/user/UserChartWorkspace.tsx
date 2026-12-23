@@ -75,6 +75,7 @@ import { CalculationSettingsPopover } from "./CalculationSettingsPopover";
 import { MoonWindowPanel, type MoonWindowLabels } from "./MoonWindowPanel";
 import { KundaliChartPlaceholder, KundaliSvgChart } from "./KundaliSvgChart";
 import { PlanetaryTable, PlanetaryTableSkeleton, dignityMessages } from "./PlanetaryTable";
+import { AskAssistant } from "./ContextAssistant";
 import { NatalYogas } from "./NatalYogas";
 import { useSnapshotDignity } from "./useSnapshotDignity";
 import { WorkspacePlacement } from "./WorkspacePlacement";
@@ -1780,8 +1781,10 @@ export function UserChartWorkspace({
               ) : null}
 
               {snapshotId && result && chartProfile ? (
+                chartView !== "d1" && process.env.NEXT_PUBLIC_ASSISTANT_PROTOTYPE_ENABLED === "true" ? <AskAssistant selection={{ kind: "division", division: chartView, id: snapshotId }}
+                  locale={locale} label={chartProfile.label} /> :
                 <Link href="/user/assistant" className="inline-flex min-h-11 w-fit items-center text-sm font-semibold text-[var(--kundali-navy)] underline underline-offset-4">
-                  {chat.title}
+                  {chartView === "d1" ? (locale === "ne" ? "सहायकलाई सोध्नुहोस्" : "Ask Assistant") : chat.title}
                 </Link>
               ) : null}
 
@@ -1931,7 +1934,7 @@ export function UserChartWorkspace({
                   }} />
               )}
               {chartView === "d1" && divisionContext && snapshotId && result && (
-                <NatalYogas key={divisionContext} snapshotId={snapshotId} source={result}
+                <NatalYogas label={chartProfile?.label ?? ""} key={divisionContext} snapshotId={snapshotId} source={result}
                   locale={locale} config={transitConfig} />
               )}
               {chart ? (

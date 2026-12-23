@@ -1,6 +1,6 @@
 # Kundali V2 · Product and business expansion
 
-The [academic release](academic-release.md) at `439c0bc` remains in the history of `main`. The owner authorized V2-A through V2-D. Each later milestone needs separate instruction. The [project plan](../Kundali_Project_Plan.md) and existing academic, privacy, review and rights restrictions continue to apply.
+The [academic release](academic-release.md) at `439c0bc` remains in the history of `main`. The owner authorized V2-A through V2-E. Each later milestone needs separate instruction. The [project plan](../Kundali_Project_Plan.md) and existing academic, privacy, review and rights restrictions continue to apply.
 
 | Milestone | Scope |
 | --- | --- |
@@ -8,7 +8,7 @@ The [academic release](academic-release.md) at `439c0bc` remains in the history 
 | [V2-B](v2-b-calendar.md) | Interactive Panchang and transit calendar |
 | [V2-C](v2-c-natal.md) | Eight natal Yogas and a separate Lagna-based Manglik placement check |
 | [V2-D](v2-d-divisions.md) | Hora, Drekkana, Saptamsa and Dwadashamsa in the workspace and Kundali PDF |
-| V2-E | Expanded contextual Assistant |
+| [V2-E](v2-e-assistant.md) | Expanded contextual Assistant for owned charts, Milan, Panchang and transit events |
 | V2-F | Subscription plans and entitlement management |
 | V2-G | Payment gateway integration and billing |
 | V2-H | Astrologer marketplace and appointments |
@@ -16,6 +16,6 @@ The [academic release](academic-release.md) at `439c0bc` remains in the history 
 | V2-J | Marketing, referrals and customer support |
 | V2-K | PWA and commercial release qualification |
 
-Keep report access separate from User, Astrologer and Admin permissions. Any future plan must preserve the existing academic features. Commercial operation and redistribution require their own release decisions.
+Keep report and Assistant capability access separate from User, Astrologer and Admin permissions. Any future plan must preserve the existing academic features. Commercial operation and redistribution require their own release decisions.
 
 V2-A commercial readiness still requires searchable, selectable and screen-reader-accessible PDF text. The academic exports remain image-based.

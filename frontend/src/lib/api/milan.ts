@@ -1,3 +1,4 @@
+import { readFormations } from "./yogas.ts";
 import { apiRequest, type ApiClientConfig } from "./client";
 
 export type MilanSelection = { profile_id: string; snapshot_id: string };
@@ -29,4 +30,16 @@ export function compareMilan(config: ApiClientConfig, roles: MilanRoles, signal:
   return apiRequest<MilanResult>("/milan", {
     config, signal, method: "POST", body: roles, readSuccess: (response) => response.json(),
   });
+}
+
+export function compareWithPlacements(client: ApiClientConfig, roles: MilanRoles, signal: AbortSignal) {
+  const placement = async (id: string) => {
+    const { manglik, time_certainty } = await readFormations(client, id, signal);
+    return { manglik, time_certainty };
+  };
+  // Keep the ordered pair authorization and current revision check last.
+  return Promise.all([placement(roles.bride.snapshot_id), placement(roles.groom.snapshot_id)])
+    .then(async ([bride, groom]) => ({
+      ...await compareMilan(client, roles, signal), placements: { bride, groom },
+    }));
 }

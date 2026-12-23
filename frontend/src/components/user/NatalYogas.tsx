@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { AskAssistant } from "./ContextAssistant";
 import { readYogas, type Report } from "@/lib/api/yogas";
 import type { ApiClientConfig } from "@/lib/api/client";
 import { formationCopy } from "@/lib/formation-copy";
@@ -10,13 +11,14 @@ import en from "@/i18n/natal-yogas.en.json";
 import ne from "@/i18n/natal-yogas.ne.json";
 
 type Props = {
+  label: string;
   snapshotId: string;
   source: ChartCalculationResponse;
   locale: Locale;
   config: ApiClientConfig;
 };
 
-function Findings({ snapshotId, source, locale, config }: Props) {
+function Findings({ label, snapshotId, source, locale, config }: Props) {
   const t = locale === "ne" ? ne : en;
   const [state, setState] = useState<{ config: ApiClientConfig; report: Report | null }>();
   const certainty = source.time_certainty;
@@ -42,6 +44,8 @@ function Findings({ snapshotId, source, locale, config }: Props) {
           <h3 className="text-base">{heading}</h3>
           <span className="text-[var(--kundali-crimson)]">{status}</span>
         </div>
+        <AskAssistant selection={{ kind: "formation", id: snapshotId, rule: row.rule.id }}
+          label={label} locale={locale} />
         <p>{t[row.rule.id].condition}</p>
         {warning && <p>{warning}</p>}
         <ul className="my-2">{row.evidence.map((fact, i) => <li key={fact.fact_id}>
@@ -51,6 +55,8 @@ function Findings({ snapshotId, source, locale, config }: Props) {
         <p>{t.source} · <cite lang="en">{row.rule.source}</cite> · <code>{row.rule.methodology}</code></p>
       </section>;
     })}
+    <AskAssistant selection={{ kind: "formation", id: snapshotId, rule: "manglik" }}
+      label={label} locale={locale} />
     <MarsCheck locale={locale} items={[["", state.report]]} />
   </>;
 }

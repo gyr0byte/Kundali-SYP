@@ -8,6 +8,7 @@ import type { BirthProfile, ChartHistoryItem, Locale } from "@/lib/kundali/types
 import { milanCopy } from "@/lib/reports/milan-copy";
 import { milanReport } from "@/lib/reports/milan";
 import { MarsCheck } from "./NatalYogas";
+import { AskAssistant } from "./ContextAssistant";
 import { ReportDownload } from "./ReportDownload";
 import en from "@/i18n/milan.en.json";
 import ne from "@/i18n/milan.ne.json";
@@ -239,6 +240,9 @@ function BoundWorkspace({ locale, profiles, snapshots, loadSnapshots, loadingPro
       </form>
       <div aria-live="polite">
         {state.status === "ready" && selection === state.value.selection && bride && groom && <>
+          <AskAssistant selection={{ kind: "milan", roles }} locale={locale}
+            label={[m.bride, profiles.find(p => p.id === bride.profile_id)!.label, "→",
+              m.groom, profiles.find(p => p.id === groom.profile_id)!.label].join(" ")} />
           <ReportDownload key={selection + locale} locale={locale} kind="milan"
             generate={signal => milanReport(locale,
               { chart: bride, label: profiles.find(p => p.id === bride.profile_id)!.label },

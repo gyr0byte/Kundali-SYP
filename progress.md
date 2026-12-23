@@ -1,5 +1,11 @@
 # Kundali — Comprehensive Project Progress Report
 
+## 2026-12-23 V2-E · Expanded contextual Assistant
+
+[Scope, examples and verification](docs/architecture/v2-e-assistant.md) · [Roadmap](docs/architecture/v2-roadmap.md)
+
+Ask Assistant now opens temporary, evidence-backed conversations for six divisions, D1 Yogas and Manglik, ordered Milan comparisons, selected Panchang days and transit events with optional calendar overlays. The existing saved Assistant retains its current scope. The synthetic Prototype checks covered English, Nepali, Romanized and mixed questions, stale results and cross-account denial. All 340 focused backend tests, 44 frontend tests and five import contracts passed. The read-only inventory counted 332 eligible revisions. Academic restrictions and independent review checkpoints remain in force. Work stops at V2-E.
+
 ## 2026-12-22 V2-D · Additional divisional charts
 
 [Methods and verification](docs/architecture/v2-d-divisions.md) · [Roadmap](docs/architecture/v2-roadmap.md)

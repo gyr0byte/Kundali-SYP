@@ -149,7 +149,7 @@ def run(
     app.dependency_overrides[dependencies.get_rate_limiter] = lambda: Mock(
         check_rate_limit=lambda *_: (True, 0)
     )
-    route = chat.router.routes[0]
+    route = next(r for r in chat.router.routes if isinstance(r, APIRoute) and r.path == "/chat")
     assert isinstance(route, APIRoute)
     auth = next(d for d in route.dependant.dependencies if d.name == "current_user")
     assert auth.call

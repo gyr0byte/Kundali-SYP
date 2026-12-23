@@ -4,6 +4,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { div as MotionDiv, li as MotionItem } from "motion/react-m";
+import { chartSelection, type Selection } from "@/lib/context-question";
+import { ChartQuestion, AskAssistant } from "./ContextAssistant";
 import { useAuthSession } from "@/components/auth/AuthSessionProvider";
 import { HeritageMotionProvider, useHeritageMotion } from "@/components/design/HeritageMotionProvider";
 import { ApiClientError } from "@/lib/api/client";
@@ -223,6 +225,7 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
   const context = activeId ? (chart?.id === activeId ? chart : saved?.time_certainty ? {
     id: activeId, label: t.saved.chart, certainty: saved.time_certainty,
   } : null) : null;
+  const [expanded, setExpanded] = useState<{ selection: Selection; question: string }>();
   const [previousContext, setPreviousContext] = useState(activeId);
   const prototype = conversational && !saved;
   const [fresh, setFresh] = useState<Turn["response"]>(null);
@@ -247,6 +250,7 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
     setChoice(null);
     setFresh(null);
     setPreviousContext(activeId);
+    setExpanded(undefined);
     setToken(undefined);
     setReplyLocale(locale);
     setPending(null);
@@ -484,7 +488,15 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
 
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    await sendQuestion(draft.trim());
+    const question = draft.trim();
+    const scope = conversational && activeId && !saved && !choice && chartSelection(question, activeId);
+    if (scope && stillOwner() && !buttonsBusy) {
+      setExpanded({ selection: scope, question });
+      setToken(undefined);
+      setDraft("");
+      return;
+    }
+    await sendQuestion(question);
   }
 
   async function sendQuestion(question: string, followUp?: FollowUp, selection?: ChoiceAction | "edit") {
@@ -905,6 +917,8 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
   </>;
   return (
     <div className="grounded-chat" data-dialogue={conversational || undefined}>
+      {expanded && context && !saved && <ChartQuestion {...expanded} label={context.label}
+        locale={replyLocale} close={() => setExpanded(undefined)} />}
       <aside className="chat-context">
         <details id="assistant-reports" className="chat-saved" open={reportsOpen}
           onToggle={(event) => setReportsOpen(event.currentTarget.open)}>
@@ -1015,7 +1029,13 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
         </div>
         <MotionDiv {...enter} key={activeId ?? "general"} className="chat-context-note"><>
           {context && <>
-            <p className="chat-profile-name">{context.label}</p>
+            <p className="chat-profile-name">{context.label} · D1</p>
+            <div className="flex flex-wrap gap-x-3">
+              <span>D9 <AskAssistant locale={locale} label={context.label}
+                selection={{ kind: "division", id: context.id, division: "d9" }} /></span>
+              <span>{locale === "ne" ? "योग" : "Yogas"} <AskAssistant locale={locale}
+                label={context.label} selection={{ kind: "formation", id: context.id }} /></span>
+            </div>
             <span className="chat-certainty" data-certainty={context.certainty}>{t.certainty[context.certainty]}</span>
           </>}
           <p>{context?.certainty === "unknown" ? t.tipsUnknown : context?.certainty === "approximate" ? t.approximate : context ? t.tipsChart : t.tipsGeneral}</p>
