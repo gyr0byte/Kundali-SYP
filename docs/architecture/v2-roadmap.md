@@ -1,6 +1,6 @@
 # Kundali V2 · Product and business expansion
 
-The [academic release](academic-release.md) at `439c0bc` remains in the history of `main`. The owner authorized V2-A through V2-J. Each later milestone needs separate instruction. The [project plan](../Kundali_Project_Plan.md) and existing academic, privacy, review and rights restrictions continue to apply.
+The [academic release](academic-release.md) at `439c0bc` remains in the history of `main`. The owner authorized V2-A through V2-K. The planned V2 engineering scope ends here. The [project plan](../Kundali_Project_Plan.md) and existing academic, privacy, review and rights restrictions continue to apply.
 
 | Milestone | Scope |
 | --- | --- |
@@ -14,8 +14,8 @@ The [academic release](academic-release.md) at `439c0bc` remains in the history 
 | [V2-H](v2-h-marketplace.md) | Astrologer marketplace and appointments |
 | [V2-I](v2-i-analytics.md) | Synthetic business analytics and practitioner appointment insights |
 | [V2-J](v2-j-growth-support.md) | Synthetic referrals, promotional checkout, bilingual help and customer support |
-| V2-K | PWA and commercial release qualification |
+| [V2-K](v2-k-release-qualification.md) | PWA and commercial release qualification |
 
-Keep report and Assistant capability access separate from User, Astrologer and Admin permissions. The supervised Prototype retains existing academic features. The synthetic marketplace stays isolated. V2-I uses a separate disposable reporting fixture. V2-J has its own mock-only checkout and reporting fixture. Stop here. V2-K requires separate authorization. Commercial operation and redistribution require their own release decisions.
+Keep report and Assistant capability access separate from User, Astrologer and Admin permissions. The supervised Prototype retains existing academic features. The historical H, I and J fixtures retain independent gates. The [K demonstration](unified-v2-demonstration.md) combines their compatible features under a separate test identity.
 
-V2-A commercial readiness still requires searchable, selectable and screen-reader-accessible PDF text. The academic exports remain image-based.
+V2-K adds selectable English and Nepali report body text while retaining rendered pages for visual fidelity. Tagged structure and independent accessibility checks remain open. [Commercial release gates](v2-k-release-checklist.md) remain in effect.

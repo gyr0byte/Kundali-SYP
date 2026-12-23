@@ -1,5 +1,9 @@
 # Kundali 🪐 — Transparent Vedic Astrology, Computed Then Interpreted
 
+## V2-K closure · 23 December 2026
+
+The authorized V2 scope ends with the [combined engineering assessment](architecture/v2-k-release-qualification.md) and [supervised walkthrough](architecture/unified-v2-demonstration.md). K adds a separate disposable mode, static-only PWA fallback, bilingual searchable report layers and isolated recovery verification. All academic methods, knowledge rights and role boundaries continue to apply. [External gates](architecture/v2-k-release-checklist.md) block commercial use and real-data pilots. Historical plans and milestone decisions follow.
+
 > *"Every number is computed. Every claim is cited. Every reading can be checked."*
 
 ---

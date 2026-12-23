@@ -1,5 +1,7 @@
 # Unified product qualification
 
+**V2-K supplement, 23 December 2026.** The [combined matrix](v2-k-release-qualification.md) records one connected synthetic journey across all three panels, separate regressions, accessibility limits, recovery and four release decisions. Use the [K walkthrough](unified-v2-demonstration.md) for this fixture. Historical evidence below retains its original scope.
+
 20 December 2026 · [Candidate report](academic-candidate.md) · [Owner checklist](academic-owner-checklist.md) · [Start and demonstrate](academic-demonstration.md) · [Plan §5](../Kundali_Project_Plan.md#5-feature-specification)
 
 **V2-J supplement, 23 December 2026.** [Referrals, campaigns and support](v2-j-growth-support.md) passed an isolated 0024 round trip and synthetic checks. Chromium verified one referred registration, a mock Plus payment of NPR 254.15 after NPR 44.85 off, one qualification and a resolved ticket. A separate API fixture confirmed last-redemption contention, refund review, export and erasure. No change to academic release eligibility or human review status.

@@ -1,5 +1,11 @@
 # Kundali — Comprehensive Project Progress Report
 
+## 2026-12-23 V2-K · Unified demonstration and release assessment
+
+[Qualification matrix](docs/architecture/v2-k-release-qualification.md) · [Operator guide](docs/architecture/unified-v2-demonstration.md) · [Release gates](docs/architecture/v2-k-release-checklist.md)
+
+The three panels shared one fresh 0024 fixture for a referred mock purchase, consultation, consent withdrawal, support and analytics. Verified renewal, booking contention, isolated restore, bilingual PDF extraction, public-only offline cache and session switching. The deferred I regression and calculation artifact test passed. Engineering stops here. Supervised synthetic use only. The historical 332 approvals were untouched. No expenditure or commercial activation.
+
 ## 2026-12-23 V2-J · Referrals, promotions and customer support
 
 [Demo, policy and verification](docs/architecture/v2-j-growth-support.md) · [Roadmap](docs/architecture/v2-roadmap.md)

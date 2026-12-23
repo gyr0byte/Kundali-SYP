@@ -1,5 +1,11 @@
 # Kundali
 
+## V2-K supervised demonstration
+
+[Start, sign in and stop](docs/architecture/unified-v2-demonstration.md) · [Engineering and test evidence](docs/architecture/v2-k-release-qualification.md) · [Commercial release gates](docs/architecture/v2-k-release-checklist.md)
+
+The final V2 milestone combines the three panels on a new disposable Windows fixture. Use only synthetic data and mock purchases on a private workstation. The academic Prototype below is separate. Private pilots and commercial deployment remain blocked.
+
 **Academic release candidate · Nepal · synthetic data only**
 
 [Readiness report](docs/architecture/academic-candidate.md) · [Owner checklist](docs/architecture/academic-owner-checklist.md) · [Three-panel walkthrough](docs/architecture/academic-demonstration.md) · [13-feature matrix](docs/architecture/product-qualification.md)
