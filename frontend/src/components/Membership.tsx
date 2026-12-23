@@ -6,6 +6,8 @@ import { apiRequest } from "@/lib/api/client";
 import { createScopedAuthConfig } from "@/lib/api/reviews";
 import { formatReviewNumber, formatReviewTimestamp } from "@/lib/reviews/format";
 import type { Locale } from "@/lib/kundali/types";
+import { Billing } from "./Billing";
+import { billingCopy } from "./billing-copy";
 import "./membership.css";
 
 const copy = {
@@ -53,7 +55,7 @@ type Feature = keyof typeof copy.en.features;
 type Plan = { plan: "free" | "plus" | "professional"; npr: number; planned: boolean; features: Feature[] };
 type Summary = {
   account: string; revision: string | null; mode: "academic" | "synthetic" | "standard";
-  mutable: boolean; plan: "free" | "plus"; version: number; plans: Plan[];
+  billing: boolean; purchased: boolean; mutable: boolean; plan: "free" | "plus"; version: number; plans: Plan[];
   status: "active" | "expired" | "cancelled" | "free" | "pending"; start: string | null; end: string | null;
   events?: { action: "grant" | "upgrade" | "revoke" | "cancel"; at: string; actor: string | null; days: number | null }[];
 };
@@ -100,7 +102,8 @@ export function useMembership(owner?: string, baseUrl?: string) {
     const timer = window.setTimeout(refresh, Math.min(60000, own.plan === "plus" && own.end ? Math.max(1000, Date.parse(own.end) - Date.now()) : 60000));
     return () => { window.removeEventListener("focus", refresh); clearTimeout(timer); };
   }, [own, load, state]);
-  return { data: data?.events ? data : own, state, request, plus: own?.mode === "academic" || own?.plan === "plus" };
+  const refresh = useCallback(() => { void load(); }, [load]);
+  return { data: data?.events ? data : own, state, request, refresh, plus: own?.mode === "academic" || own?.plan === "plus" };
 }
 
 export function Membership({ locale, membership, admin = false }: {
@@ -136,7 +139,7 @@ export function Membership({ locale, membership, admin = false }: {
         {data.start && data.end && <p>{t.end} · {date(data.start)} – {date(data.end)}</p>}
         <p>{t.account} · <bdi>{data.account}</bdi></p>
       </div>
-      {data.mode === "academic" ? <p>{t.academic}</p> : <div>
+      {data.mode === "academic" ? <p>{t.academic}</p> : data.billing && (!admin || (active && data.purchased)) ? <p>{billingCopy[locale].demo}</p> : <div>
         <p>{!active && t.locked} {data.mutable ? admin ? t.adminTerms : t.terms : t.restricted}</p>
         {data.mutable && <form onSubmit={e => {
           e.preventDefault();
@@ -154,6 +157,8 @@ export function Membership({ locale, membership, admin = false }: {
         </form>}
       </div>}
     </section>}
+    {!admin && data?.billing && <Billing owner={data.account} locale={locale} active={active} paid={data.purchased}
+      price={data.plans.find(p => p.plan === "plus")?.npr} refresh={membership.refresh} />}
     {selected && data?.events && <section className="member-audit"><h2>{t.log}</h2>
       {!data.events.length && <p>{t.empty}</p>}
       {data.events.map((event,i) => <p key={i}><strong>{eventNames[event.action]}</strong> · {date(event.at)}
@@ -163,7 +168,7 @@ export function Membership({ locale, membership, admin = false }: {
       <p>{t.demo}</p>
       <div className="member-plans">{data.plans.map(plan => <article key={plan.plan} data-plan={plan.plan}>
         <h3>{t[plan.plan]}</h3>
-        <p><strong>{locale === "ne" ? "रु." : "NPR"} {number(plan.npr)}</strong> {t.month}</p>
+        <p><strong>{locale === "ne" ? "रु." : "NPR"} {number(plan.npr)}</strong> {plan.plan === "plus" ? "/ " + billingCopy[locale].duration : t.month}</p>
         {plan.planned && <p>{t.planned}</p>}
         {plan.plan === "plus" && <p>{t.includes}</p>}
         {!plan.planned && <ul>{plan.features.filter(f => plan.plan === "free" || !data.plans[0].features.includes(f)).map(f => <li key={f}>{t.features[f]}</li>)}</ul>}

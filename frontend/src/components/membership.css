@@ -54,3 +54,34 @@
 .member-plans li { list-style: disc; margin: .4rem 0 .4rem 1.2rem; }
 .member-plans li::marker { color: #94641a; }
 .member-audit p { padding: .45rem 0; border-top: 1px solid var(--kundali-border); }
+
+.billing .checkout {
+  padding: clamp(1rem, 2vw, 1.5rem);
+  border: 1px solid var(--kundali-border);
+  border-radius: .6rem;
+  background: #fffbf1;
+}
+.billing .checkout > p { margin: .35rem 0 .9rem; }
+.billing .bill-line, .billing .bill-methods {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: .8rem;
+}
+.billing .bill-line > *, .billing fieldset { min-width: 0; max-width: 100%; }
+.billing .bill-line:empty, .billing .bill-status:empty { display: none; }
+.billing .bill-methods { margin: .5rem 0 1rem; }
+.billing .bill-methods label {
+  display: flex; align-items: center; gap: .6rem; flex: 1 1 12rem;
+  flex-wrap: wrap; background: white; padding: .8rem;
+  border: 1px solid var(--kundali-border); border-radius: .45rem;
+}
+.billing .bill-methods label:has(:checked) { border-color: #895634; box-shadow: inset 0 0 0 1px #895634; }
+.billing .bill-methods label:has(:disabled) { color: #625950; background: #f5f0e9; }
+.billing .bill-methods input[type=radio] { width: 1.2rem; height: 1.2rem; min-height: 0; accent-color: var(--kundali-navy); }
+.billing select { min-height: 44px; background: white; border: 1px solid #89796f; border-radius: .4rem; padding: .45rem .8rem; max-width: 100%; }
+.billing .checkout .bill-line { align-items: end; }
+.billing article { border-top: 1px solid var(--kundali-border); padding: .9rem 0; }
+.billing .bill-status { border-inline-start: 4px solid #9b642f; padding: .6rem 1rem; background: #fff9ed; font-weight: 650; }
+.billing [data-state=delivered] { border-color: #398361; }
+.billing [data-state=failed] { border-color: #9f4541; }
+.billing small { font-size: .82rem; }
+.billing button { max-width: 100%; }

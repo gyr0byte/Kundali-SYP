@@ -34,6 +34,21 @@ export const auditActions = [
   "knowledge:display_revoke", "knowledge:explanation_attest", "knowledge:explanation_remove",
   "knowledge:source_publish", "knowledge:source_supersede",
   "knowledge:source_withdraw",
+  "billing:initiated",
+  "billing:pending",
+  "billing:verified",
+  "billing:delivered",
+  "billing:failed",
+  "billing:expired",
+  "billing:cancelled",
+  "billing:review",
+  "billing:unconfirmed",
+  "billing:refunded",
+  "billing:refund_requested",
+  "subscription:grant",
+  "subscription:revoke",
+  "subscription:upgrade",
+  "subscription:cancel",
 ] as const;
 type AuditAction = (typeof auditActions)[number];
 export type AdminAuditTargetType =
@@ -45,6 +60,7 @@ export type AdminAuditTargetType =
   | "review_decision"
   | "knowledge_source"
   | "knowledge_chunk"
+  | "payment_order"
   | "knowledge_display_approval";
 export interface AdminAudit {
   id: string;
@@ -77,7 +93,7 @@ const targets = [
   "review_decision",
   "knowledge_source",
   "knowledge_chunk",
-  "knowledge_display_approval",
+  "payment_order", "knowledge_display_approval",
 ] as const;
 
 function known<T extends string>(values: readonly T[], value: unknown): T | undefined {
@@ -133,6 +149,7 @@ function auditRecord(value: unknown): AdminAudit {
   const targetType = known(targets, row.target_type) ?? null;
   let targetId: string | null = null;
   if (
+    targetType === "payment_order" ||
     targetType === "user" ||
     targetType === "astrologer_profile" ||
     targetType === "review_item" ||

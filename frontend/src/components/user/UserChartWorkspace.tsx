@@ -430,6 +430,11 @@ export function UserChartWorkspace({
   const [chartStyle, setChartStyle] = useState<ChartStyle>("north");
   const [chartViewChoice, setChartViewChoice] = useState<{ context: string; view: ChartView }>();
   const [workspacePage, setPage] = useState<WorkspacePage>("chart");
+  useEffect(() => {
+    if (!demoOwner || !new URLSearchParams(window.location.search).has("billing")) return;
+    const timer = window.setTimeout(() => setPage("membership"), 0);
+    return () => window.clearTimeout(timer);
+  }, [demoOwner]);
   const page = assistantPage ? "assistant" : reviewsPage ? "reviews" : transitPage ? "transits" : inboxPage ? "notifications" : historyPage ? "history" : milanPage ? "milan" : panchangPage ? "panchang" : workspacePage;
   const [navigationOpen, setNavigationOpen] = useState(false);
   const accountMenuRef = useRef<HTMLDetailsElement>(null);
