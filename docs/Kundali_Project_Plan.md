@@ -158,6 +158,10 @@ The owner authorized a versioned Free, Plus and planned Professional catalogue a
 
 The [billing policy](architecture/v2-g-billing.md) extends V2-F with server-verified, non-recurring Plus purchases and 30-day renewals, synthetic receipts and Admin reconciliation. The owner authorized sandbox engineering and synthetic tests only. No commercial activation, real payments, refund execution, provider enrollment or change to academic access is authorized.
 
+### 4.6 Synthetic marketplace and appointments (V2-H)
+
+The owner authorizes a bilingual, isolated [marketplace demonstration](architecture/v2-h-marketplace.md). Free users can discover active credential-approved astrologers with separately approved listings, request explicit future slots, manage bookings and optionally share limited evidence from one owned chart. Astrologers manage profiles, indicative NPR services, calendars and requests. Admins moderate listings and appointments with audit history and synthetic counts. Preserve historical quotes, account privacy, in-app notices and all existing academic restrictions. No live consultations, external delivery, payment, membership changes, payouts or deployment.
+
 ## 5. Feature Specification
 
 ### Core Features (Must Have)

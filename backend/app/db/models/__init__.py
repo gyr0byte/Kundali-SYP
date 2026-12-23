@@ -1,5 +1,6 @@
 """SQLAlchemy ORM models."""
 
+from app.db.models import marketplace
 from app.db.models.alert import (
     AlertNotification,
     AlertSubscription,
@@ -36,6 +37,7 @@ from app.db.models.tier1 import Tier1Publication
 from app.db.models.user import User
 
 __all__ = [
+    "marketplace",
     "AlertNotification",
     "AlertSubscription",
     "AstrologerProfile",

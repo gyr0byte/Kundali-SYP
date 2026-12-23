@@ -35,6 +35,7 @@ from app.api.v1.conversations import CONVERSATIONS_PATH
 from app.api.v1.conversations import router as conversations_router
 from app.api.v1.hosted_assistant import ADMIN_DEMO_PATH, ASSISTANT_DEMO_PATH
 from app.api.v1.hosted_assistant import router as hosted_assistant_router
+from app.api.v1.marketplace import router as marketplace_router
 from app.api.v1.milan import _local_request
 from app.api.v1.milan import router as milan_router
 from app.api.v1.moderation import MODERATION_PATH, REPORTS_PATH
@@ -174,6 +175,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api_v1.include_router(auth_router)
     api_v1.include_router(admin_router)
     api_v1.include_router(subscriptions_router)
+    if app_settings.ENVIRONMENT == "test" and app_settings.MARKETPLACE_DEMO:
+        api_v1.include_router(marketplace_router)
     if app_settings.ENVIRONMENT == "test" and app_settings.BILLING_SANDBOX:
         api_v1.include_router(billing_router)
     api_v1.include_router(admin_knowledge_router)
@@ -225,8 +228,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         request: Request,
         call_next: Callable[[Request], Awaitable[Response]],
     ) -> Response:
-        billing = request.url.path.startswith(("/api/v1/billing", "/api/v1/admin/billing"))
-        if billing:
+        bounded_request = request.url.path.startswith(
+            ("/api/v1/marketplace", "/api/v1/billing", "/api/v1/admin/billing")
+        )
+        if bounded_request:
             length = request.headers.get("content-length", "0")
             if (
                 "transfer-encoding" in request.headers
@@ -247,7 +252,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         try:
             response = await call_next(request)
         except Exception as exc:
-            if not billing and app_settings.ENVIRONMENT in {"dev", "test"}:
+            if not bounded_request and app_settings.ENVIRONMENT in {"dev", "test"}:
                 raise
             # A server traceback can include validation inputs and driver diagnostics.
             logging.getLogger(__name__).error("request_failed %s", type(exc).__name__)
@@ -280,6 +285,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 (
                     "/api/v1/reviews",
                     "/api/v1/review/",
+                    "/api/v1/marketplace",
                     "/api/v1/billing",
                     "/api/v1/admin/billing",
                     "/api/v1/subscription",
@@ -332,6 +338,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "/api/v1/birthplaces",
                 "/api/v1/reviews",
                 "/api/v1/review/",
+                "/api/v1/marketplace",
                 "/api/v1/billing",
                 "/api/v1/admin/billing",
                 "/api/v1/subscription",

@@ -106,6 +106,9 @@ def erase_account(
         .order_by(BirthProfile.id)
         .with_for_update(key_share=True)
     ).all()
+    from app.services.marketplace import remove_access
+
+    remove_access(db, owner_id, owner_id, now, "erasure")
     deleted = db.scalar(delete(User).where(User.id == owner_id).returning(User.id))
     if deleted != owner_id:
         raise ErasureUnavailable

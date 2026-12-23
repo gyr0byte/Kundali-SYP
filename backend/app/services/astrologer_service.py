@@ -134,6 +134,9 @@ def suspend_astrologer(
     if not profile:
         raise ValueError("Astrologer profile not found")
 
+    from app.services.marketplace import remove_access
+
+    remove_access(db, user_id, admin_id, clock.now(), "suspension")
     profile.status = AstrologerStatus.SUSPENDED
 
     now = clock.now()

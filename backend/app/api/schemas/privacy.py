@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.schemas.alert import AlertNotificationResponse, AlertSubscriptionResponse
 from app.api.schemas.chart import SnapshotResponse
@@ -89,3 +89,4 @@ class AccountExportV1(BaseModel):
     knowledge_contributions: list[ContributionView]
     knowledge_contribution_revisions: list[ExportContributionRevision]
     activity: list[ExportActivity]
+    marketplace: dict[str, object] | None = Field(default=None, exclude_if=lambda v: v is None)

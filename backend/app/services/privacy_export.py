@@ -47,6 +47,7 @@ from app.services.alert_service import serialize_notification, serialize_subscri
 from app.services.chart_service import serialize_chart_snapshot
 from app.services.contribution_service import export_owned, export_revisions
 from app.services.conversation_service import active_conversations, export_conversations
+from app.services.marketplace import personal_export
 from app.services.moderation_service import export_reports
 from app.services.profile_service import serialize_profile
 
@@ -279,6 +280,7 @@ def _read_export(
 
     astrologer = db.scalar(application)
     export = AccountExportV1(
+        marketplace=personal_export(db, owner_id),
         generated_at=now,
         account=account,
         astrologer_application=ExportAstrologerApplication.model_validate(astrologer)
@@ -426,6 +428,8 @@ def export_account(
             export.knowledge_contributions,
             export.knowledge_contribution_revisions,
         ):
+            raise ExportChanged
+        if personal_export(db, owner_id) != export.marketplace:
             raise ExportChanged
         if _read_account(db, owner_id, role) != export.account:
             raise ExportChanged

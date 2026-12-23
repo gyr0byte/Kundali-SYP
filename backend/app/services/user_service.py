@@ -81,6 +81,9 @@ def deactivate_user(
         return
 
     now = clock.now()
+    from app.services.marketplace import remove_access
+
+    remove_access(db, target.id, actor_user_id, now, "deactivation")
     target.is_active = False
     target.updated_at = now
     db.execute(delete(ModerationReport).where(ModerationReport.owner_id == target.id))
