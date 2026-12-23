@@ -102,6 +102,9 @@ class Settings(MailSettings):
     CALCULATION_QUALITY_REPORT_DIR: str | None = Field(default=None, repr=False, exclude=True)
     AI_QUALITY_REPORT_DIR: str | None = Field(default=None, repr=False, exclude=True)
     CORS_ALLOWED_ORIGINS: list[str] = []
+    SUBSCRIPTION_DEMO: bool = False
+    PLUS_DEMO_NPR: int = Field(default=299, ge=0, le=999999)
+    PROFESSIONAL_DEMO_NPR: int = Field(default=999, ge=0, le=999999)
     MILAN_ACADEMIC_DEMO_ENABLED: bool = False
     PANCHANG_ACADEMIC_DEMO_ENABLED: bool = False
     HOSTED_ASSISTANT_DEMO_ENABLED: bool = False

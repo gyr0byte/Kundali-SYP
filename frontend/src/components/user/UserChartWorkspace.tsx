@@ -76,6 +76,7 @@ import { MoonWindowPanel, type MoonWindowLabels } from "./MoonWindowPanel";
 import { KundaliChartPlaceholder, KundaliSvgChart } from "./KundaliSvgChart";
 import { PlanetaryTable, PlanetaryTableSkeleton, dignityMessages } from "./PlanetaryTable";
 import { AskAssistant } from "./ContextAssistant";
+import { Membership, PlusAccess, PlusNote, membershipCopy, useMembership } from "../Membership";
 import { NatalYogas } from "./NatalYogas";
 import { useSnapshotDignity } from "./useSnapshotDignity";
 import { WorkspacePlacement } from "./WorkspacePlacement";
@@ -308,7 +309,7 @@ interface UserChartWorkspaceProps {
   apiBaseUrl?: string;
 }
 
-type WorkspacePage = "chart" | "profiles" | "settings";
+type WorkspacePage = "chart" | "profiles" | "settings" | "membership";
 
 const DEFAULT_SETTINGS: ChartSettings = {
   ayanamsha: "lahiri",
@@ -408,6 +409,7 @@ export function UserChartWorkspace({
   const [isSigningOutAll, setIsSigningOutAll] = useState<boolean>(false);
   const demoOwner = !hasExplicitTokenProp && authStatus === "authenticated" && !isSigningOut && !isSigningOutAll
     ? session?.user?.id : undefined;
+  const membership = useMembership(demoOwner, apiBaseUrl);
   const milanDemo = useMilanDemo(session, demoOwner, apiBaseUrl);
   const panchangDemo = usePanchangDemo(session, demoOwner, apiBaseUrl);
   const [showLogoutAllConfirm, setShowLogoutAllConfirm] = useState<boolean>(false);
@@ -457,6 +459,7 @@ export function UserChartWorkspace({
     ne: neDefault.reviewCommon,
   })[locale];
   const pageLabels = {
+    membership: { title: membershipCopy[locale].title, description: membershipCopy[locale].intro },
     chart: { title: t.navWorkspace, description: t.workspaceIntro },
     profiles: { title: t.navProfiles, description: t.profilesIntro },
     settings: { title: t.navPrivacy, description: t.preferencesIntro },
@@ -1219,6 +1222,7 @@ export function UserChartWorkspace({
   ) : null;
 
   return (
+    <PlusAccess.Provider value={membership.plus}>
     <div lang={locale} data-heritage-surface="light" className="heritage-workspace flex min-h-screen flex-col">
       <Suspense><WorkspaceLocale onLocale={setLocale} /></Suspense>
       <a href="#workspace-main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:z-50 focus:bg-white focus:px-3 focus:py-2">
@@ -1297,7 +1301,7 @@ export function UserChartWorkspace({
           </button>
           <div id="workspace-navigation" className={navigationOpen ? "mt-3" : "hidden lg:block"}>
             <nav aria-label={t.workspaceNavigation} className="space-y-1">
-              {(["chart", "profiles", "settings"] as const).map((section) => (
+              {(["chart", "profiles", "settings", "membership"] as const).map((section) => (section !== "membership" || demoOwner) && (
                 <button key={section} type="button" aria-current={page === section ? "page" : undefined}
                   onClick={() => openPage(section)}
                   className={`block min-h-11 w-full rounded border px-3 py-2 text-start text-sm font-semibold ${page === section ? "border-[var(--kundali-border)] bg-white text-[var(--kundali-navy)]" : "border-transparent hover:bg-[var(--kundali-cream)]"}`}>
@@ -1515,7 +1519,7 @@ export function UserChartWorkspace({
             </div>
           ) : null}
           {authStatus === "checking" && !awaitingChartProfiles ? <p role="status" className="py-4 text-sm">{t.sessionCheckingHeaderLabel}</p> : null}
-          {page === "assistant" ? (
+          {page === "membership" ? (demoOwner && <Membership key={demoOwner} locale={locale} membership={membership} />) : page === "assistant" ? (
             isAuthenticated && session?.user && !isSigningOut && !isSigningOutAll ? (
               <GroundedChat key={`${session.user.id}:${session.user.role}`} owner={session.user.id} locale={locale}
                 messages={chat} reviewMessages={reviewMessages} reviewCommon={reviewCommon}
@@ -1813,7 +1817,7 @@ export function UserChartWorkspace({
               ) : null}
               {divisionContext && <ChartViewSelector locale={locale} view={chartView}
                 onSelect={view => setChartViewChoice({ context: divisionContext, view })} />}
-              {chartView !== "d1" && snapshotId && result ? (
+              {chartView !== "d1" && !membership.plus && !["d9", "d10"].includes(chartView) ? <PlusNote locale={locale} feature="divisions" /> : chartView !== "d1" && snapshotId && result ? (
                 <DivisionalChart key={`${divisionContext}:${chartView}`} division={chartView}
                   snapshotId={snapshotId} source={result} config={transitConfig}
                   locale={locale} style={chartStyle} onStyle={setChartStyle} />
@@ -1934,7 +1938,7 @@ export function UserChartWorkspace({
                   }} />
               )}
               {chartView === "d1" && divisionContext && snapshotId && result && (
-                <NatalYogas label={chartProfile?.label ?? ""} key={divisionContext} snapshotId={snapshotId} source={result}
+                !membership.plus ? <PlusNote locale={locale} feature="formations" /> : <NatalYogas label={chartProfile?.label ?? ""} key={divisionContext} snapshotId={snapshotId} source={result}
                   locale={locale} config={transitConfig} />
               )}
               {chart ? (
@@ -2010,5 +2014,6 @@ export function UserChartWorkspace({
         </div>
       </footer>
     </div>
+    </PlusAccess.Provider>
   );
 }

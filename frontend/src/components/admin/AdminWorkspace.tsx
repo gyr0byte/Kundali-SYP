@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminMembership } from "../Membership";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { useDocumentLanguage } from "@/lib/i18n/useDocumentLanguage";
@@ -26,7 +27,7 @@ import type { Locale } from "@/lib/kundali/types";
 const messages = { en, ne } satisfies Record<Locale, AdminMessages>;
 const common = { en: commonEn.userWorkspace, ne: commonNe.userWorkspace };
 const reviewCommon = { en: commonEn.reviewCommon, ne: commonNe.reviewCommon };
-const sections = ["overview", "users", "astrologers", "reviews", "knowledgeLibrary", "calculationQuality", "aiQuality", "moderation", "audit"] as const;
+const sections = ["overview", "users", "subscriptions", "astrologers", "reviews", "knowledgeLibrary", "calculationQuality", "aiQuality", "moderation", "audit"] as const;
 const signIn = "/login?redirect=%2Fadmin";
 
 export function AdminWorkspace({ initialLocale = "en" }: { initialLocale?: Locale } = {}) {
@@ -45,7 +46,7 @@ function AdminConsole({ locale, setLocale, feedback, setFeedback }: {
   setFeedback: (feedback: LogoutOutcomeBanner) => void;
 }) {
   const auth = useAuthSession();
-  const [section, setSection] = useState<AdminSection>("overview");
+  const [section, setSection] = useState<AdminSection | "subscriptions">("overview");
   const [knowledgeView, setKnowledgeView] = useState<"corpus" | "queue" | "accepted">("corpus");
   const [menuOpen, setMenuOpen] = useState(false);
   const [denied, setDenied] = useState<"expired" | "forbidden" | null>(null);
@@ -58,7 +59,7 @@ function AdminConsole({ locale, setLocale, feedback, setFeedback }: {
   const intro = t[`${section}Intro`];
   const contributionCopy = locale === "ne" ? contributionNe : contributionEn;
 
-  function navigate(next: AdminSection) {
+  function navigate(next: AdminSection | "subscriptions") {
     setSection(next);
     setMenuOpen(false);
     main.current?.focus();
@@ -99,6 +100,7 @@ function AdminConsole({ locale, setLocale, feedback, setFeedback }: {
           </div>
           {feedback ? <p role="status" className={`${adminSheet} mb-4 p-4 text-sm`}>{feedback.message}</p> : null}
           {allowed && admin ? (
+            section === "subscriptions" ? <AdminMembership owner={admin.id} locale={locale} /> :
             section === "moderation" ? (
               <section className={`${adminSheet} space-y-4 p-4 sm:p-6`}>
                 <AutomatedSignals key={`${admin.id}:signals`} actorId={admin.id} locale={locale} />

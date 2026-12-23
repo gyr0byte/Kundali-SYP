@@ -16,7 +16,8 @@ REVISION = "0020_quality_observations"
 
 def schema(db: DB) -> str:
     require(
-        db.execute("SELECT version_num FROM public.alembic_version").fetchall() == [(REVISION,)]
+        db.execute("SELECT version_num FROM public.alembic_version").fetchall()
+        in ([(REVISION,)], [("0021_subscriptions",)])
     )
     require(
         db.execute("""SELECT 1 FROM pg_trigger WHERE tgrelid='public.users'::regclass

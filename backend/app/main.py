@@ -46,6 +46,7 @@ from app.api.v1.profiles import router as profiles_router
 from app.api.v1.quality_operations import router as quality_operations_router
 from app.api.v1.review_agreement import router as agreement_router
 from app.api.v1.reviews import router as reviews_router
+from app.api.v1.subscriptions import router as subscriptions_router
 from app.api.v1.transits import TRANSITS_PATH
 from app.api.v1.transits import router as transits_router
 from app.calc.bikram_sambat import CALENDAR_DATE_ERROR_CODES
@@ -171,6 +172,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api_v1 = APIRouter(prefix="/api/v1")
     api_v1.include_router(auth_router)
     api_v1.include_router(admin_router)
+    api_v1.include_router(subscriptions_router)
     api_v1.include_router(admin_knowledge_router)
     api_v1.include_router(alerts_router)
     api_v1.include_router(astrologer_router)
@@ -259,6 +261,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 (
                     "/api/v1/reviews",
                     "/api/v1/review/",
+                    "/api/v1/subscription",
+                    "/api/v1/admin/subscription",
                     "/api/v1/admin/reviews",
                     "/api/v1/admin/quality-operations",
                     f"/api/v1{ASSISTANT_DEMO_PATH}",
@@ -307,6 +311,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "/api/v1/birthplaces",
                 "/api/v1/reviews",
                 "/api/v1/review/",
+                "/api/v1/subscription",
+                "/api/v1/admin/subscription",
                 "/api/v1/admin/reviews",
                 "/api/v1/admin/knowledge",
                 REPORTS_PATH,

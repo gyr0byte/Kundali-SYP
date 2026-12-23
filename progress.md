@@ -1,5 +1,11 @@
 # Kundali — Comprehensive Project Progress Report
 
+## 2026-12-23 V2-F · Subscription plans and entitlements
+
+[Plan matrix, schema, verification and limitations](docs/architecture/v2-f-subscriptions.md) · [Roadmap](docs/architecture/v2-roadmap.md)
+
+Added bilingual membership and Admin subscription controls, bounded synthetic grants, immediate cancellation, expiry, audit history and independent server checks. Professional remains planned. Only a disposable PostgreSQL fixture received migration 0021. The supervised Prototype can stay on 0020. Existing databases and the 332 approved knowledge revisions were left untouched. No payments, hosted inference or deployment. Work stops at V2-F.
+
 ## 2026-12-23 V2-E · Expanded contextual Assistant
 
 [Scope, examples and verification](docs/architecture/v2-e-assistant.md) · [Roadmap](docs/architecture/v2-roadmap.md)

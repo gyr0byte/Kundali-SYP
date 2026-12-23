@@ -1,5 +1,7 @@
 {
   "title": "Admin console",
+  "subscriptions": "Subscriptions",
+  "subscriptionsIntro": "Find a synthetic account by ID to review access or change a time-limited grant.",
   "overview": "Overview",
   "users": "User management",
   "astrologers": "Astrologer approvals",

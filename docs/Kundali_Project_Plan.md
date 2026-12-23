@@ -150,6 +150,10 @@ reflected in product copy, guardrails and disclaimers (see Section 14).
 
 ---
 
+### 4.4 Membership and feature access (V2-F)
+
+The owner authorized a versioned Free, Plus and planned Professional catalogue and a separate synthetic subscription demonstration. The [V2-F matrix and lifecycle](architecture/v2-f-subscriptions.md) define the scope. Users can inspect their plan and try a change in the isolated demonstration. Admins can look up accounts, make time-limited synthetic grants, revoke them and review changes. Authentication, ownership, practitioner approval, administrative permissions and publication rights remain independent. Preserve all existing supervised Prototype capabilities and access to privacy, evidence and account controls. Pricing is illustrative. No payment processing, practitioner business features or public rollout is authorized here.
+
 ## 5. Feature Specification
 
 ### Core Features (Must Have)

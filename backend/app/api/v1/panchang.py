@@ -12,6 +12,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
+from sqlalchemy.orm import Session
 from starlette.exceptions import HTTPException
 from starlette.requests import ClientDisconnect
 from starlette.types import Message
@@ -21,11 +22,14 @@ from app.calc.bikram_sambat import BikramSambatDate, CalendarDateError, bs_to_ad
 from app.calc.civil_dates import CivilDateError
 from app.calc.panchang_daily import DailyPanchang, PanchangInputError, calculate_daily_panchang
 from app.calc.timezones import load_timezone
-from app.core.dependencies import get_rate_limiter
+from app.core.clock import Clock
+from app.core.config import Settings
+from app.core.dependencies import get_clock, get_db, get_rate_limiter, get_settings
 from app.core.permissions import Permission, require_permission
 from app.core.rate_limit import InMemoryRateLimiter
 from app.db.models import User
 from app.services.calendar_month import CalendarMonth, calendar_month, month_days
+from app.services.entitlements import require_feature
 from app.services.transit_service import TransitBusyError, run_transit_calculation
 
 PANCHANG_PATH = "/panchang"
@@ -176,7 +180,18 @@ class MonthRequest(BaseModel):
     timezone: Annotated[str, Field(min_length=1, max_length=80)]
 
 
-@router.post(PANCHANG_PATH + "/month", response_model=CalendarMonth)
+def _month_access(
+    current_user: _Reader,
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+    clock: Clock = Depends(get_clock),
+) -> None:
+    require_feature(db, settings, current_user.id, "calendar", clock.now())
+
+
+@router.post(
+    PANCHANG_PATH + "/month", response_model=CalendarMonth, dependencies=[Depends(_month_access)]
+)
 async def monthly_calendar(
     request: MonthRequest,
     current_user: _Reader,

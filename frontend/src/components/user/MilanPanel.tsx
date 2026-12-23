@@ -1,10 +1,12 @@
 "use client";
 
+import { usePlusAccess } from "../Membership";
+
 import { useCallback, useEffect, useState } from "react";
 import type { AuthSessionContextValue } from "@/components/auth/AuthSessionProvider";
 import { listChartHistory } from "@/lib/api/charts";
 import { resolveApiBaseUrl } from "@/lib/api/client";
-import { compareWithPlacements, readMilanAvailability, type MilanRoles } from "@/lib/api/milan";
+import { compareMilan, compareWithPlacements, readMilanAvailability, type MilanRoles } from "@/lib/api/milan";
 import { createScopedAuthConfig } from "@/lib/api/reviews";
 import type { BirthProfile, ChartHistoryItem, Locale } from "@/lib/kundali/types";
 import { MilanWorkspace } from "./MilanWorkspace";
@@ -68,11 +70,12 @@ export function MilanPanel({ session, ownerId, profiles, loadingProfiles, locale
     }
     return items;
   }, [config]);
+  const plus = usePlusAccess();
   const compare = (roles: MilanRoles, signal: AbortSignal) => {
     const client = config(signal);
-    return compareWithPlacements(client, roles, signal);
+    return (plus ? compareWithPlacements : compareMilan)(client, roles, signal);
   };
-  return <MilanWorkspace sessionKey={ownerId} locale={locale} loadingProfiles={loadingProfiles} withinWorkspacePage
+  return <MilanWorkspace sessionKey={ownerId + String(plus)} locale={locale} loadingProfiles={loadingProfiles} withinWorkspacePage
     profiles={profiles.filter((profile) => profile.owner_id === ownerId && !profile.is_synthetic_sample)}
     loadSnapshots={loadSnapshots} compare={compare} />;
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { PlusNote, usePlusAccess } from "../Membership";
+
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { AuthSessionContextValue } from "@/components/auth/AuthSessionProvider";
@@ -126,18 +128,19 @@ export function PanchangPanel(props: Props) {
   const chart = profile && history.data?.metadata ? {
     id: history.data.snapshot_id, label: profile.label, certainty: history.data.metadata.time_certainty,
   } : null;
-  const month = useCalendarQuery(JSON.stringify([mode, first, timezone]), signal =>
+  const plus = usePlusAccess();
+  const month = useCalendarQuery(plus ? JSON.stringify([mode, first, timezone]) : null, signal =>
     readMonth(config(signal), { calendar: mode, date: first, timezone }, signal));
   const days = month.data?.days ?? [];
-  const selected = days.find(day => day[field] === date);
-  const daily = useCalendarQuery(selected ? JSON.stringify([selected.ad, location]) : null, async signal => {
-    if (!selected) throw new Error("Missing day");
+  const day = days.find(day => day[field] === date);
+  const daily = useCalendarQuery(!plus || day ? JSON.stringify([mode, date, location]) : null, async signal => {
     const result = await readDailyPanchang(config(signal), {
-      calendar: "AD", date: selected.ad, timezone, latitude: Number(location.latitude), longitude: Number(location.longitude),
+      calendar: mode, date, timezone, latitude: Number(location.latitude), longitude: Number(location.longitude),
     }, signal);
-    if (result.day.ad !== selected.ad || result.timezone !== timezone) throw new Error("Panchang response mismatch");
+    if (result.day[field] !== date || result.timezone !== timezone) throw new Error("Panchang response mismatch");
     return result;
   });
+  const selected = plus ? day : daily.data?.day;
   const events = month.data?.events?.filter(e => (!body || body === e.body) && (!category || category === e.event_type));
   const onDay = (day: string) => events?.filter(e => e.local.startsWith(day)) ?? [];
   const offset = days.length ? new Date(days[0].ad).getUTCDay() : 0;
@@ -205,6 +208,7 @@ export function PanchangPanel(props: Props) {
         </div>
         {selected && !selected.bs && <p className="kt-note">{c.noBs}</p>}
         {(invalid || (month.data && !selected)) && <p role="alert" className="kt-error">{t.dateError}</p>}
+        {!plus ? <PlusNote locale={locale} feature="calendar" /> : <>
         <header>
           <button className="kt-action" aria-label={c.previous} disabled={first <= min} onClick={() => choose(shiftMonth(date, -1))}>‹</button>
           <h2 aria-live="polite">{monthName} {number(Number(first.slice(0, 4)))} <small>{mode}</small></h2>
@@ -253,10 +257,12 @@ export function PanchangPanel(props: Props) {
         </label>
         {profile && !chart && <p role="status">{history.error ? <>{tr.error} <button className="kt-action" onClick={history.retry}>{tr.retry}</button></>
           : history.data === null ? tr.noChart : tr.loading}</p>}
+        </>}
         <Link href="/user/transits#alert-preferences">{tr.alerts} →</Link>
       </section>
       <section className="kt-sheet kc-day" aria-live="polite">
         <h2>{selected ? <>{t.weekdays[(new Date(selected.ad).getUTCDay() + 6) % 7]} · {number(Number(date.slice(-2)))} {monthName}</> : t.title}</h2>
+        {!plus && !selected && (daily.error ? <p role="alert">{errorMessage(daily.error, t)}</p> : <p role="status">{t.loading}</p>)}
         {selected && <>
           <p>{selected.ad} AD{selected.bs && ` · ${selected.bs} BS`}</p>
           {daily.data && point ? <dl>
@@ -273,11 +279,11 @@ export function PanchangPanel(props: Props) {
           {daily.data && <AskAssistant locale={locale} label={[t.title, selected.ad + " AD", timezone, location.latitude, location.longitude].join(" · ")}
             selection={{ kind: "day", day: { calendar: "AD", date: selected.ad, timezone,
               latitude: Number(location.latitude), longitude: Number(location.longitude) } }} />}
-          <h3>{tr.title}</h3>
+          {plus && <><h3>{tr.title}</h3>
           <p className="kt-note">{timezone} · {locale === "ne" ? "लाहिरी · मध्यम नोड" : "Lahiri · Mean nodes"}</p>
           {!events ? <p>{c.missing} <button className="kt-action" onClick={month.retry}>{tr.retry}</button></p> :
             onDay(selected.ad).length === 0 ? <p>{c.empty}</p> : onDay(selected.ad).map(e =>
-              <EventDetail monthInput={{ calendar: mode, date: first, timezone }} key={[timezone, e.body, e.at_utc, e.event_type].join(":")} {...props} chart={chart} event={e} />)}
+              <EventDetail monthInput={{ calendar: mode, date: first, timezone }} key={[timezone, e.body, e.at_utc, e.event_type].join(":")} {...props} chart={chart} event={e} />)}</>}
         </>}
       </section>
     </div>

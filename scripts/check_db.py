@@ -20,7 +20,8 @@ HEAD = "0017_knowledge_contributions"
 TIER1_SCHEMA = "0018_tier1_academic_publication"
 AGREEMENT_SCHEMA = "0019_review_agreement"
 QUALITY_SCHEMA = "0020_quality_observations"
-COMPATIBLE_REVISIONS = (HEAD, TIER1_SCHEMA, AGREEMENT_SCHEMA, QUALITY_SCHEMA)
+SUBSCRIPTION_SCHEMA = "0021_subscriptions"
+COMPATIBLE_REVISIONS = (HEAD, TIER1_SCHEMA, AGREEMENT_SCHEMA, QUALITY_SCHEMA, SUBSCRIPTION_SCHEMA)
 
 
 def inspect_database(engine: Engine) -> tuple[str, str]:
@@ -111,6 +112,7 @@ def inspect_database(engine: Engine) -> tuple[str, str]:
             TIER1_SCHEMA,
             AGREEMENT_SCHEMA,
             QUALITY_SCHEMA,
+            SUBSCRIPTION_SCHEMA,
         ) and not connection.scalar(
             text("""
             SELECT to_regclass('public.tier1_publications') IS NOT NULL
@@ -127,7 +129,9 @@ def inspect_database(engine: Engine) -> tuple[str, str]:
         ):
             revision = f"{revision} (incomplete Tier 1 lifecycle)"
 
-        if revision in (AGREEMENT_SCHEMA, QUALITY_SCHEMA) and not connection.scalar(
+        if revision in (
+            AGREEMENT_SCHEMA, QUALITY_SCHEMA, SUBSCRIPTION_SCHEMA
+        ) and not connection.scalar(
             text("""
             SELECT to_regclass('public.review_agreements') IS NOT NULL
             AND EXISTS (SELECT FROM pg_catalog.pg_trigger
@@ -142,7 +146,7 @@ def inspect_database(engine: Engine) -> tuple[str, str]:
         ):
             revision = f"{revision} (incomplete agreement lifecycle)"
 
-        if revision == QUALITY_SCHEMA and not connection.scalar(
+        if revision in (QUALITY_SCHEMA, SUBSCRIPTION_SCHEMA) and not connection.scalar(
             text("""
             SELECT to_regclass('public.quality_daily') IS NOT NULL
             AND to_regclass('public.quality_replay_keys') IS NOT NULL
@@ -152,6 +156,11 @@ def inspect_database(engine: Engine) -> tuple[str, str]:
         """)
         ):
             revision = f"{revision} (incomplete quality grants)"
+
+        if revision == SUBSCRIPTION_SCHEMA and not connection.scalar(
+            text("SELECT to_regclass('public.subscriptions') IS NOT NULL")
+        ):
+            revision = f"{revision} (missing subscriptions)"
 
         installed = connection.scalar(
             text("SELECT EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'vector')")

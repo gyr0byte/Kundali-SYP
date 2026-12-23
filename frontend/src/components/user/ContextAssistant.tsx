@@ -1,5 +1,7 @@
 "use client";
 
+import { usePlusAccess } from "../Membership";
+
 import { useEffectEvent, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useOptionalAuthSession } from "@/components/auth/AuthSessionProvider";
@@ -34,7 +36,8 @@ function suggestions(s: Selection, np: boolean) {
 export function AskAssistant(props: Props) {
   const session = useOptionalAuthSession();
   const owner = session?.user?.id;
-  if (!session || !owner || process.env.NEXT_PUBLIC_ASSISTANT_PROTOTYPE_ENABLED !== "true") return null;
+  const plus = usePlusAccess();
+  if (!plus || !session || !owner || process.env.NEXT_PUBLIC_ASSISTANT_PROTOTYPE_ENABLED !== "true") return null;
   return <Launcher key={JSON.stringify([owner, props])} {...props} owner={owner} session={session} />;
 }
 

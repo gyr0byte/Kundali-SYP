@@ -30,6 +30,7 @@ from app.db.models.review import (
     ReviewSubmissionReason,
 )
 from app.db.models.review_agreement import ReviewAgreement
+from app.db.models.subscription import Subscription
 from app.db.models.tier1 import Tier1Publication
 from app.db.models.user import User
 
@@ -68,6 +69,7 @@ __all__ = [
     "ReviewReasonCode",
     "ReviewStatus",
     "ReviewSubmissionReason",
+    "Subscription",
     "TimeCertainty",
     "Tier1Publication",
     "TransitEvent",

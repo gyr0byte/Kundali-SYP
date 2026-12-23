@@ -25,8 +25,9 @@ from app.api.schemas.chart import (
 from app.api.schemas.dasha import DashaEligibilityError, DashaQuery, DashaResponse
 from app.api.schemas.divisional import DivisionalResponse
 from app.calc.divisional import Division
+from app.core.clock import Clock
 from app.core.config import Settings
-from app.core.dependencies import get_db, get_owned_or_404, get_settings
+from app.core.dependencies import get_clock, get_db, get_owned_or_404, get_settings
 from app.core.permissions import Permission, require_permission
 from app.db.models import BirthProfile, User
 from app.services.chart_service import (
@@ -45,6 +46,7 @@ from app.services.chart_service import (
 )
 from app.services.dasha_service import derive_snapshot_dasha
 from app.services.divisional_service import derive_snapshot_division
+from app.services.entitlements import require_feature
 from app.services.profile_service import ProfileStorageError
 
 router = APIRouter(tags=["charts"])
@@ -272,10 +274,12 @@ def read_chart_yogas(
     current_user: User = Depends(require_permission(Permission.CHART_READ_OWN)),
     db: Session = Depends(get_db),
     app_settings: Settings = Depends(get_settings),
+    clock: Clock = Depends(get_clock),
 ) -> NatalYogasResponse | Response:
     snapshot = read_chart_snapshot(snapshot_id, response, current_user, db, app_settings)
     if isinstance(snapshot, Response):
         return snapshot
+    require_feature(db, app_settings, current_user.id, "formations", clock.now())
     return derive_snapshot_yogas(snapshot)
 
 
@@ -287,10 +291,13 @@ def read_chart_division(
     current_user: User = Depends(require_permission(Permission.CHART_READ_OWN)),
     db: Session = Depends(get_db),
     app_settings: Settings = Depends(get_settings),
+    clock: Clock = Depends(get_clock),
 ) -> DivisionalResponse | Response:
     snapshot = read_chart_snapshot(snapshot_id, response, current_user, db, app_settings)
     if isinstance(snapshot, Response):
         return snapshot
+    if division not in (Division.D9, Division.D10):
+        require_feature(db, app_settings, current_user.id, "divisions", clock.now())
     try:
         return derive_snapshot_division(snapshot, division)
     except ValueError:

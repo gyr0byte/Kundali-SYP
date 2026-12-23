@@ -45,6 +45,7 @@ from app.services.chat_service import (
     respond_to_chat,
     respond_to_multipart_chat,
 )
+from app.services.entitlements import require_feature
 from app.services.interactive_chat import (
     InteractiveRequest,
     Prompt,
@@ -156,6 +157,7 @@ def report_readings(
     owner_id = current_user.id
     if not _prototype_enabled(http, settings, db):
         return _error(404, "missing", "Item not found")
+    require_feature(db, settings, owner_id, "reports", clock.now())
     allowed, _ = limiter.check_rate_limit(f"report:{owner_id}", 10, 60)
     if not allowed:
         return _error(429, "busy", "Try again later")
@@ -324,6 +326,7 @@ def check_context(
     current_user: User = Depends(require_permission(Permission.CHAT_USE)),
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
+    clock: Clock = Depends(get_clock),
 ) -> Response:
     """Screen a temporary question. Each calculation independently authorizes its inputs."""
     if not _prototype_enabled(http, settings, db) or not isinstance(
@@ -331,7 +334,7 @@ def check_context(
     ):
         return _error(404, "missing", "Item not found")
     recheck_chat_account(db, current_user.id)
-    # Future feature access belongs here, separate from the CHAT_USE permission.
+    require_feature(db, settings, current_user.id, "context", clock.now())
     # The capability is never a grant to read a chart, comparison or overlay.
     policy = assess_input(request.question)
     message = None

@@ -1,11 +1,14 @@
 "use client";
 
+import { apiRequest } from "@/lib/api/client";
+import { createScopedAuthConfig } from "@/lib/api/reviews";
+import { useOptionalAuthSession } from "../auth/AuthSessionProvider";
+import { PlusNote, usePlusAccess } from "../Membership";
+
 import { useLayoutEffect, useRef, useState } from "react";
 import { reportMessages } from "@/lib/reports/paper";
 import type { Locale } from "@/lib/kundali/types";
 
-// One action per capability. A future entitlement can gate report generation
-// independently of account roles, chart calculation and basic exports.
 export function ReportDownload({ kind, locale, windowOnly = false, generate }: {
   kind: "kundali" | "milan";
   locale: Locale;
@@ -17,12 +20,20 @@ export function ReportDownload({ kind, locale, windowOnly = false, generate }: {
   const [status, setStatus] = useState<"idle" | "preparing" | "done" | "failed">("idle");
   useLayoutEffect(() => () => active.current?.abort(), []);
 
+  const session = useOptionalAuthSession();
+  const owner = session?.user?.id;
+  const plus = usePlusAccess();
+  if (!plus) return <PlusNote locale={locale} feature="reports" />;
+
   async function download() {
+    if (!session || !owner) return;
     if (active.current) return;
     const controller = new AbortController();
     active.current = controller;
     setStatus("preparing");
     try {
+      const config = createScopedAuthConfig(session, owner, controller.signal);
+      await apiRequest("/subscription/reports", { config, signal: controller.signal });
       const file = await generate(controller.signal);
       controller.signal.throwIfAborted();
       const link = document.createElement("a");

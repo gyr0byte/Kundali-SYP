@@ -1,5 +1,7 @@
 "use client";
 
+import { usePlusAccess } from "../Membership";
+
 import Link from "next/link";
 import Image from "next/image";
 import { useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
@@ -225,6 +227,7 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
   const context = activeId ? (chart?.id === activeId ? chart : saved?.time_certainty ? {
     id: activeId, label: t.saved.chart, certainty: saved.time_certainty,
   } : null) : null;
+  const plus = usePlusAccess();
   const [expanded, setExpanded] = useState<{ selection: Selection; question: string }>();
   const [previousContext, setPreviousContext] = useState(activeId);
   const prototype = conversational && !saved;
@@ -489,7 +492,7 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const question = draft.trim();
-    const scope = conversational && activeId && !saved && !choice && chartSelection(question, activeId);
+    const scope = plus && conversational && activeId && !saved && !choice && chartSelection(question, activeId);
     if (scope && stillOwner() && !buttonsBusy) {
       setExpanded({ selection: scope, question });
       setToken(undefined);
@@ -917,7 +920,7 @@ function AssistantConversation({ locale, messages: t, reviewMessages: rt, review
   </>;
   return (
     <div className="grounded-chat" data-dialogue={conversational || undefined}>
-      {expanded && context && !saved && <ChartQuestion {...expanded} label={context.label}
+      {plus && expanded && context && !saved && <ChartQuestion {...expanded} label={context.label}
         locale={replyLocale} close={() => setExpanded(undefined)} />}
       <aside className="chat-context">
         <details id="assistant-reports" className="chat-saved" open={reportsOpen}
