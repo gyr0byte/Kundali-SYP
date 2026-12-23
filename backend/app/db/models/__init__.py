@@ -9,6 +9,7 @@ from app.db.models.alert import (
 )
 from app.db.models.astrologer_profile import AstrologerProfile, AstrologerStatus
 from app.db.models.audit_log import AuditLog
+from app.db.models.billing import Order, PaymentEvent, Period
 from app.db.models.chart import ChartSnapshot
 from app.db.models.contribution import KnowledgeContribution, KnowledgeContributionRevision
 from app.db.models.conversation import Conversation, ConversationTurn
@@ -57,6 +58,9 @@ __all__ = [
     "KnowledgeContributionRevision",
     "KnowledgeDisplayApproval",
     "KnowledgeSource",
+    "Order",
+    "PaymentEvent",
+    "Period",
     "PasswordResetToken",
     "QualityDaily",
     "QualityReplayKey",

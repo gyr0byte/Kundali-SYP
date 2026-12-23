@@ -14,7 +14,16 @@ from app.core.config import Settings
 from app.core.dependencies import get_clock, get_db, get_settings
 from app.core.permissions import Permission, require_permission
 from app.db.models import AuditLog, Subscription, User
-from app.services.entitlements import VERSION, catalogue, change, mode, require_feature, status, utc
+from app.services.entitlements import (
+    VERSION,
+    catalogue,
+    change,
+    mode,
+    purchased,
+    require_feature,
+    status,
+    utc,
+)
 
 router = APIRouter()
 Owner = Annotated[User, Depends(require_permission(Permission.ACCOUNT_SELF))]
@@ -50,10 +59,14 @@ def summary(
     access = mode(db, settings)
     row = db.get(Subscription, user.id) if access == "synthetic" else None
     state = status(row, clock.now())
+    billing = settings.BILLING_SANDBOX and access == "synthetic"
+    paid = billing and purchased(db, row)
     return dict(
+        billing=billing and synthetic(http, db, settings, user),
+        purchased=paid,
         account=user.id,
         mode=access,
-        mutable=synthetic(http, db, settings, user),
+        mutable=synthetic(http, db, settings, user) and not billing,
         plan="plus" if state == "active" else "free",
         status=state,
         version=VERSION,
@@ -86,7 +99,7 @@ def report_access(
 def choose(
     choice: Choice, user: Owner, http: Request, db: Database, settings: Config, clock: Time
 ) -> dict[str, object]:
-    if not synthetic(http, db, settings, user):
+    if settings.BILLING_SANDBOX or not synthetic(http, db, settings, user):
         raise HTTPException(403, "Demonstration unavailable")
     change(
         db,
@@ -108,7 +121,11 @@ def lookup(
     if not target or not target.is_active or target.deleted_at:
         raise HTTPException(404, "Account unavailable")
     result = summary(target, http, db, settings, clock)
-    result["mutable"] = result["mutable"] and synthetic(http, db, settings, admin)
+    result["mutable"] = (
+        synthetic(http, db, settings, target)
+        and synthetic(http, db, settings, admin)
+        and not (result["purchased"] and result["status"] == "active")
+    )
     events = db.scalars(
         select(AuditLog)
         .where(
@@ -143,5 +160,14 @@ def assign(
 ) -> dict[str, object]:
     if not synthetic(http, db, settings, admin):
         raise HTTPException(403, "Demonstration unavailable")
-    change(db, admin, account, grant.revision, grant.days, clock.now(), administrative=True)
+    change(
+        db,
+        admin,
+        account,
+        grant.revision,
+        grant.days,
+        clock.now(),
+        administrative=True,
+        billing=settings.BILLING_SANDBOX,
+    )
     return lookup(account, admin, http, db, settings, clock)

@@ -24,6 +24,7 @@ from app.api.v1.alerts import ALERTS_PATH
 from app.api.v1.alerts import router as alerts_router
 from app.api.v1.astrologer import router as astrologer_router
 from app.api.v1.auth import router as auth_router
+from app.api.v1.billing import router as billing_router
 from app.api.v1.birthplaces import router as birthplaces_router
 from app.api.v1.charts import router as charts_router
 from app.api.v1.chat import CHAT_PATH
@@ -173,6 +174,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api_v1.include_router(auth_router)
     api_v1.include_router(admin_router)
     api_v1.include_router(subscriptions_router)
+    if app_settings.ENVIRONMENT == "test" and app_settings.BILLING_SANDBOX:
+        api_v1.include_router(billing_router)
     api_v1.include_router(admin_knowledge_router)
     api_v1.include_router(alerts_router)
     api_v1.include_router(astrologer_router)
@@ -222,13 +225,29 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         request: Request,
         call_next: Callable[[Request], Awaitable[Response]],
     ) -> Response:
+        billing = request.url.path.startswith(("/api/v1/billing", "/api/v1/admin/billing"))
+        if billing:
+            length = request.headers.get("content-length", "0")
+            if (
+                "transfer-encoding" in request.headers
+                or not length.isascii()
+                or not length.isdecimal()
+                or len(length) > 5
+                or int(length) > 6144
+                or len(request.url.query) > 512
+            ):
+                return JSONResponse(
+                    {"detail": "Invalid request"},
+                    status_code=413,
+                    headers={"Cache-Control": "no-store"},
+                )
         token = demo_database.set(
             tier1_scope if tier1_scope is not None and _local_request(request) else None
         )
         try:
             response = await call_next(request)
         except Exception as exc:
-            if app_settings.ENVIRONMENT in {"dev", "test"}:
+            if not billing and app_settings.ENVIRONMENT in {"dev", "test"}:
                 raise
             # A server traceback can include validation inputs and driver diagnostics.
             logging.getLogger(__name__).error("request_failed %s", type(exc).__name__)
@@ -261,6 +280,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 (
                     "/api/v1/reviews",
                     "/api/v1/review/",
+                    "/api/v1/billing",
+                    "/api/v1/admin/billing",
                     "/api/v1/subscription",
                     "/api/v1/admin/subscription",
                     "/api/v1/admin/reviews",
@@ -311,6 +332,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 "/api/v1/birthplaces",
                 "/api/v1/reviews",
                 "/api/v1/review/",
+                "/api/v1/billing",
+                "/api/v1/admin/billing",
                 "/api/v1/subscription",
                 "/api/v1/admin/subscription",
                 "/api/v1/admin/reviews",

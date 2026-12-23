@@ -9,7 +9,7 @@ from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
-from app.db.models import AuditLog, Subscription, User
+from app.db.models import AuditLog, Period, Subscription, User
 from app.knowledge import tier1_scope
 
 VERSION = 1
@@ -33,16 +33,15 @@ def mode(db: Session, settings: Settings) -> Mode:
     if settings.ENVIRONMENT == "test" and settings.DATABASE_URL == "sqlite:///:memory:":
         return "synthetic" if settings.SUBSCRIPTION_DEMO else "academic"
     if settings.SUBSCRIPTION_DEMO:
+        name = "kundali_test_v2g" if settings.BILLING_SANDBOX else "kundali_test_v2f"
         url = db.get_bind().engine.url
         if (
             settings.ENVIRONMENT == "test"
             and url.host == "127.0.0.1"
-            and url.database == "kundali_test_v2f"
+            and url.database == name
             and db.scalar(
-                text(
-                    "SELECT current_database()='kundali_test_v2f' "
-                    "AND inet_server_addr()=inet '127.0.0.1'"
-                )
+                text("SELECT current_database()=:name AND inet_server_addr()=inet '127.0.0.1'"),
+                {"name": name},
             )
             is True
         ):
@@ -90,6 +89,13 @@ def require_feature(
     )
 
 
+def purchased(db: Session, row: Subscription | None) -> bool:
+    return (
+        row is not None
+        and db.scalar(select(Period.order_id).where(Period.receipt == row.revision)) is not None
+    )
+
+
 def change(
     db: Session,
     actor: User,
@@ -99,6 +105,7 @@ def change(
     now: datetime,
     *,
     administrative: bool,
+    billing: bool = False,
 ) -> None:
     # Serialize even the first grant, when there is no subscription to lock.
     user = db.scalar(
@@ -111,6 +118,8 @@ def change(
         raise HTTPException(404, "Synthetic account unavailable")
     row = db.get(Subscription, target, populate_existing=True)
     before = status(row, now)
+    if billing and before == "active" and purchased(db, row):
+        raise HTTPException(409, "Purchased period protected")
     if (
         (row.revision if row else None) != expected
         or before == "pending"

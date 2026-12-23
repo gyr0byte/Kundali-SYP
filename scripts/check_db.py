@@ -21,7 +21,15 @@ TIER1_SCHEMA = "0018_tier1_academic_publication"
 AGREEMENT_SCHEMA = "0019_review_agreement"
 QUALITY_SCHEMA = "0020_quality_observations"
 SUBSCRIPTION_SCHEMA = "0021_subscriptions"
-COMPATIBLE_REVISIONS = (HEAD, TIER1_SCHEMA, AGREEMENT_SCHEMA, QUALITY_SCHEMA, SUBSCRIPTION_SCHEMA)
+BILLING_SCHEMA = "0022_billing"
+COMPATIBLE_REVISIONS = (
+    HEAD,
+    TIER1_SCHEMA,
+    AGREEMENT_SCHEMA,
+    QUALITY_SCHEMA,
+    SUBSCRIPTION_SCHEMA,
+    BILLING_SCHEMA,
+)
 
 
 def inspect_database(engine: Engine) -> tuple[str, str]:
@@ -45,12 +53,8 @@ def inspect_database(engine: Engine) -> tuple[str, str]:
                 raise DatabaseConnectionError("Academic database identity mismatch.")
 
         revision = "not migrated"
-        if connection.scalar(
-            text("SELECT to_regclass('public.alembic_version') IS NOT NULL")
-        ):
-            revisions = connection.scalars(
-                text("SELECT version_num FROM public.alembic_version")
-            )
+        if connection.scalar(text("SELECT to_regclass('public.alembic_version') IS NOT NULL")):
+            revisions = connection.scalars(text("SELECT version_num FROM public.alembic_version"))
             known = {
                 "0001_initial_auth_tables",
                 "0002_birth_profiles_table",
@@ -71,11 +75,7 @@ def inspect_database(engine: Engine) -> tuple[str, str]:
                 *COMPATIBLE_REVISIONS,
             }
             detected = revisions.all()
-            revision = (
-                detected[0]
-                if len(detected) == 1 and detected[0] in known
-                else "unknown"
-            )
+            revision = detected[0] if len(detected) == 1 and detected[0] in known else "unknown"
 
         if revision in COMPATIBLE_REVISIONS and not connection.scalar(
             text(
@@ -113,6 +113,7 @@ def inspect_database(engine: Engine) -> tuple[str, str]:
             AGREEMENT_SCHEMA,
             QUALITY_SCHEMA,
             SUBSCRIPTION_SCHEMA,
+            BILLING_SCHEMA,
         ) and not connection.scalar(
             text("""
             SELECT to_regclass('public.tier1_publications') IS NOT NULL
@@ -130,7 +131,10 @@ def inspect_database(engine: Engine) -> tuple[str, str]:
             revision = f"{revision} (incomplete Tier 1 lifecycle)"
 
         if revision in (
-            AGREEMENT_SCHEMA, QUALITY_SCHEMA, SUBSCRIPTION_SCHEMA
+            AGREEMENT_SCHEMA,
+            QUALITY_SCHEMA,
+            SUBSCRIPTION_SCHEMA,
+            BILLING_SCHEMA,
         ) and not connection.scalar(
             text("""
             SELECT to_regclass('public.review_agreements') IS NOT NULL
@@ -146,7 +150,11 @@ def inspect_database(engine: Engine) -> tuple[str, str]:
         ):
             revision = f"{revision} (incomplete agreement lifecycle)"
 
-        if revision in (QUALITY_SCHEMA, SUBSCRIPTION_SCHEMA) and not connection.scalar(
+        if revision in (
+            QUALITY_SCHEMA,
+            SUBSCRIPTION_SCHEMA,
+            BILLING_SCHEMA,
+        ) and not connection.scalar(
             text("""
             SELECT to_regclass('public.quality_daily') IS NOT NULL
             AND to_regclass('public.quality_replay_keys') IS NOT NULL
@@ -157,25 +165,27 @@ def inspect_database(engine: Engine) -> tuple[str, str]:
         ):
             revision = f"{revision} (incomplete quality grants)"
 
-        if revision == SUBSCRIPTION_SCHEMA and not connection.scalar(
+        if revision in (SUBSCRIPTION_SCHEMA, BILLING_SCHEMA) and not connection.scalar(
             text("SELECT to_regclass('public.subscriptions') IS NOT NULL")
         ):
             revision = f"{revision} (missing subscriptions)"
 
+        if revision == BILLING_SCHEMA and not connection.scalar(
+            text(
+                "SELECT to_regclass('public.payment_orders') IS NOT NULL "
+                "AND to_regclass('public.payment_periods') IS NOT NULL "
+                "AND to_regclass('public.payment_events') IS NOT NULL"
+            )
+        ):
+            revision = f"{revision} (missing billing tables)"
         installed = connection.scalar(
             text("SELECT EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'vector')")
         )
         available = connection.scalar(
-            text(
-                "SELECT EXISTS (SELECT 1 FROM pg_available_extensions WHERE name = 'vector')"
-            )
+            text("SELECT EXISTS (SELECT 1 FROM pg_available_extensions WHERE name = 'vector')")
         )
         vector = (
-            "installed"
-            if installed
-            else "available, not installed"
-            if available
-            else "unavailable"
+            "installed" if installed else "available, not installed" if available else "unavailable"
         )
         return revision, vector
 
@@ -184,9 +194,7 @@ def main() -> int:
     """Return 0 for ready, 1 for reachable but incomplete, 2 for config, 3 for probe failure."""
     engine = None
     try:
-        url = postgres_url(
-            os.environ.get("DATABASE_URL", ""), os.environ.get("KUNDALI_DB_CA_FILE")
-        )
+        url = postgres_url(os.environ.get("DATABASE_URL", ""), os.environ.get("KUNDALI_DB_CA_FILE"))
         engine = postgres_engine(url)
         revision, vector = inspect_database(engine)
     except DatabaseConfigurationError as error:
