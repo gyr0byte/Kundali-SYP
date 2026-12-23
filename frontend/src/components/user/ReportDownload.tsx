@@ -36,6 +36,8 @@ export function ReportDownload({ kind, locale, windowOnly = false, generate }: {
       await apiRequest("/subscription/reports", { config, signal: controller.signal });
       const file = await generate(controller.signal);
       controller.signal.throwIfAborted();
+      await apiRequest("/subscription/reports", { config, signal: controller.signal });
+      controller.signal.throwIfAborted();
       const link = document.createElement("a");
       const url = URL.createObjectURL(file);
       try {

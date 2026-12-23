@@ -1,3 +1,4 @@
+import { AppUpdates } from "@/components/AppUpdates";
 import { AuthSessionProvider } from "@/components/auth/AuthSessionProvider";
 import type { Metadata } from "next";
 import localFont from "next/font/local";
@@ -25,6 +26,8 @@ const jetbrainsMono = localFont({
   display: "swap",
 });
 
+export const viewport = { themeColor: "#111219" };
+
 export const metadata: Metadata = {
   title: "Kundali | कुण्डली",
   description: "Transparent Vedic Astrology, Computed Then Interpreted",
@@ -37,6 +40,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${instrumentSans.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
+        <AppUpdates />
         <AuthSessionProvider>{children}</AuthSessionProvider>
       </body>
     </html>

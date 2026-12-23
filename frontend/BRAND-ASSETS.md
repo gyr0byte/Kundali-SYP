@@ -13,6 +13,8 @@
 | [Monochrome](public/brand/logo-mono.svg) | SVG, 197 × 64, 8,837 B | One-colour use on light backgrounds |
 | [Celestial symbol](public/brand/symbol.svg) | SVG, 48 × 48, 399 B | Standalone mark on light stock and compact controls |
 | [Scalable icon](public/brand/icon.svg) | SVG, 48 × 48, 533 B | Dark-backed emblem for scalable icon use |
+| [Install icon](public/brand/app-192.png) and [large icon](public/brand/app-512.png) | PNG, 192 and 512 square | Raster exports of the existing dark-backed icon.svg |
+| [Maskable icon](public/brand/mask-512.png) | PNG, 512 square | Same artwork inset on the brand background for launcher masks |
 | [Browser favicon](src/app/favicon.ico) | ICO, 16/32/48 px, 3,712 B | Next.js App Router favicon |
 | [Social image](public/brand/social.jpg) | JPEG, 1200 × 630, 61,437 B | R.4 Open Graph card for the approved public landing |
 

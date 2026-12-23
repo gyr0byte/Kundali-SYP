@@ -85,9 +85,26 @@ export function AuthSessionProvider({ children, manager }: AuthSessionProviderPr
     const recheckRestoredDocument = (event: PageTransitionEvent) => {
       if (event.persisted) window.location.reload();
     };
+    const conceal = () => { document.documentElement.style.visibility = "hidden"; };
+    window.addEventListener("pagehide", conceal);
     window.addEventListener("pageshow", recheckRestoredDocument);
-    return () => window.removeEventListener("pageshow", recheckRestoredDocument);
+    return () => {
+      window.removeEventListener("pagehide", conceal);
+      window.removeEventListener("pageshow", recheckRestoredDocument);
+    };
   }, [activeManager]);
+
+  // Check expiry on idle open panels as well as on API calls.
+  useEffect(() => {
+    if (!snapshot.isAuthenticated) return;
+    const check = () => { void activeManager.getAccessToken(); };
+    const timer = window.setInterval(check, 30_000);
+    window.addEventListener("focus", check);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", check);
+    };
+  }, [activeManager, snapshot.isAuthenticated]);
 
   const contextValue = useMemo<AuthSessionContextValue>(
     () => ({
@@ -111,7 +128,7 @@ export function AuthSessionProvider({ children, manager }: AuthSessionProviderPr
 
   return (
     <AuthSessionContext.Provider value={contextValue}>
-      <React.Fragment key={snapshot.erasureRevision}>{children}</React.Fragment>
+      <React.Fragment key={[snapshot.erasureRevision, snapshot.isAuthenticated ? snapshot.user?.id : ""].join("-")}>{children}</React.Fragment>
     </AuthSessionContext.Provider>
   );
 }

@@ -1,4 +1,4 @@
-import { encodeCanvas, makeA4Pdf } from "@/lib/kundali/chart-download";
+import { encodeCanvas, makeA4Pdf, type PdfLine } from "@/lib/kundali/chart-download";
 import type { Locale } from "@/lib/kundali/types";
 import en from "@/i18n/reports.en.json";
 import ne from "@/i18n/reports.ne.json";
@@ -33,6 +33,12 @@ export async function stationery(locale: Locale, title: string, signal: AbortSig
   ctx.scale(scale, scale);
   const t = reportMessages[locale];
   const pages: Paint[][] = [];
+  const layers: PdfLine[][] = [];
+  function paint(c: CanvasRenderingContext2D, value: string, x: number, baseline: number, size: number) {
+    const width = c.measureText(value).width;
+    layers[layers.length - 1].push({ value, x: c.textAlign === "right" ? x - width : x, baseline, width, size });
+    c.fillText(value, x, baseline);
+  }
   let y = 0, heading = "";
   const font = (size: number, weight: number, face: Font) => `${weight} ${size}px ${fonts[face]}`;
   function wrap(value: string, max: number, style: string) {
@@ -81,7 +87,7 @@ export async function stationery(locale: Locale, title: string, signal: AbortSig
     block(rows.length * leading + gap, (c, top) => {
       c.fillStyle = color;
       c.font = style;
-      rows.forEach((r, i) => c.fillText(r, margin, top + size + i * leading));
+      rows.forEach((r, i) => paint(c, r, margin, top + size + i * leading, size));
     });
   }
   // Lay out a short passage with its source on the same sheet, including
@@ -112,7 +118,7 @@ export async function stationery(locale: Locale, title: string, signal: AbortSig
         let x = margin + 7;
         lines.forEach((part, i) => {
           c.fillStyle = head ? "#fff9f0" : i === 0 ? wine : ink;
-          part.forEach((s, j) => c.fillText(s, x, top + pad + size + 1 + j * leading));
+          part.forEach((s, j) => paint(c, s, x, top + pad + size + 1 + j * leading, size));
           x += width * columns[i] / total;
         });
       });
@@ -141,10 +147,11 @@ export async function stationery(locale: Locale, title: string, signal: AbortSig
         c.fillStyle = muted;
         c.font = font(9, 450, "body");
         c.fillText(t.scope, margin, 806);
+        layers.push([]);
         draws.forEach(draw => draw(c));
         bytes.push(await (await encodeCanvas(canvas, "image/jpeg")).arrayBuffer());
       }
-      return makeA4Pdf(bytes, canvas.width, canvas.height);
+      return makeA4Pdf(bytes, canvas.width, canvas.height, layers);
     } finally {
       canvas.width = canvas.height = 0;
     }

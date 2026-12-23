@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { makeChartPdf } from "./chart-download.ts";
+import { makeChartPdf, makeA4Pdf } from "./chart-download.ts";
 
 test("the one-page PDF has byte-accurate offsets and keeps the JPEG bytes", async () => {
   const jpeg = Uint8Array.of(0xff, 0xd8, 0x0a, 0x00, 0xff, 0xd9);
@@ -18,4 +18,18 @@ test("the one-page PDF has byte-accurate offsets and keeps the JPEG bytes", asyn
   assert.ok(bytes.includes(Buffer.from(jpeg)));
   assert.match(text, /\/Count 1/);
   assert.match(text, /\/Filter \/DCTDecode \/Length 6/);
+});
+
+test("report text preserves UTF-16, spans character maps and escapes PDF operators", async () => {
+  const value = "कुण्डली ) Tj /Unsafe " + Array.from({length:260},(_,i)=>String.fromCodePoint(i+256)).join("") + "🌙";
+  const file = makeA4Pdf([new ArrayBuffer(1)],1,1,[[{value,x:1,baseline:50,width:450,size:12}]]);
+  const source = Buffer.from(await file.arrayBuffer()).toString("latin1");
+  assert.ok(!source.includes("/Unsafe"));
+  assert.match(source,/3 Tr/);
+  assert.match(source,/<0915>/);
+  assert.match(source,/<d83cdf19>/);
+  assert.equal(source.match(/\/ToUnicode /g).length,2);
+  for (const [index, offset] of [...source.matchAll(/^(\d{10}) 00000 n /gm)].entries()) {
+    assert.ok(source.slice(Number(offset[1])).startsWith((index+1)+" 0 obj"));
+  }
 });

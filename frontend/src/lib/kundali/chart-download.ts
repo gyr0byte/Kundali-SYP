@@ -107,7 +107,63 @@ export function makeChartPdf(jpeg: ArrayBuffer, width: number, height: number): 
   return makeA4Pdf([jpeg], width, height);
 }
 
-export function makeA4Pdf(pages: readonly ArrayBuffer[], width: number, height: number): Blob {
+export interface PdfLine {
+  value: string;
+  x: number;
+  baseline: number;
+  width: number;
+  size: number;
+}
+
+// The canvas paints the shaped glyphs. A matching invisible PDF text layer maps
+// character codes back to the original Unicode, including combining marks.
+// Never interpolate report text into a PDF string or operator.
+function searchableText(layers: readonly PdfLine[][], firstObject: number) {
+  const codes = new Map<string, number>();
+  const fonts: string[][] = [];
+  const streams = layers.map(lines => lines.map(line => {
+    const chars = Array.from(line.value);
+    if (!chars.length || !line.width) return "";
+    const scale = line.width / chars.length;
+    const runs: string[] = [];
+    let previous = -1;
+    for (const char of chars) {
+      if (!codes.has(char)) codes.set(char, codes.size);
+      const code = codes.get(char)!;
+      const bank = Math.floor(code / 255);
+      const slot = code % 255;
+      fonts[bank] ??= [];
+      fonts[bank][slot] = char;
+      if (bank !== previous) {
+        runs.push((previous < 0 ? "" : "> Tj ") + "/F" + bank + " 1 Tf <");
+        previous = bank;
+      }
+      runs.push((slot + 1).toString(16).padStart(2, "0"));
+    }
+    return "BT 3 Tr " + [scale, 0, 0, line.size, line.x, 842 - line.baseline]
+      .map(n => n.toFixed(4)).join(" ") + " Tm " + runs.join("") + "> Tj ET\n";
+  }).join(""));
+  const resources = fonts.map((_, i) => "/F" + i + " " + (firstObject + 1 + 2 * i) + " 0 R").join(" ");
+  return { streams, resources, fonts };
+}
+
+function unicodeMap(chars: string[]) {
+  const mappings = chars.map((char, i) => {
+    const utf16 = char.split("").map(c => c.charCodeAt(0).toString(16).padStart(4, "0")).join("");
+    return "<" + (i + 1).toString(16).padStart(2, "0") + "> <" + utf16 + ">";
+  });
+  let entries = "";
+  while (mappings.length) {
+    const batch = mappings.splice(0, 100);
+    entries += batch.length + " beginbfchar\n" + batch.join("\n") + "\nendbfchar\n";
+  }
+  return "/CIDInit /ProcSet findresource begin 12 dict begin begincmap\n" +
+    "/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n" +
+    "/CMapName /Kundali-UCS def /CMapType 2 def\n1 begincodespacerange\n<01> <ff>\nendcodespacerange\n" +
+    entries + "endcmap CMapName currentdict /CMap defineresource pop end end";
+}
+
+export function makeA4Pdf(pages: readonly ArrayBuffer[], width: number, height: number, layers: readonly PdfLine[][] = []): Blob {
   if (!pages.length) throw new Error("Empty report");
   const encode = (value: string) => new TextEncoder().encode(value);
   const parts: Uint8Array<ArrayBuffer>[] = [];
@@ -129,16 +185,35 @@ export function makeA4Pdf(pages: readonly ArrayBuffer[], width: number, height: 
     }
     append("endobj\n");
   };
-  const page = encode("q\n595 0 0 842 0 0 cm\n/ChartPage Do\nQ\n");
+  const firstObject = 3 + pages.length * 3;
+  const { streams, resources, fonts } = searchableText(layers, firstObject);
+  const image = "q\n595 0 0 842 0 0 cm\n/ChartPage Do\nQ\n";
   append("%PDF-1.4\n");
   object("<< /Type /Catalog /Pages 2 0 R >>");
   const kids = pages.map((_, i) => `${3 + i * 3} 0 R`).join(" ");
   object(`<< /Type /Pages /Kids [${kids}] /Count ${pages.length} >>`);
-  for (const jpeg of pages) {
+  for (const [i, jpeg] of pages.entries()) {
+    const page = encode(image + (streams[i] ?? ""));
     const id = offsets.length;
-    object(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /ChartPage ${id + 1} 0 R >> >> /Contents ${id + 2} 0 R >>`);
+    object(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << ${resources} >> /XObject << /ChartPage ${id + 1} 0 R >> >> /Contents ${id + 2} 0 R >>`);
     object(`<< /Type /XObject /Subtype /Image /Width ${width} /Height ${height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.byteLength} >>`, new Uint8Array(jpeg));
     object(`<< /Length ${page.byteLength} >>`, page);
+  }
+  if (fonts.length) {
+    const glyph = encode("1000 0 d0");
+    object("<< /Length " + glyph.byteLength + " >>", glyph);
+    for (const chars of fonts) {
+      const cmap = encode(unicodeMap(chars));
+      const differences = chars.map(() => "/blank").join(" ");
+      const widths = chars.map(() => "1000").join(" ");
+      object(`<< /Type /Font /Subtype /Type3 /FontBBox [0 -200 1000 800]
+        /FontMatrix [.001 0 0 .001 0 0] /Resources << >>
+        /CharProcs << /blank ${firstObject} 0 R >>
+        /Encoding << /Type /Encoding /Differences [1 ${differences}] >>
+        /FirstChar 1 /LastChar ${chars.length} /Widths [${widths}]
+        /ToUnicode ${offsets.length + 1} 0 R >>`);
+      object("<< /Length " + cmap.byteLength + " >>", cmap);
+    }
   }
   const xref = length;
   append(`xref\n0 ${offsets.length}\n0000000000 65535 f \n`);

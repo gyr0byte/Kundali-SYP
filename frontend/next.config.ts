@@ -10,7 +10,7 @@ const nextConfig: NextConfig = {
       { key: "Cache-Control", value: "private, no-store" },
       { key: "Referrer-Policy", value: "no-referrer" },
     ];
-    return ["/auth/forgot-password", "/auth/reset-password", "/privacy/password"].map((source) => ({
+    return ["/auth/forgot-password", "/auth/reset-password", "/privacy/password", "/sw.js"].map((source) => ({
       source,
       headers: passwordHeaders,
     }));
