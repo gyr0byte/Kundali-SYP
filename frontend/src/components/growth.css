@@ -1,0 +1,50 @@
+.growth {
+  container-type: inline-size;
+  min-width: 0;
+  background: var(--heritage-surface);
+  color: var(--heritage-text);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  font-size: .95rem;
+}
+.growth :is(header,nav,.grow-row) {display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.growth header {align-items:center;justify-content:space-between;padding:14px;background:var(--heritage-surface-subtle)}
+.growth nav {gap:4px;border-block:1px solid var(--heritage-line);padding:10px}
+.growth article {padding:clamp(12px,3cqi,32px)}
+.growth h2 {font:normal clamp(1.6rem,4cqi,2.1rem)/1.35 var(--heritage-font-display)}
+.growth h3 {margin-block:16px 6px;font-size:1.1rem;font-weight:650}
+.growth p {color:var(--heritage-text-muted);margin:8px 0;max-width:78ch}
+.growth :is(label,button,textarea,input,select),.billing #promo {min-width:0;max-width:100%}
+.growth :is(button,textarea,input,select),.billing #promo {
+  min-height:44px;padding:8px 12px;border:1px solid var(--heritage-control-line);
+  border-radius:4px;background:var(--heritage-surface);color:var(--heritage-text);font:inherit;
+}
+.growth :is(input,select,textarea),.billing #promo {display:block;width:100%;margin-top:4px}
+.growth textarea {min-height:94px;resize:vertical}
+.growth :is(button,summary){cursor:pointer;font-weight:600}
+.growth nav button {border-color:transparent}
+.growth :is(button[type=submit],button[aria-pressed=true],button:hover) {background:var(--heritage-action);color:var(--heritage-action-text)}
+.growth button:disabled {cursor:wait}
+.growth :focus-visible {outline:2px solid var(--heritage-action);outline-offset:3px}
+.growth label {display:block;flex:1 1 190px}
+.growth :is(section,details) {border-top:1px solid var(--heritage-line);margin-top:16px;padding-top:8px}
+.growth summary {min-height:44px;padding-block:9px}
+.growth form,.growth blockquote {background:var(--heritage-surface-subtle);padding:clamp(10px,2cqi,22px);margin-block:14px}
+.growth form:not(.grow-row) {display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.growth form:not(.grow-row) button {justify-self:start}
+.growth blockquote {border-inline-start:3px solid var(--heritage-control-line)}
+.growth blockquote[data-staff=true] {border-color:var(--heritage-action)}
+.growth blockquote p {white-space:pre-wrap;color:inherit}
+.growth .grow-ticket {width:100%;text-align:start;display:grid;gap:4px;margin-top:10px;font-weight:400}
+.growth .grow-row {margin-block:12px}
+.growth :is(dl,.grow-grid) {display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.growth dl {margin-block:24px}
+.growth dl div {border-top:2px solid var(--heritage-line);padding-block:12px}
+.growth dd {font-size:1.6rem;font-variant-numeric:tabular-nums}
+.growth [role]:not(:empty) {padding:12px}
+.growth [role=alert] {color:var(--kundali-crimson)}
+@container (max-width:480px) {
+  .growth :is(button,label){width:100%;flex-basis:100%}
+  .growth nav button {flex:1 1 44%;padding-inline:6px}
+  .growth input[type=datetime-local]{font-size:.85rem;padding-inline:4px}
+}

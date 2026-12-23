@@ -40,6 +40,8 @@ const eventNames = {
   "knowledge:source_publish": "eventKnowledgeSourcePublish",
   "knowledge:source_supersede": "eventKnowledgeSourceSupersede",
   "knowledge:source_withdraw": "eventKnowledgeSourceWithdraw",
+  "growth:ticket": "growthTicket", "growth:read": "growthRead",
+  "growth:campaign": "growthCampaign", "growth:report": "growthReport",
   "analytics:business": "analytics",
   "analytics:mine": "ownInsights",
   "billing:initiated": "eventBillingInitiated",

@@ -24,7 +24,7 @@ export interface AuthSessionContextValue extends AuthSessionSnapshot {
   refreshSession: (options?: { force?: boolean }) => Promise<string | null>;
   onUnauthorizedRefresh: (failedToken?: string) => Promise<string | null>;
   retrySession: () => Promise<AuthSessionSnapshot>;
-  register: (email: string, password: string) => Promise<AuthMutationResult>;
+  register: (email: string, password: string, referral?: string) => Promise<AuthMutationResult>;
   login: (email: string, password: string) => Promise<AuthMutationResult>;
   requestPasswordReset: AuthSessionManager["requestPasswordReset"];
   resetPassword: AuthSessionManager["resetPassword"];
@@ -97,7 +97,7 @@ export function AuthSessionProvider({ children, manager }: AuthSessionProviderPr
       refreshSession: (options) => activeManager.refreshSession(options),
       onUnauthorizedRefresh: (failedToken) => activeManager.refreshOnUnauthorized(failedToken),
       retrySession: () => activeManager.retrySession(),
-      register: (email, password) => activeManager.register(email, password),
+      register: (email, password, referral) => activeManager.register(email, password, referral),
       login: (email, password) => activeManager.login(email, password),
       requestPasswordReset: activeManager.requestPasswordReset,
       resetPassword: activeManager.resetPassword,

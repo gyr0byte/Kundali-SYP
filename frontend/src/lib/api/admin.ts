@@ -34,6 +34,7 @@ export const auditActions = [
   "knowledge:display_revoke", "knowledge:explanation_attest", "knowledge:explanation_remove",
   "knowledge:source_publish", "knowledge:source_supersede",
   "knowledge:source_withdraw",
+  "growth:ticket", "growth:read", "growth:campaign", "growth:report",
   "analytics:business", "analytics:mine",
   "billing:initiated",
   "billing:pending",

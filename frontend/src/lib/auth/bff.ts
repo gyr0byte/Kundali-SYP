@@ -342,7 +342,7 @@ function validateCsrfAndOrigin(
 
 async function readCredentialsBody(
   request: Request
-): Promise<{ email: string; password: string } | Response> {
+): Promise<{ email: string; password: string; referral?: string } | Response> {
   let raw: unknown;
   try {
     raw = await request.json();
@@ -377,7 +377,8 @@ async function readCredentialsBody(
     });
   }
 
-  return { email: email.trim(), password };
+  const code = (raw as {referral?:unknown}).referral;
+  return { email: email.trim(), password, referral: typeof code === "string" ? code : undefined };
 }
 
 function sanitizeValidationMessages(body: unknown): string[] {
@@ -583,7 +584,7 @@ export async function handleRegister(request: Request, config: BffConfig = {}): 
 
   const upstream = await fetchBackendJson(runtime, "/auth/register", {
     method: "POST",
-    body: { email: creds.email, password: creds.password },
+    body: { email: creds.email, password: creds.password, referral: creds.referral },
   });
   if (!upstream) {
     return errorJsonResponse({

@@ -1,4 +1,10 @@
 {
+  "growth": "Campaigns & support",
+  "growthIntro": "Manage synthetic offers and customer requests.",
+  "growthTicket": "Ticket updated",
+  "growthRead": "Ticket viewed",
+  "growthCampaign": "Campaign updated",
+  "growthReport": "Demo report viewed",
   "title": "Admin console",
   "analytics": "Business analytics",
   "analyticsIntro": "Synthetic records only. Billing and marketplace operations require their own isolated demonstrations.",

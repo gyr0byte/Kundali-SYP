@@ -101,7 +101,7 @@ export interface AuthSessionManager {
   refreshSession(options?: { force?: boolean }): Promise<string | null>;
   refreshOnUnauthorized(failedToken?: string): Promise<string | null>;
   retrySession(): Promise<AuthSessionSnapshot>;
-  register(email: string, password: string): Promise<AuthMutationResult>;
+  register(email: string, password: string, referral?: string): Promise<AuthMutationResult>;
   login(email: string, password: string): Promise<AuthMutationResult>;
   requestPasswordReset(email: string): Promise<AuthMutationResult>;
   resetPassword(token: string, newPassword: string): Promise<AuthMutationResult>;
@@ -877,10 +877,10 @@ export function createAuthSessionManager(
     return snapshotCache;
   }
 
-  async function register(email: string, password: string): Promise<AuthMutationResult> {
+  async function register(email: string, password: string, referral?: string): Promise<AuthMutationResult> {
     const upstream = await callBff("/register", {
       method: "POST",
-      body: { email, password },
+      body: { email, password, referral },
     });
     if (!upstream) {
       return {

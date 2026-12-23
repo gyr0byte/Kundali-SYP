@@ -36,6 +36,16 @@ export function RegisterForm({
   const session = useAuthSession();
   const [locale, setLocale] = useState<AuthLocale>(initialLocale);
   const [intent, setIntent] = useState<WorkspaceIntent>(initialIntent);
+  const [referral, setReferral] = useState("");
+  const demo = process.env.NEXT_PUBLIC_GROWTH_DEMO === "true";
+  useEffect(() => {
+    if (!demo) return;
+    const code = new URLSearchParams(location.hash.slice(1)).get("ref");
+    if (code && /^[a-zA-Z0-9_-]{32}$/.test(code)) {
+      const timer = setTimeout(() => setReferral(code), 0);
+      return () => clearTimeout(timer);
+    }
+  }, [demo]);
   const [email, setEmail] = useState<string>("");
   const [password, setPassword] = useState<string>("");
   const [confirmPassword, setConfirmPassword] = useState<string>("");
@@ -94,7 +104,7 @@ export function RegisterForm({
     setIsSubmitting(true);
 
     try {
-      const result = await session.register(validation.email, password);
+      const result = await session.register(validation.email, password, referral.trim() || undefined);
       if (result.ok) {
         setPassword("");
         setConfirmPassword("");
@@ -291,6 +301,12 @@ export function RegisterForm({
             />
           </div>
 
+          {demo && <label htmlFor="referral">
+            {locale === "ne" ? "नमुना निमन्त्रणा कोड (ऐच्छिक)" : "Demo referral code (optional)"}
+            <input id="referral" name="referral" className="kundali-field mt-1.5 min-h-11 w-full rounded border px-3" value={referral}
+              onChange={e=>setReferral(e.target.value)} maxLength={32} autoComplete="off" disabled={isFormBusy}/>
+            <small>{locale === "ne" ? "मान्य कोडले निमन्त्रणा दर्ता गर्छ। कुनै पुरस्कार छैन।" : "Valid codes record a referral. No rewards."}</small>
+          </label>}
           <button
             type="submit"
             disabled={isFormBusy}

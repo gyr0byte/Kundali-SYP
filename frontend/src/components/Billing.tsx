@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuthSession } from "./auth/AuthSessionProvider";
 import { apiRequest } from "@/lib/api/client";
 import { createScopedAuthConfig } from "@/lib/api/reviews";
-import { formatReviewNumber, formatReviewTimestamp } from "@/lib/reviews/format";
+import { formatReviewTimestamp } from "@/lib/reviews/format";
 import type { Locale } from "@/lib/kundali/types";
 import { billingCopy } from "./billing-copy";
 import "./membership.css";
@@ -15,7 +15,9 @@ const outcomes = ["completed", "pending", "failed", "cancelled", "expired", "ref
 type Method = typeof methods[number];
 type State = typeof states[number];
 type Review = "grant" | "late" | "inactive" | "duplicate" | "initiation" | "refund_requested" | "refund";
+type Offer = {code:string; original:number; discount:number; payable:number; revision:string; policy:number};
 type Order = {
+  original?:number; discount?:number; code?:string;
   id: string; provider: Method; state: State; amount: number; created: string; expires: string; version: number;
   receipt: string | null; start: string | null; end: string | null; verified: string | null; review: Review | null;
   account?: string; reference?: string; transaction?: string;
@@ -55,18 +57,23 @@ export function Billing({ owner, locale, admin = false, active, paid, price, ref
   const [error, setError] = useState(false);
   const [provider, setProvider] = useState<Method>("mock");
   const [scenario, setScenario] = useState("completed");
+  const [code,setCode] = useState("");
+  const [offer,setOffer] = useState<Offer>();
+  const ne=locale==="ne";
   const [confirm, setConfirm] = useState("");
   const [offset, setOffset] = useState(0);
   const [filter, setFilter] = useState({ provider: "", state: "" });
   const request = useRef<AbortController | null>(null);
   const path = admin ? "/admin/billing" : "/billing";
   const label = (method: Method) => method === "mock" ? t.mock : method === "esewa" ? "eSewa" : "Khalti";
-  const money = (amount: number) => (locale === "ne" ? "रु. " : "NPR ") + formatReviewNumber(Math.trunc(amount / 100), locale);
+  const money = (amount: number) => (locale === "ne" ? "रु. " : "NPR ") + (amount/100).toLocaleString(ne?"ne-NP":"en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
   const date = (iso: string | null) => formatReviewTimestamp(iso, locale, "—");
   const review = (reason: Order["review"]) => !reason ? t.clear : reason === "grant" ? t.overlap : reason === "refund" ? t.refunded : t[reason];
   const action = active ? t.renew : t.upgrade;
-  const key = [provider, scenario, price, active].join("-");
-  const run = useCallback(async (task: "list" | "start" | "verify" | "detail" | "refund-review", id = "", body?: object) => {
+  const breakdown = (o:Partial<Offer>, amount:number) => o.code && o.original && o.discount ?
+    o.code+" · "+money(o.original)+" − "+money(o.discount)+" = "+money(amount) : "";
+  const key = [provider, scenario, price, active, code, offer?.revision, offer?.payable].join("-");
+  const run = useCallback(async (task: "quote" | "list" | "start" | "verify" | "detail" | "refund-review", id = "", body?: object) => {
     request.current?.abort();
     const controller = new AbortController();
     request.current = controller;
@@ -78,9 +85,15 @@ export function Billing({ owner, locale, admin = false, active, paid, price, ref
     setConfirm("");
     try {
       let result: Order | undefined;
+      if (task === "quote") {
+        const preview = await post<Offer>("/growth/quote",body);
+        if (!signal.aborted) setOffer(preview);
+        return;
+      }
       if (task === "start") {
         const answer = await post<Checkout>(path, body);
         result = answer.order;
+        if (!signal.aborted) {setCode("");setOffer(undefined);}
         if (result.provider === "mock") result = await post<Order>(path + "/" + result.id + "/verify", {});
         else redirect(answer);
       }
@@ -95,7 +108,7 @@ export function Billing({ owner, locale, admin = false, active, paid, price, ref
       const items = await apiRequest<History>(path + "?" + query, { config, signal });
       if (!signal.aborted) setHistory(items);
     } catch {
-      if (!signal.aborted) { setError(true); setDetail(undefined); }
+      if (!signal.aborted) { setError(true); setDetail(undefined); setOffer(undefined); }
     } finally {
       if (!signal.aborted) setBusy(false);
     }
@@ -116,6 +129,7 @@ export function Billing({ owner, locale, admin = false, active, paid, price, ref
   function download(order: Order) {
     const lines = [t.document, order.receipt, t.order + " · " + order.id, label(order.provider), date(order.verified),
       "Plus v" + order.version + " · " + money(order.amount), t.period + " · " + date(order.start) + " – " + date(order.end), t[order.state]];
+    if (order.code) lines.push(breakdown(order,order.amount));
     const link = document.createElement("a");
     link.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" }));
     link.download = "sandbox-" + order.receipt + ".txt";
@@ -138,13 +152,25 @@ export function Billing({ owner, locale, admin = false, active, paid, price, ref
           return <label key={method}><input type="radio" name="payment" value={method} checked={provider === method}
             disabled={!available} onChange={() => setProvider(method)} />{label(method)} {!available && <small>{t.unavailable}</small>}</label>;
         })}</div>
+        {process.env.NEXT_PUBLIC_GROWTH_DEMO==="true" && provider==="mock" && <>
+          <div className="bill-line">
+            <label htmlFor="promo">{ne?"नमुना छुट कोड (ऐच्छिक)":"Demo promotion code (optional)"}
+              <input id="promo" name="promo" value={code} maxLength={24} autoComplete="off"
+                onChange={e=>{setOffer(undefined);setConfirm("");setCode(e.target.value.trim().toUpperCase());}}/>
+            </label>
+            <button type="button" disabled={!code} onClick={()=>void run("quote","",{code})}>{ne?"छुट लागू गर्नुहोस्":"Apply code"}</button>
+          </div>
+          {offer && <p role="status" data-quote>{ne?"मूल मूल्य − छुट = तिर्नुपर्ने रकम":"Original − discount = payable"}<br/>{breakdown(offer,offer.payable)}</p>}
+          {error && code && <p role="alert">{ne?"कोड, म्याद वा सीमा जाँचेर फेरि लागू गर्नुहोस्।":"Check the code, expiry or limits and apply again."}</p>}
+        </>}
         <div className="bill-line">
           {provider === "mock" && <label>{t.scenario}<select name="scenario" value={scenario} onChange={e => setScenario(e.target.value)}>
             {outcomes.map(item => <option key={item} value={item}>{t[item]}</option>)}</select></label>}
           {confirm === key ? <><button type="button" onClick={() => void run("start", "", {
+            promotion: offer && {code:offer.code, revision:offer.revision, policy:offer.policy, payable:offer.payable},
             request_id: crypto.randomUUID(), expected_npr: price, provider, scenario: provider === "mock" ? scenario : undefined,
           })}>{t.confirm}</button><button type="button" onClick={() => setConfirm("")}>{t.back}</button></> :
-            <button type="button" disabled={!history?.providers?.includes(provider)} onClick={() => setConfirm(key)}>{action}</button>}
+            <button type="button" disabled={!history?.providers?.includes(provider) || Boolean(code && !offer)} onClick={() => setConfirm(key)}>{action}</button>}
         </div>
       </fieldset>}
     </section>}
@@ -162,6 +188,7 @@ export function Billing({ owner, locale, admin = false, active, paid, price, ref
     {detail && <section className="member-audit" data-state={detail.state}>
       <h3>{t.detail} · {money(detail.amount)}</h3>
       <p>{t.order} · {detail.id}</p>
+      {detail.code && <p>{breakdown(detail,detail.amount)}</p>}
       {detail.start && <p>{t.period} · {date(detail.start)} – {date(detail.end)}</p>}
       {["failed", "cancelled", "expired"].includes(detail.state) && <p>{t.retryOrder}</p>}
       {detail.review && <p>{t.settle} · {review(detail.review)}</p>}
@@ -180,6 +207,7 @@ export function Billing({ owner, locale, admin = false, active, paid, price, ref
       {history?.orders.map(order => <article key={order.id} className="bill-line">
         <div><strong>{label(order.provider)} · {money(order.amount)}</strong><div>{date(order.created)} · {t[order.state]}</div>
           <small>{order.id}</small>
+          {order.code && <div>{breakdown(order,order.amount)}</div>}
           {order.review && <div>{review(order.review)}</div>}
           {["pending","initiated"].includes(order.state) && <div>{t.until} · {date(order.expires)}</div>}
         </div>
