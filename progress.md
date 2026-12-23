@@ -1,5 +1,11 @@
 # Kundali — Comprehensive Project Progress Report
 
+## 2026-12-23 V2-H · Synthetic consultations and appointments
+
+[Marketplace demonstration and qualification](docs/architecture/v2-h-marketplace.md) · [Roadmap](docs/architecture/v2-roadmap.md)
+
+Added bilingual discovery, practitioner scheduling, listing review, appointment history, scoped chart consent and in-app notices. The disposable test fixture uses revision 0023. The academic Prototype, knowledge publication, membership and payment paths remain separate. No consultation payments, external communication or public deployment. Stop before V2-I.
+
 ## 2026-12-23 V2-G · Sandbox checkout and billing
 
 [Billing architecture and qualification](docs/architecture/v2-g-billing.md) · [Roadmap](docs/architecture/v2-roadmap.md)
