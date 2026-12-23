@@ -30,10 +30,25 @@ def catalogue(settings: Settings) -> list[dict[str, object]]:
 def mode(db: Session, settings: Settings) -> Mode:
     if settings.ENVIRONMENT not in ("dev", "test"):
         return "standard"
+    if settings.GROWTH_DEMO and (
+        settings.ENVIRONMENT != "test" or db.get_bind().dialect.name != "postgresql"
+    ):
+        return "standard"
     if settings.ENVIRONMENT == "test" and settings.DATABASE_URL == "sqlite:///:memory:":
         return "synthetic" if settings.SUBSCRIPTION_DEMO else "academic"
     if settings.SUBSCRIPTION_DEMO:
         name = "kundali_test_v2g" if settings.BILLING_SANDBOX else "kundali_test_v2f"
+        if settings.GROWTH_DEMO:
+            if not settings.BILLING_SANDBOX or settings.ANALYTICS_DEMO or settings.MARKETPLACE_DEMO:
+                return "standard"
+            if (
+                db.get_bind().engine.url.host != "127.0.0.1"
+                or db.get_bind().engine.url.database != "kundali_test_v2j"
+            ):
+                return "standard"
+            if db.scalar(text("select current_user='kundali_dev_app'")) is not True:
+                return "standard"
+            name = "kundali_test_v2j"
         url = db.get_bind().engine.url
         if (
             settings.ENVIRONMENT == "test"

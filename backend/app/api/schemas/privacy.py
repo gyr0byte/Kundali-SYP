@@ -89,4 +89,5 @@ class AccountExportV1(BaseModel):
     knowledge_contributions: list[ContributionView]
     knowledge_contribution_revisions: list[ExportContributionRevision]
     activity: list[ExportActivity]
+    growth: dict[str, object] | None = Field(default=None, exclude_if=lambda v: v is None)
     marketplace: dict[str, object] | None = Field(default=None, exclude_if=lambda v: v is None)

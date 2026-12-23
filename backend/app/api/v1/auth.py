@@ -48,13 +48,26 @@ router = APIRouter(tags=["auth"])
 @router.post("/auth/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
 def register(
     req: RegisterRequest,
+    request: Request,
+    limiter: InMemoryRateLimiter = Depends(get_rate_limiter),
     db: Session = Depends(get_db),
     clock: Clock = Depends(get_clock),
     settings: Settings = Depends(get_settings),
 ) -> Any:
     """Register a new user account."""
+    if req.referral:
+        from app.api.v1.milan import _local_request
+        from app.services.growth import enabled
+
+        if not (
+            _local_request(request) and req.email.endswith("@example.com") and enabled(db, settings)
+        ):
+            raise HTTPException(404, "Unavailable")
+        if not limiter.check_rate_limit("registration:referral", 12, 60)[0]:
+            raise HTTPException(429, "Try later")
     try:
         user = register_user(
+            referral=req.referral,
             db=db,
             email=req.email,
             password=req.password,

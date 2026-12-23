@@ -41,6 +41,7 @@ def register_user(
     password: str,
     clock: Clock,
     for_testing: bool = False,
+    referral: str | None = None,
 ) -> User:
     """Register a new user account."""
     clean_email = normalize_email(email)
@@ -71,6 +72,10 @@ def register_user(
     db.add(user)
     db.flush()
 
+    if referral:
+        from app.services.growth import attribute
+
+        attribute(db, user, referral, now)
     log_action(
         db, action="auth:register", actor_id=user.id, target_type="user", target_id=str(user.id)
     )

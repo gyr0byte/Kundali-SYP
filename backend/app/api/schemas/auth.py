@@ -8,6 +8,7 @@ class RegisterRequest(BaseModel):
 
     model_config = ConfigDict(str_strip_whitespace=True)
 
+    referral: str | None = Field(None, max_length=32)
     email: EmailStr
     password: str = Field(min_length=10, max_length=128)
 

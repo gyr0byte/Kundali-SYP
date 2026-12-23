@@ -34,6 +34,7 @@ from app.api.v1.contributions import CONTRIBUTION_PATHS, academic_router
 from app.api.v1.contributions import router as contributions_router
 from app.api.v1.conversations import CONVERSATIONS_PATH
 from app.api.v1.conversations import router as conversations_router
+from app.api.v1.growth import router as growth_router
 from app.api.v1.hosted_assistant import ADMIN_DEMO_PATH, ASSISTANT_DEMO_PATH
 from app.api.v1.hosted_assistant import router as hosted_assistant_router
 from app.api.v1.marketplace import router as marketplace_router
@@ -182,6 +183,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         api_v1.include_router(marketplace_router)
     if app_settings.ENVIRONMENT == "test" and app_settings.BILLING_SANDBOX:
         api_v1.include_router(billing_router)
+        if app_settings.GROWTH_DEMO:
+            api_v1.include_router(growth_router)
     api_v1.include_router(admin_knowledge_router)
     api_v1.include_router(alerts_router)
     api_v1.include_router(astrologer_router)

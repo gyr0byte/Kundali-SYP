@@ -13,6 +13,8 @@ from sqlalchemy.orm import Session
 from app.core.clock import Clock
 from app.core.config import Settings
 from app.db.models import AuditLog, Order, PaymentEvent, Period, Subscription, User
+from app.db.models.growth import Promotion
+from app.services import growth
 from app.services.entitlements import VERSION, purchased, status, utc
 from app.services.payment_providers import Checkout, Esewa, Quote, Result, providers
 
@@ -64,6 +66,7 @@ def begin(
     request_id: UUID,
     provider: str,
     scenario: str | None,
+    promotion: growth.Applied | None = None,
 ) -> tuple[Order, Checkout | None]:
     adapter = providers(settings).get(provider)
     if not adapter or (scenario and provider != "mock") or settings.PLUS_DEMO_NPR <= 0:
@@ -75,7 +78,24 @@ def begin(
     prior = db.scalar(
         select(Order).where(Order.account_id == account, Order.request_id == request_id)
     )
+    if promotion and (
+        provider != "mock" or not growth.enabled(db, settings) or user.role != "user"
+    ):
+        raise HTTPException(403, "Unavailable")
     if prior:
+        if settings.GROWTH_DEMO:
+            old_quote = db.get(Promotion, prior.id)
+            if (promotion.model_dump() if promotion else None) != (
+                dict(
+                    code=old_quote.code,
+                    revision=old_quote.revision,
+                    policy=old_quote.policy,
+                    payable=old_quote.payable,
+                )
+                if old_quote
+                else None
+            ):
+                raise HTTPException(409, "Quote changed")
         if prior.provider != provider or prior.scenario != scenario:
             raise HTTPException(409, "Conflicting request")
         return prior, None
@@ -100,6 +120,9 @@ def begin(
         created_at=now,
         expires_at=now + timedelta(minutes=30),
     )
+    if promotion:
+        order.plan = "plus"
+        growth.price(db, settings, account, clock, promotion, order)
     db.add(order)
     db.flush()
     event(db, order, account, "initiated", now)
@@ -131,10 +154,20 @@ def begin(
 
 
 def apply_result(
-    db: Session, actor: UUID, q: Quote, account: UUID, result: Result, clock: Clock
+    db: Session,
+    actor: UUID,
+    q: Quote,
+    account: UUID,
+    result: Result,
+    clock: Clock,
+    *,
+    promoted: bool = False,
 ) -> Order:
     user = lock(db, account)
     order = get(db, q.order, account, locked=True)
+    campaign = growth.settlement_lock(db, order) if promoted else None
+    if q.amount != order.amount:
+        raise HTTPException(409, "Quote changed")
     now = clock.now()
     if order.state == "refunded" or (order.verified_at and result.state != "refunded"):
         return order
@@ -184,6 +217,9 @@ def apply_result(
                 row.revision, row.version, row.plan = receipt, order.version, order.plan
                 db.add(row)
                 order.state = "delivered"
+                if campaign:
+                    # Keep only an anonymous capacity count after account erasure.
+                    campaign.redeemed += 1
     elif order.state in OPEN:
         if result.state in ("cancelled", "failed", "expired"):
             order.state = result.state
@@ -248,10 +284,12 @@ def verify(
         result = adapter.lookup(q, ref, proof)
     except ERRORS:
         result = Result("unknown")
-    return apply_result(db, actor, q, account, result, clock)
+    return apply_result(db, actor, q, account, result, clock, promoted=settings.GROWTH_DEMO)
 
 
-def describe(db: Session, order: Order, *, admin: bool = False) -> dict[str, Any]:
+def describe(
+    db: Session, order: Order, *, admin: bool = False, growth_demo: bool = False
+) -> dict[str, Any]:
     period = db.get(Period, order.id)
     item: dict[str, Any] = dict(
         id=order.id,
@@ -270,6 +308,10 @@ def describe(db: Session, order: Order, *, admin: bool = False) -> dict[str, Any
         start=utc(period.starts_at) if period else None,
         end=utc(period.ends_at) if period else None,
     )
+    if growth_demo and (offer := db.get(Promotion, order.id)):
+        item.update(
+            original=offer.original, discount=offer.discount, code=offer.code, policy=offer.policy
+        )
     if admin:
         item.update(
             account=order.account_id, reference=order.reference, transaction=order.transaction

@@ -258,6 +258,8 @@ def providers(settings: Settings) -> dict[str, Provider]:
     ):
         return {}
     result: dict[str, Provider] = {"mock": Mock()}
+    if settings.GROWTH_DEMO:
+        return result
     if settings.ESEWA_SANDBOX_KEY:
         result["esewa"] = Esewa(settings.ESEWA_SANDBOX_KEY)
     if settings.KHALTI_SANDBOX_KEY:

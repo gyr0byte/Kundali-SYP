@@ -11,7 +11,7 @@ from app.api.v1.subscriptions import Admin, Config, Database, Owner, Time, synth
 from app.core.dependencies import get_rate_limiter
 from app.core.rate_limit import InMemoryRateLimiter
 from app.db.models import Order, PaymentEvent
-from app.services import billing
+from app.services import billing, growth
 from app.services.payment_providers import providers
 
 Provider = Literal["esewa", "khalti", "mock"]
@@ -38,6 +38,7 @@ router = APIRouter(dependencies=[Depends(guard)])
 
 class Start(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    promotion: growth.Applied | None = None
     request_id: UUID
     expected_npr: int | None = Field(default=None, strict=True, ge=1)
     provider: Provider
@@ -57,9 +58,12 @@ def start(body: Start, user: Owner, db: Database, settings: Config, clock: Time)
     if body.expected_npr is not None and body.expected_npr != settings.PLUS_DEMO_NPR:
         raise HTTPException(409, "Quote changed")
     order, checkout = billing.begin(
-        db, settings, clock, user.id, body.request_id, body.provider, body.scenario
+        db, settings, clock, user.id, body.request_id, body.provider, body.scenario, body.promotion
     )
-    return {"order": billing.describe(db, order), "checkout": checkout}
+    return {
+        "order": billing.describe(db, order, growth_demo=settings.GROWTH_DEMO),
+        "checkout": checkout,
+    }
 
 
 @router.post("/billing/{order_id}/verify")
@@ -67,7 +71,7 @@ def verify(
     order_id: UUID, body: Return, user: Owner, db: Database, settings: Config, clock: Time
 ) -> dict[str, Any]:
     order = billing.verify(db, settings, clock, user.id, order_id, data=body.data, pidx=body.pidx)
-    return billing.describe(db, order)
+    return billing.describe(db, order, growth_demo=settings.GROWTH_DEMO)
 
 
 @router.get("/billing")
@@ -80,7 +84,7 @@ def history(user: Owner, db: Database, settings: Config, offset: int = 0) -> dic
         .offset(max(offset, 0))
     ).all()
     return {
-        "orders": [billing.describe(db, o) for o in rows[:20]],
+        "orders": [billing.describe(db, o, growth_demo=settings.GROWTH_DEMO) for o in rows[:20]],
         "more": len(rows) > 20,
         "providers": list(providers(settings)),
     }
@@ -90,6 +94,7 @@ def history(user: Owner, db: Database, settings: Config, offset: int = 0) -> dic
 def transactions(
     admin: Admin,
     db: Database,
+    settings: Config,
     provider: Provider | None = None,
     state: State | None = None,
     offset: int = 0,
@@ -110,7 +115,9 @@ def transactions(
         select(func.sum(Order.amount)).where(*filters, Order.verified_at.is_not(None))
     )
     return {
-        "orders": [billing.describe(db, o, admin=True) for o in rows[:20]],
+        "orders": [
+            billing.describe(db, o, admin=True, growth_demo=settings.GROWTH_DEMO) for o in rows[:20]
+        ],
         "more": len(rows) > 20,
         "total": total or 0,
     }
@@ -135,11 +142,11 @@ def reconcile(
             order.review = "refund_requested"
             billing.event(db, order, admin.id, "refund_requested", clock.now())
             db.commit()
-    return billing.describe(db, order, admin=True)
+    return billing.describe(db, order, admin=True, growth_demo=settings.GROWTH_DEMO)
 
 
 @router.get("/admin/billing/{order_id}")
-def detail(order_id: UUID, admin: Admin, db: Database) -> dict[str, Any]:
+def detail(order_id: UUID, admin: Admin, db: Database, settings: Config) -> dict[str, Any]:
     order = billing.get(db, order_id, None)
     events = db.scalars(
         select(PaymentEvent)
@@ -148,6 +155,6 @@ def detail(order_id: UUID, admin: Admin, db: Database) -> dict[str, Any]:
         .limit(30)
     )
     return {
-        **billing.describe(db, order, admin=True),
+        **billing.describe(db, order, admin=True, growth_demo=settings.GROWTH_DEMO),
         "events": [{"kind": e.kind, "at": e.at} for e in events],
     }

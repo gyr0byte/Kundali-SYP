@@ -166,6 +166,10 @@ The owner authorizes a bilingual, isolated [marketplace demonstration](architect
 
 The owner authorizes an isolated synthetic [analytics workspace](architecture/v2-i-analytics.md) for administrators and own-appointment insights for eligible astrologers. Use retained first-party records, bounded Nepal reporting days, aggregate exports and separate snapshots, events and outcome cohorts. Preserve quality dashboards, privacy controls, academic access and the independent V2-F through V2-H gates. No tracking, real billing, commercial appointments, inference or deployment.
 
+### 4.8 Marketing, referrals and customer support (V2-J)
+
+The owner authorizes [V2-J](architecture/v2-j-growth-support.md) engineering and isolated synthetic verification. Include optional registration attribution, anonymous history, verified referral qualification, Admin campaigns, exact NPR discounts on mock Plus orders, authenticated support with in-app updates, bilingual help and evidence-based reporting. Preserve Free and academic access. No rewards, tracking, live discounts, external communications, AI support or public deployment.
+
 ## 5. Feature Specification
 
 ### Core Features (Must Have)

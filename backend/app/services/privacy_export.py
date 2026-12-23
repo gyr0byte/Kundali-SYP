@@ -279,7 +279,10 @@ def _read_export(
     contributions, contribution_revisions = _contribution_export(db, owner_id, budget)
 
     astrologer = db.scalar(application)
+    from app.services.growth import personal
+
     export = AccountExportV1(
+        growth=personal(db, owner_id, settings),
         marketplace=personal_export(db, owner_id),
         generated_at=now,
         account=account,
@@ -428,6 +431,10 @@ def export_account(
             export.knowledge_contributions,
             export.knowledge_contribution_revisions,
         ):
+            raise ExportChanged
+        from app.services.growth import personal
+
+        if personal(db, owner_id, settings) != export.growth:
             raise ExportChanged
         if personal_export(db, owner_id) != export.marketplace:
             raise ExportChanged
