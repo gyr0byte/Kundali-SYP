@@ -4,6 +4,8 @@
 
 Use the existing **-Prototype** installation for all three panels. The older -Unified and conversation labs contain smaller inventories. Keep other launchers stopped. Their cookies share a host and their development servers share a build directory.
 
+For the [V2-G payment demonstration](v2-g-billing.md), use a separate disposable test cluster and browser context. Do not enable billing, install keys, migrate the Prototype or use its accounts for payment testing. The walkthrough below remains independent of checkout.
+
 ## Start and sign in
 
 **Obtain separate authorization for database access before starting or using the application.** Confirm whether the session permits synthetic writes such as saving charts, conversations and reviews. If restricted to inspection, use existing records and the [connected evidence](product-qualification.md#connected-evidence) for missing steps. Do not provision, migrate or refresh reports.

@@ -154,6 +154,10 @@ reflected in product copy, guardrails and disclaimers (see Section 14).
 
 The owner authorized a versioned Free, Plus and planned Professional catalogue and a separate synthetic subscription demonstration. The [V2-F matrix and lifecycle](architecture/v2-f-subscriptions.md) define the scope. Users can inspect their plan and try a change in the isolated demonstration. Admins can look up accounts, make time-limited synthetic grants, revoke them and review changes. Authentication, ownership, practitioner approval, administrative permissions and publication rights remain independent. Preserve all existing supervised Prototype capabilities and access to privacy, evidence and account controls. Pricing is illustrative. No payment processing, practitioner business features or public rollout is authorized here.
 
+### 4.5 Sandbox billing (V2-G)
+
+The [billing policy](architecture/v2-g-billing.md) extends V2-F with server-verified, non-recurring Plus purchases and 30-day renewals, synthetic receipts and Admin reconciliation. The owner authorized sandbox engineering and synthetic tests only. No commercial activation, real payments, refund execution, provider enrollment or change to academic access is authorized.
+
 ## 5. Feature Specification
 
 ### Core Features (Must Have)

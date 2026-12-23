@@ -2,6 +2,8 @@
 
 20 December 2026 · [Candidate report](academic-candidate.md) · [Owner checklist](academic-owner-checklist.md) · [Start and demonstrate](academic-demonstration.md) · [Plan §5](../Kundali_Project_Plan.md#5-feature-specification)
 
+**V2-G supplement, 23 December 2026.** The [isolated billing qualification](v2-g-billing.md) covers synthetic manual Plus payments. eSewa and Khalti have mocked adapter coverage only. The commercial and merchant decisions remain open. The historical candidate below has no payment prerequisite.
+
 The matrix reflects the candidate based on `1e0490a`. Connected results date to 19 December and include the separate scheduled run. The candidate review was offline. Milan and Panchang require explicit academic flags in development or test. Neither route is enabled in production.
 
 **Ready for a supervised synthetic demonstration in Nepal.** Started from verified origin/main `30d0ba4`. Runtime and evaluator fixes are in `6465f71`. All three panels use the same existing `-Prototype` installation. The [Phase 8.2A report](unified-acceptance.md) describes a different, six-excerpt installation.

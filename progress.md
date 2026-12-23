@@ -1,5 +1,11 @@
 # Kundali — Comprehensive Project Progress Report
 
+## 2026-12-23 V2-G · Sandbox checkout and billing
+
+[Billing architecture and qualification](docs/architecture/v2-g-billing.md) · [Roadmap](docs/architecture/v2-roadmap.md)
+
+Added provider adapters, order history, manual 30-day Plus renewal, non-fiscal receipts and Admin reconciliation. Mock payments use a disposable test database. eSewa sandbox connections timed out and Khalti merchant access was unavailable. No live payments, deployment, changes to the Prototype or knowledge publication. Stop before V2-H.
+
 ## 2026-12-23 V2-F · Subscription plans and entitlements
 
 [Plan matrix, schema, verification and limitations](docs/architecture/v2-f-subscriptions.md) · [Roadmap](docs/architecture/v2-roadmap.md)

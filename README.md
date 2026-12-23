@@ -10,6 +10,10 @@ Kundali computes chart facts first. The ordinary Assistant uses deterministic ru
 
 ---
 
+## Sandbox billing
+
+[V2-G billing and demonstration instructions](docs/architecture/v2-g-billing.md) cover synthetic checkout and manual Plus renewal. Billing is off by default. The supervised Prototype needs no payments, new keys or migration. Never use production credentials or personal accounts for this demonstration.
+
 ## Project Status
 
 | Area | Current capabilities |
