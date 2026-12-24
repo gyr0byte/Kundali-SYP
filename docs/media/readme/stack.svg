@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="28" viewBox="0 0 390 28" role="img" aria-label="Next.js 16, FastAPI, PostgreSQL and Swiss Ephemeris">
+  <g fill="#19171d" stroke="#c69e65">
+    <rect x="1" y="1" width="81" height="26" rx="6"/>
+    <rect x="89" y="1" width="72" height="26" rx="6"/>
+    <rect x="168" y="1" width="92" height="26" rx="6"/>
+    <rect x="267" y="1" width="122" height="26" rx="6"/>
+  </g>
+  <g fill="#ffdda3" font-family="Arial, sans-serif" font-size="12" font-weight="bold" text-anchor="middle">
+    <text x="42" y="18">Next.js 16</text>
+    <text x="125" y="18">FastAPI</text>
+    <text x="214" y="18">PostgreSQL</text>
+    <text x="328" y="18">Swiss Ephemeris</text>
+  </g>
+</svg>
