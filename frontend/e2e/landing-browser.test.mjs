@@ -129,6 +129,17 @@ async function render(page, locale, width) {
   assert.equal(layout.heroInk, "rgb(80, 38, 37)");
   assert.equal(layout.chartInk, "rgb(246, 234, 217)");
   assert.match(layout.font, locale === "ne" ? /Devanagari/ : /Baskerville Old Face.*Georgia/);
+  const previews = page.locator(".tour figure img");
+  assert.equal(await previews.count(), Object.keys(t.tour.alt).length);
+  assert.deepEqual(await previews.evaluateAll(images => images.map(image => [
+    image.alt, image.loading, image.closest("a").href === image.src,
+  ])), ["chart", "milan", "calendar", "marketplace", "nepali"].map(name =>
+    [t.tour.alt[name], "lazy", true]));
+  assert.equal(await page.locator("#membership dt").count(), 3);
+  assert.equal(await page.locator("#membership :is(a, button)").count(), 0);
+  assert.deepEqual(await page.locator('#top a[href^="#"]').evaluateAll(links =>
+    links.map(link => link.hash).filter(hash => !document.getElementById(hash.slice(1)))), []);
+
   const expected = width <= 680 ? ["saturn-static-648.webp", "sage-600.webp"] : ["saturn-static.webp", "sage-1056.webp"];
   assert.deepEqual(layout.artwork.map(layer => layer.path.split("/").at(-1)), expected);
   assert.ok(layout.artwork.every(layer => layer.animation === "none" && layer.width > 0 && layer.height > 0));
@@ -226,6 +237,12 @@ async function interact(page, locale) {
   assert.equal(await assistant.locator(".citation-metadata code").last().innerText(), expected.id);
   await assistant.getByRole("button", { name: t.prompts[2] }).click();
   await assistant.getByText(t.noEvidence, { exact: true }).waitFor();
+
+  const breakdown = page.locator("#milan details");
+  await breakdown.locator("summary").press("Enter");
+  assert.equal(await breakdown.locator("li:visible").count(), 8);
+  await breakdown.locator("summary").press("Space");
+  assert.ok(await breakdown.locator("summary").evaluate(el => document.activeElement === el));
 
   const faq = page.locator("#privacy details").first();
   await faq.locator("summary").press("Enter");

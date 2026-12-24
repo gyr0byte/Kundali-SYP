@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { LandingHero } from "@/components/landing/LandingHero";
 import { ChartExperience } from "@/components/landing/ChartExperience";
 import { CalculationPipeline } from "@/components/landing/LandingDemos";
+import { ChartTour, WorkspaceTour } from "@/components/landing/WorkspaceTour";
 import { LandingTiming } from "@/components/landing/LandingTiming";
 import { SectionEntrance } from "@/components/landing/LandingMotion";
 import { DocumentLanguage } from "@/lib/i18n/useDocumentLanguage";
@@ -182,8 +183,10 @@ async function LocalizedLanding({ searchParams }: LocaleParams) {
       <Introduction locale={locale} />
       <ChartExperience locale={locale}>
         <CalculationPipeline locale={locale} />
+        <ChartTour locale={locale} />
         <LandingTiming locale={locale} />
       </ChartExperience>
+      <WorkspaceTour locale={locale} />
       <Editorial locale={locale} />
       <Closing locale={locale} />
     </main>

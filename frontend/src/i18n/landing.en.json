@@ -124,7 +124,7 @@
     ]
   ],
   "timeTitle": "The sky keeps moving.",
-  "timeIntro": "Compare the traditional sequence of Vimshottari periods with astronomical sign crossings at a fixed sample date.",
+  "timeIntro": "Follow three levels of Vimshottari Dasha, from a major period to its smallest subdivision shown here. Compare them with sign crossings on the sample date.",
   "dasha": "Vimshottari Dasha",
   "levels": [
     "Mahadasha",
@@ -142,7 +142,7 @@
   "allEvents": "All crossings in this window",
   "assistant": "Grounded Assistant",
   "assTitle": "Ask the chart. Follow the evidence.",
-  "assIntro": "Explore three example questions. Each uses the existing fact, evidence, or abstention format.",
+  "assIntro": "Try three questions about the Moon. In the demo, the Assistant also follows natal placements, divisional charts, Dasha, Yogas, Manglik, Milan, Panchang and transits. It can ask for clarification, cite approved texts or explain when a reading lacks evidence. Calculations follow fixed rules. Hosted AI is off.",
   "prompts": [
     "Where is the Moon?",
     "How does a source introduce the Moon?",
@@ -166,7 +166,7 @@
     "Review the evidence to share",
     "Follow or withdraw the request"
   ],
-  "reviewDetail": "An approved astrologer can approve, edit, or reject an eligible reading. Publishing new Tier 1 knowledge remains planned.",
+  "reviewDetail": "An approved astrologer can accept, edit or reject a reading. A review does not automatically publish it as a source.",
   "traditionTitle": "An old sky. A clear method.",
   "traditionIntro": "Use English or Nepali, and enter birth dates in Gregorian or Bikram Sambat. Inspect your ayanamsha, time zone and calculation source alongside the chart.",
   "traditionCaption": "Artist’s impression · A brass observatory instrument",
@@ -194,13 +194,21 @@
     [
       "What can I do with my account?",
       "Save a birth profile, compare chart layouts, explore Dasha and transits, and inspect supported answers. Account privacy provides data export and deletion controls."
+    ],
+    [
+      "Is this a live service?",
+      "Kundali is a supervised academic demonstration using synthetic examples. Referrals and promotional offers are simulated. Real billing is disabled."
+    ],
+    [
+      "Where can I get help?",
+      "In the demo, browse the Help Centre or open a support ticket. Keep birth details and private chart information out of tickets."
     ]
   ],
   "closeTitle": "Begin with your birth sky.",
   "closeIntro": "Create a chart from your own birth details or explore one calculated from a synthetic profile.",
   "top": "Back to top",
   "metaTitle": "Kundali | Your Vedic birth chart, mapped",
-  "metaDescription": "Explore a Vedic birth chart, see how placements and transits were calculated, and inspect the evidence behind supported traditional readings.",
+  "metaDescription": "Explore Kundali’s Vedic charts, Ashtakoota matching, Panchang calendar and evidence-backed answers in a supervised English and Nepali demo.",
   "socialAlt": "Kundali wordmark and a brass chart diamond against an illustrated ringed world.",
   "sections": "Page sections",
   "create": "Create your Kundali",
@@ -226,5 +234,76 @@
     "Location",
     "Ascendant"
   ],
-  "noPlacementSelected": "Select an occupied house or a row in the table to inspect a placement."
+  "noPlacementSelected": "Select an occupied house or a row in the table to inspect a placement.",
+  "tour": {
+    "enlarge": "Synthetic preview · Open full size in a new tab",
+    "alt": {
+      "chart": "North Indian D12 chart with the ascendant and planetary placements",
+      "milan": "Approximate birth time example scoring 20.5 out of 36, with each of the eight contributions",
+      "calendar": "December calendar showing sunrise, sunset and a Jupiter retrograde station on the selected day",
+      "marketplace": "Demo astrologer directory with time zone, appointments and history",
+      "nepali": "Mobile Panchang in Nepali with Bikram Sambat dates and transit filters"
+    },
+    "analysis": {
+      "label": "Divisional charts",
+      "title": "One birth sky, seven views.",
+      "body": "Start with the natal chart, then see how dividing each sign changes the map. The D12 example divides each sign into twelve parts. Kundali checks eight Yogas on D1 and shows the Manglik assessment separately.",
+      "views": [
+        "D1 Natal",
+        "D2 Hora",
+        "D3 Drekkana",
+        "D7 Saptamsa",
+        "D9 Navamsa",
+        "D10 Dashamsa",
+        "D12 Dwadashamsa"
+      ]
+    },
+    "milan": {
+      "breakdown": "How the sample reached 20.5 out of 36",
+      "label": "Kundali Milan",
+      "title": "What goes into 36 points?",
+      "body": "Compare two charts across eight Ashtakoota components. The English or Nepali summary explains each contribution. The separate Manglik check leaves the score unchanged.",
+      "time": "Approximate times make the score conditional. With unknown times, only results that stay consistent across the day are shown. Download the comparison as a PDF for reflection, without predicting the relationship."
+    },
+    "calendar": {
+      "label": "Panchang & transits",
+      "title": "A month at a glance.",
+      "body": "Switch between Gregorian and Bikram Sambat months. Select a day to read the Panchang, from sunrise and sunset to Tithi and Nakshatra.",
+      "events": "Find planetary ingresses and stations, overlay a natal chart and choose in-app alerts. This example uses fixed dates. External alerts and continuous delivery are off."
+    },
+    "market": {
+      "label": "Astrologer directory · Demo",
+      "title": "Choose who sees your chart.",
+      "body": "Filter by specialty and language, compare services and request an available time. The practitioner can confirm the appointment. Sharing chart placements is optional and you can withdraw permission.",
+      "consent": "Administrators check practitioner eligibility and review listings. This supervised exercise uses fictional profiles. No live bookings, paid consultations, video calls or payouts."
+    },
+    "plans": {
+      "label": "Membership · Academic demo",
+      "title": "Compare the plans.",
+      "note": "Illustrative monthly prices in NPR. Plus checkout simulates a payment. No money changes hands.",
+      "rows": [
+        [
+          "Free",
+          "NPR 0",
+          "Natal chart, Dasha, D9 and D10, basic exports and Milan, daily Panchang, grounded Assistant and in-app transit alerts."
+        ],
+        [
+          "Plus",
+          "NPR 299",
+          "Everything in Free, plus comprehensive PDFs, the monthly calendar, four more divisions, natal Yogas, Manglik and contextual answers."
+        ],
+        [
+          "Professional",
+          "NPR 999",
+          "Planned and unavailable. No features assigned."
+        ]
+      ]
+    },
+    "reports": {
+      "label": "English & Nepali",
+      "title": "Read on your phone. Keep a copy.",
+      "body": "Move between desktop and mobile in either language. Download a comprehensive Kundali or Milan PDF to revisit the calculations and their limits.",
+      "install": "Where your browser supports it, install Kundali as a web app. Only the offline notice and public icons are cached for offline use. Private charts need a connection."
+    }
+  }
 }

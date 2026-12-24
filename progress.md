@@ -1,5 +1,9 @@
 # Kundali — Comprehensive Project Progress Report
 
+## 2026-12-24 · V2 landing page
+
+The [public tour](frontend/src/components/landing/WorkspaceTour.tsx) now presents V2-K.1 in English and Nepali. It retains the sage and Saturn opening and adds approved synthetic previews, an expandable Ashtakoota example, a demo membership comparison and bilingual report and installation guidance. The [design specification](frontend/DESIGN.md) records the layout. Release conditions below remain in force.
+
 ## 2026-12-24 V2-K.1 · Current status
 
 [Development history](docs/log.md) · [Security maintenance and regression evidence](docs/architecture/v2-k1-security.md) · [Release checklist](docs/architecture/v2-k-release-checklist.md)
