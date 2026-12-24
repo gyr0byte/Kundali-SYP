@@ -483,3 +483,9 @@ Local Chromium previews at 320, 390 and 1024 CSS pixels covered light and dark l
 ### 2026-12-24 · Verify published README
 
 After pushing `f122faf`, inspected the rendered GitHub repository in Chromium. All 13 images loaded with alternative text, five expandable sections opened, the decoded navigation targets resolved and the GitHub Mermaid frame rendered the architecture. The full-page capture missed the offscreen frame, so a separate viewport capture verified it. Previews remain local on D:. The preceding 501,845-byte figure measures working files. Git line-ending normalization reduces the SVG by one byte, giving 501,844 committed media bytes per `git ls-tree -rl`. No runtime or release status changed.
+
+### 2026-12-24 · Correct the README hero
+
+The showcase at `f122faf` used the earlier social card. Following owner feedback after `2162990`, replaced it in [README](../README.md) with the current [public hero](media/readme/hero.webp) and updated the alt text. The older local build timed out. Captured the public V2-K.1 frontend in Chromium with reduced motion, using the sage and Saturn poster. The page, hero, English copy and landing CSS matched current sources after line-ending normalization. The 1440 × 678 WebP is 143,514 bytes and contains only public content.
+
+Inspected the capture and checked local README rendering at 320, 390 and 1024 pixels across light and dark themes. All 13 images and navigation targets resolved without page overflow. The temporary frontend stopped. No backend, database, application changes or runtime regression tests. GitHub displays a still image.

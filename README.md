@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="frontend/public/brand/social.jpg" width="960" alt="Kundali · कुण्डली — Your birth sky, mapped. A gold chart over a ringed planet.">
+  <img src="docs/media/readme/hero.webp" width="960" alt="Kundali · कुण्डली — The moment you were born. A sage stands before Saturn on the landing page.">
 </p>
 
 <h1 align="center">Kundali · कुण्डली</h1>
