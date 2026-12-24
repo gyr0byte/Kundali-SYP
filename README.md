@@ -1,5 +1,7 @@
 # Kundali
 
+[Development history](docs/log.md) · [Current status and remaining work](progress.md) · [V2-K.1 security maintenance](docs/architecture/v2-k1-security.md)
+
 ## V2-K supervised demonstration
 
 [Start, sign in and stop](docs/architecture/unified-v2-demonstration.md) · [Engineering and test evidence](docs/architecture/v2-k-release-qualification.md) · [Commercial release gates](docs/architecture/v2-k-release-checklist.md)

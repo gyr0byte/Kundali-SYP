@@ -1,5 +1,13 @@
 # Kundali — Comprehensive Project Progress Report
 
+## 2026-12-24 V2-K.1 · Current status
+
+[Development history](docs/log.md) · [Security maintenance and regression evidence](docs/architecture/v2-k1-security.md) · [Release checklist](docs/architecture/v2-k-release-checklist.md)
+
+At `c18a820`, Next.js and eslint-config-next moved to 16.5.3. Both npm audits reported zero findings. All 159 frontend tests passed without skips, along with lint, TypeScript, the production build and targeted connected checks for authentication, reports, offline caching, operations and restore. V2-K recorded 3,124 backend passes and 66 opt-in skips. V2-K.1 did not repeat that broad run. The maintenance run ended with the disposable services stopped. The separate Prototype and its 332 historical approvals were untouched.
+
+Use remains conditional on a supervised private workstation with synthetic data. The private pilot is on hold and commercial release is blocked. Independent security, accessibility, language and practitioner assessments, rights clearance, payment qualification and operational readiness remain open. The development log now records the history and the agent rules require an entry with every task. Earlier milestones below retain their original scope and stop decisions.
+
 ## 2026-12-23 V2-K · Unified demonstration and release assessment
 
 [Qualification matrix](docs/architecture/v2-k-release-qualification.md) · [Operator guide](docs/architecture/unified-v2-demonstration.md) · [Release gates](docs/architecture/v2-k-release-checklist.md)

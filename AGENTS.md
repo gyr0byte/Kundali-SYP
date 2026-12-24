@@ -38,3 +38,15 @@
   - `PRODUCT.md` and `docs/Kundali_Project_Plan.md` (authoritative product boundaries and role scope)
   - `.impeccable/surfaces/` (relevant surface briefs, such as `.impeccable/surfaces/frontend-src-app-user-page-tsx.md`)
   - `frontend/AGENTS.md` and the installed Next.js 16 documentation under `frontend/node_modules/next/dist/docs/` before modifying App Router code.
+
+## Mandatory Development Logging
+
+At the beginning of every development task, read the relevant recent entries in [docs/log.md](docs/log.md) together with [progress.md](progress.md). The log preserves history. Keep progress.md synchronized with current status and remaining work.
+
+Before treating any task as finished, the agent MUST append an entry to docs/log.md and include it in the corresponding development commit. This applies to new features, bug fixes, refactoring, UI changes, dependency upgrades, security patches, database changes, documentation changes, research and experiments, testing and qualification, and configuration changes. Record failed or blocked experiments honestly whenever they produce meaningful engineering findings.
+
+Every entry MUST record the actual date, task title, summary of changes, important decisions, verification performed and actual results, known limitations, related files or documentation, and existing relevant Git commit references where available. Explicitly identify missing evidence or checks that did not run.
+
+Preserve historical entries. Append dated corrections that identify the mistake and supporting evidence. Never include credentials, API keys, private personal information, confidential data or protected experimental responses. Never invent a future commit hash. Appending a log entry alone requires no additional entry.
+
+A development task is incomplete until its required entry has been written.
