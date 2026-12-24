@@ -1,5 +1,7 @@
 # V2-K release qualification
 
+For subsequent frontend patching and regression evidence see [V2-K.1 security maintenance](v2-k1-security.md). Versions and findings below describe the original run.
+
 ## Entry matrix at cb2c4df
 
 The starting main and origin/main matched. SSH verification passed with the existing local allowed signer. Historical qualification is context only. Every row starts unverified in the combined environment.

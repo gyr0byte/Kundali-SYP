@@ -32,6 +32,22 @@ test("manifest, public cache, keyboard, offline navigation and update", {skip:!o
     await p.evaluate(async()=>{const r=await navigator.serviceWorker.ready;await r.update()});
     await context.setOffline(true);
     await p.waitForFunction(()=>!navigator.onLine);
+    // Chromium can apply offline emulation to the page before the worker.
+    const worker=context.serviceWorkers().find(w=>w.url()===web+"/sw.js");
+    assert.ok(worker);
+    await worker.evaluate(async()=>{
+      const deadline=performance.now()+10000;
+      while(performance.now()<deadline){
+        try{
+          await fetch("/manifest.webmanifest",{cache:"no-store",credentials:"omit"});
+        }catch(error){
+          if(error instanceof TypeError)return;
+          throw error;
+        }
+        await new Promise(resolve=>setTimeout(resolve,100));
+      }
+      throw new Error("Service worker still has network access");
+    });
     const result=await p.goto(web+"/user",{waitUntil:"domcontentloaded"});
     assert.ok(result.fromServiceWorker());
     assert.equal(await p.title(),"Kundali | Offline");

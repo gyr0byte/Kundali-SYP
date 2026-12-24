@@ -10,6 +10,8 @@ Use a private Windows account with a private D:\DevCache\Kundali\v2k directory. 
 
 ## Start and sign in
 
+After a lockfile change such as [V2-K.1](v2-k1-security.md), confirm the supervisor is stopped and run `npm ci` in `frontend` with the D-drive environment loaded. If the previous `D:\DevCache\Kundali\v2k\web` cache exists, rename that directory to an unused sibling name before starting. The launcher stages a new dependency tree and checks the lockfile digest. Never edit the digest to reuse stale modules. Leave session and database directories alone.
+
 From PowerShell on the authorized machine run the following commands.
 
 ~~~powershell

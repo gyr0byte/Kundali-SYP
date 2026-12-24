@@ -79,8 +79,14 @@ test("V2-K paid journey follow-up, report rechecks and session isolation",{skip:
     await stale.goto(web+"/user");
     const privateOption=stale.locator("option",{hasText:"Synthetic bride"});
     await privateOption.first().waitFor({state:"attached"});
-    await page.locator(".workspace-account summary").first().press("Enter");
-    await page.getByRole("button",{name:"Sign out",exact:true}).click();
+    const signOut=async()=>{
+      await page.locator(".workspace-account summary").first().press("Enter");
+      const response=page.waitForResponse(r=>r.url()===web+"/api/auth/logout" && r.request().method()==="POST");
+      await page.getByRole("button",{name:"Sign out",exact:true}).click();
+      assert.ok((await response).ok());
+      await page.locator(".workspace-account").waitFor({state:"detached"});
+    };
+    await signOut();
     await privateOption.first().waitFor({state:"detached"});
     await login("demo-user@example.com");
     await page.goBack();
@@ -92,6 +98,9 @@ test("V2-K paid journey follow-up, report rechecks and session isolation",{skip:
       assert.deepEqual(cached.sort(),["/brand/app-192.png","/brand/app-512.png","/brand/mask-512.png","/offline.html"]);
     }
     console.log("logout, stale tab, back, switched account, cache passed");
+    // An authenticated visit to /login redirects back to the workspace.
+    await page.goto(web+"/user");
+    await signOut();
     await login(paid[0].email);
     const visible=page.locator("option",{hasText:"Synthetic bride"}).first();
     await visible.waitFor({state:"attached"});
